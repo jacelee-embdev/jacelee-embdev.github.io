@@ -1,0 +1,173 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCU memory types and variable placement · Jace Lee</title><meta name="description" content="Connect a variable’s storage class to its location in memory."><meta name="referrer" content="no-referrer"><meta property="og:title" content="MCU memory types and variable placement · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/mcu-memory-types-variable-placement/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/mcu-memory-types-variable-placement/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/mcu-memory-types-variable-placement/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/mcu-memory-types-variable-placement/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>MCU memory types and variable placement</h1>
+      <div class="tags"><a href="/en/articles/?tag=MCUs%20%26%20hardware">MCUs &amp; hardware</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Connect a variable’s storage class to its location in memory.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">存储器类型</a><a href="#sec-2" data-anchor="sec-2">MCU 程序的内存空间分配</a><a href="#sec-3" data-anchor="sec-3">变量的存储位置</a><a href="#sec-4" data-anchor="sec-4">数据类型与存储类别</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">存储器类型<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>MCU 系统中的存储器可先按<strong>是否掉电保存数据</strong>分为易失性与非易失性两类。</p>
+<p><img data-no-lazy="" width="3840" height="2160" src="/media/mcu-memory-types-variable-placement/memory_types.png.webp" data-original="/media/mcu-memory-types-variable-placement/memory_types.png" alt="存储器分类" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>源文件:<a href="/media/mcu-memory-types-variable-placement/memory_types.drawio" download="">存储器分类（draw.io 源文件）</a></li>
+</ul>
+<h2 id="sec-2">MCU 程序的内存空间分配<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>C/C++ 工程经过编译、链接后，最终会形成若干 Section。对于典型 MCU，<strong>程序镜像主要存于 Flash，可写运行数据主要位于 RAM</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>区域</th>
+<th>主要内容</th>
+<th>运行位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.text</code></td>
+<td>程序指令</td>
+<td>通常 Flash</td>
+</tr>
+<tr>
+<td><code>.rodata</code></td>
+<td>只读常量、字符串等</td>
+<td>通常 Flash</td>
+</tr>
+<tr>
+<td><code>.data</code></td>
+<td>已初始化的全局变量 / 静态变量</td>
+<td>RAM</td>
+</tr>
+<tr>
+<td><code>.bss</code> / ZI</td>
+<td>未初始化或零初始化的全局变量 / 静态变量</td>
+<td>RAM</td>
+</tr>
+<tr>
+<td>Heap</td>
+<td>动态申请的数据</td>
+<td>RAM</td>
+</tr>
+<tr>
+<td>Stack</td>
+<td>函数调用栈、自动局部变量等</td>
+<td>RAM</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>其中 <code>.data</code> 需要特别注意：变量运行时位于 RAM，但其<strong>初始值需要保存在 Flash 的程序镜像中</strong>，启动阶段再由 Startup Code 复制到 RAM。</li>
+<li>而<code>.bss</code> / ZI 程序镜像通常不保存实际的零数据，而是在启动阶段将对应 RAM 区域清零。</li>
+</ul>
+<p>在 ARM 工具链中还常见 <strong>RO / RW / ZI</strong> 的表达：RO 对应只读代码/数据，RW 对应有初值的可读写数据，ZI 对应零初始化数据。</p>
+<h2 id="sec-3">变量的存储位置<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>变量最终存在哪里，主要取决于<strong>存储期、初始化方式和链接配置</strong>，不能简单由数据类型决定。</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> a;                   <span class="hljs-comment">// 全局变量</span>
+<span class="hljs-type">static</span> <span class="hljs-type">int</span> b;            <span class="hljs-comment">// 静态全局变量</span>
+
+<span class="hljs-type">void</span> <span class="hljs-title function_">func</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-type">char</span> c;              <span class="hljs-comment">// 自动局部变量</span>
+    <span class="hljs-type">static</span> <span class="hljs-type">int</span> d;        <span class="hljs-comment">// 静态局部变量</span>
+}
+
+<span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-type">int</span> e;
+    <span class="hljs-type">int</span> *pi = <span class="hljs-built_in">malloc</span>(<span class="hljs-keyword">sizeof</span>(<span class="hljs-type">int</span>));
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>典型位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未初始化 / 零初始化的全局变量、静态变量</td>
+<td><code>.bss</code></td>
+</tr>
+<tr>
+<td>非零初始化的全局变量、静态变量</td>
+<td><code>.data</code></td>
+</tr>
+<tr>
+<td>自动局部变量</td>
+<td>Stack 或寄存器</td>
+</tr>
+<tr>
+<td><code>pi</code> 指针变量本身</td>
+<td>Stack 或寄存器</td>
+</tr>
+<tr>
+<td><code>malloc()</code> 申请的数据块</td>
+<td>Heap</td>
+</tr>
+</tbody>
+</table>
+<p><em>静态局部变量</em>虽然作用域只在函数内部，但具有<strong>静态存储期</strong>，因此并不存放在 Stack 中，而通常进入 <code>.data</code> 或 <code>.bss</code>。</p>
+<p>需要注意，编译优化后自动局部变量可能完全放在寄存器中，因此“局部变量都在栈上”并不严格成立。</p>
+<h2 id="sec-4">数据类型与存储类别<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>C 语言中的两个概念需要区分：</p>
+<ul>
+<li><strong>数据类型</strong>：<code>char</code>、<code>short</code>、<code>int</code>、<code>float</code>、<code>double</code>、指针等，决定数据表示方式、取值范围及基本存储需求。</li>
+<li><strong>存储类别 / 声明属性</strong>：<code>static</code>、<code>extern</code>、自动存储期等，影响存储期、链接属性和作用域。</li>
+</ul>
+<p>典型 32 位 MCU ABI 中常见的数据宽度为：</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>常见大小</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>char</code></td>
+<td>1 Byte</td>
+</tr>
+<tr>
+<td><code>short</code></td>
+<td>2 Byte</td>
+</tr>
+<tr>
+<td><code>int</code></td>
+<td>4 Byte</td>
+</tr>
+<tr>
+<td><code>long</code></td>
+<td>4 Byte</td>
+</tr>
+<tr>
+<td><code>long long</code></td>
+<td>8 Byte</td>
+</tr>
+<tr>
+<td>pointer</td>
+<td>4 Byte</td>
+</tr>
+<tr>
+<td><code>float</code></td>
+<td>4 Byte</td>
+</tr>
+<tr>
+<td><code>double</code></td>
+<td>常见 8 Byte</td>
+</tr>
+</tbody>
+</table>
+<p>具体大小由<strong>编译器、目标架构和 ABI</strong> 决定，不能把这些数值视为 C 语言标准的固定规定。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/program-sections-heap-stack-flash-sram/" class="link">Program sections, heap and stack in flash and SRAM <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32f411-memory-map-boot-aliases/" class="link">STM32F411 memory map and boot aliases <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">存储器类型</a><a href="#sec-2" data-anchor="sec-2">MCU 程序的内存空间分配</a><a href="#sec-3" data-anchor="sec-3">变量的存储位置</a><a href="#sec-4" data-anchor="sec-4">数据类型与存储类别</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,85 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Installing Git and setting up SSH for Gitee · Jace Lee</title><meta name="description" content="Set up version control and register a public key with Gitee."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Installing Git and setting up SSH for Gitee · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/installing-git-setting-up-ssh-gitee/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/installing-git-setting-up-ssh-gitee/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/installing-git-setting-up-ssh-gitee/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/installing-git-setting-up-ssh-gitee/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
+      <h1>Installing Git and setting up SSH for Gitee</h1>
+      <div class="tags"><a href="/en/articles/?tag=Git">Git</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Set up version control and register a public key with Gitee.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Git 与 Git 安装</a><a href="#sec-2" data-anchor="sec-2">Gitee 注册与公钥配置</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">Gitee 账号注册与登录</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">SSH 协议</a></details>
+      <div class="reading" lang="zh-CN"><p><img data-no-lazy="" width="888" height="696" src="/media/installing-git-setting-up-ssh-gitee/conventional_commits.png" alt="约定式提交规范示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-1">Git 与 Git 安装<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>什么是 Git，以及为什么要使用 Git?</p>
+<blockquote>
+<p>Git 是一个<strong>记录代码版本、支持多人协作和随时回退的分布式版本控制工具</strong>，使用它是为了让开发过程<strong>可追踪、可恢复、可协作</strong>。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-2">Gitee 注册与公钥配置<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-2-1">Gitee 账号注册与登录<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><a href="https://gitee.com/" target="_blank" rel="noopener noreferrer">前往 Gitee 注册或登录</a></p>
+<h3 id="sec-2-2">SSH 协议<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><a href="https://help.gitee.com/base/account/SSH%E5%85%AC%E9%92%A5%E8%AE%BE%E7%BD%AE" target="_blank" rel="noopener noreferrer">Gitee建仓 SSH 指导文档</a></p>
+<ol>
+<li>
+<p>什么是 SSH 协议？它能干什么？</p>
+<blockquote>
+<p>SSH 是一种用于<strong>安全远程连接计算机</strong>的网络协议。</p>
+<p>它主要可以：</p>
+<ul>
+<li>远程登录服务器并执行命令；</li>
+<li>安全传输文件；</li>
+<li>对通信内容进行加密，防止数据被窃听或篡改。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>SSH 中的公钥和私钥是什么？</p>
+<blockquote>
+<p>公钥和私钥是一对配套的密钥。</p>
+<ul>
+<li><strong>私钥</strong>：由自己保存，不能泄露；</li>
+<li><strong>公钥</strong>：可以交给对方，用于验证身份。</li>
+</ul>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>密钥</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户端私钥</td>
+<td>客户端向服务端证明“我是合法用户”</td>
+</tr>
+<tr>
+<td>客户端公钥</td>
+<td>放在服务器上，用来验证客户端私钥</td>
+</tr>
+<tr>
+<td>服务端私钥</td>
+<td>服务端向客户端证明“我是真正的服务器”</td>
+</tr>
+<tr>
+<td>服务端公钥</td>
+<td>客户端用来验证服务器身份</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/git-configuration-first-commit/" class="link">Git configuration and the first commit <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/git-ignore-rules-everyday-commands/" class="link">Git ignore rules and everyday commands <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Git 与 Git 安装</a><a href="#sec-2" data-anchor="sec-2">Gitee 注册与公钥配置</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">Gitee 账号注册与登录</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">SSH 协议</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

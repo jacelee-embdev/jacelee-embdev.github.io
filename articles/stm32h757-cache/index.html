@@ -1,0 +1,146 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cache · Jace Lee</title><meta name="description" content="缓存如何加快访问？结合 MPU 和 DMA 看数据一致性问题。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Cache · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32h757-cache/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32h757-cache/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32h757-cache/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/stm32h757-cache/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>Cache</h1>
+      <div class="tags"><a href="/articles/?tag=Cache">Cache</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 3 分钟</span></div>
+      <div class="tags series-links">相关专题 <a href="/topics/dual-core-ipc/#entry-stm32h757-cache" class="link" data-series="dual-core-ipc">STM32H757 双核通信</a></div>
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">Cache 的概念与作用</a><a href="#sec-2" data-anchor="sec-2">I-Cache 与 D-Cache</a><a href="#sec-3" data-anchor="sec-3">Cache 为什么能够加速</a><a href="#sec-4" data-anchor="sec-4">Cache 与 MPU、DMA 的关系</a><a href="#sec-5" data-anchor="sec-5">Cache 的使能</a></details>
+      <div class="reading"><h2 id="sec-1">Cache 的概念与作用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>Cache 是位于 CPU 内核附近的一块小容量、高速的存储器，用于缓存 CPU 近期访问的指令和数据。</p>
+<p>由于 CPU 的运行速度通常远高于 Flash、普通 SRAM 等存储器的访问速度，如果 CPU 每次都直接访问这些存储器，就会产生较多的等待时间，影响程序的执行效率。</p>
+<p><strong>Cache 的核心作用是缓解 CPU 与存储器之间的速度差异，减少 CPU 访问相对低速存储器的次数。</strong></p>
+<p><img data-no-lazy="" width="762" height="429" src="/media/stm32h757-cache/cache_access_comparison.png" alt="启用缓存前后的处理器访存路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>Cache 并不是用来替代 Flash 或 SRAM 的，而是作为存储器与 CPU 之间的一层高速缓存。其容量较小，只能保存部分指令和数据。</p>
+<h2 id="sec-2">I-Cache 与 D-Cache<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>STM32H757 的 Cortex-M7 内核具有两种独立的 L1 Cache：</p>
+<table>
+<thead>
+<tr>
+<th><strong>对比项</strong></th>
+<th><strong>I-Cache</strong></th>
+<th><strong>D-Cache</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全称</td>
+<td>Instruction Cache</td>
+<td>Data Cache</td>
+</tr>
+<tr>
+<td>中文</td>
+<td>指令缓存</td>
+<td>数据缓存</td>
+</tr>
+<tr>
+<td>容量</td>
+<td>16 KB</td>
+<td>16 KB</td>
+</tr>
+<tr>
+<td>缓存对象</td>
+<td>程序指令</td>
+<td>程序数据</td>
+</tr>
+<tr>
+<td>主要作用</td>
+<td>加速 CPU 取指</td>
+<td>加速 CPU 数据读写</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="749" height="480" src="/media/stm32h757-cache/instruction_data_paths.png" alt="指令缓存与数据缓存的分工" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>I-Cache 主要提高程序指令的读取效率，D-Cache 主要提高变量、数组、结构体及缓冲区等数据的访问效率。</p>
+<p>与之前学习的 ITCM、DTCM 不同，Cache 中的内容通常由硬件自动管理，不需要程序员通过链接脚本主动将变量或函数分配进去。</p>
+<h2 id="sec-3">Cache 为什么能够加速<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>程序访问的局部性</strong></p>
+<p>Cache 能够有效提高访问效率，主要是因为程序运行具有局部性特征。</p>
+<ul>
+<li><strong>时间局部性（Temporal Locality）：</strong> 刚刚访问过的指令或数据，很可能在短时间内再次被访问，例如循环中的指令和变量。</li>
+<li><strong>空间局部性（Spatial Locality）：</strong> 访问某个地址后，很可能继续访问与其相邻的地址，例如遍历数组。</li>
+</ul>
+<p>CPU 不需要每次都单独从 SRAM 读取一个数组元素，而是可以将附近的一小块连续数据加载到 Cache 中，后续访问直接利用已经缓存的数据。</p>
+<p>补充：Cache 与存储器之间的数据填充通常以 <strong>Cache Line（缓存行）</strong> 为基本单位。Cortex-M7 的缓存行大小为 32 B。</p>
+<p><img data-no-lazy="" width="751" height="447" src="/media/stm32h757-cache/cache_line_fill.png" alt="数组中连续八个元素填入一条缓存行" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>Cache Hit 与 Cache Miss</strong></p>
+<p>CPU 访问可缓存区域时，硬件会检查所需的指令或数据是否已经存在于 Cache 中。</p>
+<table>
+<thead>
+<tr>
+<th><strong>状态</strong></th>
+<th><strong>含义</strong></th>
+<th><strong>处理方式</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cache Hit（命中）</td>
+<td>所需内容已存在于 Cache</td>
+<td>直接利用缓存</td>
+</tr>
+<tr>
+<td>Cache Miss（未命中）</td>
+<td>所需内容不存在于 Cache</td>
+<td>读</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="748" height="640" src="/media/stm32h757-cache/cache_hit.png" alt="缓存命中时直接返回数据" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="717" height="637" src="/media/stm32h757-cache/cache_miss.png" alt="缓存未命中时从存储器加载数据" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>Cache 的加速效果与命中率密切相关。命中率越高，CPU 访问实际存储器的次数通常越少。</p>
+</li>
+</ol>
+<h2 id="sec-4">Cache 与 MPU、DMA 的关系<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>Cache 与 MPU</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>硬件单元</strong></th>
+<th><strong>主要职责</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MPU</td>
+<td>规定内存区域的访问权限和缓存属性</td>
+</tr>
+<tr>
+<td>Cache</td>
+<td>根据内存属性执行具体的缓存操作</td>
+</tr>
+</tbody>
+</table>
+<p>MPU 可以将指定的普通内存区域配置为 Cacheable 或 Non-cacheable，从而控制该区域是否使用缓存机制。</p>
+</li>
+<li>
+<p><strong>D-Cache 与 DMA 的一致性问题</strong></p>
+<p>CPU 可以通过 D-Cache 访问数据，而 DMA 通常直接访问实际 SRAM。当两者共同操作同一块内存时，可能出现数据不一致的问题。</p>
+<p><img data-no-lazy="" width="754" height="527" src="/media/stm32h757-cache/dma_stale_read.png" alt="缓存尚未回写时 DMA 读到旧值" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-5">Cache 的使能<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>Cortex-M7 可以通过 CMSIS 提供的接口分别开启 I-Cache 和 D-Cache。</p>
+<pre><code class="language-c">SCB_EnableICache();    <span class="hljs-comment">/* 开启指令缓存 */</span>
+SCB_EnableDCache();    <span class="hljs-comment">/* 开启数据缓存 */</span>
+</code></pre>
+<p>开启 Cache 后，缓存命中判断、缓存行填充及替换等操作主要由硬件自动完成。</p>
+</div>
+      <div class="note series" data-topic="dual-core-ipc" hidden><a href="/topics/dual-core-ipc/#entry-stm32h757-cache" class="link">STM32H757 双核通信　·　3 / 5</a>
+   <div class="neighbors"><a href="/articles/stm32h757-memory/?topic=dual-core-ipc"><small>上一篇</small><span>内存布局</span></a><a href="/articles/stm32h757-ipc/?topic=dual-core-ipc"><small>下一篇</small><span>IPC</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/testing-mpu-read-write-protection/" class="link">实验：MPU读写保护测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/dma-modes-interrupts-stm32h7/" class="link">DMA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">Cache 的概念与作用</a><a href="#sec-2" data-anchor="sec-2">I-Cache 与 D-Cache</a><a href="#sec-3" data-anchor="sec-3">Cache 为什么能够加速</a><a href="#sec-4" data-anchor="sec-4">Cache 与 MPU、DMA 的关系</a><a href="#sec-5" data-anchor="sec-5">Cache 的使能</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

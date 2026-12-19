@@ -1,0 +1,115 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HardFault behavior and diagnosis · Jace Lee</title><meta name="description" content="Follow the exception mechanism and choose a method for locating the fault."><meta name="referrer" content="no-referrer"><meta property="og:title" content="HardFault behavior and diagnosis · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/hardfault-behavior-diagnosis/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/hardfault-behavior-diagnosis/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/hardfault-behavior-diagnosis/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/hardfault-behavior-diagnosis/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
+      <h1>HardFault behavior and diagnosis</h1>
+      <div class="tags"><a href="/en/articles/?tag=HardFault">HardFault</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Follow the exception mechanism and choose a method for locating the fault.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">简介</a><a href="#sec-2" data-anchor="sec-2">HardFault 异常机制</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">异常类型</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">栈指针 MSP / PSP</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">异常自动压栈</a><a href="#sec-3" data-anchor="sec-3">HardFault 故障定位方法</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">方法一：寄存器与异常栈帧</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">方法二：Keil 调试工具</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">方法三：故障现场打印</a></details>
+      <div class="reading" lang="zh-CN"><p>参考文章</p>
+<blockquote>
+<ul>
+<li><a href="https://blog.csdn.net/zyc3257/article/details/129812853" target="_blank" rel="noopener noreferrer">CmBacktrace库详解-以Cortex-M3/M4+FreeRTOS</a></li>
+<li><a href="https://blog.csdn.net/weixin_44788542/article/details/118767272" target="_blank" rel="noopener noreferrer">STM32 触发HardFault_Handler如何查找原因</a></li>
+</ul>
+</blockquote>
+<h2 id="sec-1">简介<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><strong>CmBacktrace</strong> 是针对 ARM Cortex-M 系列 MCU 的错误追踪库，用于分析 HardFault 等故障及断言现场。</p>
+<p>主要功能：</p>
+<ol>
+<li><strong>故障信息</strong>：固件版本、任务名称、栈信息、寄存器信息、故障原因。</li>
+<li><strong>调用栈回溯</strong>：分析故障前的函数调用关系，辅助定位出错位置。</li>
+</ol>
+<h2 id="sec-2">HardFault 异常机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-2-1">异常类型<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>Cortex-M3/M4 主要有四类故障异常：</p>
+<ul>
+<li><strong>MemManage Fault</strong>：存储器管理错误。</li>
+<li><strong>BusFault</strong>：总线访问错误。</li>
+<li><strong>UsageFault</strong>：指令执行或处理器使用错误。</li>
+<li><strong>HardFault</strong>：硬故障，其他故障也可能升级为 HardFault。</li>
+</ul>
+<p>常见诱因：非法内存访问、数组越界、野指针、栈溢出等。</p>
+<h3 id="sec-2-2">栈指针 MSP / PSP<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>Cortex-M 具有两个栈指针：</p>
+<ul>
+<li><strong>MSP</strong>：主栈指针，通常用于异常和中断处理。</li>
+<li><strong>PSP</strong>：进程栈指针，通常用于 RTOS 任务执行。</li>
+</ul>
+<p>进入异常后，处理器将当前 LR 设置为特殊的 <strong>EXC_RETURN</strong> 值，通过其 Bit[2] 判断异常发生前使用的栈：</p>
+<ul>
+<li><code>0</code>：MSP，例如 <code>0xFFFFFFF9</code></li>
+<li><code>1</code>：PSP，例如 <code>0xFFFFFFFD</code></li>
+</ul>
+<h3 id="sec-2-3">异常自动压栈<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>Cortex-M3/M4 发生异常时，硬件自动保存 8 个寄存器（基本异常栈帧）：</p>
+<pre><code class="language-text">SP + 0x00   R0
+SP + 0x04   R1
+SP + 0x08   R2
+SP + 0x0C   R3
+SP + 0x10   R12
+SP + 0x14   LR
+SP + 0x18   PC
+SP + 0x1C   xPSR
+</code></pre>
+<p>核心寄存器：</p>
+<ul>
+<li><strong>SP</strong>：定位异常栈帧。</li>
+<li><strong>PC</strong>：保存异常发生时的程序执行地址。</li>
+<li><strong>LR</strong>：栈帧中的 LR 保存原执行现场的链接寄存器值；异常处理函数中的 LR 为 EXC_RETURN。</li>
+<li><strong>xPSR</strong>：保存程序状态信息。</li>
+</ul>
+<p>注：以上为基本栈帧，使用 FPU 时可能存在扩展栈帧。</p>
+<h2 id="sec-3">HardFault 故障定位方法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-3-1">方法一：寄存器与异常栈帧<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p>在 <code>HardFault_Handler</code> 中设置断点。</p>
+</li>
+<li>
+<p>读取 LR（EXC_RETURN），判断使用 MSP 还是 PSP。</p>
+</li>
+<li>
+<p>通过 Keil <code>Memory Window</code> 查看对应栈内存。</p>
+</li>
+<li>
+<p>从栈帧中提取 PC（SP + 0x18）。</p>
+</li>
+<li>
+<p>通过 <code>Disassembly → Show Disassembly at Address</code> 定位故障附近的代码。</p>
+<p><strong>核心：利用异常自动压栈保存的 PC 定位出错指令。</strong></p>
+</li>
+</ol>
+<h3 id="sec-3-2">方法二：Keil 调试工具<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li><strong>Call Stack + Locals</strong>：查看函数调用关系，使用 <code>Show Caller Code</code> 追踪调用位置。</li>
+<li><strong>Fault Reports</strong>：查看故障状态及原因。</li>
+<li><strong>Disassembly</strong>：根据 PC、LR 等地址分析汇编指令。</li>
+</ul>
+<p>关键故障寄存器：</p>
+<ul>
+<li><code>CFSR</code>：可配置故障状态，包含 MemManage、BusFault、UsageFault 信息。</li>
+<li><code>HFSR</code>：HardFault 状态。</li>
+<li><code>BFAR</code>：总线故障地址。</li>
+<li><code>MMFAR</code>：存储器管理故障地址。</li>
+</ul>
+<h3 id="sec-3-3">方法三：故障现场打印<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在 <code>HardFault_Handler</code> 中增加异常现场采集及串口输出：</p>
+<ul>
+<li>获取压栈的 R0～R3、R12、LR、PC、xPSR。</li>
+<li>读取 CFSR、HFSR、BFAR 等故障寄存器。</li>
+<li>结合寄存器状态及出错地址排查异常原因。</li>
+</ul>
+<p><strong>特点：不依赖在线调试器，但要求故障后打印功能仍能正常工作。</strong></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/cmbacktrace-addr2line/" class="link">Locating a fault with addr2line and CmBacktrace <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/cmbacktrace-unwinds-call-stack/" class="link">How CmBacktrace unwinds a call stack <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">简介</a><a href="#sec-2" data-anchor="sec-2">HardFault 异常机制</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">异常类型</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">栈指针 MSP / PSP</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">异常自动压栈</a><a href="#sec-3" data-anchor="sec-3">HardFault 故障定位方法</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">方法一：寄存器与异常栈帧</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">方法二：Keil 调试工具</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">方法三：故障现场打印</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

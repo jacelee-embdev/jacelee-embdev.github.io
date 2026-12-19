@@ -1,0 +1,59 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASPICE SWE.4 软件单元验证 · Jace Lee</title><meta name="description" content="结合五项实践，梳理软件单元验证策略与回归测试的关系。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="ASPICE SWE.4 软件单元验证 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/automotive-spice-swe-4-software-unit-verification/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/automotive-spice-swe-4-software-unit-verification/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/automotive-spice-swe-4-software-unit-verification/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/automotive-spice-swe-4-software-unit-verification/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>ASPICE SWE.4 软件单元验证</h1>
+      <div class="tags"><a href="/articles/?tag=%E5%8D%95%E5%85%83%E6%B5%8B%E8%AF%95">单元测试</a><a href="/articles/?tag=%E8%BD%AF%E4%BB%B6%E6%B5%8B%E8%AF%95">软件测试</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">SWE.4 的五项基本实践</a><a href="#sec-2" data-anchor="sec-2">验证策略与测试内容</a><a href="#sec-3" data-anchor="sec-3">回归测试（Regression Testing）</a><a href="#sec-4" data-anchor="sec-4">单元测试的实际应用价值</a></details>
+      <div class="reading"><p>ASPICE（Automotive SPICE）是汽车行业常用的软件过程评估模型。其中 <strong>SWE.4（Software Unit Verification，软件单元验证）</strong> 主要用于验证软件单元是否符合软件详细设计，并确保验证活动具有可追溯性。</p>
+<p>需要区分：SWE.4 的范围不仅包括动态单元测试，还可以包括代码审查、静态分析等验证措施。</p>
+<h2 id="sec-1">SWE.4 的五项基本实践<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><strong>BP1：指定软件单元验证措施</strong></p>
+<p>根据软件详细设计，为每个软件单元确定适当的验证措施，包括验证方法、通过/失败准则、进入/退出准则以及必要的测试基础设施。</p>
+<p>常见措施包括代码审查、静态分析、单元测试、接口测试和故障注入测试等。</p>
+<p><strong>BP2：选择软件单元验证措施</strong></p>
+<p>根据当前发布范围、软件变更和验证目标，选择需要执行的验证措施，并考虑回归验证要求，保证所选措施具有充分的覆盖范围。</p>
+<p><strong>BP3：验证软件单元</strong></p>
+<p>按照选定的验证措施执行验证，记录测试输入、实际结果、通过/失败状态及相关验证数据。</p>
+<p><strong>BP4：确保一致性并建立双向可追溯性</strong></p>
+<p>确保软件单元、详细设计与验证措施之间保持一致，并建立验证措施与验证结果之间的双向追溯关系。</p>
+<p>其目的是能够回答：某项设计要求由哪些验证措施覆盖？某项测试结果又对应哪些设计内容？</p>
+<p><strong>BP5：总结并传达结果</strong></p>
+<p>汇总软件单元验证结果，形成测试报告，并向相关人员传达验证结论、缺陷和风险。</p>
+<h2 id="sec-2">验证策略与测试内容<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>软件单元验证通常需要明确三个方面：</p>
+<ul>
+<li><strong>验证依据：</strong> 以软件详细设计、需求规范及相关编码标准为依据，例如 MISRA C。</li>
+<li><strong>验证目标：</strong> 明确测试覆盖率、执行率、通过率以及缺陷等质量指标。</li>
+<li><strong>验证方法：</strong> 根据实际情况采用代码审查、静态分析、基于需求的测试、接口测试及故障注入测试等措施。</li>
+</ul>
+<p>设计测试用例时，可以采用正向需求分析、逆向需求分析和边界值分析等方式，确保测试既符合详细设计，也能覆盖关键的异常情况。</p>
+<p>测试报告通常需要记录：计划测试数量、实际执行数量、通过数量、失败数量，以及语句覆盖率、分支覆盖率等指标。</p>
+<h2 id="sec-3">回归测试（Regression Testing）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><strong>回归测试的目的是确认软件修改没有破坏原有功能，也没有引入新的缺陷。</strong></p>
+<p>当代码发生修改、缺陷修复或功能扩展时，需要重新验证修改模块以及可能受到影响的其他模块。</p>
+<p>回归测试可以分为：</p>
+<ul>
+<li><strong>部分回归测试：</strong> 重点测试修改部分及其受影响的功能，执行成本较低。</li>
+<li><strong>完全回归测试：</strong> 重新执行完整的相关测试集，覆盖范围更广。</li>
+</ul>
+<p>实际项目中应结合修改范围、模块依赖关系和风险选择回归测试策略。</p>
+<p>此外，测试环境、工具版本、配置和测试数据也应当记录，保证测试结果能够复现和追溯。</p>
+<h2 id="sec-4">单元测试的实际应用价值<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>是否需要重点投入单元测试，可以综合考虑代码复用率、业务变化频率、人员变化频率以及业务重要性。</p>
+<p>对于复用率较高、功能稳定、业务关键的代码模块，应优先建立完善的自动化单元测试。业务变化频繁的模块同样需要验证，但应注意控制测试维护成本。</p>
+<p>从整个软件开发过程来看，缺陷发现得越晚，通常需要付出的定位、修复和重新验证成本就越高。因此，单元测试的重要价值不仅在于提前发现 Bug，还在于减少后期集成、系统测试和维护过程中反复修复问题的成本。</p>
+<p><strong>总结：</strong> 单元测试关注单个模块的正确性，集成测试关注模块之间的协作，系统测试关注整体需求；静态分析与动态测试相互补充，而 ASPICE SWE.4 则从流程、验证措施、执行记录和双向追溯等方面规范软件单元验证活动。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/software-testing-tools-frameworks/" class="link">测试工具与框架 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/unit-test-design-coverage/" class="link">单元测试设计与覆盖率 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">SWE.4 的五项基本实践</a><a href="#sec-2" data-anchor="sec-2">验证策略与测试内容</a><a href="#sec-3" data-anchor="sec-3">回归测试（Regression Testing）</a><a href="#sec-4" data-anchor="sec-4">单元测试的实际应用价值</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,37 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>模拟 I2C 与总线时序知识问答 · Jace Lee</title><meta name="description" content="数据应在什么时候稳定？发送方应在什么时候释放 SDA 和 SCL？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="模拟 I2C 与总线时序知识问答 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/software-i2c-bus-timing-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/software-i2c-bus-timing-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/software-i2c-bus-timing-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/software-i2c-bus-timing-q/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>模拟 I2C 与总线时序知识问答</h1>
+      <div class="tags"><a href="/articles/?tag=I%C2%B2C">I²C</a><a href="/articles/?tag=%E7%9F%A5%E8%AF%86%E9%97%AE%E7%AD%94">知识问答</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">为什么要用模拟 IIC？</a><a href="#sec-2" data-anchor="sec-2">SDA 信号建立时间是什么？</a><a href="#sec-3" data-anchor="sec-3">为什么释放 SCL 和释放 SDA 信号？</a></details>
+      <div class="reading"><h2 id="sec-1">为什么要用模拟 IIC？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>为什么使用模拟 I²C？</p>
+<p>模拟 I²C 通过 GPIO 软件控制时序，<strong>灵活性高、可定制性强</strong>，便于适配不同芯片的特殊时序要求，同时方便结合示波器、逻辑分析仪进行调试。</p>
+<p>局限性：<strong>不适合超高速通信，此时应采用硬件 I²C 或 SPI</strong>。</p>
+</blockquote>
+<h2 id="sec-2">SDA 信号建立时间是什么？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>在 SCL 上升沿采样数据之前，SDA 必须提前多长时间准备好数据？</p>
+<blockquote>
+<p><strong>SDA 信号建立时间（tSU）</strong>： 指 SDA 数据稳定后，到 SCL 采样上升沿之前的最短时间，用于保证接收方采样时数据已经稳定，避免误采样。</p>
+</blockquote>
+<h2 id="sec-3">为什么释放 SCL 和释放 SDA 信号？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>I²C 总线采用开漏输出 + 上拉电阻的结构，设备只能主动拉低总线，不能主动输出高电平。</p>
+<p>因此，释放 SCL 和 SDA，本质上就是让 GPIO 进入高阻态，由上拉电阻将总线拉高，同时允许其他设备控制总线。</p>
+<p>例如，主机释放 SDA 后，从机就可以拉低 SDA 发送 ACK 应答，从而实现设备之间的双向通信。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/i2c-frames-open-drain-outputs/" class="link">I2C 通信帧与开漏输出 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/i2c-signals-bus-release/" class="link">I2C 总线信号与释放 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">为什么要用模拟 IIC？</a><a href="#sec-2" data-anchor="sec-2">SDA 信号建立时间是什么？</a><a href="#sec-3" data-anchor="sec-3">为什么释放 SCL 和释放 SDA 信号？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

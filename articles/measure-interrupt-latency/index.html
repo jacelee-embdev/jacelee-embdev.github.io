@@ -1,0 +1,126 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中断延迟的测量与优化实验 · Jace Lee</title><meta name="description" content="用逻辑分析仪对照两路信号，比较队列传值与传指针的耗时。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="中断延迟的测量与优化实验 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/measure-interrupt-latency/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/measure-interrupt-latency/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/measure-interrupt-latency/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/measure-interrupt-latency/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>中断延迟的测量与优化实验</h1>
+      <div class="tags"><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><a href="/articles/?tag=%E9%98%9F%E5%88%97">队列</a><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">约 3 分钟</span></div>
+      <div class="tags series-links">相关专题 <a href="/topics/queue-latency/#entry-measure-interrupt-latency" class="link" data-series="queue-latency">FreeRTOS 队列与中断</a></div>
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">中断延迟捕获</a><a href="#sec-2" data-anchor="sec-2">中断延迟优化方案之 传结构体值改为传结构体指针</a></details>
+      <div class="reading"><h2 id="sec-1">中断延迟捕获<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>我们用逻辑分析仪同时采集 Key1 的 PA0 信号和 PB12 跟踪信号。按下 Key1 后，PA0 产生下降沿并触发中断，程序执行到指定位置时翻转 PB12。测量这两个边沿的时间差约为 10.95 μs，它反映的是从外部事件发生到程序执行至跟踪点的整体中断响应时间。可以将它<strong>近似看作</strong>中断延迟的时间。</p>
+<p><img data-no-lazy="" width="3835" height="2067" src="/media/measure-interrupt-latency/interrupt_latency.png.webp" data-original="/media/measure-interrupt-latency/interrupt_latency.png" alt="逻辑分析仪测量中断延迟" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+<h2 id="sec-2">中断延迟优化方案之 传结构体值改为传结构体指针<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>工程:</p>
+<blockquote>
+<ul>
+<li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/012_FreeRTOS_Interrupt_Response_Comparison" target="_blank" rel="noopener noreferrer">工程源码</a></li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>测试数据</p>
+<blockquote>
+<p>核心结构体:</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">key_id_t</span>           key_id;     <span class="hljs-comment">/* Source key identifier. */</span>
+    <span class="hljs-type">key_trigger_edge_t</span> edge_type;  <span class="hljs-comment">/* Captured press or release edge. */</span>
+    <span class="hljs-type">uint32_t</span>           edge_tick;  <span class="hljs-comment">/* HAL tick captured at the edge. */</span>
+    
+    <span class="hljs-comment">/* Only used to amplify queue-copy timing during testing. */</span>
+    <span class="hljs-type">uint32_t</span>           test_payload[<span class="hljs-number">32</span>];
+} <span class="hljs-type">key_press_event_t</span>;               <span class="hljs-comment">/* Timestamped raw edge from the ISR. */</span>
+</code></pre>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>测试情况（结构体总大小）</th>
+<th>传值</th>
+<th>传指针</th>
+<th>降低量</th>
+<th>降低率</th>
+<th>平均每 Byte 降低</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基准：注释掉数组（8 Byte）</td>
+<td>10.85μs</td>
+<td>10.85μs</td>
+<td>0μs</td>
+<td>0%</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>uint32_t test_payload[32]</code>（136 Byte）</td>
+<td>20.40μs</td>
+<td>10.85μs</td>
+<td>9.55μs</td>
+<td>46.81%</td>
+<td>0.0746 μs/Byte</td>
+</tr>
+<tr>
+<td><code>uint32_t test_payload[64]</code>（264 Byte）</td>
+<td>29.3μs</td>
+<td>10.85μs</td>
+<td>18.45μs</td>
+<td>62.97%</td>
+<td>0.0695 μs/Byte</td>
+</tr>
+<tr>
+<td><code>uint32_t test_payload[100]</code>（408 Byte）</td>
+<td>39.4μs</td>
+<td>10.85μs</td>
+<td>28.55μs</td>
+<td>72.46%</td>
+<td>0.0701 μs/Byte</td>
+</tr>
+</tbody>
+</table>
+<p><strong>基于现有 PC、逻辑分析仪、MCU 等硬件,本次测试</strong>中:</p>
+<p>结构体每增加 1 Byte，使用传指针相比传值平均大约能减少 0.071 μs。</p>
+<blockquote>
+<p>测试环境与结果说明：</p>
+<ul>
+<li>本次测试平台为 STM32F411CEU6（Cortex‑M4F，系统时钟 100 MHz），软件基于 STM32 HAL 与 FreeRTOS；编译环境为 Keil MDK‑ARM 5、ARM Compiler 5.06 update 7（build 960），采用当前工程配置的 O3 优化，固件库版本为 STM32Cube FW_F4 V1.28.3。结构体大小由当前编译器的 ABI、枚举宽度及内存对齐规则决定。</li>
+<li>表中数据通过逻辑分析仪测量 PA0 输入边沿至 PB12 测试标记边沿的时间差，用于比较 FreeRTOS 队列传结构体值与传结构体指针时的响应时间。测试结果仅代表上述软硬件及测试条件下的实测基线，不应视为不同平台或不同应用场景下的固定性能指标。</li>
+<li>结果可能受到芯片型号与主频、固件版本与代码路径、编译器版本与优化等级、结构体布局与对齐方式、FreeRTOS 配置、任务及中断负载、逻辑分析仪型号与采样率、触发阈值、探头和接线、电路边沿性能，以及 JTAG/SWD 调试器的接口速率、断点、单步和实时内存查看等因素影响。进行版本对比或复测时，应尽量保持上述条件一致，并记录测试次数、最小值、最大值和平均值；表中约 0.071 µs/Byte 的结果仅用于描述本次测试中的变化趋势。</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/012_FreeRTOS_Interrupt_Response_Comparison" target="_blank" rel="noopener noreferrer">012_FreeRTOS_Interrupt_Response_Comparison</a></td>
+<td>比较按值和按指针传递按键事件的中断开销</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/012_FreeRTOS_Interrupt_Response_Comparison/BSP/key/src/bsp_key_queue_value.c#L332" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">bsp_key_queue_value.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/012_FreeRTOS_Interrupt_Response_Comparison/BSP/key/src/bsp_key_queue_pointer.c#L328" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">bsp_key_queue_pointer.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/queue-isr-latency/">FreeRTOS 队列传值与传指针的中断耗时对比</a></h3><p class="minor">改变结构体大小，用逻辑分析仪对比两种入队方式的中断耗时。</p></div><div class="targets link"><a href="/labs/queue-isr-latency/">关联笔记 3</a><a href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB001_INT_ResponseTime_Compare" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div class="note series" data-topic="queue-latency" hidden><a href="/topics/queue-latency/#entry-measure-interrupt-latency" class="link">FreeRTOS 队列与中断　·　5 / 5</a>
+   <div class="neighbors"><a href="/articles/capture-interrupt-latency/?topic=queue-latency"><small>上一篇</small><span>中断延迟的捕获原理</span></a><a href="/labs/queue-isr-latency/">进入实验 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/capture-interrupt-latency/" class="link">中断延迟的捕获原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/j-link-programs-device/" class="link">J-Link 程序下载原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">中断延迟捕获</a><a href="#sec-2" data-anchor="sec-2">中断延迟优化方案之 传结构体值改为传结构体指针</a><b>实验工程</b><a href="/labs/queue-isr-latency/">FreeRTOS 队列传值与传指针的中断耗时对比</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

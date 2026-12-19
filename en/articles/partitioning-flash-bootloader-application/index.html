@@ -1,0 +1,94 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Partitioning flash for a bootloader and application · Jace Lee</title><meta name="description" content="Build two projects from a shared starting point and give each a separate region."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Partitioning flash for a bootloader and application · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/partitioning-flash-bootloader-application/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/partitioning-flash-bootloader-application/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/partitioning-flash-bootloader-application/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/partitioning-flash-bootloader-application/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>Partitioning flash for a bootloader and application</h1>
+      <div class="tags"><a href="/en/articles/?tag=Bootloader">Bootloader</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Build two projects from a shared starting point and give each a separate region.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Bootloader 与 APP 基础工程构建</a><a href="#sec-2" data-anchor="sec-2">从基础工程创建 Bootloader</a><a href="#sec-3" data-anchor="sec-3">从基础工程创建 APP</a><a href="#sec-4" data-anchor="sec-4">配套工程</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">Bootloader 与 APP 基础工程构建<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>打开 CubeMX，选择对应芯片型号，开始构建工程。</p>
+<p><img data-no-lazy="" width="2072" height="1372" src="/media/partitioning-flash-bootloader-application/cubemx_device.png" alt="CubeMX 选择目标芯片" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>RCC:开启外部高速时钟与外部低速时钟</p>
+<p><img data-no-lazy="" width="1811" height="935" src="/media/partitioning-flash-bootloader-application/cubemx_rcc.png" alt="外部时钟配置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>SYS:配置 debug 为 SW 接口</p>
+<p><img data-no-lazy="" width="1811" height="935" src="/media/partitioning-flash-bootloader-application/cubemx_sys.png" alt="SW 调试接口配置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>USART1:配置串口为异步通讯</p>
+<p><img data-no-lazy="" width="1811" height="935" src="/media/partitioning-flash-bootloader-application/cubemx_usart.png" alt="异步串口配置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>Clock configuration:配置时钟树，SCLK 为 100 MHz</p>
+<p><img data-no-lazy="" width="1811" height="935" src="/media/partitioning-flash-bootloader-application/cubemx_clock.png" alt="系统时钟树配置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>Project Manager :配置项目基本信息</p>
+<p><img data-no-lazy="" width="1811" height="935" src="/media/partitioning-flash-bootloader-application/cubemx_project.png" alt="工程基本信息配置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>Code Generator :勾选“为外设分别生成 .c 和 .h 文件”</p>
+<p><img data-no-lazy="" width="1811" height="935" src="/media/partitioning-flash-bootloader-application/cubemx_generator.png" alt="外设代码生成选项" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>打开 MDK 工程，配置 Debug，选择 J-Link / J-Trace Cortex SW</p>
+<p><img data-no-lazy="" width="1811" height="1173" src="/media/partitioning-flash-bootloader-application/keil_jlink.png" alt="J-Link 调试器选择" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1811" height="1435" src="/media/partitioning-flash-bootloader-application/keil_swd.png" alt="调试接口参数" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>导入 stdio.h 头文件，并实现串口重定向输出</p>
+<p><img data-no-lazy="" width="1811" height="735" src="/media/partitioning-flash-bootloader-application/uart_stdio.png" alt="串口重定向代码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-2">从基础工程创建 Bootloader<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><a href="/media/partitioning-flash-bootloader-application/bootloader_main.c" download="">Bootloader 主程序（C 源文件）</a></p>
+<p><strong>重点：修改 Bootloader  分区及 Bootloader  大小。烧录选择 Erase sectors.</strong></p>
+<p><img data-no-lazy="" width="625" height="465" src="/media/partitioning-flash-bootloader-application/bootloader_irom.png" alt="Bootloader 存储地址与大小" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="713" height="648" src="/media/partitioning-flash-bootloader-application/bootloader_erase.png" alt="Bootloader 分区擦除设置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">从基础工程创建 APP<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><a href="/media/partitioning-flash-bootloader-application/app_main.c" download="">应用程序入口（C 源文件）</a></p>
+<p><strong>重点：修改 APP 分区及 APP 大小。烧录选择 Erase sectors.</strong></p>
+<p><img data-no-lazy="" width="624" height="470" src="/media/partitioning-flash-bootloader-application/app_irom.png" alt="应用程序存储地址与大小" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="713" height="648" src="/media/partitioning-flash-bootloader-application/app_erase.png" alt="应用程序分区擦除设置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-4">配套工程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/hal-app-jump/">HAL bootloader handoff</a></h3><p class="minor">Inspect memory partitions and the application entry point.</p></div><div class="targets link"><a href="/en/labs/hal-app-jump/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/028_HAL_Bootloader_APP_Jump" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<p>配套工程链接:</p>
+<ul>
+<li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/028_HAL_Bootloader_APP_Jump" target="_blank" rel="noopener noreferrer">工程源码</a></li>
+</ul>
+<p>实验结果:</p>
+<p><img data-no-lazy="" width="1084" height="880" src="/media/partitioning-flash-bootloader-application/uart_result.png" alt="分区实验串口输出" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/028_HAL_Bootloader_APP_Jump" target="_blank" rel="noopener noreferrer">028_HAL_Bootloader_APP_Jump</a></td>
+<td>HAL 工程分区及 Bootloader 到 APP 的跳转</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/028_HAL_Bootloader_APP_Jump/01_Bootloader/Core/Src/main.c#L152" title="Bootloader / main" target="_blank" rel="noopener noreferrer">Bootloader / main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/028_HAL_Bootloader_APP_Jump/02_APP/Core/Src/main.c#L65" title="APP / main" target="_blank" rel="noopener noreferrer">APP / main.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/icp-isp-iap-programming-methods/" class="link">ICP, ISP and IAP programming methods <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/bootloader-handoff-flash-operations-q/" class="link">Bootloader handoff and flash operations Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Bootloader 与 APP 基础工程构建</a><a href="#sec-2" data-anchor="sec-2">从基础工程创建 Bootloader</a><a href="#sec-3" data-anchor="sec-3">从基础工程创建 APP</a><a href="#sec-4" data-anchor="sec-4">配套工程</a><b>Labs</b><a href="/en/labs/hal-app-jump/">HAL bootloader handoff</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

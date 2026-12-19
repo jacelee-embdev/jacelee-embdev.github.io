@@ -1,0 +1,63 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPIO pins, ports and internal circuitry · Jace Lee</title><meta name="description" content="Find where individual pins sit within a GPIO port."><meta name="referrer" content="no-referrer"><meta property="og:title" content="GPIO pins, ports and internal circuitry · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/gpio-pins-ports-internal-circuitry/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/gpio-pins-ports-internal-circuitry/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/gpio-pins-ports-internal-circuitry/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/gpio-pins-ports-internal-circuitry/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>GPIO pins, ports and internal circuitry</h1>
+      <div class="tags"><a href="/en/articles/?tag=GPIO">GPIO</a><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Find where individual pins sit within a GPIO port.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">GPIO Pin与 GPIO Port</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">GPIO 幕后的工作原理</a><a href="#sec-2" data-anchor="sec-2">GPIO 组成</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">GPIO Pin与 GPIO Port<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li><strong>GPIO_Port</strong>：表示 GPIO 端口组，例如：GPIOA、GPIOB、GPIOC、GPIOD、GPIOE、GPIOF、GPIOG、GPIOH.部分芯片还可能有 <code>GPIOI、GPIOJ、GPIOK</code>。<strong>GPIO_Port</strong><em>方便处理器通过一个寄存器同时控制它们</em>。</li>
+<li><strong>GPIO_Pin</strong>：表示端口组中的某一个引脚，例如：GPIO_PIN_0 ～ GPIO_PIN_15</li>
+</ul>
+</blockquote>
+<h3 id="sec-1-1">GPIO 幕后的工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p><img data-no-lazy="" width="747" height="431" src="/media/gpio-pins-ports-internal-circuitry/gpio_pin_circuit.png" alt="GPIO 引脚内部电路" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+<h2 id="sec-2">GPIO 组成<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li><em><strong>保护电路</strong></em>
+<ul>
+<li>组成：由连接 V_DD 和 V_SS 的两个钳位二极管组成。</li>
+<li>功能：防止外部引脚输入的电压过高或过低。当电压超出范围时，二极管导通，将过电压泄放到电源或地，保护内部电路。</li>
+</ul>
+</li>
+<li><em><strong>输入通道</strong></em>
+<ul>
+<li><strong>上下拉电阻</strong>：带有开关的电阻，分别连接到电源（上拉）和地（下拉）。用于<u>确定引脚在悬空状态下的默认逻辑电平</u>。</li>
+<li><strong>施密特触发器 (Schmitt Trigger)</strong>：<u>对输入波形进行整形</u>，将连续变化的模拟信号转换为稳定的数字高/低电平。</li>
+<li><strong>输入数据寄存器 (IDR)</strong>：存储经触发器整形后的逻辑电平状态，供 CPU 直接读取。</li>
+<li><strong>复用/模拟通路</strong>：信号绕过数字电路，直接送往片上外设（如 UART 接收端）或 ADC 模块（采集模拟电压）。</li>
+</ul>
+</li>
+<li><em><strong>输出通道</strong></em>
+<ul>
+<li><strong>输出数据寄存器 (ODR)</strong>：承载 CPU 写入的输出数据。</li>
+<li><strong>位设置/清除寄存器 (BSRR)</strong>：允许对 ODR 的特定位进行独立置位或清零。</li>
+<li><strong>输出控制逻辑</strong>：作为多路复用器，决定引脚输出信号的来源（来自 CPU 写入的寄存器或来自片上外设的硬件信号）。</li>
+<li><strong>P-MOS / N-MOS 驱动器</strong>：
+<ul>
+<li><strong>推挽模式 (Push-Pull)</strong>：两个 MOS 管交替导通，具备较强的电流驱动能力，可直接输出高电平或低电平。</li>
+<li><strong>开漏模式 (Open-Drain)</strong>：仅 N-MOS 工作，输出高电平时呈高阻态，通常需外接上拉电阻以实现逻辑电平转换。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/component-packages-sensor-interfaces-q/" class="link">Component packages and sensor interfaces Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/eight-gpio-operating-modes/" class="link">Eight GPIO operating modes <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">GPIO Pin与 GPIO Port</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">GPIO 幕后的工作原理</a><a href="#sec-2" data-anchor="sec-2">GPIO 组成</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

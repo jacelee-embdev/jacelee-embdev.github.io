@@ -1,0 +1,266 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finite-state machines for button events · Jace Lee</title><meta name="description" content="Represent button behavior with a transition diagram and state table."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Finite-state machines for button events · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/finite-state-machines-button-events/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/finite-state-machines-button-events/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/finite-state-machines-button-events/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/finite-state-machines-button-events/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Finite-state machines for button events</h1>
+      <div class="tags"><a href="/en/articles/?tag=C%20%26%20architecture">C &amp; architecture</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Represent button behavior with a transition diagram and state table.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">什么是“状态机”?</a><a href="#sec-2" data-anchor="sec-2">状态机的四要素</a><a href="#sec-3" data-anchor="sec-3">什么是有限状态机?</a><a href="#sec-4" data-anchor="sec-4">分析方法:状态迁移图</a><a href="#sec-5" data-anchor="sec-5">分析方法:状态表</a><a href="#sec-6" data-anchor="sec-6">实例分析</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">什么是“状态机”?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>状态就是一个对象在某一时刻所处的工作阶段。</li>
+<li>状态机:把一个对象的所有工作情况划分成若干状态，再根据不同的事件或条件，在这些状态之间进行切换。</li>
+</ul>
+<p>它既是一种描述系统运行规则的<strong>数学模型</strong>，也是嵌入式编程中常用的一种<strong>程序设计思路</strong>。</p>
+</blockquote>
+<h2 id="sec-2">状态机的四要素<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>要素</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>现态</td>
+<td>当前所处的状态</td>
+</tr>
+<tr>
+<td>条件</td>
+<td>触发状态变化的事件或判断条件</td>
+</tr>
+<tr>
+<td>动作</td>
+<td>条件满足后执行的操作</td>
+</tr>
+<tr>
+<td>次态</td>
+<td>动作执行后进入的新状态</td>
+</tr>
+</tbody>
+</table>
+<p><strong>现态 + 条件 → 执行动作 + 进入次态</strong></p>
+<p><strong>“次态”是相对于“现态”而言的，“次态”一旦被激活，就转变成新的“现态”</strong></p>
+<h2 id="sec-3">什么是有限状态机?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>实际编程中的状态数量通常是有限的，并且可以明确列举。</p>
+<p>因此一般所说的状态机，通常就是：<strong>有限状态机，Finite State Machine，简称 FSM。</strong></p>
+</blockquote>
+<h2 id="sec-4">分析方法:状态迁移图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><img data-no-lazy="" width="1448" height="1086" src="/media/finite-state-machines-button-events/state_diagram.png" alt="状态迁移图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+<h2 id="sec-5">分析方法:状态表<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>状态（现态）</th>
+<th>状态描述</th>
+<th>条件</th>
+<th>附加条件</th>
+<th>动作</th>
+<th>次态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>状态1</td>
+<td>（略……）</td>
+<td>条件1</td>
+<td></td>
+<td>-</td>
+<td>状态2</td>
+</tr>
+<tr>
+<td>状态1</td>
+<td>（略……）</td>
+<td>条件2</td>
+<td></td>
+<td>动作1</td>
+<td>状态3</td>
+</tr>
+<tr>
+<td>状态2</td>
+<td>（略……）</td>
+<td>条件3</td>
+<td>附加条件满足</td>
+<td>-</td>
+<td>状态4</td>
+</tr>
+<tr>
+<td>状态2</td>
+<td>（略……）</td>
+<td>条件3</td>
+<td>附加条件不满足</td>
+<td>-</td>
+<td>状态3</td>
+</tr>
+<tr>
+<td>状态2</td>
+<td>（略……）</td>
+<td>条件5</td>
+<td></td>
+<td>-</td>
+<td>状态1</td>
+</tr>
+<tr>
+<td>状态2</td>
+<td>（略……）</td>
+<td>条件6</td>
+<td></td>
+<td>动作2</td>
+<td>-</td>
+</tr>
+<tr>
+<td>状态3</td>
+<td>（略……）</td>
+<td>条件4</td>
+<td></td>
+<td>-</td>
+<td>状态4</td>
+</tr>
+<tr>
+<td>状态3</td>
+<td>（略……）</td>
+<td>条件5</td>
+<td></td>
+<td>-</td>
+<td>状态1</td>
+</tr>
+<tr>
+<td>状态4</td>
+<td>（略……）</td>
+<td>条件5</td>
+<td></td>
+<td>-</td>
+<td>状态1</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/finite-state-machines-button-events/state_transition_tables.xlsx" download="">状态迁移表示例与按键状态表（Excel）</a></p>
+<h2 id="sec-6">实例分析<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>确定有限状态个数</p>
+<blockquote>
+<ul>
+<li>按键在硬件层面确实只有两种状态：<strong>按键按下、按键松开。</strong></li>
+<li>但是为了识别短按和长按，程序中的状态机需要记录“按下检测过程”，因此可以划分为三个逻辑状态：</li>
+</ul>
+<p><strong>未检测、检测中、检测完成</strong></p>
+</blockquote>
+</li>
+<li>
+<p>统计信息:编写状态迁移表</p>
+<p><strong>按键状态迁移表</strong></p>
+<p>说明：按键硬件状态只有“按下、松开”；程序逻辑状态划分为“未检测、检测中、检测完成”。</p>
+<p>时间参数：t1＝按键按下时刻，t2＝按键松开时刻，Δt＝t2－t1，T_long＝长按判定阈值。</p>
+<table>
+<thead>
+<tr>
+<th>状态（现态）</th>
+<th>状态描述</th>
+<th>条件（按键事件）</th>
+<th>条件（附加条件）</th>
+<th>动作</th>
+<th>响应结果</th>
+<th>次态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>未检测</td>
+<td>等待按键动作</td>
+<td>按键松开</td>
+<td>—</td>
+<td>保持等待</td>
+<td>松开</td>
+<td>未检测</td>
+</tr>
+<tr>
+<td>未检测</td>
+<td>等待按键动作</td>
+<td>按键按下</td>
+<td>—</td>
+<td>记录按下时刻 t1</td>
+<td>暂无响应</td>
+<td>检测中</td>
+</tr>
+<tr>
+<td>检测中</td>
+<td>按键已按下，正在记录按压时间</td>
+<td>按键保持按下</td>
+<td>—</td>
+<td>持续计时</td>
+<td>暂无响应</td>
+<td>检测中</td>
+</tr>
+<tr>
+<td>检测中</td>
+<td>按键已按下，正在记录按压时间</td>
+<td>按键松开</td>
+<td>—</td>
+<td>记录松开时刻 t2，并计算 Δt</td>
+<td>暂无响应</td>
+<td>检测完成</td>
+</tr>
+<tr>
+<td>检测完成</td>
+<td>根据按压持续时间判定按键类型</td>
+<td>结果判定</td>
+<td>0＜Δt＜T_long</td>
+<td>输出短按事件</td>
+<td>短按</td>
+<td>未检测</td>
+</tr>
+<tr>
+<td>检测完成</td>
+<td>根据按压持续时间判定按键类型</td>
+<td>结果判定</td>
+<td>Δt≥T_long</td>
+<td>输出长按事件</td>
+<td>长按</td>
+<td>未检测</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/finite-state-machines-button-events/state_transition_tables.xlsx" download="">状态迁移表示例与按键状态表（Excel）</a></p>
+</li>
+<li>
+<p>状态形象化:绘制状态迁移图</p>
+<blockquote>
+<p><img data-no-lazy="" width="1448" height="1086" src="/media/finite-state-machines-button-events/button_state_diagram.png" alt="按键状态迁移图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/007_FreeRTOS_Button_Short_Long_Press" target="_blank" rel="noopener noreferrer">007_FreeRTOS_Button_Short_Long_Press</a></td>
+<td>按键状态迁移与单击、长按判定</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/007_FreeRTOS_Button_Short_Long_Press/BSP/key/src/bsp_key.c#L101" title="key_detect_event" target="_blank" rel="noopener noreferrer">bsp_key.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/button-state-machine/">Button state machine</a></h3><p class="minor">Distinguish a click from a long press.</p></div><div class="targets link"><a href="/en/labs/button-state-machine/">Notes 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/007_FreeRTOS_Button_Short_Long_Press" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/c-keywords-stm32-clocks-q/" class="link">C keywords and STM32 clocks Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/pointers-hardware-up/" class="link">Pointers from the hardware up <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">什么是“状态机”?</a><a href="#sec-2" data-anchor="sec-2">状态机的四要素</a><a href="#sec-3" data-anchor="sec-3">什么是有限状态机?</a><a href="#sec-4" data-anchor="sec-4">分析方法:状态迁移图</a><a href="#sec-5" data-anchor="sec-5">分析方法:状态表</a><a href="#sec-6" data-anchor="sec-6">实例分析</a><b>Labs</b><a href="/en/labs/button-state-machine/">Button state machine</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

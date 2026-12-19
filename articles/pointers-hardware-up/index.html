@@ -1,0 +1,114 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从计算机底层理解指针 · Jace Lee</title><meta name="description" content="将变量地址放到计算机存储层次中，理解指针与间接访问。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="从计算机底层理解指针 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/pointers-hardware-up/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/pointers-hardware-up/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/pointers-hardware-up/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/pointers-hardware-up/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>从计算机底层理解指针</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E6%8C%87%E9%92%88">指针</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">计算机的存储层级</a><a href="#sec-2" data-anchor="sec-2">SRAM 与 DRAM</a><a href="#sec-3" data-anchor="sec-3">底层存储结构</a><a href="#sec-4" data-anchor="sec-4">内存地址与译码器</a><a href="#sec-5" data-anchor="sec-5">从底层理解指针</a></details>
+      <div class="reading"><h2 id="sec-1">计算机的存储层级<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>按照读取速度由慢到快，大致可以分为：<strong>硬盘 / SSD → 内存条 → CPU 缓存</strong></p>
+<p>CPU 缓存通常分为 <strong>L1、L2、L3</strong>，一般速度依次降低，容量依次增大。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>存储介质</th>
+<th>主要特点</th>
+<th>常见容量级别</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>硬盘 / SSD</td>
+<td>速度较慢，用于长期保存数据(MB/S)</td>
+<td>TB</td>
+</tr>
+<tr>
+<td>内存条</td>
+<td>速度较快，用于存放正在运行的程序和数据(GB/S)</td>
+<td>GB</td>
+</tr>
+<tr>
+<td>CPU 缓存</td>
+<td>位于 CPU 内部或附近，速度极快(TB/S)</td>
+<td>KB～MB</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-2">SRAM 与 DRAM<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>RAM，即随机存取存储器，主要包括两类：</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>主要用途</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SRAM</td>
+<td>CPU 缓存</td>
+<td>速度快、成本高、容量较小</td>
+</tr>
+<tr>
+<td>DRAM</td>
+<td>计算机内存条</td>
+<td>速度较慢、成本低、容量较大</td>
+</tr>
+</tbody>
+</table>
+<p><strong>二者断电后数据都会丢失，均属于易失性存储器。</strong></p>
+<h2 id="sec-3">底层存储结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>SRAM 的基本存储单元由晶体管构成，可形成类似触发器的锁存结构。
+<ul>
+<li>不需要定期刷新</li>
+<li>速度较快</li>
+<li>一个存储单元占用的晶体管较多</li>
+</ul>
+</li>
+<li>DRAM 的基本存储单元通常由 一个晶体管 + 一个电容 组成。
+<ul>
+<li>电容通过是否存有电荷表示二进制数据，但电荷会逐渐泄漏，因此需要定期刷新。</li>
+</ul>
+</li>
+</ul>
+</blockquote>
+<p><img data-no-lazy="" width="1672" height="941" src="/media/pointers-hardware-up/sram_dram.png" alt="SRAM 与 DRAM 存储单元" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-4">内存地址与译码器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>内存由大量存储单元组成，每个存储单元都有唯一的编号，这个编号就是<strong>内存地址</strong>。</p>
+<p>当 CPU 访问内存时：<strong>内存地址 → 地址译码器 → 选中对应的存储单元 → 读取或写入数据</strong></p>
+</blockquote>
+<h2 id="sec-5">从底层理解指针<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>C 语言中的指针，本质上是一个<strong>保存内存地址的变量</strong>。</p>
+<p>从硬件角度看,通过指针访问数据时，指针中保存的地址会被送入地址译码电路，由译码器选中相应的存储单元。</p>
+<pre><code class="language-text">指针保存地址
+      ↓
+地址送入译码器
+      ↓
+定位内存中的存储单元
+      ↓
+读取或修改其中的数据
+</code></pre>
+<p><img data-no-lazy="" width="1672" height="941" src="/media/pointers-hardware-up/pointer_memory.png" alt="指针与内存地址的关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/c-keywords-stm32-clocks-q/" class="link">C 语言关键字与 STM32 时钟知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/finite-state-machines-button-events/" class="link">有限状态机与按键状态迁移 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">计算机的存储层级</a><a href="#sec-2" data-anchor="sec-2">SRAM 与 DRAM</a><a href="#sec-3" data-anchor="sec-3">底层存储结构</a><a href="#sec-4" data-anchor="sec-4">内存地址与译码器</a><a href="#sec-5" data-anchor="sec-5">从底层理解指针</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

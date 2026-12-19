@@ -1,0 +1,258 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DMA · Jace Lee</title><meta name="description" content="对照 DMA 传输模式和状态标志，理解串口空闲接收的工作过程。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="DMA · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/dma-modes-interrupts-stm32h7/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/dma-modes-interrupts-stm32h7/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/dma-modes-interrupts-stm32h7/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/dma-modes-interrupts-stm32h7/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>DMA</h1>
+      <div class="tags"><a href="/articles/?tag=DMA">DMA</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">DMA 的概念与作用</a><a href="#sec-2" data-anchor="sec-2">DMA 的工作原理</a><a href="#sec-3" data-anchor="sec-3">DMA 的工作模式</a><a href="#sec-4" data-anchor="sec-4">DMA 中断与标志位</a><a href="#sec-5" data-anchor="sec-5">DMA + UART 空闲中断</a><a href="#sec-6" data-anchor="sec-6">STM32H7 DMA 的使用限制</a></details>
+      <div class="reading"><h2 id="sec-1">DMA 的概念与作用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>DMA（Direct Memory Access，直接存储器访问）是一种自动搬运数据的硬件机制，无需 CPU 直接参与每次数据传输。</p>
+<p>以串口发送为例：</p>
+<ul>
+<li>普通方式：RAM → CPU → USART</li>
+<li>DMA 方式：RAM → DMA → USART</li>
+</ul>
+<p><strong>CPU 负责配置 DMA 和处理结果，数据搬运由 DMA 硬件自动完成。</strong> 从而减轻 CPU 负担，提高传输效率和系统实时性。</p>
+<h2 id="sec-2">DMA 的工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>DMA 的工作本质是按照预先配置的规则，将数据从一个地址搬运到另一个地址。</p>
+<p>CPU 配置源地址、目标地址、传输数量、数据宽度等参数后，使能 DMA。DMA 自动完成数据搬运，传输完成后置位相应标志，或通过中断通知 CPU。</p>
+<ol>
+<li>
+<p><strong>DMA 的三种传输方向</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>传输方向</strong></th>
+<th><strong>数据流向</strong></th>
+<th><strong>典型应用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Peripheral to Memory</td>
+<td>外设 → 存储器</td>
+<td>USART 接收、ADC 采样</td>
+</tr>
+<tr>
+<td>Memory to Peripheral</td>
+<td>存储器 → 外设</td>
+<td>USART 发送、DAC 输出</td>
+</tr>
+<tr>
+<td>Memory to Memory</td>
+<td>存储器 → 存储器</td>
+<td>数组拷贝、缓冲区搬运</td>
+</tr>
+</tbody>
+</table>
+<p>三种传输方式的本质相同，区别在于源地址和目标地址分别属于外设还是存储器。</p>
+</li>
+<li>
+<p><strong>DMA 的关键配置参数</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>配置参数</strong></th>
+<th><strong>作用及注意事项</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>源地址与目标地址</td>
+<td>确定数据从哪里读取、写入哪里</td>
+</tr>
+<tr>
+<td>传输数量</td>
+<td>指定搬运的数据单位个数，不一定是字节数</td>
+</tr>
+<tr>
+<td>数据宽度</td>
+<td>Byte（8 位）、Half Word（16 位）、Word（32 位）</td>
+</tr>
+<tr>
+<td>传输方向</td>
+<td>根据实际数据流向配置</td>
+</tr>
+<tr>
+<td>地址自增</td>
+<td>外设地址通常固定，存储器地址通常自增</td>
+</tr>
+<tr>
+<td>工作模式</td>
+<td>普通模式或循环模式</td>
+</tr>
+</tbody>
+</table>
+<p>其中，<strong>地址自增</strong>需要特别注意。外设的数据寄存器地址通常固定，而数组中的数据需要依次存取不同位置，因此通常开启存储器地址自增，关闭外设地址自增。配置错误可能导致数据被反复覆盖。</p>
+</li>
+</ol>
+<h2 id="sec-3">DMA 的工作模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="763" height="305" src="/media/dma-modes-interrupts-stm32h7/normal_transfer.png" alt="普通模式传输完成后停止" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="761" height="332" src="/media/dma-modes-interrupts-stm32h7/circular_transfer.png" alt="循环模式传输完成后回到起点" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>循环模式下，DMA 不会等待 CPU 处理完缓冲区中的数据。如果处理不及时，旧数据可能被新数据覆盖。</p>
+<h2 id="sec-4">DMA 中断与标志位<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>DMA 在传输过程中会产生相应的状态标志，使能对应中断后，可以通知 CPU 进行处理。</p>
+<table>
+<thead>
+<tr>
+<th><strong>标志</strong></th>
+<th><strong>含义</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TC（Transfer Complete）</td>
+<td>传输完成</td>
+</tr>
+<tr>
+<td>HT（Half Transfer）</td>
+<td>半传输完成</td>
+</tr>
+<tr>
+<td>TE（Transfer Error）</td>
+<td>传输错误</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/dma-modes-interrupts-stm32h7/dma_interrupt_flags.png" target="_blank" rel="noopener">查看原图《DMA 传输完成、半传输和错误标志》</a></p>
+<p>半传输中断常用于连续采样和循环缓冲区场景，CPU 可以处理前半部分数据，同时 DMA 继续填充后半部分。</p>
+<p>与普通串口逐字节接收中断相比，DMA 通常在完成一批数据的搬运后才通知 CPU，从而减少中断次数。</p>
+<h2 id="sec-5">DMA + UART 空闲中断<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>空闲中断（IDLE）</strong></p>
+<p>空闲中断并不是指 CPU 处于空闲状态，而是指 UART 接收过数据后，RX 线路持续空闲达到一个字符帧的时间，此时 UART 硬件置位 IDLE 标志，并在使能对应中断的情况下触发中断。</p>
+<p><img data-no-lazy="" width="749" height="379" src="/media/dma-modes-interrupts-stm32h7/uart_idle_detection.png" alt="串口接收线持续空闲一个字符时间后触发空闲中断" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>为什么 DMA 要配合空闲中断</strong></p>
+<p>在不定长数据接收场景中，接收端无法提前确定本次会收到多少字节。</p>
+<table>
+<thead>
+<tr>
+<th><strong>接收方式</strong></th>
+<th><strong>特点与局限</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通接收中断</td>
+<td>逐字节处理，中断频繁</td>
+</tr>
+<tr>
+<td>单独使用 DMA</td>
+<td>自动搬运数据，但难以判断不定长数据何时结束</td>
+</tr>
+<tr>
+<td>DMA + IDLE</td>
+<td>自动搬运数据，并在线路空闲时通知 CPU 处理</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/dma-modes-interrupts-stm32h7/uart_reception_methods.png" target="_blank" rel="noopener">查看原图《中断、DMA 与空闲中断接收方式对照》</a></p>
+<p>两者的职责不同：DMA 负责数据搬运，UART IDLE 负责检测线路空闲，CPU 负责数据解析与业务处理。</p>
+<p>需要注意：</p>
+<ul>
+<li>空闲中断属于 UART 外设中断，而不是 DMA 中断。</li>
+<li><strong>IDLE 判断的是时间间隔，而不是协议内容。</strong> 如果发送方在数据包中途停顿过久，也可能提前触发空闲中断，因此实际应用中仍需结合协议规则判断数据包是否完整。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-6">STM32H7 DMA 的使用限制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>STM32H7 使用 DMA 时，需要重点解决两个问题：<strong>内存可访问性与 Cache 数据一致性。</strong></p>
+<ol>
+<li>
+<p><strong>内存可访问性</strong></p>
+<p>不同 DMA 控制器的内存访问范围不同，以 DMA1/DMA2 为例：</p>
+<table>
+<thead>
+<tr>
+<th><strong>内存区域</strong></th>
+<th><strong>起始地址</strong></th>
+<th><strong>是否可访问</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ITCM RAM</td>
+<td><code>0x00000000</code></td>
+<td>×</td>
+</tr>
+<tr>
+<td>DTCM RAM</td>
+<td><code>0x20000000</code></td>
+<td>×</td>
+</tr>
+<tr>
+<td>AXI SRAM</td>
+<td><code>0x24000000</code></td>
+<td>√</td>
+</tr>
+<tr>
+<td>SRAM1/2/3（D2）</td>
+<td><code>0x30000000</code> 起</td>
+<td>√</td>
+</tr>
+<tr>
+<td>SRAM4（D3）</td>
+<td><code>0x38000000</code></td>
+<td>√</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/dma-modes-interrupts-stm32h7/dma_memory_reachability.png" target="_blank" rel="noopener">查看原图《DMA 对各 RAM 区域的访问能力》</a></p>
+<p>部分 STM32H7 工程默认将全局变量和静态变量放在 DTCM 中，导致 DMA 无法访问这些变量。</p>
+<p>因此，需要通过链接文件将 DMA 收发缓冲区放到可访问的内存区域中。</p>
+</li>
+<li>
+<p><strong>Cache 数据一致性</strong></p>
+<p>开启 D-Cache 后，CPU 可能通过 Cache 读写数据，而 DMA 直接读写 SRAM，因此两者访问的数据可能不一致。</p>
+<p><img data-no-lazy="" width="760" height="251" src="/media/dma-modes-interrupts-stm32h7/cache_dma_data_path.png" alt="处理器、数据缓存、SRAM 和 DMA 之间的数据路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>对比项</strong></th>
+<th><strong>DMA 发送（TX）</strong></th>
+<th><strong>DMA 接收（RX）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>访问关系</td>
+<td>CPU 写，DMA 读</td>
+<td>DMA 写，CPU 读</td>
+</tr>
+<tr>
+<td>存在问题</td>
+<td>新数据尚未写回 SRAM</td>
+<td>CPU 仍读取旧 Cache</td>
+</tr>
+<tr>
+<td>解决方法</td>
+<td>Clean（写回）</td>
+<td>Invalidate（失效）</td>
+</tr>
+<tr>
+<td>操作时机</td>
+<td>发送前</td>
+<td>接收前、接收完成后读取前</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/dma-modes-interrupts-stm32h7/dma_cache_maintenance.png" target="_blank" rel="noopener">查看原图《收发方向对应的缓存维护操作》</a></p>
+<p>Cache 维护时，缓冲区起始地址和维护范围应满足 32 字节 Cache Line 对齐要求，避免影响相邻数据。也可以通过 MPU 将 DMA 缓冲区设置为 Non-Cacheable，避免该区域的 Cache 一致性问题。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32h757-cache/" class="link">Cache <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/testing-mpu-read-write-protection/" class="link">实验：MPU读写保护测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">DMA 的概念与作用</a><a href="#sec-2" data-anchor="sec-2">DMA 的工作原理</a><a href="#sec-3" data-anchor="sec-3">DMA 的工作模式</a><a href="#sec-4" data-anchor="sec-4">DMA 中断与标志位</a><a href="#sec-5" data-anchor="sec-5">DMA + UART 空闲中断</a><a href="#sec-6" data-anchor="sec-6">STM32H7 DMA 的使用限制</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

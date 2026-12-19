@@ -1,0 +1,98 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Git 配置与首次提交 · Jace Lee</title><meta name="description" content="从本地仓库初始化、暂存文件到提交并推送第一版代码。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Git 配置与首次提交 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/git-configuration-first-commit/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/git-configuration-first-commit/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/git-configuration-first-commit/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/git-configuration-first-commit/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=7">工程实践与工具</a></div>
+      <h1>Git 配置与首次提交</h1>
+      <div class="tags"><a href="/articles/?tag=Git">Git</a><a href="/articles/?tag=%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7">开发工具</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">全局环境配置（仅需初始配置一次）</a><a href="#sec-2" data-anchor="sec-2">单个项目上云流程（每次新建工程均需执行）</a></details>
+      <div class="reading"><h2 id="sec-1">全局环境配置（仅需初始配置一次）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>生成 SSH 密钥</strong> 生成用于客户端与 Gitee 服务器进行安全加密通信的 Ed25519 算法密钥对。</p>
+<blockquote>
+<pre><code class="language-bash">ssh-keygen <span class="hljs-attr">-t</span> ed25519 <span class="hljs-attr">-C</span> <span class="hljs-string">"Gitee SSH Key"</span>
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>读取并提取公钥</strong> 在终端输出公钥内容，以便复制并配置到 Gitee 账户的安全设置中。</p>
+<blockquote>
+<pre><code class="language-bash"><span class="hljs-built_in">cat</span> ~/.ssh/id_ed25519.pub
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>测试 SSH 连接</strong> 验证本地计算机是否已成功与 Gitee 服务器建立免密通信认证。</p>
+<blockquote>
+<pre><code class="language-bash">ssh <span class="hljs-attr">-T</span> git@gitee.com
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>配置全局身份标识</strong> 设置代码提交时绑定的发件人信息，此处需使用 Gitee 提供的虚拟邮箱以符合平台的隐私保护策略。</p>
+<blockquote>
+<pre><code class="language-bash">git config <span class="hljs-attr">--global</span> user.name <span class="hljs-string">"XX"</span>
+git config <span class="hljs-attr">--global</span> user.email <span class="hljs-string">"XX"</span>
+</code></pre>
+</blockquote>
+</li>
+</ol>
+<hr>
+<h2 id="sec-2">单个项目上云流程（每次新建工程均需执行）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>进入项目文件夹</strong> 切换终端的工作目录至目标代码工程所在的文件夹路径。</p>
+<blockquote>
+<pre><code class="language-bash"><span class="hljs-built_in">cd</span> XX/
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>初始化本地仓库</strong> 在当前目录创建一个空的 Git 仓库，开启对该文件夹内部文件版本变动的追踪。</p>
+<blockquote>
+<pre><code class="language-bash">git init
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>添加文件至暂存区</strong> 将指定文件（或通过 <code>git add .</code> 将所有变动文件）的当前状态提交到暂存区，作为下一步打包的备选。</p>
+<blockquote>
+<pre><code class="language-bash">git add README.md
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>提交至本地仓库</strong> 将暂存区内的文件正式打包，并生成一条携带说明信息（如 "first"）的版本历史记录。</p>
+<blockquote>
+<pre><code class="language-bash">git commit <span class="hljs-attr">-m</span> <span class="hljs-string">"first"</span>
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>关联远程仓库</strong> 为本地仓库绑定对应的 Gitee 云端仓库地址，并将其默认命名为 <code>origin</code>。</p>
+<blockquote>
+<pre><code class="language-bash">git remote add origin git@gitee.com:XX(用户名)/XX(文件夹名称).git
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>首推代码至云端</strong> 将本地的主分支代码推送到远程仓库，并建立上下游关联，后续更新仅需执行简化的 <code>git push</code> 命令。</p>
+<blockquote>
+<pre><code class="language-bash">git push <span class="hljs-attr">-u</span> origin <span class="hljs-string">"master"</span>
+</code></pre>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=7" class="link">工程实践与工具 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/installing-git-setting-up-ssh-gitee/" class="link">Git 安装与 Gitee 的 SSH 配置 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/git-ignore-rules-everyday-commands/" class="link">Git 忽略规则与常用命令 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">全局环境配置（仅需初始配置一次）</a><a href="#sec-2" data-anchor="sec-2">单个项目上云流程（每次新建工程均需执行）</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

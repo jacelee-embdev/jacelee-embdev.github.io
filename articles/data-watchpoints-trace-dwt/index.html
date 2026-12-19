@@ -1,0 +1,78 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DWT 数据观察点与跟踪 · Jace Lee</title><meta name="description" content="配置比较条件，观察指定地址的访问和处理器运行事件。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="DWT 数据观察点与跟踪 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/data-watchpoints-trace-dwt/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/data-watchpoints-trace-dwt/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/data-watchpoints-trace-dwt/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/data-watchpoints-trace-dwt/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>DWT 数据观察点与跟踪</h1>
+      <div class="tags"><a href="/articles/?tag=DWT">DWT</a><a href="/articles/?tag=Cortex-M">Cortex-M</a><a href="/articles/?tag=CoreSight">CoreSight</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">Comparator：条件监测与事件触发</a><a href="#sec-2" data-anchor="sec-2">性能计数器</a><a href="#sec-3" data-anchor="sec-3">其他 Trace 功能</a><a href="#sec-4" data-anchor="sec-4">核心关系</a></details>
+      <div class="reading"><h2 id="sec-1">Comparator：条件监测与事件触发<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p>DWT 内含 <strong>4 个 Comparator</strong>，用于监测特定条件，并在匹配后产生相应事件。</p>
+</li>
+<li>
+<p>每个 Comparator 对应 3 个核心寄存器：</p>
+<ul>
+<li><strong>COMP</strong>：设置比较目标值。</li>
+<li><strong>MASK</strong>：屏蔽若干低位，确定匹配范围。</li>
+<li><strong>FUNCTION</strong>：配置 Comparator 的具体功能及匹配后的事件。</li>
+</ul>
+</li>
+<li>
+<p>主要用途包括：</p>
+<ul>
+<li>Hardware Watchpoint；</li>
+<li>ETM Trigger；</li>
+<li>PC Sampling Trigger；</li>
+<li>Data Address Sampling Trigger；</li>
+<li>Comparator 0 还可用于比较 <code>CYCCNT</code>。</li>
+</ul>
+</li>
+<li>
+<p>配置规则：先配置 MASK / COMP,最后配置 FUNCTION.</p>
+<p>修改 Comparator 功能时，应先将 <code>FUNCTION</code> 清零使其失能，再重新配置。</p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-2">性能计数器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ol>
+<li>DWT 还包含多种性能计数器，可统计：
+<ul>
+<li>CPU Clock Cycle；</li>
+<li>Folded Instruction；</li>
+<li>LSU 操作；</li>
+<li>Sleep Cycle；</li>
+<li>CPI；</li>
+<li>Interrupt Overhead。</li>
+</ul>
+</li>
+<li>其中 <strong>CYCCNT</strong> 最常用，用于统计 CPU 周期数，可进一步用于代码执行时间测量和性能分析。</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">其他 Trace 功能<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>DWT 还支持：</p>
+<ul>
+<li>周期性 PC Sampling；</li>
+<li>Interrupt Event Trace。</li>
+</ul>
+</blockquote>
+<h2 id="sec-4">核心关系<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p><img data-no-lazy="" width="623" height="267" src="/media/data-watchpoints-trace-dwt/dwt_components.png" alt="DWT 比较器、计数器与跟踪功能" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/inside-cortex-m3-trace-system/" class="link">Cortex-M3 跟踪系统概览 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/instrumentation-trace-macrocell-itm/" class="link">ITM 仪器化跟踪宏单元 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">Comparator：条件监测与事件触发</a><a href="#sec-2" data-anchor="sec-2">性能计数器</a><a href="#sec-3" data-anchor="sec-3">其他 Trace 功能</a><a href="#sec-4" data-anchor="sec-4">核心关系</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

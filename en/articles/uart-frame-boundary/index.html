@@ -1,0 +1,109 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receiving variable-length UART frames · Jace Lee</title><meta name="description" content="How can idle-line interrupts, protocol fields or timeouts mark the end of a frame?"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Receiving variable-length UART frames · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/uart-frame-boundary/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/uart-frame-boundary/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/uart-frame-boundary/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/uart-frame-boundary/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>Receiving variable-length UART frames</h1>
+      <div class="tags"><a href="/en/articles/?tag=UART">UART</a><a href="/en/articles/?tag=IDLE">IDLE</a><span class="minor">3 min read</span></div>
+      <div class="tags series-links">In this series <a href="/en/topics/uart-reception/#entry-uart-frame-boundary" class="link" data-series="uart-reception">UART reception and framing</a></div>
+      
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Idle-line interrupts</a><a href="#sec-2" data-anchor="sec-2">Protocol framing with a header, trailer or length field</a><a href="#sec-3" data-anchor="sec-3">Receive timeout</a></details>
+      <div class="reading"><p><strong>When you don’t know how many bytes to expect, how can you tell that a frame is complete?</strong></p>
+<h2 id="sec-1">Idle-line interrupts<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>Principle</p>
+<p>The USART’s <strong>IDLE detector</strong> tells us when the sender has paused.</p>
+<p>Keep receiving bytes until a gap in the stream triggers an <strong>IDLE interrupt</strong>. Treat the bytes collected so far as one frame. This works with conventional receive interrupts or DMA.</p>
+</li>
+<li>
+<p>Implementation</p>
+<p><strong>Receive interrupt + IDLE</strong></p>
+<p><code>RXNE → Store each byte and increment RxCnt → IDLE → RxLen = RxCnt → Set completion flag → Clear RxCnt</code></p>
+<p>Here the software counter <code>RxCnt</code> provides the received length directly.</p>
+<p><strong>DMA + IDLE</strong></p>
+<p><code>DMA transfers bytes → IDLE → Stop DMA → Calculate RxLen from the remaining count → Set completion flag → Restart DMA</code></p>
+<p><code>RxLen = DMA buffer capacity - remaining DMA transfer count</code></p>
+</li>
+<li>
+<p>Trade-offs</p>
+<ul>
+<li>The receiver doesn’t need the length in advance.</li>
+<li>No specific packet format is required.</li>
+<li>DMA with IDLE detection works well for larger or continuous transfers.</li>
+<li><strong>A gap in the byte stream defines the frame boundary.</strong></li>
+<li>A long pause within a frame can look like the end of that frame.</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-2">Protocol framing with a header, trailer or length field<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>Principle</p>
+<p>The <strong>protocol defines the frame boundaries</strong> using one or more of these fields.</p>
+<ul>
+<li>A fixed header marks the start of a frame.</li>
+<li>A length field gives the number of payload bytes to follow.</li>
+<li>A fixed trailer can mark or confirm the end of a frame.</li>
+</ul>
+<p>Example format — <code>Header (0x5A 0xA5) + Length (1 byte) + Payload (N bytes)</code></p>
+</li>
+<li>
+<p>Implementation</p>
+<p>A simple <strong>protocol state machine</strong> can process the input byte by byte.</p>
+<p><code>Wait for header byte 1 → Wait for header byte 2 → Read N → Receive N payload bytes → Frame complete</code></p>
+<p>In the example above, the frame is complete when <code>RxCnt == N + 3</code>.</p>
+<p>If the protocol also specifies a trailer, check it after receiving the expected payload before accepting the frame.</p>
+</li>
+<li>
+<p>Trade-offs</p>
+<p>The protocol determines where a frame ends, so brief pauses between bytes are harmless. Checking the frame format also improves reliability.</p>
+</li>
+</ol>
+<h2 id="sec-3">Receive timeout<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>Principle</p>
+<p>As with IDLE detection, <strong>a sufficiently long gap between received bytes ends the frame</strong>.</p>
+<ul>
+<li>With IDLE, the USART hardware detects the gap.</li>
+<li>With a timeout, a timer or software counter measures it. A common design combines UART receive interrupts with a timeout check.</li>
+</ul>
+</li>
+<li>
+<p>Implementation</p>
+<p>On every incoming byte, <code>store the byte → increment RxCnt → mark reception in progress → reset the timeout counter</code>.</p>
+<p>The timer then follows this sequence.</p>
+<p><code>No new byte → Keep counting ticks → Threshold exceeded → RxLen = RxCnt → Set completion flag</code></p>
+</li>
+<li>
+<p>Choosing a timeout</p>
+<p>Account for both <strong>baud rate and transmission time per byte</strong>.</p>
+<p>For example, an 8N1 byte occupies one start bit, eight data bits and one stop bit, for a total of ten bits. At 9600 baud, <code>Tbyte = 10 / 9600 ≈ 1.04 ms</code>. A starting point for this example is <strong>at least 1.5 times the transmission time per byte</strong>. Increase it if the sender needs longer gaps.</p>
+</li>
+<li>
+<p>Timing options</p>
+<p><strong>Hardware timer.</strong> Offers high precision and fine resolution.</p>
+<p><strong>Software timing or SysTick.</strong> Saves a hardware timer, with resolution limited by the tick period.</p>
+</li>
+<li>
+<p>Trade-offs</p>
+<ul>
+<li>No fixed protocol or frame length is required.</li>
+<li>You control the timeout threshold.</li>
+<li>Match the threshold to the baud rate and the sender’s timing.</li>
+<li>A short timeout can split a frame. A long one delays completion detection.</li>
+</ul>
+</li>
+</ol>
+</div>
+      <div class="note series" data-topic="uart-reception" hidden><a href="/en/topics/uart-reception/#entry-uart-frame-boundary" class="link">UART reception and framing　·　3 / 6</a>
+   <div class="neighbors"><a href="/en/articles/uart-driver-layers/?topic=uart-reception"><small>Previous</small><span>Designing a layered UART driver</span></a><a href="/en/articles/ring-buffer/?topic=uart-reception"><small>Next</small><span>Designing and implementing a ring buffer</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/high-speed-uart-driver-freertos/" class="link">A high-speed UART driver for FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/state-machine-uart-reception/" class="link">A state machine for UART reception <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Idle-line interrupts</a><a href="#sec-2" data-anchor="sec-2">Protocol framing with a header, trailer or length field</a><a href="#sec-3" data-anchor="sec-3">Receive timeout</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

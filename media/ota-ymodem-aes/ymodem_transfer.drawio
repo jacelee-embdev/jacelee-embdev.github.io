@@ -1,0 +1,362 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron">
+  <diagram id="ymodem-single-file" name="Ymodem单文件典型传输流程分析">
+    <mxGraphModel dx="3778" dy="2198" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sequence" parent="1" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="60" y="200" width="2310" height="1830" as="geometry" />
+        </mxCell>
+        <mxCell id="packet" parent="1" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="2430" y="200" width="1350" height="435" as="geometry" />
+        </mxCell>
+        <mxCell id="exceptions" parent="1" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#FBF7ED;strokeColor=#DCCEAA;fontColor=#887544;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="2430" y="680" width="1350" height="740" as="geometry" />
+        </mxCell>
+        <mxCell id="adapters" parent="1" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="2430" y="1470" width="1350" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="data-loop" parent="sequence" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;dashed=1;dashPattern=6 4;" value="">
+          <mxGeometry x="90.0" y="610.0" width="2120" height="500" as="geometry" />
+        </mxCell>
+        <mxCell id="sender-life" parent="sequence" vertex="1" style="rounded=0;fillColor=#D1DCE5;strokeColor=none;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="389.0" y="155.0" width="2" height="1485" as="geometry" />
+        </mxCell>
+        <mxCell id="receiver-life" parent="sequence" vertex="1" style="rounded=0;fillColor=#D1DCE5;strokeColor=none;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="1689.0" y="155.0" width="2" height="1485" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=46;fontColor=#233142;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="DSN-08 Ymodem单文件典型传输流程分析">
+          <mxGeometry x="70" y="34" width="3690" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="发送端 ↔ 设备端（Bootloader / APP）；按当前代码展示一次单文件接收。">
+          <mxGeometry x="74" y="117" width="3650" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="sequence-title" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=30;fontColor=#455B71;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="单文件传输时序 · 时间向下">
+          <mxGeometry x="30.0" y="18.0" width="2250" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="sender" parent="sequence" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=27;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="发送端 · 上位机">
+          <mxGeometry x="110.0" y="85.0" width="560" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="receiver" parent="sequence" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=27;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="接收端 · Bootloader / APP">
+          <mxGeometry x="1355.0" y="85.0" width="670" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="stage1" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#71808E;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" value="01 · 请求传输">
+          <mxGeometry x="35.0" y="203.0" width="290" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="stage2" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#71808E;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" value="02 · 文件信息">
+          <mxGeometry x="35.0" y="356.0" width="290" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="stage3" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#71808E;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" value="03 · 数据传输">
+          <mxGeometry x="35.0" y="636.0" width="290" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="stage4" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#71808E;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" value="04 · 结束会话">
+          <mxGeometry x="35.0" y="1156.0" width="290" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="request-C-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="241.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="request-C-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="241.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="request-C" parent="1" edge="1" source="request-C-R" target="request-C-S" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#83A79A;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="request-C-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="C (0x43) · 请求 CRC 模式">
+          <mxGeometry x="560.0" y="198.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="initial-note" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="Boot：首次等待超时后发 C&lt;br&gt;APP：准备 DMA 后立即发 C">
+          <mxGeometry x="1740.0" y="190.0" width="510" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="file-header-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="396.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="file-header-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="396.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="file-header" parent="1" edge="1" source="file-header-S" target="file-header-R" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#8DA3B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="file-header-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="0 号首包 · 文件名 + NUL + 长度字符串">
+          <mxGeometry x="560.0" y="353.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="header-note" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="检查序号与 CRC，解析文件信息&lt;br&gt;APP 先等待文件准备完成">
+          <mxGeometry x="1740.0" y="335.0" width="510" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="header-ack-C-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="516.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="header-ack-C-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="516.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="header-ack-C" parent="1" edge="1" source="header-ack-C-R" target="header-ack-C-S" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#83A79A;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="header-ack-C-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="ACK (0x06)，随后 C (0x43)">
+          <mxGeometry x="560.0" y="473.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="loop-title" parent="data-loop" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#416180;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" value="循环：1…N 数据包，逐包确认">
+          <mxGeometry x="470.0" y="5" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="data-first-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="696.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="data-first-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="696.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="data-first" parent="1" edge="1" source="data-first-S" target="data-first-R" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#8DA3B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="data-first-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="数据包 1 · SOH / STX + 序号 + 数据 + CRC">
+          <mxGeometry x="560.0" y="653.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="data-note" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="校验 → 有效字节交存储处理&lt;br&gt;处理成功后 ACK">
+          <mxGeometry x="1740.0" y="660.0" width="510" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="data-first-ack-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="796.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="data-first-ack-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="796.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="data-first-ack" parent="1" edge="1" source="data-first-ack-R" target="data-first-ack-S" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#83A79A;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="data-first-ack-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="ACK · 本包处理完成">
+          <mxGeometry x="560.0" y="753.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="ellipsis" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=35;fontColor=#9AAAB8;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="···">
+          <mxGeometry x="640.0" y="845.0" width="800" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="data-last-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="946.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="data-last-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="946.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="data-last" parent="1" edge="1" source="data-last-S" target="data-last-R" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#8DA3B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="data-last-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="后续数据包 … 最后一包">
+          <mxGeometry x="560.0" y="903.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="last-note" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="序号按 8 位回绕&lt;br&gt;末包仅保存有效文件字节&lt;br&gt;填充参与 CRC，不保存">
+          <mxGeometry x="1740.0" y="910.0" width="510" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="data-last-ack-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="1056.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="data-last-ack-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="1056.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="data-last-ack" parent="1" edge="1" source="data-last-ack-R" target="data-last-ack-S" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#83A79A;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="data-last-ack-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="ACK · 继续等待下一包 / EOT">
+          <mxGeometry x="560.0" y="1013.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="file-EOT-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="1206.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="file-EOT-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="1206.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="file-EOT" parent="1" edge="1" source="file-EOT-S" target="file-EOT-R" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#8DA3B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="file-EOT-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="EOT (0x04) · 文件数据结束">
+          <mxGeometry x="560.0" y="1163.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="eot-note" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="已处理长度 = 声明长度&lt;br&gt;Boot：Flush A 区&lt;br&gt;APP：检查写故障标志">
+          <mxGeometry x="1740.0" y="1150.0" width="510" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="eot-ack-C-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="1331.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="eot-ack-C-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="1331.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="eot-ack-C" parent="1" edge="1" source="eot-ack-C-R" target="eot-ack-C-S" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#83A79A;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eot-ack-C-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="ACK，随后 C · 请求结束包">
+          <mxGeometry x="560.0" y="1288.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="empty-header-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="1456.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="empty-header-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="1456.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="empty-header" parent="1" edge="1" source="empty-header-S" target="empty-header-R" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#8DA3B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="empty-header-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="0 号尾包 · 空文件名（数据区首字节 NUL）">
+          <mxGeometry x="560.0" y="1413.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="tail-note" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="仍需序号、反码及 CRC 有效&lt;br&gt;第二个非空文件会被拒绝">
+          <mxGeometry x="1740.0" y="1415.0" width="510" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="final-ACK-S" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="386.5" y="1586.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="final-ACK-R" parent="sequence" vertex="1" style="ellipse;fillColor=#9BAFBD;strokeColor=#9BAFBD;strokeWidth=1;" value="">
+          <mxGeometry x="1686.5" y="1586.5" width="7" height="7" as="geometry" />
+        </mxCell>
+        <mxCell id="final-ACK" parent="1" edge="1" source="final-ACK-R" target="final-ACK-S" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#83A79A;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="final-ACK-label" parent="sequence" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526B7C;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="ACK · 协议会话结束">
+          <mxGeometry x="560.0" y="1543.0" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="sender-done" parent="sequence" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="收到最终 ACK&lt;br&gt;单文件发送结束">
+          <mxGeometry x="90.0" y="1680.0" width="600" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="receiver-done" parent="sequence" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="成功返回文件长度（正值）&lt;br&gt;调用方继续校验 / 提交接收结果">
+          <mxGeometry x="1200.0" y="1680.0" width="980" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="sender-return" parent="1" edge="1" source="final-ACK-S" target="sender-done" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#8DA3B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="receiver-return" parent="1" edge="1" source="final-ACK-R" target="receiver-done" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#83A79A;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="packet-title" parent="packet" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=31;fontColor=#455B71;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="包格式与校验">
+          <mxGeometry x="30.0" y="20.0" width="1260" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="field-type" parent="packet" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=22;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="SOH / STX&lt;br&gt;1 B">
+          <mxGeometry x="35.0" y="110.0" width="220" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="field-seq" parent="packet" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=22;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="序号&lt;br&gt;1 B">
+          <mxGeometry x="255.0" y="110.0" width="170" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="field-inverse" parent="packet" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=22;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="序号反码&lt;br&gt;1 B">
+          <mxGeometry x="425.0" y="110.0" width="220" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="field-payload" parent="packet" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=22;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="数据区&lt;br&gt;128 / 1024 B">
+          <mxGeometry x="645.0" y="110.0" width="450" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="field-crc" parent="packet" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=22;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="CRC16&lt;br&gt;2 B，高字节先">
+          <mxGeometry x="1095.0" y="110.0" width="220" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="packet-size" parent="packet" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#526B7C;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="SOH (0x01)：133 B　　STX (0x02)：1029 B&lt;br&gt;反码检查 → CRC-16/XMODEM → 期望序号检查">
+          <mxGeometry x="40.0" y="228.0" width="1260" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="packet-notes" parent="packet" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="CRC 覆盖完整数据区（含填充），不含 3 B 包头。&lt;br&gt;0 号包携带文件信息；空文件名表示会话结束。">
+          <mxGeometry x="40.0" y="330.0" width="1260" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="exceptions-title" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=31;fontColor=#887544;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="重传与异常处理">
+          <mxGeometry x="30.0" y="20.0" width="1260" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="column-0" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#887544;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" value="接收情况">
+          <mxGeometry x="40.0" y="78.0" width="510" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="column-1" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#887544;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" value="设备应答">
+          <mxGeometry x="560.0" y="78.0" width="230" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="column-2" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#887544;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" value="后续处理">
+          <mxGeometry x="800.0" y="78.0" width="510" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="row-bg-0" parent="exceptions" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="25.0" y="132.0" width="1300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="row-0-0" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="上一包有效重传">
+          <mxGeometry x="40.0" y="135.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-0-1" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="ACK&lt;br&gt;首包另发 C">
+          <mxGeometry x="560.0" y="135.0" width="230" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-0-2" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="不重复保存，继续等期望包">
+          <mxGeometry x="800.0" y="135.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-1-0" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="非期望序号，且非上一包">
+          <mxGeometry x="40.0" y="214.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-1-1" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="NAK (0x15)">
+          <mxGeometry x="560.0" y="214.0" width="230" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-1-2" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="错误 +1，等待重传">
+          <mxGeometry x="800.0" y="214.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-bg-2" parent="exceptions" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="25.0" y="290.0" width="1300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="row-2-0" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="CRC / 格式错误或接收超时">
+          <mxGeometry x="40.0" y="293.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-2-1" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="C (0x43)">
+          <mxGeometry x="560.0" y="293.0" width="230" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-2-2" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="会话开始后计错，继续等待">
+          <mxGeometry x="800.0" y="293.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-3-0" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="连续错误达到第 4 次">
+          <mxGeometry x="40.0" y="372.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-3-1" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="CAN CAN">
+          <mxGeometry x="560.0" y="372.0" width="230" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-3-2" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="退出，返回 -4">
+          <mxGeometry x="800.0" y="372.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-bg-4" parent="exceptions" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="25.0" y="448.0" width="1300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="row-4-0" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="发送端 CAN CAN (18 18)">
+          <mxGeometry x="40.0" y="451.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-4-1" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="ACK">
+          <mxGeometry x="560.0" y="451.0" width="230" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-4-2" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="退出，返回 -2">
+          <mxGeometry x="800.0" y="451.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-5-0" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="包起始处收到 A / a">
+          <mxGeometry x="40.0" y="530.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-5-1" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="CAN CAN">
+          <mxGeometry x="560.0" y="530.0" width="230" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-5-2" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="退出，返回 -3">
+          <mxGeometry x="800.0" y="530.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-bg-6" parent="exceptions" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="25.0" y="606.0" width="1300" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="row-6-0" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="文件信息 / 长度非法&lt;br&gt;EOT 长度不符 / 写故障">
+          <mxGeometry x="40.0" y="609.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-6-1" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="CAN CAN">
+          <mxGeometry x="560.0" y="609.0" width="230" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="row-6-2" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#667481;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="退出，返回 -1">
+          <mxGeometry x="800.0" y="609.0" width="510" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="error-counter" parent="exceptions" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=20;fontColor=#887544;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="会话未开始时，普通超时不计错；期望包、上一包重传及 EOT 清零计数。">
+          <mxGeometry x="40.0" y="690.0" width="1260" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="adapters-title" parent="adapters" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=31;fontColor=#4D7460;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="两工程的接收与存储差异">
+          <mxGeometry x="30.0" y="18.0" width="1260" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-adapter-head" parent="adapters" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="Bootloader">
+          <mxGeometry x="40.0" y="85.0" width="610" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="app-adapter-head" parent="adapters" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="APP">
+          <mxGeometry x="690.0" y="85.0" width="610" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-adapter" parent="adapters" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#526B7C;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="逐字节轮询接收&lt;br&gt;单字节最多 0x100000 次轮询&lt;br&gt;文件：0 &amp;lt; 长度 ≤ 64 KiB&lt;br&gt;有效字节同步交 A 区处理&lt;br&gt;EOT 时 Flush，尾包后复核长度">
+          <mxGeometry x="40.0" y="170.0" width="610" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="app-adapter" parent="adapters" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#4D7460;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="DMA + IDLE/TC，双缓冲&lt;br&gt;完整包通知等待 2 s，不累计拆包&lt;br&gt;文件：16 &amp;lt; 长度 ≤ 64 KiB，16 对齐&lt;br&gt;交写任务，每次最多等待 2 s&lt;br&gt;返回后 Flush、核对并提交状态">
+          <mxGeometry x="690.0" y="170.0" width="610" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="adapter-failure" parent="adapters" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="APP 的 DMA / 队列 / 任务等待失败可直接返回 -1，不一定发送 CAN CAN。&lt;br&gt;最终 ACK 仅结束协议会话，APP 仍需完成尾部刷新与元数据提交。">
+          <mxGeometry x="40.0" y="430.0" width="1260" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="footer" parent="1" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=20;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="依据两工程当前 ymodem.c；每次只接收一个文件。逐包处理完成可能仍含存储缓存，ACK 不代表整文件已持久化。&lt;br&gt;YMODEM 只做分包 CRC 与长度检查，不计算整文件 CRC，也不解密；后续业务流程见 DSN-06。">
+          <mxGeometry x="74" y="2073" width="3690" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

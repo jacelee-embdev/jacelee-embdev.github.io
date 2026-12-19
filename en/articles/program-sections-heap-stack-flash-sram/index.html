@@ -1,0 +1,78 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Program sections, heap and stack in flash and SRAM · Jace Lee</title><meta name="description" content="Compare load-time storage with the memory a running program uses."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Program sections, heap and stack in flash and SRAM · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/program-sections-heap-stack-flash-sram/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/program-sections-heap-stack-flash-sram/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/program-sections-heap-stack-flash-sram/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/program-sections-heap-stack-flash-sram/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Program sections, heap and stack in flash and SRAM</h1>
+      <div class="tags"><a href="/en/articles/?tag=Flash">Flash</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Compare load-time storage with the memory a running program uses.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Flash / SRAM 中各段的关系</a><a href="#sec-2" data-anchor="sec-2">SRAM 中两套“堆/栈”</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">Flash / SRAM 中各段的关系<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="1672" height="941" src="/media/program-sections-heap-stack-flash-sram/flash_sram_layout.png" alt="Flash 与 SRAM 分区及任务内存" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ol>
+<li>
+<p>区分 <strong>Load Address</strong> 与 <strong>Run Address</strong>。</p>
+<p>Load Address（LMA）：数据在程序镜像中原本存放的位置。</p>
+<p>Run Address（VMA）：程序运行时实际访问该数据的位置。</p>
+<p><strong><code>.data</code></strong> 的初值保存在 Flash 中作为 Load Address，运行时复制到 SRAM 中作为 Run Address；而 <code>.</code><strong><code>text</code> 和 <code>.rodata</code></strong> 通常无需搬移，因此 Load Address = Run Address = Flash 地址。</p>
+</li>
+<li>
+<p>Flash</p>
+<pre><code class="language-text">Flash
+├─ Vector Table           //向量表
+├─ .text                        //程序指令     → 通常留在 Flash 中执行
+├─ .rodata                    //const / 字符串常量等只读数据     → 通常位于 Flash
+└─ .data 的初始值镜像  //已初始化、可修改的静态存储期对象     → 初值保存在 Flash     → 启动时复制到                                                    SRAM     → 运行时真正修改的是 SRAM 副本
+</code></pre>
+</li>
+<li>
+<p>SRAM</p>
+<pre><code class="language-text">SRAM
+├─ .data                       //启动时，从 Flash 中的初始值镜像复制到 SRAM
+├─ .bss                        //零初始化 / 未显式初始化的静态存储期对象 只需要在 SRAM 预留空间     → 启动时清零
+├─ FreeRTOS heap
+├─ C runtime heap
+├─ C runtime / Main stack
+└─ 其他运行时数据
+</code></pre>
+</li>
+</ol>
+<h2 id="sec-2">SRAM 中两套“堆/栈”<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>MCU / C Runtime</p>
+<p>启动文件中的 <code>Stack_Size</code>、<code>Heap_Size</code> 定义的是 <strong>C Runtime 自己的 Stack 和 Heap</strong>：</p>
+</li>
+</ol>
+<ul>
+<li><strong>Stack</strong>：用于函数调用、局部变量、异常处理等，通常与 <strong>MSP</strong> 配合。</li>
+<li><strong>Heap</strong>：供 <code>malloc()/free()</code> 等 C 标准库动态分配使用。</li>
+</ul>
+<p>Cortex-M 通常采用 <strong>Full Descending Stack（满递减堆栈）</strong>：栈从高地址向低地址增长，压栈后 <strong>SP 向低地址移动</strong>。</p>
+<p><img data-no-lazy="" width="638" height="245" src="/media/program-sections-heap-stack-flash-sram/mcu_stack_heap.png" alt="MCU 栈与堆的分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ol>
+<li>
+<p>FreeRTOS 自己的 Heap 和任务 Stack</p>
+<p>FreeRTOS 另外管理一套内存：</p>
+</li>
+</ol>
+<ul>
+<li>
+<p><strong>FreeRTOS Heap</strong>：由 <code>configTOTAL_HEAP_SIZE</code> 等配置，<code>heap_4.c</code> 中通常对应 <code>ucHeap[]</code>，供 <code>pvPortMalloc()</code> 分配 <strong>TCB、任务栈、队列、信号量等内核对象</strong>。</p>
+</li>
+<li>
+<p><strong>Task Stack</strong>：每个任务都有自己独立的栈，任务运行时通常由各自的 <strong>PSP</strong> 指向。</p>
+<p><img data-no-lazy="" width="594" height="133" src="/media/program-sections-heap-stack-flash-sram/freertos_heap.png" alt="FreeRTOS 堆内存分配对象" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ul>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32f411-memory-map-boot-aliases/" class="link">STM32F411 memory map and boot aliases <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mcu-memory-types-variable-placement/" class="link">MCU memory types and variable placement <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Flash / SRAM 中各段的关系</a><a href="#sec-2" data-anchor="sec-2">SRAM 中两套“堆/栈”</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

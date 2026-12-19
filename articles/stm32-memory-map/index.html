@@ -1,0 +1,237 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32 内存映射（Memory Mapping） · Jace Lee</title><meta name="description" content="在地址空间中定位 Flash、SRAM、外设寄存器和系统区域。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="STM32 内存映射（Memory Mapping） · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32-memory-map/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32-memory-map/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32-memory-map/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/stm32-memory-map/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>STM32 内存映射（Memory Mapping）</h1>
+      <div class="tags"><a href="/articles/?tag=STM32">STM32</a><a href="/articles/?tag=%E5%AD%98%E5%82%A8%E6%98%A0%E5%B0%84">存储映射</a><a href="/articles/?tag=%E7%BC%96%E8%AF%91%E9%93%BE%E6%8E%A5">编译链接</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">内存映射的基本概念</a><a href="#sec-2" data-anchor="sec-2">STM32 的内存映射布局</a><a href="#sec-3" data-anchor="sec-3">Flash 与 SRAM</a><a href="#sec-4" data-anchor="sec-4">外设寄存器区与内核系统区</a><a href="#sec-5" data-anchor="sec-5">内存映射与 Bootloader</a></details>
+      <div class="reading"><h2 id="sec-1">内存映射的基本概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是内存映射</strong></p>
+<p>内存映射（Memory Mapping）是指将 Flash、RAM、外设寄存器及内核系统寄存器等硬件资源分配到统一地址空间中的不同地址区域。</p>
+<p>CPU 不需要针对不同硬件资源采用完全不同的访问方式，而是通过地址访问，由总线互连及地址译码机制将访问请求路由至对应的硬件资源。</p>
+</li>
+<li>
+<p><strong>统一地址空间</strong></p>
+<p>Cortex-M 采用 32 位地址空间，按字节寻址，理论寻址范围为：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mn>32</mn></msup><mtext>&nbsp;Bytes</mtext><mo>=</mo><mn>4</mn><mtext>&nbsp;GiB</mtext></mrow><annotation encoding="application/x-tex">2^{32}\ \text{Bytes}=4\ \text{GiB}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0085em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">32</span></span></span></span></span></span></span></span></span><span class="mspace">&nbsp;</span><span class="mord text"><span class="mord">Bytes</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">4</span><span class="mspace">&nbsp;</span><span class="mord text"><span class="mord">GiB</span></span></span></span></span></eq></p>
+<p>地址范围为 <code>0x00000000 ~ 0xFFFFFFFF</code>。</p>
+<p>需要注意，4 GiB 是 CPU 的寻址空间大小，并不代表芯片实际拥有 4 GiB 的物理存储器。</p>
+<p><img data-no-lazy="" width="740" height="252" src="/media/stm32-memory-map/address_decoding.png" alt="总线按处理器地址选择存储器和外设" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-2">STM32 的内存映射布局<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>Cortex-M 的整体地址空间</strong></p>
+<p><img data-no-lazy="" width="735" height="488" src="/media/stm32-memory-map/cortex_memory_regions.png" alt="Cortex-M 默认地址空间的主要区域" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>Cortex-M 定义整体地址空间及默认内存属性，STM32 则在这一框架下安排具体的存储器与外设资源。</p>
+</li>
+<li>
+<p><strong>STM32H757 的主要硬件资源映射</strong></p>
+<table>
+<thead>
+<tr>
+<th>硬件资源</th>
+<th>起始地址</th>
+<th>主要用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ITCM RAM</td>
+<td><code>0x00000000</code></td>
+<td>高实时性指令执行</td>
+</tr>
+<tr>
+<td>Flash</td>
+<td><code>0x08000000</code></td>
+<td>固件存储</td>
+</tr>
+<tr>
+<td>DTCM RAM</td>
+<td><code>0x20000000</code></td>
+<td>高实时性数据访问</td>
+</tr>
+<tr>
+<td>AXI SRAM</td>
+<td><code>0x24000000</code></td>
+<td>程序运行数据</td>
+</tr>
+<tr>
+<td>SRAM1/2/3</td>
+<td><code>0x30000000</code></td>
+<td>运行数据、共享数据等</td>
+</tr>
+<tr>
+<td>SRAM4</td>
+<td><code>0x38000000</code></td>
+<td>运行数据、低功耗相关应用</td>
+</tr>
+<tr>
+<td>外设寄存器区</td>
+<td><code>0x40000000</code></td>
+<td>外设控制</td>
+</tr>
+<tr>
+<td>内核系统区（PPB）</td>
+<td><code>0xE0000000</code></td>
+<td>内核控制</td>
+</tr>
+</tbody>
+</table>
+<p>以上为主要资源的地址映射，省略别名地址及其他区域。STM32H7 的 RAM 分布于多个地址区域，并非全部集中在 <code>0x20000000</code>。不同 RAM 在总线连接、访问速度、DMA 可达性等方面也存在差异。</p>
+</li>
+</ol>
+<h2 id="sec-3">Flash 与 SRAM<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>Flash 区域</strong></p>
+<p>Flash 属于非易失性存储器，主要用于存储程序映像，掉电后数据不丢失。</p>
+<table>
+<thead>
+<tr>
+<th>组成</th>
+<th>存储内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.isr_vector</code></td>
+<td>中断向量表</td>
+</tr>
+<tr>
+<td><code>.text</code></td>
+<td>程序指令</td>
+</tr>
+<tr>
+<td><code>.rodata</code></td>
+<td>只读数据、常量</td>
+</tr>
+<tr>
+<td><code>.data</code> 的初始值</td>
+<td>已初始化可读写变量的初始数据</td>
+</tr>
+</tbody>
+</table>
+<p>Flash 中的程序通常可以直接取指执行，修改已有固件则涉及 Flash 的擦除与编程操作。</p>
+</li>
+<li>
+<p><strong>SRAM 区域</strong></p>
+<p>SRAM 属于易失性存储器，主要提供程序运行所需的存储空间。</p>
+<table>
+<thead>
+<tr>
+<th>组成</th>
+<th>存储内容</th>
+<th>初始化方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.data</code></td>
+<td>非零初始化的全局、静态变量</td>
+<td>从 Flash 拷贝初始值</td>
+</tr>
+<tr>
+<td><code>.bss</code></td>
+<td>未显式初始化或零初始化的全局、静态变量</td>
+<td>启动时清零</td>
+</tr>
+<tr>
+<td>Heap（堆）</td>
+<td>动态分配的内存</td>
+<td>按需分配</td>
+</tr>
+<tr>
+<td>Stack（栈）</td>
+<td>部分局部变量、函数调用现场等</td>
+<td>初始化栈指针</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Flash 与 SRAM 的协作关系</strong></p>
+<p><img data-no-lazy="" width="757" height="399" src="/media/stm32-memory-map/flash_sram_sections.png" alt="Flash 与 SRAM 的段布局及初值复制" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><code>.data</code> 具有两个地址：初始值在 Flash 中的加载地址（LMA），以及变量在 RAM 中的运行地址（VMA）。启动代码负责完成两者之间的数据拷贝。</p>
+<p><code>.bss</code> 只需在 RAM 中分配空间并在启动时清零，无需在 Flash 中保存对应的零值数据。</p>
+</li>
+</ol>
+<h2 id="sec-4">外设寄存器区与内核系统区<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>外设寄存器区</strong></p>
+<p>STM32 采用内存映射 I/O（Memory-Mapped I/O，MMIO），将外设寄存器映射至 CPU 地址空间。例如：</p>
+<pre><code class="language-c">GPIOA-&gt;ODR = <span class="hljs-number">0x0001</span>;
+</code></pre>
+<p>其本质是向指定的寄存器地址写入数据，由相应硬件电路响应并改变外设状态。</p>
+<p>Flash、RAM 的访问主要用于存储代码和数据，而外设寄存器的访问主要用于控制硬件及获取硬件状态。</p>
+</li>
+<li>
+<p><strong>内核系统区</strong></p>
+<table>
+<thead>
+<tr>
+<th>内核组件</th>
+<th>全称</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NVIC</td>
+<td>Nested Vectored Interrupt Controller</td>
+<td>中断管理</td>
+</tr>
+<tr>
+<td>SysTick</td>
+<td>System Timer</td>
+<td>系统节拍定时</td>
+</tr>
+<tr>
+<td>SCB</td>
+<td>System Control Block</td>
+<td>内核系统控制</td>
+</tr>
+<tr>
+<td>MPU</td>
+<td>Memory Protection Unit</td>
+<td>内存访问保护</td>
+</tr>
+</tbody>
+</table>
+<p>其中，SCB 中的 VTOR（Vector Table Offset Register，向量表偏移寄存器）用于指定当前中断向量表的基地址，是实现 Bootloader 与 APP 切换的重要寄存器。</p>
+</li>
+</ol>
+<h2 id="sec-5">内存映射与 Bootloader<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>Flash 空间划分</strong></p>
+<p>Bootloader 与 APP 分别占用不同的 Flash 区域，具有各自独立的程序映像与中断向量表。</p>
+<p><img data-no-lazy="" width="737" height="313" src="/media/stm32-memory-map/app_vector_base.png" alt="引导区与应用区的向量表基址" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>程序链接地址</strong></p>
+<p>Bootloader 与 APP 在编译链接时，需要分别指定对应的 Flash 地址范围。</p>
+<p>对于通常采用 Flash 原地执行的程序，其链接时规划的运行地址应当与实际烧录位置相匹配，否则可能导致函数跳转或数据访问错误。</p>
+</li>
+<li>
+<p><strong>中断向量表重定位</strong></p>
+<p>Bootloader 跳转至 APP 时，需要使 VTOR 指向 APP 的中断向量表，确保后续异常与中断能够进入 APP 对应的处理函数。</p>
+<p>修改 VTOR 只改变向量表的查找位置，并不会自动搬移程序，也不会自动完成程序跳转。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32-startup-files-boot-flow/" class="link">STM32启动文件与启动流程 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/data-bss-heap-stack/" class="link">.data、.bss、堆（Heap）与栈（Stack） <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">内存映射的基本概念</a><a href="#sec-2" data-anchor="sec-2">STM32 的内存映射布局</a><a href="#sec-3" data-anchor="sec-3">Flash 与 SRAM</a><a href="#sec-4" data-anchor="sec-4">外设寄存器区与内核系统区</a><a href="#sec-5" data-anchor="sec-5">内存映射与 Bootloader</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

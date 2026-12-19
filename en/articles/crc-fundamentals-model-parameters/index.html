@@ -1,0 +1,409 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CRC fundamentals and model parameters · Jace Lee</title><meta name="description" content="Connect data integrity checks to the settings that define a CRC calculation."><meta name="referrer" content="no-referrer"><meta property="og:title" content="CRC fundamentals and model parameters · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/crc-fundamentals-model-parameters/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/crc-fundamentals-model-parameters/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/crc-fundamentals-model-parameters/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/crc-fundamentals-model-parameters/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>CRC fundamentals and model parameters</h1>
+      <div class="tags"><a href="/en/articles/?tag=CRC">CRC</a><a href="/en/articles/?tag=OTA">OTA</a><span class="minor">5 min read</span></div>
+      
+      <div class="note fallback"><p>Connect data integrity checks to the settings that define a CRC calculation.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">完整性校验的需求</a><a href="#sec-2" data-anchor="sec-2">CRC 参考资料</a><a href="#sec-3" data-anchor="sec-3">CRC 基本原理</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">CRC 是什么&amp;做什么?</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">运算基础:模二运算与异或</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">CRC 的组成</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">完整性校验的需求<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>OTA 升级需要确认接收到的固件、保存的程序和升级状态信息是否完整。CRC 用来检测这些数据在传输或存储过程中是否发生变化；升级包是否适用于设备，还需要检查硬件型号、版本号等信息。</p>
+<h2 id="sec-2">CRC 参考资料<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li><a href="https://www.libcrc.org/download/" target="_blank" rel="noopener noreferrer">CRC 开源库</a> | <a href="https://zhuanlan.zhihu.com/p/77408094" target="_blank" rel="noopener noreferrer">CRC 计算原理文章</a> | <a href="http://www.ip33.com/crc.html" target="_blank" rel="noopener noreferrer">CRC 在线计算</a></li>
+</ul>
+</blockquote>
+<h2 id="sec-3">CRC 基本原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-3-1">CRC 是什么&amp;做什么?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><strong>CRC（Cyclic Redundancy Check，循环冗余校验）</strong> 是一种检错方法，常用于数据通信和数据存储。它把任意长度的数据按约定的算法计算成一个固定宽度的校验值，用于检查数据是否发生变化。</p>
+<p>发送方先计算数据的 CRC，再把数据与 CRC 一起发送；接收方用相同的模型重新计算，并与收到的 CRC 比较。<strong>结果不同表示校验失败；结果相同表示没有检测到错误，不能保证绝对无误。不同数据可能产生相同的 CRC，因此 CRC 主要用于检测意外错误，不能作为防恶意篡改的安全认证。它用于检错，本身不能修复数据，也不能证明数据来自可信的发送方。</strong>*</p>
+<p><img data-no-lazy="" width="3462" height="352" src="/media/crc-fundamentals-model-parameters/crc_workflow.png" alt="CRC 校验计算流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-3-2">运算基础:模二运算与异或<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>CRC 的数学基础是二元域 <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mi>F</mi><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">GF(2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">GF</span><span class="mopen">(</span><span class="mord">2</span><span class="mclose">)</span></span></span></span></eq> 上的多项式运算：系数只有 <code>0</code> 和 <code>1</code>，加减法都按模二进行，<strong>没有进位和借位，结果等同于按位异或（XOR，符号</strong><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>⊕</mo></mrow><annotation encoding="application/x-tex">\oplus</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">⊕</span></span></span></span></eq><strong>）</strong>。</p>
+<table>
+<thead>
+<tr>
+<th><strong>A</strong></th>
+<th><strong>B</strong></th>
+<th><strong>A</strong><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>⊕</mo></mrow><annotation encoding="application/x-tex">\oplus</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">⊕</span></span></span></span></eq><strong>B</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>口诀是：<strong>相同为 0，不同为 1。</strong></p>
+<p>模二除法也类似二进制长除法：把除数的最高位 <code>1</code> 与当前被除数的最高位 <code>1</code> 对齐，做一次异或，再继续处理剩余位。当前最高位为 <code>0</code> 时跳过，直到余数的有效位数小于除数的位数。</p>
+<p>这里的模二除法是<strong>多项式除法</strong>，不能用普通整数除法或整数取模来代替。</p>
+<h3 id="sec-3-3">CRC 的组成<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-3-3-1">一个模型由哪些参数确定<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>一个 CRC 模型由 <strong><code>Width</code>、<code>Poly</code>、<code>Init</code>、<code>RefIn</code>、<code>RefOut</code>、<code>XorOut</code> 六个核心参数</strong>确定。算法名称用于标识模型；“多项式公式”和 <code>Poly</code> 是同一生成多项式的两种表示方式。</p>
+<table>
+<thead>
+<tr>
+<th><strong>项目</strong></th>
+<th><strong>常用标识</strong></th>
+<th><strong>含义</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>宽度</td>
+<td>Width</td>
+<td>CRC 校验值和计算寄存器的位数，也是生成多项式的最高次数</td>
+</tr>
+<tr>
+<td>生成多项式公式</td>
+<td>G(x)</td>
+<td>用数学形式表示除数，如 x^5+x^3+1</td>
+</tr>
+<tr>
+<td>多项式参数</td>
+<td>Poly</td>
+<td>Poly 是省略最高次项系数 <code>1</code> 后的多项式编码；手算模二长除法时，仍使用完整系数。</td>
+</tr>
+<tr>
+<td>初始值</td>
+<td>Init</td>
+<td>处理第一个数据位之前，CRC 寄存器的初始状态</td>
+</tr>
+<tr>
+<td>输入反转</td>
+<td>RefIn</td>
+<td>决定每个输入字节内各位的处理顺序</td>
+</tr>
+<tr>
+<td>输出反转</td>
+<td>RefOut</td>
+<td>决定最终寄存器值是否按 CRC 宽度反转位序</td>
+</tr>
+<tr>
+<td>结果异或值</td>
+<td>XorOut</td>
+<td>输出反转完成后，与寄存器值做异或的值</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Poly</strong>：将多项式各项系数写成二进制，省略最高位的 <code>1</code>。例如 <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>x</mi><mn>5</mn></msup><mo>+</mo><msup><mi>x</mi><mn>3</mn></msup><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">x^5+x^3+1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></eq> 对应 <code>101001</code>，省略最高位后为 <code>01001</code>，即 <code>0x09</code>；宽度为 5。</li>
+<li><strong>RefIn</strong>：为 <code>true</code> 时，每个输入字节的位序反转，例如 <code>00010010 → 01001000</code>，字节之间不交换顺序。</li>
+<li><strong>RefOut</strong>：为 <code>true</code> 时，按 CRC 的有效宽度反转结果位序，例如 5 位的 <code>10000 → 00001</code>。</li>
+<li><strong>XorOut</strong>：在输出反转之后，与结果异或，得到最终 CRC。</li>
+</ul>
+<h4 id="sec-3-3-2">CRC 模型表<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<ol>
+<li>
+<p>生成多项式公式对照</p>
+<table>
+<thead>
+<tr>
+<th>Width</th>
+<th>Poly</th>
+<th>完整生成多项式 G(x)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td><code>0x03</code></td>
+<td>x^4+x+1</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0x09</code></td>
+<td>x^5+x^3+1</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0x15</code></td>
+<td>x^5+x^4+x^2+1</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>0x05</code></td>
+<td>x^5+x^2+1</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>0x03</code></td>
+<td>x^6+x+1</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>0x09</code></td>
+<td>x^7+x^3+1</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>0x07</code></td>
+<td>x^8+x^2+x+1</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>0x31</code></td>
+<td>x^8+x^5+x^4+1</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>0x8005</code></td>
+<td>x^16+x^15+x^2+1</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>0x1021</code></td>
+<td>x^16+x^12+x^5+1</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>0x3D65</code></td>
+<td>x^16+x^13+x^12+x^11+x^10+x^8+x^6+x^5+x^2+1</td>
+</tr>
+<tr>
+<td>32</td>
+<td><code>0x04C11DB7</code></td>
+<td>G(x)=x^32+x^26+x^23+x^22+x^16+x^12+x^11+x^10+x^8+x^7+x^5+x^4+x^2+x+1</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>模型表</p>
+<table>
+<thead>
+<tr>
+<th>模型名称</th>
+<th>Width</th>
+<th>Poly</th>
+<th>Init</th>
+<th>XorOut</th>
+<th>RefIn</th>
+<th>RefOut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CRC-4/ITU</td>
+<td>4</td>
+<td><code>0x03</code></td>
+<td><code>0x00</code></td>
+<td><code>0x00</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-5/EPC</td>
+<td>5</td>
+<td><code>0x09</code></td>
+<td><code>0x09</code></td>
+<td><code>0x00</code></td>
+<td>false</td>
+<td>false</td>
+</tr>
+<tr>
+<td>CRC-5/ITU</td>
+<td>5</td>
+<td><code>0x15</code></td>
+<td><code>0x00</code></td>
+<td><code>0x00</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-5/USB</td>
+<td>5</td>
+<td><code>0x05</code></td>
+<td><code>0x1F</code></td>
+<td><code>0x1F</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-6/ITU</td>
+<td>6</td>
+<td><code>0x03</code></td>
+<td><code>0x00</code></td>
+<td><code>0x00</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-7/MMC</td>
+<td>7</td>
+<td><code>0x09</code></td>
+<td><code>0x00</code></td>
+<td><code>0x00</code></td>
+<td>false</td>
+<td>false</td>
+</tr>
+<tr>
+<td>CRC-8</td>
+<td>8</td>
+<td><code>0x07</code></td>
+<td><code>0x00</code></td>
+<td><code>0x00</code></td>
+<td>false</td>
+<td>false</td>
+</tr>
+<tr>
+<td>CRC-8/ITU</td>
+<td>8</td>
+<td><code>0x07</code></td>
+<td><code>0x00</code></td>
+<td><code>0x55</code></td>
+<td>false</td>
+<td>false</td>
+</tr>
+<tr>
+<td>CRC-8/ROHC</td>
+<td>8</td>
+<td><code>0x07</code></td>
+<td><code>0xFF</code></td>
+<td><code>0x00</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-8/MAXIM</td>
+<td>8</td>
+<td><code>0x31</code></td>
+<td><code>0x00</code></td>
+<td><code>0x00</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-16/IBM</td>
+<td>16</td>
+<td><code>0x8005</code></td>
+<td><code>0x0000</code></td>
+<td><code>0x0000</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-16/MAXIM</td>
+<td>16</td>
+<td><code>0x8005</code></td>
+<td><code>0x0000</code></td>
+<td><code>0xFFFF</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-16/USB</td>
+<td>16</td>
+<td><code>0x8005</code></td>
+<td><code>0xFFFF</code></td>
+<td><code>0xFFFF</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-16/MODBUS</td>
+<td>16</td>
+<td><code>0x8005</code></td>
+<td><code>0xFFFF</code></td>
+<td><code>0x0000</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-16/CCITT</td>
+<td>16</td>
+<td><code>0x1021</code></td>
+<td><code>0x0000</code></td>
+<td><code>0x0000</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-16/CCITT-FALSE</td>
+<td>16</td>
+<td><code>0x1021</code></td>
+<td><code>0xFFFF</code></td>
+<td><code>0x0000</code></td>
+<td>false</td>
+<td>false</td>
+</tr>
+<tr>
+<td>CRC-16/X25</td>
+<td>16</td>
+<td><code>0x1021</code></td>
+<td><code>0xFFFF</code></td>
+<td><code>0xFFFF</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-16/XMODEM</td>
+<td>16</td>
+<td><code>0x1021</code></td>
+<td><code>0x0000</code></td>
+<td><code>0x0000</code></td>
+<td>false</td>
+<td>false</td>
+</tr>
+<tr>
+<td>CRC-16/DNP</td>
+<td>16</td>
+<td><code>0x3D65</code></td>
+<td><code>0x0000</code></td>
+<td><code>0xFFFF</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-32</td>
+<td>32</td>
+<td><code>0x04C11DB7</code></td>
+<td><code>0xFFFFFFFF</code></td>
+<td><code>0xFFFFFFFF</code></td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td>CRC-32/MPEG-2</td>
+<td>32</td>
+<td><code>0x04C11DB7</code></td>
+<td><code>0xFFFFFFFF</code></td>
+<td><code>0x00000000</code></td>
+<td>false</td>
+<td>false</td>
+</tr>
+</tbody>
+</table>
+<p>选用 CRC 时，先遵循协议要求，再考虑性能和资源占用。软件可以实现 CRC-32；硬件 CRC 可以提高计算速度，但其参数和数据输入方式也必须符合所需算法。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/extending-uart-receiver-bluetooth/" class="link">Extending a UART receiver to Bluetooth <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ymodem-frame-parsing-transfer-state-machines/" class="link">YMODEM frame parsing and transfer state machines <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">完整性校验的需求</a><a href="#sec-2" data-anchor="sec-2">CRC 参考资料</a><a href="#sec-3" data-anchor="sec-3">CRC 基本原理</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">CRC 是什么&amp;做什么?</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">运算基础:模二运算与异或</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">CRC 的组成</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

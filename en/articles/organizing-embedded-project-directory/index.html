@@ -1,0 +1,52 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Organizing an embedded project directory · Jace Lee</title><meta name="description" content="Start with a clean folder structure for a new firmware project."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Organizing an embedded project directory · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/organizing-embedded-project-directory/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/organizing-embedded-project-directory/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/organizing-embedded-project-directory/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/organizing-embedded-project-directory/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
+      <h1>Organizing an embedded project directory</h1>
+      <div class="tags"><a href="/en/articles/?tag=Tools%20%26%20process">Tools &amp; process</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Start with a clean folder structure for a new firmware project.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">空白工程框架</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">空白工程框架<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<pre><code class="language-text">├─00_Project_Management                            # 项目管理及开发前期文档
+│  ├─00_需求导入_QFD                                   # 需求导入与 QFD 相关文档
+│  ├─01_需求约束_Pugh                                  # 需求约束与 Pugh 分析文档
+│  ├─02_需求转化_Basic_Statics                    # 需求转化相关文档
+│  ├─03_功能图谱_Function_Map                   # 功能图谱相关文档
+│  ├─04_功能风险管控_DFMEA                       # DFMEA 功能风险管控文档
+│  ├─04_法规认证_国内_国外                          # 国内外法规认证文档
+│  ├─04_知识产权_国内_国外                          # 国内外知识产权文档
+│  ├─05_敏捷开发_Scrum                               # Scrum 敏捷开发管理文档
+│  ├─06_持续集成与测试_DevOps                  # DevOps 持续集成与测试文档
+│  ├─07_产品生产管理_Six_Sigma                  # Six Sigma 产品生产管理文档
+│  └─08_缺陷管理追踪_Jira                            # Jira 缺陷管理追踪文档
+├─00_Reference                                             # 项目参考资料
+│  └─01_Docs                                                 # 参考文档
+├─01_Function_Map                                       # 功能具体需求清单、流程图等资料
+├─02_Hardware                                              # 原理图、PCB 等硬件相关资料
+│  ├─00_Ref                                                   # 硬件参考资料
+│  │  └─00_HDK                                            # Hardware Develop Toolkit，硬件开发工具包资料
+│  └─01_Project                                             # 原理图、PCB 等硬件项目文件
+├─03_Firmware                                              # 嵌入式固件工程
+├─04_Software                                              # 上位机、移动端等配套软件
+│  ├─00_Ref                                                  # 配套软件参考资料
+│  └─01_Source_Code                                   # 配套软件源代码
+├─05_Mechanical                                         # 机械结构相关资料
+├─06_FCT                                                     # 产品发布后的上位机工具
+├─07_Tools                                                    # 自动测试、固件加密等开发工具
+└─README.md                                             # 整个工程的目录结构和使用说明
+</code></pre>
+<p><a href="/media/organizing-embedded-project-directory/embedded_project_template.zip" download="">嵌入式工程目录模板（ZIP）</a></p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32f411ceu6-project-template/" class="link">An STM32F411CEU6 project template <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/development-review-procedures/" class="link">Development and review procedures <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">空白工程框架</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

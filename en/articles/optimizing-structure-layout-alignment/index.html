@@ -1,0 +1,102 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optimizing structure layout and alignment · Jace Lee</title><meta name="description" content="Reorder members to account for alignment and padding."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Optimizing structure layout and alignment · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/optimizing-structure-layout-alignment/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/optimizing-structure-layout-alignment/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/optimizing-structure-layout-alignment/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/optimizing-structure-layout-alignment/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Optimizing structure layout and alignment</h1>
+      <div class="tags"><a href="/en/articles/?tag=C">C</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Reorder members to account for alignment and padding.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">内存对齐与结构体优化</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">内存对齐的基本概念</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">内存对齐规则</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">结构体内存布局分析</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">结构体优化：调整成员顺序</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">内存对齐与结构体优化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">内存对齐的基本概念<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>内存对齐（Memory Alignment） 是指数据按照一定的地址边界存储，使其起始地址满足对应类型的对齐要求。</p>
+<p>内存对齐的主要目的是提高 CPU 的内存访问效率。在某些处理器上，未对齐的数据可能需要多次访存才能完成读取，甚至可能触发访问异常。</p>
+<p>例如，在一个按 4 字节边界访问内存的模型中：</p>
+<ul>
+<li>对齐访问： 4 字节的 <code>int</code> 从 <code>0x00</code> 或 <code>0x04</code> 开始存储，可以通过一次对齐访问读取。</li>
+<li>未对齐访问： 如果从 <code>0x01</code> 开始存储，该数据将跨越两个 4 字节边界，可能需要额外的访存和数据组合操作。</li>
+</ul>
+<h3 id="sec-1-2">内存对齐规则<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p>基本数据类型的对齐</p>
+<p>不同数据类型具有各自的对齐要求。</p>
+<table>
+<thead>
+<tr>
+<th><strong>数据类型</strong></th>
+<th><strong>占用字节</strong></th>
+<th><strong>对齐要求</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>char</td>
+<td>1</td>
+<td>1 字节对齐</td>
+</tr>
+<tr>
+<td>short</td>
+<td>2</td>
+<td>2 字节对齐</td>
+</tr>
+<tr>
+<td>int / float</td>
+<td>4</td>
+<td>4 字节对齐</td>
+</tr>
+<tr>
+<td>double</td>
+<td>8</td>
+<td>8 字节对齐</td>
+</tr>
+</tbody>
+</table>
+<p>例如，4 字节对齐意味着数据的起始地址应为 4 的整数倍。</p>
+</li>
+</ol>
+<p>注意： 数据类型的大小与对齐要求并不一定相等，具体取决于处理器架构、ABI 和编译器配置。</p>
+<ol>
+<li>
+<p>结构体的对齐规则</p>
+<p>结构体通常遵循以下规则：</p>
+</li>
+<li>
+<p>成员对齐： 编译器按照成员的对齐要求安排其存储位置，必要时在成员之间插入填充字节（Padding）。</p>
+</li>
+<li>
+<p>整体对齐： 结构体的对齐要求通常由成员中最大的对齐要求决定，其总大小需要满足该对齐要求的整数倍，因此末尾也可能存在填充字节。</p>
+</li>
+</ol>
+<h3 id="sec-1-3">结构体内存布局分析<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<pre><code class="language-c"><span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">BadStudent</span> {</span>
+    <span class="hljs-type">char</span> grade;   <span class="hljs-comment">// 1 字节</span>
+    <span class="hljs-type">int</span>  id;      <span class="hljs-comment">// 4 字节</span>
+    <span class="hljs-type">char</span> gender;  <span class="hljs-comment">// 1 字节</span>
+};
+</code></pre>
+<p>成员实际数据大小为 <code>1 + 4 + 1 = 6</code> 字节，但在常见的 4 字节 <code>int</code> 对齐规则下，结构体占用 12 字节。</p>
+<p><img data-no-lazy="" width="748" height="160" src="/media/optimizing-structure-layout-alignment/unaligned_layout.png" alt="优化前的结构体布局" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>其中，<code>id</code> 需要从 4 字节边界开始存放，因此在 <code>grade</code> 后填充 3 字节。最后还需要填充 3 字节，使整个结构体大小达到 4 的整数倍。</p>
+<h3 id="sec-1-4">结构体优化：调整成员顺序<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>通过将对齐要求较大的成员放在前面，可以减少成员之间的填充空间。</p>
+<pre><code class="language-c"><span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">GoodStudent</span> {</span>
+    <span class="hljs-type">int</span>  id;      <span class="hljs-comment">// 4 字节</span>
+    <span class="hljs-type">char</span> grade;   <span class="hljs-comment">// 1 字节</span>
+    <span class="hljs-type">char</span> gender;  <span class="hljs-comment">// 1 字节</span>
+};
+</code></pre>
+<p><img data-no-lazy="" width="757" height="155" src="/media/optimizing-structure-layout-alignment/aligned_layout.png" alt="优化后的结构体布局" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="789" height="98" src="/media/optimizing-structure-layout-alignment/alignment_comparison.png" alt="结构体大小对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>通过调整成员顺序，结构体大小由 12 字节减少至 8 字节，节省约 33.3% 的内存空间。如果创建 1000 个这样的结构体对象，就能节省约 4000 字节。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/deep-shallow-object-copies/" class="link">Deep and shallow object copies <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/nested-structures-inheritance/" class="link">Nested structures and inheritance <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">内存对齐与结构体优化</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">内存对齐的基本概念</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">内存对齐规则</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">结构体内存布局分析</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">结构体优化：调整成员顺序</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

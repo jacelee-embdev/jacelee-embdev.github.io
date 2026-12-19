@@ -1,0 +1,108 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>函数指针的基础用法 · Jace Lee</title><meta name="description" content="从函数指针声明开始，练习通过指针调用函数。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="函数指针的基础用法 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/getting-started-function-pointers/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/getting-started-function-pointers/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/getting-started-function-pointers/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/getting-started-function-pointers/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>函数指针的基础用法</h1>
+      <div class="tags"><a href="/articles/?tag=%E6%8C%87%E9%92%88">指针</a><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E5%AF%B9%E8%B1%A1%E5%B0%81%E8%A3%85">对象封装</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">函数指针的基础使用</a></details>
+      <div class="reading"><h2 id="sec-1">函数指针的基础使用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>基本概念</p>
+<p>函数编译后形成的机器指令通常存放在代码段（<code>.text</code>）中，函数也具有对应的地址。函数指针是用于保存函数地址的指针变量，可以通过它间接调用所指向的函数。</p>
+<p>声明语法</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> (*operation)(<span class="hljs-type">int</span>, <span class="hljs-type">int</span>);
+</code></pre>
+<ul>
+<li><code>int</code>：目标函数的返回值类型。</li>
+<li><code>(*operation)</code>：声明一个名为 <code>operation</code> 的函数指针。</li>
+<li><code>(int, int)</code>：目标函数接收两个 <code>int</code> 类型的参数。</li>
+</ul>
+<p>注意括号的区别：</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> (*operation)(<span class="hljs-type">int</span>, <span class="hljs-type">int</span>);  <span class="hljs-comment">// 函数指针</span>
+<span class="hljs-type">int</span> *<span class="hljs-title function_">operation</span><span class="hljs-params">(<span class="hljs-type">int</span>, <span class="hljs-type">int</span>)</span>;    <span class="hljs-comment">// 函数，返回 int*</span>
+</code></pre>
+<p><strong>函数指针的类型必须与目标函数的类型兼容，包括返回值类型和参数类型</strong>。</p>
+</li>
+<li>
+<p>函数指针的赋值与调用</p>
+<ol>
+<li>
+<p>定义目标函数</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> <span class="hljs-title function_">add</span><span class="hljs-params">(<span class="hljs-type">int</span> a, <span class="hljs-type">int</span> b)</span> 
+{
+    <span class="hljs-keyword">return</span> a + b;
+}
+
+<span class="hljs-type">int</span> <span class="hljs-title function_">multiply</span><span class="hljs-params">(<span class="hljs-type">int</span> a, <span class="hljs-type">int</span> b)</span> 
+{
+    <span class="hljs-keyword">return</span> a * b;
+}
+</code></pre>
+<p>两个函数具有相同的返回值类型和参数类型，因此可以由同一个函数指针指向。</p>
+</li>
+<li>
+<p>赋值</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> (*operation)(<span class="hljs-type">int</span>, <span class="hljs-type">int</span>);
+
+operation = add;
+operation = &amp;add;  <span class="hljs-comment">// 等价写法</span>
+</code></pre>
+<p>函数名 <code>add</code> 在赋值表达式中会自动转换为指向该函数的指针，因此通常不需要显式使用 <code>&amp;</code>。</p>
+</li>
+<li>
+<p>调用</p>
+<pre><code class="language-c">operation = add;
+
+<span class="hljs-type">int</span> result1 = (*operation)(<span class="hljs-number">3</span>, <span class="hljs-number">5</span>);  <span class="hljs-comment">// 解引用调用</span>
+<span class="hljs-type">int</span> result2 = operation(<span class="hljs-number">3</span>, <span class="hljs-number">5</span>);     <span class="hljs-comment">// 直接调用</span>
+</code></pre>
+</li>
+</ol>
+<p>两种调用方式等价，结果均为 <code>8</code>。实际开发中通常采用更简洁的直接调用方式。</p>
+</li>
+<li>
+<p><strong>运行时切换函数（核心应用）</strong></p>
+<p>函数指针可以在程序运行过程中改变指向，从而使相同的调用语句执行不同的函数，实现运行时的函数选择与间接分派。</p>
+<pre><code class="language-c">operation = add;
+operation(<span class="hljs-number">3</span>, <span class="hljs-number">5</span>);       <span class="hljs-comment">// 8</span>
+
+operation = multiply;
+operation(<span class="hljs-number">3</span>, <span class="hljs-number">5</span>);       <span class="hljs-comment">// 15</span>
+</code></pre>
+<p>进一步可以根据条件动态选择目标函数，例如简单计算器：</p>
+<pre><code class="language-c"><span class="hljs-type">char</span> op;
+
+<span class="hljs-keyword">if</span> (<span class="hljs-built_in">scanf</span>(<span class="hljs-string">" %c"</span>, &amp;op) != <span class="hljs-number">1</span>)
+    <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+
+<span class="hljs-keyword">if</span> (op == <span class="hljs-string">'+'</span>)
+    operation = add;
+<span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (op == <span class="hljs-string">'*'</span>)
+    operation = multiply;
+<span class="hljs-keyword">else</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+
+<span class="hljs-built_in">printf</span>(<span class="hljs-string">"结果：%d\n"</span>, operation(<span class="hljs-number">10</span>, <span class="hljs-number">5</span>));
+</code></pre>
+<p>无论选择加法还是乘法，最终都通过 <code>operation()</code> 统一调用，而具体执行哪个函数由运行时的指针值决定。</p>
+</li>
+<li>
+<p>应用场景与注意事项</p>
+<p>函数指针常用于<strong>回调函数、事件处理、状态机和策略切换</strong>。在面向对象 C 语言中，还可以将函数指针作为结构体成员来模拟对象方法，或利用函数指针表实现不同对象的运行时行为分派，这是用 C 模拟多态的重要基础。</p>
+<p>使用时需要注意：函数指针必须与目标函数类型兼容，并在调用前确保已经指向有效函数；调用未初始化的函数指针或空函数指针会导致未定义行为。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/encapsulating-data-c-structures/" class="link">用结构体封装数据 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/function-pointers-inside-structures/" class="link">结构体中的函数指针 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">函数指针的基础使用</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

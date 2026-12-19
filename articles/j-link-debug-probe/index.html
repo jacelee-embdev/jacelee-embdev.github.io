@@ -1,0 +1,93 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>J-Link 仿真器 · Jace Lee</title><meta name="description" content="看图辨认 J-Link 的 JTAG 和 SWD 引脚及接线方式。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="J-Link 仿真器 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/j-link-debug-probe/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/j-link-debug-probe/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/j-link-debug-probe/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/j-link-debug-probe/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>J-Link 仿真器</h1>
+      <div class="tags"><a href="/articles/?tag=J-Link">J-Link</a><a href="/articles/?tag=%E8%B0%83%E8%AF%95%E5%99%A8">调试器</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      
+      <div class="reading"><ol>
+<li>
+<p>什么是J-Link 仿真器？</p>
+<blockquote>
+<p><strong>J-Link</strong> 是 SEGGER 公司推出的一种 <strong>程序下载与在线调试工具</strong>，主要用于 ARM、RISC-V 等架构的 MCU。</p>
+<p>它连接在电脑和目标 MCU 之间：</p>
+<pre><code class="language-text">电脑调试软件
+      ↓ USB
+    J-Link
+      ↓ JTAG / SWD
+   目标 MCU
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>J-Link 可以配合哪些开发环境使用？</p>
+<blockquote>
+<p>Keil、IAR EWARM、RealView、ADS、 WinARM</p>
+</blockquote>
+</li>
+<li>
+<p>J-Link 支持哪些处理器内核？</p>
+<blockquote>
+<ul>
+<li>ARM 旧式内核家族:ARM7、ARM9、ARM11</li>
+<li>Cortex-M 家族:M0、M1、M3、M4 等</li>
+<li>Cortex-A 家族:A5、A8、A9 等</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>J-Link 与 JTAG、SWD 的关系？</p>
+<p><strong>J-Link 是设备，JTAG 和 SWD 是 J-Link 与 MCU 通信时采用的接口协议。</strong></p>
+<table>
+<thead>
+<tr>
+<th>名称</th>
+<th>本质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>J-Link</td>
+<td>实际使用的硬件调试器</td>
+</tr>
+<tr>
+<td>JTAG</td>
+<td>一种调试通信接口</td>
+</tr>
+<tr>
+<td>SWD</td>
+<td>另一种调试通信接口</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>J-Link 上的 JTAG 与 SWD</p>
+<blockquote>
+<p><img data-no-lazy="" width="1672" height="941" src="/media/j-link-debug-probe/jtag_swd_pinout.png" alt="JTAG 与 SWD 接口引脚对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>在 20 pin 的 J-Link 上：</p>
+<ul>
+<li>
+<p>TMS = SWDIO</p>
+</li>
+<li>
+<p>TCLK = SWCLK</p>
+<p><img data-no-lazy="" width="1448" height="1086" src="/media/j-link-debug-probe/jtag_swd_wiring.png" alt="JTAG 转 SWD 接线方式" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/serial-wire-debug-interface/" class="link">SWD 调试接口 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/j-link-st-link-jtag/" class="link">J-Link、ST-Link 与 JTAG 接口 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

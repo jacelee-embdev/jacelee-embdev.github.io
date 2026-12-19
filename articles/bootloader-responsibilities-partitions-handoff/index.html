@@ -1,0 +1,110 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootloader 的职责、跳转与分区 · Jace Lee</title><meta name="description" content="复位后先运行哪段程序？结合分区图理解启动判断和应用跳转。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Bootloader 的职责、跳转与分区 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/bootloader-responsibilities-partitions-handoff/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloader-responsibilities-partitions-handoff/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloader-responsibilities-partitions-handoff/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/bootloader-responsibilities-partitions-handoff/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>Bootloader 的职责、跳转与分区</h1>
+      <div class="tags"><a href="/articles/?tag=Bootloader">Bootloader</a><a href="/articles/?tag=%E6%8E%A7%E5%88%B6%E6%B5%81">控制流</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">Bootloader 的核心作用</a><a href="#sec-2" data-anchor="sec-2">Bootloader 跳转 APP 的关键原理</a><a href="#sec-3" data-anchor="sec-3">BL 与 APP 的 Flash 布局</a><a href="#sec-4" data-anchor="sec-4">成熟 Bootloader 还需要做什么</a><a href="#sec-5" data-anchor="sec-5">Flash 擦除</a></details>
+      <div class="reading"><h2 id="sec-1">Bootloader 的核心作用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>启动管理</strong></p>
+<p>设备上电/复位后先运行 Bootloader，由 BL 决定启动哪个 APP。</p>
+<p>典型场景：<code>Bootloader → APP1 / APP2</code></p>
+<p>A/B APP 场景下，需要依据 flag 等状态选择有效固件；不能依赖某个 APP 启动失败后再自行切换。</p>
+</li>
+<li>
+<p><strong>程序升级</strong></p>
+<p>Bootloader 运行时可以擦写 APP 区，实现固件更新。</p>
+<p>核心原因：<strong>正在运行的代码不适合同时擦写自身所在 Flash 区域。</strong></p>
+<p>因此通常由 BL 更新 APP，而不是 APP 自己擦写自己。</p>
+</li>
+<li>
+<p>其他应用</p>
+<ul>
+<li>量产阶段通过串口等接口下载 APP，减少调试器需求</li>
+<li>蓝牙等无线方式升级</li>
+<li>开发阶段快速切换不同 APP</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-2">Bootloader 跳转 APP 的关键原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>APP 固件起始位置最关键的是前两个 32-bit 数据：</p>
+<table>
+<thead>
+<tr>
+<th><strong>偏移</strong></th>
+<th><strong>内容</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>APP_BASE + 0</td>
+<td>初始栈指针 MSP</td>
+</tr>
+<tr>
+<td>APP_BASE + 4</td>
+<td>APP 的 Reset_Handler 地址</td>
+</tr>
+</tbody>
+</table>
+<p>因此 BL 已知 <code>APP_BASE</code> 后，可以完成跳转。</p>
+<p>跳转需要处理的三个关键点</p>
+<p><strong>① 设置 MSP</strong></p>
+<p>读取 APP 起始地址的第一个 32-bit：<code>MSP = *(uint32_t *)APP_BASE</code>,将其写入 CPU 的主栈指针。</p>
+<p><strong>② 跳转到 APP Reset_Handler</strong></p>
+<p>读取：<code>*(uint32_t *)(APP_BASE + 4)</code></p>
+<p>得到 APP 的复位函数地址，再转换为<strong>函数指针并执行</strong>。</p>
+<p>本质：<code>地址 → 函数指针 → 调用 → 开始执行 APP</code></p>
+<p><strong>③ 切换中断向量表</strong></p>
+<p>APP 与 Bootloader 都拥有自己的中断向量表。</p>
+<p>进入 APP 后必须让中断向量指向 APP 对应的向量表，否则 APP 触发中断时可能进入 Bootloader 的中断处理函数。</p>
+<h2 id="sec-3">BL 与 APP 的 Flash 布局<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>Bootloader 和 APP 本质上是<strong>两个独立工程</strong>，只是链接地址不同。</p>
+<p>大致布局：</p>
+<pre><code class="language-text">Flash Base
+→ Bootloader
+→ APP_BASE
+→ APP
+</code></pre>
+<p><strong>Bootloader 中配置的 APP 起始地址，必须与 APP 工程实际链接地址一致。</strong></p>
+<p>HEX 文件本身带有地址信息，因此 APP 编译时就已经决定代码最终烧写到 Flash 的哪个区域。</p>
+<h2 id="sec-4">成熟 Bootloader 还需要做什么<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>真实产品通常不会直接无条件跳转 APP，而会先验证 APP 是否有效，例如：</p>
+<ul>
+<li>CRC / 完整性校验</li>
+<li>判断固件是否损坏</li>
+<li>根据 flag 决定 APP1 / APP2</li>
+<li>OTA 新固件接收与写入</li>
+</ul>
+<h2 id="sec-5">Flash 擦除<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>下载 APP 时需要注意擦除策略。</p>
+<ol>
+<li>
+<p>Erase Chip --不可用。</p>
+<p>全片擦除会把已经存在的 Bootloader 一起擦掉，因此 APP 下载后无法再由 BL 启动。</p>
+</li>
+<li>
+<p>Sector Erase--推荐的方式。</p>
+<p>只擦除 APP 所在扇区，不影响 Bootloader。</p>
+</li>
+<li>
+<p>Do Not Erase</p>
+<p>某些情况下可能成功，但存在条件限制，不能默认可靠。</p>
+<p>下载流程还涉及：<code>Program → Verify → Reset</code></p>
+<p>即写入后重新读取校验，随后复位 CPU，再由 Flash 起始位置重新执行 Bootloader。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/bootloaders-ota-updates-evolved/" class="link">Bootloader 与 OTA 的发展历程 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/flash-eeprom-layout-ota-updates/" class="link">OTA 中的 Flash 与 EEPROM 布局 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">Bootloader 的核心作用</a><a href="#sec-2" data-anchor="sec-2">Bootloader 跳转 APP 的关键原理</a><a href="#sec-3" data-anchor="sec-3">BL 与 APP 的 Flash 布局</a><a href="#sec-4" data-anchor="sec-4">成熟 Bootloader 还需要做什么</a><a href="#sec-5" data-anchor="sec-5">Flash 擦除</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

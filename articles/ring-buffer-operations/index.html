@@ -1,0 +1,249 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ring Buffer · Jace Lee</title><meta name="description" content="用读写下标验证缓冲区回绕、判空和判满的边界条件。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Ring Buffer · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/ring-buffer-operations/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ring-buffer-operations/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ring-buffer-operations/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/ring-buffer-operations/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>Ring Buffer</h1>
+      <div class="tags"><a href="/articles/?tag=%E7%8E%AF%E5%BD%A2%E7%BC%93%E5%86%B2%E5%8C%BA">环形缓冲区</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">什么是环形缓冲区?</a><a href="#sec-2" data-anchor="sec-2">为什么需要环形缓冲区</a><a href="#sec-3" data-anchor="sec-3">基本组成</a><a href="#sec-4" data-anchor="sec-4">工作原理</a><a href="#sec-5" data-anchor="sec-5">空与满的判定</a><a href="#sec-6" data-anchor="sec-6">嵌入式开发中的应用</a><a href="#sec-7" data-anchor="sec-7">实验：Ring Buffer</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">实验目的</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">参考结果</a></details>
+      <div class="reading"><h2 id="sec-1">什么是环形缓冲区?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>环形缓冲区（Ring Buffer / Circular Buffer）是一种容量固定、存储空间可循环利用的缓冲结构，通常遵循 <strong>FIFO（First In First Out，先进先出）</strong> 原则。</p>
+<p>其底层通常是一块连续的内存空间（数组），通过读写指针的循环移动，在逻辑上形成环形结构。</p>
+<ul>
+<li>
+<p>物理结构：线性、连续的存储空间。</p>
+</li>
+<li>
+<p>逻辑结构：首尾相连的环形队列。</p>
+</li>
+</ul>
+<p><img data-no-lazy="" width="759" height="371" src="/media/ring-buffer-operations/linear_circular_layout.png" alt="线性数组与逻辑环形队列的读写指针" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">为什么需要环形缓冲区<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>普通线性队列在不断读取和写入数据时，可能需要搬移数据才能重新利用前面的空闲空间。</p>
+<p>环形缓冲区通过读写指针循环移动，解决了存储空间重复利用的问题。</p>
+<p>其主要特点：</p>
+<ul>
+<li>
+<p><strong>读写效率高：</strong> 单个数据的读写时间复杂度为 O(1)，无需搬移已有数据。</p>
+</li>
+<li>
+<p><strong>内存可控：</strong> 容量固定，可采用静态内存分配。</p>
+</li>
+<li>
+<p><strong>循环利用：</strong> 已经读取的数据所占用的空间可以重新使用。</p>
+</li>
+<li>
+<p><strong>读写解耦：</strong> 缓解数据产生速度与处理速度不一致的问题。</p>
+</li>
+</ul>
+<h2 id="sec-3">基本组成<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>一个典型的环形缓冲区由以下成员组成：</p>
+<table>
+<thead>
+<tr>
+<th>成员</th>
+<th>含义</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>buffer[]</code></td>
+<td>数据存储区</td>
+<td>存放数据</td>
+</tr>
+<tr>
+<td><code>size</code></td>
+<td>缓冲区长度</td>
+<td>记录总存储容量</td>
+</tr>
+<tr>
+<td><code>head</code></td>
+<td>写指针</td>
+<td>指向下一个写入位置</td>
+</tr>
+<tr>
+<td><code>tail</code></td>
+<td>读指针</td>
+<td>指向下一个读取位置</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td>数据计数（可选）</td>
+<td>记录当前有效数据数量</td>
+</tr>
+</tbody>
+</table>
+<p>典型的 C 语言结构体定义：</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">uint8_t</span>  buffer[<span class="hljs-number">256</span>];
+    <span class="hljs-type">uint16_t</span> head;
+    <span class="hljs-type">uint16_t</span> tail;
+} RingBuffer_t;
+</code></pre>
+<p>这里采用固定长度数组，省略了 <code>size</code> 和 <code>count</code> 成员。</p>
+<p>需要注意，所谓的读写指针不一定是 C 语言中的指针变量，也可以是数组下标。</p>
+<h2 id="sec-4">工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>数据写入与读取</strong></p>
+<p><img data-no-lazy="" width="791" height="537" src="/media/ring-buffer-operations/push_pop_sequence.png" alt="环形缓冲区写入与读取操作流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>指针回绕机制（Wrap Around）</strong></p>
+<p>通过取模运算 <code>%</code>，使读写指针到达数组末尾后，自动回到数组起点。</p>
+<pre><code class="language-c">head = (head + <span class="hljs-number">1</span>) % size;
+tail = (tail + <span class="hljs-number">1</span>) % size;
+</code></pre>
+<p>例如，缓冲区长度为 8，当写指针位于下标 7 时，再写入一个数据：<code>head = (7 + 1) % 8 = 0</code>。这就是环形缓冲区实现循环利用的核心机制。</p>
+</li>
+</ol>
+<h2 id="sec-5">空与满的判定<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>环形缓冲区存在一个问题：如果允许全部存储空间被占用，那么缓冲区为空和为满时，都可能出现 <code>head == tail</code> 的情况。因此需要额外的判定机制。</p>
+<ol>
+<li>
+<p><strong>保留一个存储单元</strong></p>
+<p>始终保留一个空闲存储单元，用于区分空与满两种状态。</p>
+<p><img data-no-lazy="" width="783" height="589" src="/media/ring-buffer-operations/reserved_slot_states.png" alt="保留一个空位时的空队列和满队列" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>实际可用容量为 <code>size - 1</code>，实现简单，无需额外维护计数变量。</p>
+</li>
+<li>
+<p><strong>Count 计数法</strong></p>
+<p>增加一个 <code>count</code> 变量,用于记录当前有效数据数量。每写入一个数据,<code>count</code> 加 1；每读取一个数据，<code>count</code> 减 1。</p>
+</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>判定条件</th>
+<th>保留一个存储单元</th>
+<th>Count 计数法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>判空</td>
+<td><code>head == tail</code></td>
+<td><code>count == 0</code></td>
+</tr>
+<tr>
+<td>判满</td>
+<td><code>(head + 1) % size == tail</code></td>
+<td><code>count == size</code></td>
+</tr>
+<tr>
+<td>可用容量</td>
+<td><code>size - 1</code></td>
+<td><code>size</code></td>
+</tr>
+<tr>
+<td>额外计数变量</td>
+<td>不需要</td>
+<td>需要</td>
+</tr>
+<tr>
+<td>实现复杂度</td>
+<td>较低</td>
+<td>较高</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-6">嵌入式开发中的应用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>生产者与消费者模型</strong></p>
+<p>环形缓冲区在嵌入式开发中，通常作为生产者（Producer）与消费者（Consumer）之间的数据中转区域。</p>
+<p><img data-no-lazy="" width="756" height="266" src="/media/ring-buffer-operations/producer_consumer.png" alt="串口接收中断与处理任务共享环形缓冲区" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>以 UART 接收为例，接收中断只负责将数据写入环形缓冲区，然后退出中断；FreeRTOS 任务则负责读取缓冲区中的数据，进行协议解析和业务处理。</p>
+<p>这样可以缩短中断执行时间，并将数据接收与数据处理分离。</p>
+</li>
+<li>
+<p><strong>常见应用场景</strong></p>
+<table>
+<thead>
+<tr>
+<th>应用场景</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UART</td>
+<td>串口收发数据缓冲</td>
+</tr>
+<tr>
+<td>USB CDC</td>
+<td>虚拟串口数据收发缓冲</td>
+</tr>
+<tr>
+<td>DMA</td>
+<td>连续数据采集与处理</td>
+</tr>
+<tr>
+<td>RTOS</td>
+<td>任务之间的数据传递</td>
+</tr>
+<tr>
+<td>日志系统</td>
+<td>日志数据暂存</td>
+</tr>
+<tr>
+<td>传感器采集</td>
+<td>连续采样数据缓冲</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>缓冲区溢出处理</strong></p>
+<p>当数据产生速度长期大于消费速度时，环形缓冲区最终仍然会被填满。常见的处理策略有两种：</p>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>处理方式</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>拒绝写入</td>
+<td>保留旧数据，拒绝新数据</td>
+<td>通信协议、指令接收</td>
+</tr>
+<tr>
+<td>覆盖旧数据</td>
+<td>丢弃最早的数据，保存最新数据</td>
+<td>实时采样、历史日志</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>并发访问问题</strong></p>
+<p>在中断和任务、多个任务或多个 CPU 核心共同访问环形缓冲区时，需要注意数据一致性。</p>
+<p>对于单生产者、单消费者模型（SPSC），可以让生产者只更新 <code>head</code>，消费者只更新 <code>tail</code>，配合正确的原子访问及内存顺序设计，实现无锁读写。</p>
+<p>对于多个生产者或消费者，则通常需要额外的同步机制，例如临界区、互斥锁等。</p>
+</li>
+</ol>
+<h2 id="sec-7">实验：Ring Buffer<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/usart-ring-buffer/">USART1 环形缓冲区回显</a></h3><p class="minor">跟踪中断接收、环形缓冲和串口回显。</p></div><div class="targets link"><a href="/labs/usart-ring-buffer/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/020_USART1_Interrupt_Ring_Buffer_Echo" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h3 id="sec-7-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>掌握 STM32H757 的 USART1 中断接收方式。CM7 在接收回调中把字节写入环形缓冲区，再由主循环按顺序取出并回显。通过实验理解中断与主循环如何共享缓冲区，以及缓冲区写满时如何处理新数据。</p>
+<h3 id="sec-7-2">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/020_USART1_Interrupt_Ring_Buffer_Echo" target="_blank" rel="noopener noreferrer">020_USART1_Interrupt_Ring_Buffer_Echo</a></p>
+<p>CM7 通过 USART1 中断逐字节接收，用环形缓冲区暂存，并在主循环中回显。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/usb-go/" class="link">USB以及OTG <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/json-cjson/" class="link">JSON <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">什么是环形缓冲区?</a><a href="#sec-2" data-anchor="sec-2">为什么需要环形缓冲区</a><a href="#sec-3" data-anchor="sec-3">基本组成</a><a href="#sec-4" data-anchor="sec-4">工作原理</a><a href="#sec-5" data-anchor="sec-5">空与满的判定</a><a href="#sec-6" data-anchor="sec-6">嵌入式开发中的应用</a><a href="#sec-7" data-anchor="sec-7">实验：Ring Buffer</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">实验目的</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">参考结果</a><b>实验工程</b><a href="/labs/usart-ring-buffer/">USART1 环形缓冲区回显</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

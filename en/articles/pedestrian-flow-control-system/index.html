@@ -1,0 +1,410 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pedestrian flow control system · Jace Lee</title><meta name="description" content="Follow the hardware, state transitions, firmware and debugging of a people-counting system."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Pedestrian flow control system · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/pedestrian-flow-control-system/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/pedestrian-flow-control-system/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/pedestrian-flow-control-system/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/pedestrian-flow-control-system/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
+      <h1>Pedestrian flow control system</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">6 min read</span></div>
+      
+      <div class="note fallback"><p>Follow the hardware, state transitions, firmware and debugging of a people-counting system.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#s14-1" data-anchor="s14-1">14.1　硬件清单</a><a href="#s14-2" data-anchor="s14-2">14.2　功能目标</a><a href="#s14-3" data-anchor="s14-3">14.3　系统框图</a><a href="#s14-4" data-anchor="s14-4">14.4　状态转换图</a><a href="#s14-5" data-anchor="s14-5">14.5　软件架构图</a><a href="#s14-6" data-anchor="s14-6">14.6　核心源码</a><a href="#s14-7" data-anchor="s14-7">14.7　调试记录</a></details>
+      <div class="reading" lang="zh-CN">
+<h2 id="s14-1">14.1　硬件清单<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ul>
+<li>
+<p>STM32F103C8T6核心板</p>
+</li>
+<li>
+<p>LCD1602</p>
+</li>
+<li>
+<p>继电器</p>
+</li>
+<li>
+<p>蜂鸣器</p>
+</li>
+<li>
+<p>红外模块</p>
+</li>
+</ul>
+
+<h2 id="s14-2">14.2　功能目标<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>红外传感器检测有人通过并计数;</p>
+</li>
+<li>
+<p>计数值显示在LCD1602;</p>
+</li>
+<li>
+<p>允许通过时，LED1闪烁，蜂鸣器不响，继电器不闭合;</p>
+</li>
+<li>
+<p>不允许通过时，LED2闪烁，蜂鸣器响，继电器闭合;</p>
+</li>
+<li>
+<p>每次允许通过5个人，之后转为不允许通过，3秒后再转为允许通过</p>
+</li>
+</ol>
+
+<h2 id="s14-3">14.3　系统框图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="1955" height="1445" src="/media/pedestrian-flow-control-system/passage_control_block_diagram.png" alt="流量控制系统框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s14-4">14.4　状态转换图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="2082" height="1180" src="/media/pedestrian-flow-control-system/passage_control_state_transitions.png" alt="流量控制系统状态转换图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s14-5">14.5　软件架构图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="3973" height="1666" src="/media/pedestrian-flow-control-system/passage_control_software_architecture.png.webp" data-original="/media/pedestrian-flow-control-system/passage_control_software_architecture.png" alt="流量控制系统软件架构图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s14-6">14.6　核心源码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　2</summary><div class="row"><div><h3><a href="/en/labs/flow-control-v1/">Pedestrian flow control V1</a></h3><p class="minor">Count infrared events and manage capacity with a semaphore.</p></div><div class="targets link"><a href="/en/labs/flow-control-v1/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/flow-control-v2/">Pedestrian flow control V2</a></h3><p class="minor">Coordinate the gate and sensor task using queues and timers.</p></div><div class="targets link"><a href="/en/labs/flow-control-v2/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<p>以下代码对应工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2" target="_blank" rel="noopener noreferrer">032</a>（V2）的 <code>app_sys_orchestrator.c</code>。工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1" target="_blank" rel="noopener noreferrer">031</a>（V1）保留作版本对照。文末列出了两个版本的源码入口。</p>
+<pre><code class="language-c"><span class="hljs-comment">// app_sys_orchestrator.c</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"app_sys_orchestrator.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"FreeRTOS.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"task.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"led.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"queue.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"timers.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"semphr.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"lcd1602.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"beep.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"relay_gate.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"string.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"exti.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdio.h&gt;</span></span>
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [配置参数区] 模块内部使用的宏定义与枚举                                            */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> NOTIFY_WAIT_TIMEOUT <span class="hljs-number">0x01</span> <span class="hljs-comment">// 任务通知掩码：等待状态超时重置</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> NOTIFY_PERSON_PASS  <span class="hljs-number">0x02</span> <span class="hljs-comment">// 任务通知掩码：单次人员通行触发</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MAX_PASSENGERS      <span class="hljs-number">5</span>    <span class="hljs-comment">// 业务阈值：系统锁定前的最大允许通行人次</span></span>
+
+<span class="hljs-comment">// 系统核心状态机定义</span>
+<span class="hljs-class"><span class="hljs-keyword">enum</span>
+{</span>
+    SYS_STATE_ALLOW_PASS,        <span class="hljs-comment">// 开放态：允许人员通行，闸门常规响应</span>
+    SYS_STATE_LOCKED_WAIT        <span class="hljs-comment">// 锁定态：名额耗尽，拒绝通行并启动超时恢复机制</span>
+};
+
+<span class="hljs-comment">// 显示屏消息帧结构体</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">uint8_t</span> row;                 <span class="hljs-comment">// 目标显示行 (1 或 2)</span>
+    <span class="hljs-type">uint8_t</span> col;                 <span class="hljs-comment">// 目标显示列首地址</span>
+    <span class="hljs-type">char</span>    message[<span class="hljs-number">16</span>];         <span class="hljs-comment">// 格式化后的字符串数据</span>
+} DisplayMessage_t;
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [私有资源与句柄] 模块内部使用的 OS 资源句柄与全局变量                              */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-type">static</span> TaskHandle_t      sensor_task_handle        = <span class="hljs-literal">NULL</span>; <span class="hljs-comment">// 传感器监控任务句柄</span>
+<span class="hljs-type">static</span> TaskHandle_t      gate_actuator_task_handle = <span class="hljs-literal">NULL</span>; <span class="hljs-comment">// 闸门与声光执行器任务句柄</span>
+<span class="hljs-type">static</span> TaskHandle_t      display_task_handle       = <span class="hljs-literal">NULL</span>; <span class="hljs-comment">// LCD 刷新任务句柄</span>
+
+<span class="hljs-type">static</span> QueueHandle_t     display_queue;                    <span class="hljs-comment">// 跨任务 UI 渲染数据流队列</span>
+<span class="hljs-type">static</span> QueueHandle_t     state_queue;                      <span class="hljs-comment">// 跨任务状态机同步队列</span>
+
+<span class="hljs-type">static</span> TimerHandle_t     wait_timer;                       <span class="hljs-comment">// 锁定态恢复倒计时软件定时器</span>
+
+<span class="hljs-type">static</span> SemaphoreHandle_t lcd_mutex;                        <span class="hljs-comment">// LCD 底层总线防冲突互斥锁</span>
+<span class="hljs-type">static</span> SemaphoreHandle_t passage_semaphore;                <span class="hljs-comment">// 通行名额资源池 (计数型信号量)</span>
+
+<span class="hljs-type">static</span> <span class="hljs-type">uint8_t</span>           system_state              = SYS_STATE_ALLOW_PASS; <span class="hljs-comment">// 记录当前系统所处的主状态</span>
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [系统回调层] 硬件中断或软件定时器回调                                              */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-comment">// 锁定状态超时回调 (由 FreeRTOS Daemon 任务调度执行，禁止阻塞)</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">wait_timer_callback</span><span class="hljs-params">(TimerHandle_t xTimer)</span>
+{
+    <span class="hljs-comment">// 向传感器主任务发送“解除锁定”的任务通知</span>
+    <span class="hljs-keyword">if</span> (sensor_task_handle != <span class="hljs-literal">NULL</span>)
+    {
+        xTaskNotify(sensor_task_handle, NOTIFY_WAIT_TIMEOUT, eSetBits);
+    }
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [任务主体区] RTOS 任务逻辑实现                                                     */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-comment">// 传感器与状态机管控任务 (系统的“大脑”)</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sensor_monitor_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">uint8_t</span>          current_state;
+    <span class="hljs-type">uint8_t</span>          available_passages = MAX_PASSENGERS; <span class="hljs-comment">// 本地化维护剩余名额，减少全局竞态</span>
+    <span class="hljs-type">uint32_t</span>         notification_val;
+    DisplayMessage_t display_message;
+
+    <span class="hljs-comment">/* 阶段 1: 系统上电初始化与状态首发
+     * 确立默认状态为允许通行，并将初始 UI 界面推入显示队列，驱动 LCD 刷新
+     */</span>
+    system_state = SYS_STATE_ALLOW_PASS;
+    xQueueSend(state_queue, &amp;system_state, <span class="hljs-number">0</span>);
+    
+    <span class="hljs-built_in">sprintf</span>(display_message.message, <span class="hljs-string">"PASS...00/05"</span>);
+    display_message.row = <span class="hljs-number">1</span>;
+    display_message.col = <span class="hljs-number">1</span>;
+    xQueueSend(display_queue, &amp;display_message, <span class="hljs-number">0</span>);
+
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-comment">// 抓取当前系统快照状态</span>
+        current_state = system_state;
+        
+        <span class="hljs-comment">/* 阶段 2: 硬件触发检测与名额消耗
+         * 仅在允许通行状态下响应红外中断标志。通过 Take 信号量安全地扣减名额，
+         * 彻底避免多重并发触发导致的计数器异常。
+         */</span>
+        <span class="hljs-keyword">if</span> (current_state == SYS_STATE_ALLOW_PASS &amp;&amp; get_infrared_sensor_flag() == TRUE)
+        {
+            set_infrared_sensor_flag(FALSE); <span class="hljs-comment">// 及时清零底层硬件标志</span>
+            
+            <span class="hljs-comment">// 尝试从资源池中获取一个通行权 (非阻塞)</span>
+            <span class="hljs-keyword">if</span> (xSemaphoreTake(passage_semaphore, <span class="hljs-number">0</span>) == pdTRUE)
+            {
+                available_passages--;
+                
+                <span class="hljs-comment">// 拼接并下发更新后的实时人数信息</span>
+                <span class="hljs-built_in">sprintf</span>(display_message.message, <span class="hljs-string">"PASS...%02d/05"</span>, MAX_PASSENGERS - available_passages);
+                display_message.row = <span class="hljs-number">1</span>;
+                display_message.col = <span class="hljs-number">1</span>;
+                xQueueSend(display_queue, &amp;display_message, <span class="hljs-number">0</span>);
+                
+                <span class="hljs-comment">/* 阶段 3: 阈值阻断与状态切换
+                 * 当名额耗尽时，主动拉高系统防御级别，切入锁定态，广播给其他执行器任务
+                 */</span>
+                <span class="hljs-keyword">if</span> (available_passages == <span class="hljs-number">0</span>)
+                {
+                    system_state = SYS_STATE_LOCKED_WAIT;
+                    xQueueSend(state_queue, &amp;system_state, <span class="hljs-number">0</span>); <span class="hljs-comment">// 同步状态给声光/继电器任务</span>
+                    
+                    <span class="hljs-built_in">sprintf</span>(display_message.message, <span class="hljs-string">"WAIT...00/05"</span>);
+                    display_message.row = <span class="hljs-number">1</span>;
+                    display_message.col = <span class="hljs-number">1</span>;
+                    xQueueSend(display_queue, &amp;display_message, <span class="hljs-number">0</span>);
+                }
+            }
+        }
+        
+        <span class="hljs-comment">/* 阶段 4: 阻塞等待异步唤醒 (软定时器超时)
+         * 使用轻量级的任务通知代替全局标志位轮询，接收来自 wait_timer 的重置指令
+         */</span>
+        <span class="hljs-keyword">if</span> (xTaskNotifyWait(<span class="hljs-number">0</span>, <span class="hljs-number">0xFFFFFFFF</span>, &amp;notification_val, <span class="hljs-number">0</span>) == pdTRUE)
+        {
+            <span class="hljs-comment">// 校验通知掩码是否为超时重置信号</span>
+            <span class="hljs-keyword">if</span> ((notification_val &amp; NOTIFY_WAIT_TIMEOUT) != <span class="hljs-number">0</span>)
+            {
+                <span class="hljs-keyword">if</span> (current_state == SYS_STATE_LOCKED_WAIT)
+                {
+                    available_passages = MAX_PASSENGERS;
+                    
+                    <span class="hljs-comment">// 容错处理：抽干可能因异常抖动残留的信号量，确保水位线归零</span>
+                    <span class="hljs-keyword">while</span> (xSemaphoreTake(passage_semaphore, <span class="hljs-number">0</span>) == pdTRUE)
+                    {
+                    }
+                    
+                    <span class="hljs-comment">// 重新补满通行权资源池</span>
+                    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; MAX_PASSENGERS; i++)
+                    {
+                        xSemaphoreGive(passage_semaphore);
+                    }
+                    
+                    set_infrared_sensor_flag(FALSE); <span class="hljs-comment">// 防止锁定期间积累的错误触发</span>
+                    
+                    <span class="hljs-comment">// 广播恢复至通行状态</span>
+                    system_state = SYS_STATE_ALLOW_PASS;
+                    xQueueSend(state_queue, &amp;system_state, <span class="hljs-number">0</span>);
+                    
+                    <span class="hljs-built_in">sprintf</span>(display_message.message, <span class="hljs-string">"PASS...00/05"</span>);
+                    display_message.row = <span class="hljs-number">1</span>;
+                    display_message.col = <span class="hljs-number">1</span>;
+                    xQueueSend(display_queue, &amp;display_message, <span class="hljs-number">0</span>);
+                }
+            }
+        }
+        
+        <span class="hljs-comment">// 释放 CPU 使用权，设定 20ms 的业务轮询基准节拍</span>
+        vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">20</span>));
+    }
+}
+
+<span class="hljs-comment">// 闸门执行器任务 (系统的“手脚”：处理外设动作)</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">gate_actuator_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">uint16_t</span> blink_tick_counter = <span class="hljs-number">0</span>; <span class="hljs-comment">// 配合延时节拍器实现软定时的计步器</span>
+    <span class="hljs-type">uint8_t</span>  current_state      = SYS_STATE_ALLOW_PASS;
+
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-comment">/* 阶段 1: 监听并同步系统全局状态
+         * 接收大脑(sensor_monitor_task)发来的状态机变更指令，并据此启停重置定时器
+         */</span>
+        <span class="hljs-keyword">if</span> (xQueueReceive(state_queue, &amp;current_state, <span class="hljs-number">0</span>) == pdPASS)
+        {
+            <span class="hljs-keyword">if</span> (current_state == SYS_STATE_LOCKED_WAIT)
+            {
+                xTimerStart(wait_timer, <span class="hljs-number">0</span>); <span class="hljs-comment">// 触发 3s 的锁定倒计时</span>
+            }
+            <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (current_state == SYS_STATE_ALLOW_PASS)
+            {
+                xTimerStop(wait_timer, <span class="hljs-number">0</span>);
+            }
+            
+            <span class="hljs-comment">// 状态切换时立即强制执行一次硬件动作，提高响应顺滑度</span>
+            blink_tick_counter = <span class="hljs-number">100</span>;
+        }
+        
+        <span class="hljs-comment">/* 阶段 2: 根据所处状态执行解耦的硬件动作
+         * 利用软计数器分频，实现不同的 LED 闪烁频率和声光特征
+         */</span>
+        <span class="hljs-keyword">if</span> (current_state == SYS_STATE_ALLOW_PASS)
+        {
+            <span class="hljs-comment">// 10ms * 100 = 1000ms 动作周期</span>
+            <span class="hljs-keyword">if</span> (blink_tick_counter &gt;= <span class="hljs-number">100</span>)
+            {                                                                                                                                                   
+                led1_toggle();    <span class="hljs-comment">// 待机指示灯慢闪</span>
+                led2_off();
+                beep_off();
+                relay_gate_on();  <span class="hljs-comment">// 保持闸机常开/允许推入</span>
+                blink_tick_counter = <span class="hljs-number">0</span>;
+            }
+            <span class="hljs-keyword">else</span>
+            {
+                blink_tick_counter++;
+            }
+        }
+        <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (current_state == SYS_STATE_LOCKED_WAIT)
+        {
+            <span class="hljs-comment">// 10ms * 20 = 200ms 动作周期 (急促警报感)</span>
+            <span class="hljs-keyword">if</span> (blink_tick_counter &gt;= <span class="hljs-number">20</span>)
+            {
+                led1_off();
+                led2_toggle();    <span class="hljs-comment">// 警报指示灯快闪</span>
+                beep_on();        <span class="hljs-comment">// 蜂鸣器长鸣</span>
+                relay_gate_off(); <span class="hljs-comment">// 强制断开继电器，锁死闸机</span>
+                blink_tick_counter = <span class="hljs-number">0</span>;
+            }
+            <span class="hljs-keyword">else</span>
+            {
+                blink_tick_counter++;
+            }
+        }
+        
+        <span class="hljs-comment">// 设定外设响应的底层刷新率为 10ms</span>
+        vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">10</span>));
+    }
+}
+
+<span class="hljs-comment">// 独立 UI 渲染任务 (系统的“脸面”：集中处理所有显示冲突)</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">display_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    DisplayMessage_t display_message;
+
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-comment">/* 核心机制: 数据流驱动与外设锁
+         * 死等显示队列，彻底杜绝无数据时的 CPU 浪费。
+         * 获取到数据后，必须申请 LCD 互斥锁，防止与其他可能操作屏幕的任务产生 IIC/SPI 时序碰撞。
+         */</span>
+        <span class="hljs-keyword">if</span> (xQueueReceive(display_queue, &amp;display_message, portMAX_DELAY) == pdPASS)
+        {
+            <span class="hljs-keyword">if</span> (xSemaphoreTake(lcd_mutex, portMAX_DELAY) == pdTRUE)
+            {
+                lcd1602_show_char_string(display_message.row, display_message.col, display_message.message);
+                xSemaphoreGive(lcd_mutex);
+            }
+        }
+    }
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [应用接口区] 对外公开的 API 与任务创建入口                                         */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-comment">// 初始化系统核心编排器 (统筹创建各个子任务与 OS 资源)</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">app_sys_orchestrator_init</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 创建通讯队列 (深度为 3 留有缓冲余量)</span>
+    state_queue       = xQueueCreate(<span class="hljs-number">3</span>, <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">uint8_t</span>));
+    display_queue     = xQueueCreate(<span class="hljs-number">3</span>, <span class="hljs-keyword">sizeof</span>(DisplayMessage_t));
+    
+    <span class="hljs-comment">// 创建 LCD 互斥量，保护非重入的底层驱动协议</span>
+    lcd_mutex         = xSemaphoreCreateMutex();
+    
+    <span class="hljs-comment">// 初始化通行资源池，最大容量 5，初始满载</span>
+    passage_semaphore = xSemaphoreCreateCounting(MAX_PASSENGERS, MAX_PASSENGERS); 
+    
+    <span class="hljs-comment">// 创建 3000ms 的单次软件定时器，用于锁定态的自动恢复</span>
+    wait_timer        = xTimerCreate(<span class="hljs-string">"wait_timer"</span>,
+                                     pdMS_TO_TICKS(<span class="hljs-number">3000</span>),
+                                     pdFALSE,
+                                     (<span class="hljs-type">void</span> *)<span class="hljs-number">0</span>,
+                                     &amp;wait_timer_callback);
+    
+    <span class="hljs-comment">// 实例化系统任务群，默认采用同级优先级，依靠时间片与阻塞让出 CPU</span>
+    xTaskCreate(sensor_monitor_task,
+                <span class="hljs-string">"sensor_task"</span>,
+                <span class="hljs-number">128</span>,
+                <span class="hljs-literal">NULL</span>,
+                <span class="hljs-number">1</span>,
+                &amp;sensor_task_handle);
+    
+    xTaskCreate(gate_actuator_task,
+                <span class="hljs-string">"actuator_task"</span>,
+                <span class="hljs-number">128</span>,
+                <span class="hljs-literal">NULL</span>,
+                <span class="hljs-number">1</span>,
+                &amp;gate_actuator_task_handle);
+    
+    xTaskCreate(display_task,
+                <span class="hljs-string">"display_task"</span>,
+                <span class="hljs-number">128</span>,
+                <span class="hljs-literal">NULL</span>,
+                <span class="hljs-number">1</span>,
+                &amp;display_task_handle);
+}
+</code></pre>
+
+<h2 id="s14-7">14.7　调试记录<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>LCD1602 一定要用 Type-C 5V 供电，不能只用 ST_link 供电</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1" target="_blank" rel="noopener noreferrer">031_Pedestrian_Flow_Control_V1</a></td>
+<td>V1 对照版，红外中断记录通行，计数信号量管理通行配额</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1/Users/main.c#L13" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1/Drivers/BSP/freertos_test/freertos_test.c#L57" title="sensor_moniter_task" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1/Drivers/BSP/freertos_test/freertos_test.c#L151" title="device_control_task" target="_blank" rel="noopener noreferrer">device_control_task</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1/Drivers/BSP/exti/exti.c#L35" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">exti.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1/Drivers/BSP/lcd1602/lcd1602.c#L135" title="lcd1602_show_char_string" target="_blank" rel="noopener noreferrer">lcd1602.c</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2" target="_blank" rel="noopener noreferrer">032_Pedestrian_Flow_Control_V2</a></td>
+<td>V2 正文版，用状态队列控制闸机，3 秒定时结束后通知传感器任务</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Users/main.c#L13" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L77" title="sensor_monitor_task" target="_blank" rel="noopener noreferrer">app_sys_orchestrator.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L179" title="gate_actuator_task" target="_blank" rel="noopener noreferrer">gate_actuator_task</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L63" title="wait_timer_callback" target="_blank" rel="noopener noreferrer">wait_timer_callback</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/exti/exti.c#L35" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">exti.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/relay_gate/relay_gate.c#L24" title="relay_gate_on" target="_blank" rel="noopener noreferrer">relay_gate.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/smart-door-access-controller/" class="link">Smart door access controller <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/smart-desk-lamp/" class="link">Smart desk lamp <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#s14-1" data-anchor="s14-1">14.1　硬件清单</a><a href="#s14-2" data-anchor="s14-2">14.2　功能目标</a><a href="#s14-3" data-anchor="s14-3">14.3　系统框图</a><a href="#s14-4" data-anchor="s14-4">14.4　状态转换图</a><a href="#s14-5" data-anchor="s14-5">14.5　软件架构图</a><a href="#s14-6" data-anchor="s14-6">14.6　核心源码</a><a href="#s14-7" data-anchor="s14-7">14.7　调试记录</a><b>Labs</b><a href="/en/labs/flow-control-v1/">Pedestrian flow control V1</a><a href="/en/labs/flow-control-v2/">Pedestrian flow control V2</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

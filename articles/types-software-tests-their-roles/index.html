@@ -1,0 +1,66 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>软件测试的分类与定位 · Jace Lee</title><meta name="description" content="根据开发阶段和测试目标，判断每类测试要发现什么问题。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="软件测试的分类与定位 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/types-software-tests-their-roles/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/types-software-tests-their-roles/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/types-software-tests-their-roles/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/types-software-tests-their-roles/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>软件测试的分类与定位</h1>
+      <div class="tags"><a href="/articles/?tag=%E8%BD%AF%E4%BB%B6%E6%B5%8B%E8%AF%95">软件测试</a><a href="/articles/?tag=%E6%95%85%E9%9A%9C%E5%AE%9A%E4%BD%8D">故障定位</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">参考资料</a><a href="#sec-2" data-anchor="sec-2">软件测试的分类与定位</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">单元测试（Unit Testing）</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">集成测试与系统测试</a></details>
+      <div class="reading"><h2 id="sec-1">参考资料<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p><a href="https://blog.csdn.net/Edward_hjh/article/details/129670775" target="_blank" rel="noopener noreferrer">单元测试详解</a></p>
+<p><a href="https://blog.csdn.net/weixin_42447823/article/details/133912247" target="_blank" rel="noopener noreferrer">汽车嵌入式软件单元测试、集成测试、系统测试介绍</a></p>
+</blockquote>
+<h2 id="sec-2">软件测试的分类与定位<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-2-1">单元测试（Unit Testing）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><strong>单元测试是针对软件中最小可测试单元进行的验证活动，目的是检查其功能和行为是否符合预期。</strong> 测试对象通常是一个函数、类或独立模块。</p>
+<p>单元测试的主要价值在于尽早发现代码缺陷，降低后期修复成本，同时提高代码的可靠性、可维护性和可测试性。</p>
+<p>单元测试具有两个重要特点：</p>
+<ul>
+<li><strong>独立性：</strong> 每个测试只关注被测试单元，尽量不依赖其他模块的真实状态。对于外部依赖，可以通过 Stub（桩函数）、Mock（模拟对象）等方式隔离。</li>
+<li><strong>可重复性：</strong> 在相同输入和测试条件下，测试能够反复执行，并得到相同的预期结果。</li>
+</ul>
+<p>单元测试通常由开发人员编写，属于开发阶段的重要质量保障手段。<em>测试代码同样是软件资产</em>，可以在后续代码修改、功能扩展以及回归测试中反复使用。</p>
+<h3 id="sec-2-2">集成测试与系统测试<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>按照测试层级，软件测试通常包括单元测试、集成测试和系统测试。在 V 模型中，不同测试层级分别对应不同的设计和需求阶段。</p>
+<table>
+<thead>
+<tr>
+<th><strong>测试类型</strong></th>
+<th><strong>测试对象</strong></th>
+<th><strong>核心目的</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单元测试</td>
+<td>函数、类、独立模块</td>
+<td>验证单个软件单元的正确性</td>
+</tr>
+<tr>
+<td>集成测试</td>
+<td>多个模块及其接口</td>
+<td>验证模块之间的交互与协作</td>
+</tr>
+<tr>
+<td>系统测试</td>
+<td>完整系统</td>
+<td>验证系统整体是否满足需求</td>
+</tr>
+</tbody>
+</table>
+<p><strong>集成测试通常在单元测试之后进行。</strong> 单个模块通过测试，并不代表多个模块组合后一定能够正常工作。集成测试主要验证模块之间的接口、数据传递、调用关系和协作行为，必要时还会进行性能测试。</p>
+<p><strong>系统测试通常在系统集成完成后开展。</strong> 对于嵌入式系统，需要在相应的软硬件环境下验证完整系统的功能、性能、可靠性以及异常情况下的行为。</p>
+<p>三者的核心区别在于测试范围：单元测试关注局部逻辑，集成测试关注模块协作，系统测试关注整体需求。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/unit-test-design-coverage/" class="link">单元测试设计与覆盖率 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/software-testing-tools-frameworks/" class="link">测试工具与框架 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">参考资料</a><a href="#sec-2" data-anchor="sec-2">软件测试的分类与定位</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">单元测试（Unit Testing）</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">集成测试与系统测试</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

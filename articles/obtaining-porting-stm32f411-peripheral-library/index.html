@@ -1,0 +1,143 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32F411 标准库下载与移植 · Jace Lee</title><meta name="description" content="下载 STM32F411 标准外设库，整理并引入需要的文件。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="STM32F411 标准库下载与移植 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/obtaining-porting-stm32f411-peripheral-library/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/obtaining-porting-stm32f411-peripheral-library/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/obtaining-porting-stm32f411-peripheral-library/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/obtaining-porting-stm32f411-peripheral-library/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=7">工程实践与工具</a></div>
+      <h1>STM32F411 标准库下载与移植</h1>
+      <div class="tags"><a href="/articles/?tag=STM32F411">STM32F411</a><a href="/articles/?tag=%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7">开发工具</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">标准库资料下载</a><a href="#sec-2" data-anchor="sec-2">移植标准库</a></details>
+      <div class="reading"><h2 id="sec-1">标准库资料下载<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>进入 <a href="https://www.st.com/content/st_com/en.html" target="_blank" rel="noopener noreferrer">ST 官网</a></p>
+</li>
+<li>
+<p>点击 "Tool &amp; Software"</p>
+<p><img data-no-lazy="" width="1901" height="975" src="/media/obtaining-porting-stm32f411-peripheral-library/st_home.png" alt="ST 官网入口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>点击STM32 Embedded Software</p>
+<p><img data-no-lazy="" width="2535" height="1309" src="/media/obtaining-porting-stm32f411-peripheral-library/st_tools.png.webp" data-original="/media/obtaining-porting-stm32f411-peripheral-library/st_tools.png" alt="ST 工具与软件菜单" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>点击STM32 标准外设库</p>
+<p><img data-no-lazy="" width="2560" height="1312" src="/media/obtaining-porting-stm32f411-peripheral-library/stm32_software.png.webp" data-original="/media/obtaining-porting-stm32f411-peripheral-library/stm32_software.png" alt="STM32 嵌入式软件分类" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>点击需要的单片机系列下载</p>
+<p><img data-no-lazy="" width="2537" height="1312" src="/media/obtaining-porting-stm32f411-peripheral-library/peripheral_libraries.png.webp" data-original="/media/obtaining-porting-stm32f411-peripheral-library/peripheral_libraries.png" alt="标准外设库下载入口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="2537" height="1321" src="/media/obtaining-porting-stm32f411-peripheral-library/stm32f4_library.png.webp" data-original="/media/obtaining-porting-stm32f411-peripheral-library/stm32f4_library.png" alt="STM32F4 标准外设库下载页" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-2">移植标准库<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>创建文件夹 "STM32F411CEU6_SPL_Template"</p>
+</li>
+<li>
+<p>创建项目文件夹</p>
+<pre><code class="language-text">STM32F411CEU6_SPL_Template
+├── BSP
+├── Core
+│   ├── Inc
+│   └── Src
+├── Drivers
+│   ├── CMSIS
+│   └── STM32F4xx_StdPeriph_Driver
+├── MDK-ARM
+├── Middlewares
+├── OBJ
+├── SYSTEM
+├── Tasks
+├── .gitignore
+├── LICENSE
+├── README.md
+└── README_zh.md
+</code></pre>
+</li>
+<li>
+<p>复制启动文件到Core文件夹中</p>
+<ul>
+<li>源文件路径:<code>stsw-stm32065_v1-9-0\STM32F4xx_DSP_StdPeriph_Lib_V1.9.0\Libraries\CMSIS\Device\ST\STM32F4xx\Source\Templates\arm</code></li>
+<li>目标文件路径:<code>STM32F411CEU6_SPL_Template\Core</code></li>
+</ul>
+<p><img data-no-lazy="" width="1250" height="900" src="/media/obtaining-porting-stm32f411-peripheral-library/startup_file.png" alt="芯片启动文件选择" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>复制中断文件/配置文件/系统文件到Core 文件夹下的Inc文件夹中</p>
+<ul>
+<li>源文件路径：<code>stsw-stm32065_v1-9-0\STM32F4xx_DSP_StdPeriph_Lib_V1.9.0\Project\STM32F4xx_StdPeriph_Templates</code></li>
+<li>目标文件路径：<code>STM32F411CEU6_SPL_Template\Core\Inc</code></li>
+</ul>
+<p><img data-no-lazy="" width="1250" height="900" src="/media/obtaining-porting-stm32f411-peripheral-library/core_headers.png" alt="中断与配置头文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>源文件路径：<code>stsw-stm32065_v1-9-0\STM32F4xx_DSP_StdPeriph_Lib_V1.9.0\Libraries\CMSIS\Device\ST\STM32F4xx\Include</code></li>
+<li>目标文件路径：<code>STM32F411CEU6_SPL_Template\Core\Inc</code></li>
+</ul>
+<p><img data-no-lazy="" width="1250" height="900" src="/media/obtaining-porting-stm32f411-peripheral-library/system_header.png" alt="系统头文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>复制中断和系统文件到Core/Src中</p>
+<ul>
+<li>源文件路径：<code>stsw-stm32065_v1-9-0\STM32F4xx_DSP_StdPeriph_Lib_V1.9.0\Project\STM32F4xx_StdPeriph_Templates</code></li>
+<li>目标文件路径：<code>STM32F411CEU6_SPL_Template\Core\Src</code></li>
+</ul>
+<p><img data-no-lazy="" width="1013" height="773" src="/media/obtaining-porting-stm32f411-peripheral-library/core_sources.png" alt="中断与系统源文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>复制core文件到CMSIS文件夹中</p>
+<ul>
+<li>源文件路径：<code>stsw-stm32065_v1-9-0\STM32F4xx_DSP_StdPeriph_Lib_V1.9.0\Libraries\CMSIS\Include</code></li>
+<li>目标文件路径：<code>STM32F411CEU6_SPL_Template\Drivers\CMSIS</code></li>
+</ul>
+<p><img data-no-lazy="" width="1250" height="900" src="/media/obtaining-porting-stm32f411-peripheral-library/cmsis_headers.png" alt="CMSIS 内核头文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>复制外设文件到Drivers文件夹下</p>
+<ul>
+<li>源文件路径：<code>stsw-stm32065_v1-9-0\STM32F4xx_DSP_StdPeriph_Lib_V1.9.0\Libraries</code></li>
+<li>目标文件路径：<code>STM32F411CEU6_SPL_Template\Drivers</code></li>
+</ul>
+<p><img data-no-lazy="" width="1250" height="900" src="/media/obtaining-porting-stm32f411-peripheral-library/driver_folder.png" alt="标准外设驱动目录" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>新建 "main.c"文件</p>
+<ul>
+<li>新建文件路径:<code>STM32F411CEU6_SPL_Template\Core\Src</code></li>
+</ul>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"main.h"</span></span>
+
+<span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>)
+    {
+    }
+}
+</code></pre>
+</li>
+<li>
+<p>新建 "main.h"文件</p>
+<ul>
+<li>新建文件路径:<code>STM32F411CEU6_SPL_Template\Core\Inc</code></li>
+</ul>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">ifndef</span> __MAIN_H</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> __MAIN_H</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"stm32f4xx.h"</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span> <span class="hljs-comment">/* __MAIN_H */</span></span>
+</code></pre>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=7" class="link">工程实践与工具 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/configuring-keil-standard-peripheral-library/" class="link">标准库工程的 Keil 配置 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/measuring-memory-usage-map-file/" class="link">用 Map 文件分析内存占用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">标准库资料下载</a><a href="#sec-2" data-anchor="sec-2">移植标准库</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

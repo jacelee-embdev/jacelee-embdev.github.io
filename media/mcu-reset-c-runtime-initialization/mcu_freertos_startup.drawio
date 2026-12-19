@@ -1,0 +1,252 @@
+<mxfile host="Electron" agent="Codex" compressed="false">
+  <diagram id="mcu-freertos-flow" name="MCU 与 FreeRTOS 启动全流程">
+    <mxGraphModel dx="3709" dy="2158" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" background="#F5F5F7" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=38;fontStyle=1;fontColor=#1D1D1F;spacing=0;" value="03) MCU 启动流程 | FreeRTOS 启动流程 | Task 与 Task 切换 | Task 与 Interrupt 切换" vertex="1">
+          <mxGeometry height="70" width="2750" x="130" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=24;fontColor=#6E6E73;spacing=0;" value="以 STM32F411CEU6 为例" vertex="1">
+          <mxGeometry height="38" width="2200" x="132" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="legendThread" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#E8F2FF;strokeColor=none;fontFamily=Helvetica Neue;fontSize=20;fontStyle=1;fontColor=#0066CC;align=center;verticalAlign=middle;" value="Thread Mode · PSP" vertex="1">
+          <mxGeometry height="52" width="320" x="2985" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="legendHandler" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFF1E6;strokeColor=none;fontFamily=Helvetica Neue;fontSize=20;fontStyle=1;fontColor=#B85A00;align=center;verticalAlign=middle;" value="Handler Mode · MSP" vertex="1">
+          <mxGeometry height="52" width="380" x="3330" y="72" as="geometry" />
+        </mxCell>
+        <mxCell id="bootCard" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E5E5EA;strokeWidth=2;shadow=1;" value="" vertex="1">
+          <mxGeometry height="245" width="3580" x="130" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="bootBadge" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#1D1D1F;strokeColor=none;fontFamily=Helvetica Neue;fontSize=20;fontStyle=1;fontColor=#FFFFFF;align=center;verticalAlign=middle;" value="说明" vertex="1">
+          <mxGeometry height="42" width="100" x="170" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="bootTitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=32;fontStyle=1;fontColor=#1D1D1F;spacing=0;" value="Boot Alias 与启动模式" vertex="1">
+          <mxGeometry height="52" width="650" x="295" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="bootDesc" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=left;verticalAlign=top;fontFamily=Helvetica Neue;fontSize=23;fontColor=#424245;spacing=0;lineHeight=1.45;" value="&lt;b&gt;0x0000_0000 – 0x0007_FFFF&lt;/b&gt; 是启动时的低地址映射窗口，并非另一块物理存储器。&lt;br&gt;CPU 仍访问低地址；STM32 根据 BOOT 配置把访问重定向到对应存储器。" vertex="1">
+          <mxGeometry height="102" width="1240" x="170" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="bootMode1" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#EAF3FF;strokeColor=#C9E0FF;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=21;fontColor=#0066CC;align=center;verticalAlign=middle;spacing=10;" value="&lt;b&gt;BOOT0 = 0&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot;&gt;BOOT1 无关&lt;/font&gt;&lt;br&gt;&lt;b&gt;Main Flash&lt;/b&gt;" vertex="1">
+          <mxGeometry height="145" width="620" x="1480" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="bootMode2" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F4EEFF;strokeColor=#DED0FF;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=21;fontColor=#7646A8;align=center;verticalAlign=middle;spacing=10;" value="&lt;b&gt;BOOT0 = 1 · BOOT1 = 0&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot;&gt;ST 固化 Bootloader&lt;/font&gt;&lt;br&gt;&lt;b&gt;System Memory&lt;/b&gt;" vertex="1">
+          <mxGeometry height="145" width="700" x="2140" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="bootMode3" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ECF8EF;strokeColor=#CBEBD2;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=21;fontColor=#247A3D;align=center;verticalAlign=middle;spacing=10;" value="&lt;b&gt;BOOT0 = 1 · BOOT1 = 1&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot;&gt;从片上 RAM 启动&lt;/font&gt;&lt;br&gt;&lt;b&gt;SRAM&lt;/b&gt;" vertex="1">
+          <mxGeometry height="145" width="770" x="2880" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="s1card" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D9E8FF;strokeWidth=2;shadow=1;" value="" vertex="1">
+          <mxGeometry height="665" width="668" x="130" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="s1head" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=30;fontStyle=1;fontColor=#1D1D1F;spacing=0;" value="&lt;font color=&quot;#0071E3&quot;&gt;01&lt;/font&gt;&amp;nbsp;&amp;nbsp;硬件复位与向量获取" vertex="1">
+          <mxGeometry height="60" width="590" x="170" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="s1a" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F7FAFF;strokeColor=#DCEAFF;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=21;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.35;" value="&lt;b&gt;1 · Boot Alias / 地址映射&lt;/b&gt;&lt;br&gt;&lt;br&gt;复位时 CPU 访问 &lt;b&gt;0x0000_0000&lt;/b&gt; 起始地址。常规 Main Flash 启动时：&lt;br&gt;&lt;font color=&quot;#0071E3&quot;&gt;0x0000_0000 → 0x0800_0000&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#0071E3&quot;&gt;0x0000_0004 → 0x0800_0004&lt;/font&gt;" vertex="1">
+          <mxGeometry height="220" width="588" x="170" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="s1b" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F7FAFF;strokeColor=#DCEAFF;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=21;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.35;" value="&lt;b&gt;2 · 读取向量表前两个 Word&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;[0x0000_0000]&lt;/b&gt; → Initial MSP（初始栈顶）&lt;br&gt;&lt;b&gt;[0x0000_0004]&lt;/b&gt; → PC（Reset_Handler 地址）&lt;br&gt;&lt;br&gt;PC 随后进入 &lt;b&gt;Reset_Handler&lt;/b&gt;。" vertex="1">
+          <mxGeometry height="245" width="588" x="170" y="885" as="geometry" />
+        </mxCell>
+        <mxCell id="s2card" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D5F0E0;strokeWidth=2;shadow=1;" value="" vertex="1">
+          <mxGeometry height="665" width="668" x="858" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="s2head" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=30;fontStyle=1;fontColor=#1D1D1F;spacing=0;" value="&lt;font color=&quot;#25A45A&quot;&gt;02&lt;/font&gt;&amp;nbsp;&amp;nbsp;执行 Reset_Handler" vertex="1">
+          <mxGeometry height="60" width="590" x="898" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="s2a" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F6FCF8;strokeColor=#D8F0E1;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=21;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.35;" value="&lt;b&gt;1 · 调用 SystemInit()&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font face=&quot;Menlo&quot; color=&quot;#25A45A&quot;&gt;LDR R0, =SystemInit&lt;br&gt;BLX R0&lt;/font&gt;&lt;br&gt;&lt;br&gt;完成系统时钟基础、FPU、向量表位置及其他底层寄存器配置；执行后返回。" vertex="1">
+          <mxGeometry height="235" width="588" x="898" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="s2b" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#F6FCF8;strokeColor=#D8F0E1;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=21;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.35;" value="&lt;b&gt;2 · 跳转到 __main&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font face=&quot;Menlo&quot; color=&quot;#25A45A&quot;&gt;LDR R0, =__main&lt;br&gt;BX R0&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;__main&lt;/b&gt; 是 C Library / C Runtime 入口。该跳转不再返回 Reset_Handler。" vertex="1">
+          <mxGeometry height="230" width="588" x="898" y="900" as="geometry" />
+        </mxCell>
+        <mxCell id="s3card" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#EADDF7;strokeWidth=2;shadow=1;" value="" vertex="1">
+          <mxGeometry height="665" width="668" x="1586" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="s3head" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=30;fontStyle=1;fontColor=#1D1D1F;spacing=0;" value="&lt;font color=&quot;#9B51C7&quot;&gt;03&lt;/font&gt;&amp;nbsp;&amp;nbsp;C 运行环境初始化" vertex="1">
+          <mxGeometry height="60" width="590" x="1626" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="s3a" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FBF8FE;strokeColor=#EBDDFA;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;1 · 进入 __main&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot;&gt;Reset_Handler → C Runtime&lt;/font&gt;" vertex="1">
+          <mxGeometry height="110" width="588" x="1626" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="s3b" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FBF8FE;strokeColor=#EBDDFA;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;2 · 初始化 .data&lt;/b&gt;&lt;br&gt;把有初值的全局 / 静态变量（RW Data）从 Flash 搬运到 SRAM。" vertex="1">
+          <mxGeometry height="115" width="588" x="1626" y="745" as="geometry" />
+        </mxCell>
+        <mxCell id="s3c" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FBF8FE;strokeColor=#EBDDFA;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;3 · 初始化 .bss（ZI-DATA）&lt;/b&gt;&lt;br&gt;把未显式初始化的全局 / 静态变量所在 SRAM 区域统一清零。" vertex="1">
+          <mxGeometry height="115" width="588" x="1626" y="870" as="geometry" />
+        </mxCell>
+        <mxCell id="s3d" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FBF8FE;strokeColor=#EBDDFA;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;4 · 完成其他 Runtime 初始化&lt;/b&gt;&lt;br&gt;准备好 C Library 所需环境后，由 __main 调用用户 &lt;b&gt;main()&lt;/b&gt;。" vertex="1">
+          <mxGeometry height="135" width="588" x="1626" y="995" as="geometry" />
+        </mxCell>
+        <mxCell id="s4card" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFE2B5;strokeWidth=2;shadow=1;" value="" vertex="1">
+          <mxGeometry height="665" width="668" x="2314" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="s4head" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=30;fontStyle=1;fontColor=#1D1D1F;spacing=0;" value="&lt;font color=&quot;#E07A00&quot;&gt;04&lt;/font&gt;&amp;nbsp;&amp;nbsp;用户与 OS 初始化" vertex="1">
+          <mxGeometry height="60" width="590" x="2354" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="s4a" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFAF3;strokeColor=#FFE6C2;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;1 · 进入用户 main()&lt;/b&gt;&lt;br&gt;正式进入用户代码；FreeRTOS 任务尚未开始运行。" vertex="1">
+          <mxGeometry height="110" width="588" x="2354" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="s4b" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFAF3;strokeColor=#FFE6C2;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;2 · 完成用户初始化&lt;/b&gt;&lt;br&gt;GPIO、串口、定时器、中断、业务模块；部分工程也在此配置 HAL / 系统时钟。" vertex="1">
+          <mxGeometry height="115" width="588" x="2354" y="745" as="geometry" />
+        </mxCell>
+        <mxCell id="s4c" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFAF3;strokeColor=#FFE6C2;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;3 · 创建 OS 对象&lt;/b&gt;&lt;br&gt;Task / Queue / Semaphore / Mutex；每个 Task 获得 TCB + Task Stack，可由 pvPortMalloc() 从 ucHeap[] 分配。" vertex="1">
+          <mxGeometry height="135" width="588" x="2354" y="870" as="geometry" />
+        </mxCell>
+        <mxCell id="s4d" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFAF3;strokeColor=#FFE6C2;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;4 · 启动调度器&lt;/b&gt;&lt;br&gt;&lt;font face=&quot;Menlo&quot; color=&quot;#E07A00&quot;&gt;vTaskStartScheduler();&lt;/font&gt;&lt;br&gt;main 初始化流程结束，准备启动首任务。" vertex="1">
+          <mxGeometry height="115" width="588" x="2354" y="1015" as="geometry" />
+        </mxCell>
+        <mxCell id="s5card" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFD5D2;strokeWidth=2;shadow=1;" value="" vertex="1">
+          <mxGeometry height="665" width="668" x="3042" y="515" as="geometry" />
+        </mxCell>
+        <mxCell id="s5head" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=30;fontStyle=1;fontColor=#1D1D1F;spacing=0;" value="&lt;font color=&quot;#D64545&quot;&gt;05&lt;/font&gt;&amp;nbsp;&amp;nbsp;启动第一个任务" vertex="1">
+          <mxGeometry height="60" width="590" x="3082" y="545" as="geometry" />
+        </mxCell>
+        <mxCell id="s5a" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFF8F7;strokeColor=#FFDCD9;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;1 · 调度器准备首任务&lt;/b&gt;&lt;br&gt;任务创建时已在 Task Stack 中预先“伪造”首次恢复所需的初始寄存器现场。" vertex="1">
+          <mxGeometry height="115" width="588" x="3082" y="625" as="geometry" />
+        </mxCell>
+        <mxCell id="s5b" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFF8F7;strokeColor=#FFDCD9;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;2 · 触发 SVC 异常&lt;/b&gt;&lt;br&gt;CPU 进入 SVC_Handler：&lt;b&gt;Handler Mode + MSP&lt;/b&gt;。" vertex="1">
+          <mxGeometry height="110" width="588" x="3082" y="750" as="geometry" />
+        </mxCell>
+        <mxCell id="s5c" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFF8F7;strokeColor=#FFDCD9;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;3 · 恢复首任务上下文&lt;/b&gt;&lt;br&gt;SVC_Handler 经当前 TCB 找到 Task Stack，恢复预构造现场，并令 &lt;b&gt;PSP → 首任务栈顶&lt;/b&gt;。" vertex="1">
+          <mxGeometry height="125" width="588" x="3082" y="870" as="geometry" />
+        </mxCell>
+        <mxCell id="s5d" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFF8F7;strokeColor=#FFDCD9;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=20;fontColor=#424245;align=left;verticalAlign=middle;spacing=16;lineHeight=1.3;" value="&lt;b&gt;4 · 异常返回，首 Task 运行&lt;/b&gt;&lt;br&gt;PC = 任务入口，进入 &lt;b&gt;Thread Mode + PSP&lt;/b&gt;。此后：Task 用 PSP，异常 / 中断用 MSP。" vertex="1">
+          <mxGeometry height="125" width="588" x="3082" y="1005" as="geometry" />
+        </mxCell>
+        <mxCell id="runtimeHub" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1D1D1F;strokeColor=#FFFFFF;strokeWidth=8;shadow=1;" value="" vertex="1">
+          <mxGeometry height="56" width="56" x="3348" y="1230" as="geometry" />
+        </mxCell>
+        <mxCell id="s61card" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F9FCFF;strokeColor=#BFDFFF;strokeWidth=3;shadow=1;" value="" vertex="1">
+          <mxGeometry height="650" width="1740" x="130" y="1370" as="geometry" />
+        </mxCell>
+        <mxCell id="s61head" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=34;fontStyle=1;fontColor=#1D1D1F;spacing=0;" value="&lt;font color=&quot;#0071E3&quot;&gt;06.1&lt;/font&gt;&amp;nbsp;&amp;nbsp;Task 与 Task 切换 · PendSV" vertex="1">
+          <mxGeometry height="62" width="1180" x="180" y="1400" as="geometry" />
+        </mxCell>
+        <mxCell id="s61meta" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#E8F2FF;strokeColor=none;fontFamily=Helvetica Neue;fontSize=20;fontStyle=1;fontColor=#0066CC;align=center;verticalAlign=middle;" value="Thread + PSP → Handler + MSP → Thread + PSP" vertex="1">
+          <mxGeometry height="46" width="520" x="1290" y="1407" as="geometry" />
+        </mxCell>
+        <mxCell id="s61a" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8EAFE;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=24;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.38;" value="&lt;b&gt;1 · 产生调度需求&lt;/b&gt;&lt;br&gt;&lt;br&gt;当前 Task：&lt;b&gt;Thread Mode + PSP&lt;/b&gt;。&lt;br&gt;&lt;br&gt;SysTick，或任务调用 &lt;font face=&quot;Menlo&quot;&gt;vTaskDelay() / taskYIELD()&lt;/font&gt; 等，使 &lt;b&gt;PendSV 挂起&lt;/b&gt;。" vertex="1">
+          <mxGeometry height="420" width="360" x="190" y="1530" as="geometry" />
+        </mxCell>
+        <mxCell id="s61b" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8EAFE;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=24;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.38;" value="&lt;b&gt;2 · 保存当前 Task&lt;/b&gt;&lt;br&gt;&lt;br&gt;硬件自动把 &lt;b&gt;xPSR、PC、LR、R12、R3–R0&lt;/b&gt; 压入当前 PSP 栈。&lt;br&gt;&lt;br&gt;进入 Handler Mode，PendSV 用 MSP；软件再保存 &lt;b&gt;R4–R11&lt;/b&gt;，并把当前 &lt;b&gt;PSP 写入 TCB&lt;/b&gt;。" vertex="1">
+          <mxGeometry height="420" width="360" x="610" y="1530" as="geometry" />
+        </mxCell>
+        <mxCell id="s61c" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8EAFE;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=24;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.38;" value="&lt;b&gt;3 · 选择并恢复新 Task&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font face=&quot;Menlo&quot; color=&quot;#0071E3&quot;&gt;vTaskSwitchContext()&lt;/font&gt; 从就绪任务中选出下一个 Task。&lt;br&gt;&lt;br&gt;读取新任务 TCB 的栈顶指针 → PSP，并从该 Task Stack 恢复软件上下文。" vertex="1">
+          <mxGeometry height="420" width="360" x="1030" y="1530" as="geometry" />
+        </mxCell>
+        <mxCell id="s61d" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8EAFE;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=24;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.38;" value="&lt;b&gt;4 · 异常返回，新 Task 继续&lt;/b&gt;&lt;br&gt;&lt;br&gt;硬件从新任务 PSP 栈恢复剩余寄存器，CPU 回到 &lt;b&gt;Thread Mode + PSP&lt;/b&gt;。&lt;br&gt;&lt;br&gt;PC 恢复后，新任务从上次被切换出去的位置继续执行。" vertex="1">
+          <mxGeometry height="420" width="360" x="1450" y="1530" as="geometry" />
+        </mxCell>
+        <mxCell id="s62card" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFBF7;strokeColor=#FFD4A8;strokeWidth=3;shadow=1;" value="" vertex="1">
+          <mxGeometry height="650" width="1740" x="1970" y="1370" as="geometry" />
+        </mxCell>
+        <mxCell id="s62head" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=34;fontStyle=1;fontColor=#1D1D1F;spacing=0;" value="&lt;font color=&quot;#E07A00&quot;&gt;06.2&lt;/font&gt;&amp;nbsp;&amp;nbsp;Task 与 Interrupt 切换 · IRQ" vertex="1">
+          <mxGeometry height="62" width="1180" x="2020" y="1400" as="geometry" />
+        </mxCell>
+        <mxCell id="s62meta" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#FFF0DF;strokeColor=none;fontFamily=Helvetica Neue;fontSize=20;fontStyle=1;fontColor=#B85A00;align=center;verticalAlign=middle;" value="原 Task 被打断 → ISR → 原 Task 续跑" vertex="1">
+          <mxGeometry height="46" width="510" x="3140" y="1407" as="geometry" />
+        </mxCell>
+        <mxCell id="s62a" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFE2C3;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=24;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.38;" value="&lt;b&gt;1 · Task 正常运行&lt;/b&gt;&lt;br&gt;&lt;br&gt;当前 Task 处于 &lt;b&gt;Thread Mode&lt;/b&gt;，使用 &lt;b&gt;PSP&lt;/b&gt; 指向自己的 Task Stack。" vertex="1">
+          <mxGeometry height="420" width="360" x="2030" y="1530" as="geometry" />
+        </mxCell>
+        <mxCell id="s62b" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFE2C3;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=24;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.38;" value="&lt;b&gt;2 · IRQ 到来，硬件保存现场&lt;/b&gt;&lt;br&gt;&lt;br&gt;Cortex-M 自动把 &lt;b&gt;R0–R3、R12、LR、PC、xPSR&lt;/b&gt; 压入原 Task 的 PSP 栈。&lt;br&gt;&lt;br&gt;随后由 Thread Mode 进入 Handler Mode。" vertex="1">
+          <mxGeometry height="420" width="360" x="2450" y="1530" as="geometry" />
+        </mxCell>
+        <mxCell id="s62c" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFE2C3;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=24;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.38;" value="&lt;b&gt;3 · ISR 使用 MSP&lt;/b&gt;&lt;br&gt;&lt;br&gt;中断处理函数在 &lt;b&gt;Handler Mode + MSP&lt;/b&gt; 中执行。&lt;br&gt;&lt;br&gt;&lt;b&gt;R4–R11&lt;/b&gt; 不由硬件自动压栈；若 ISR 使用，则由编译器按需在 MSP 栈保存 / 恢复。" vertex="1">
+          <mxGeometry height="420" width="360" x="2870" y="1530" as="geometry" />
+        </mxCell>
+        <mxCell id="s62d" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFE2C3;strokeWidth=2;fontFamily=Helvetica Neue;fontSize=24;fontColor=#424245;align=left;verticalAlign=top;spacing=18;lineHeight=1.38;" value="&lt;b&gt;4 · 中断返回，恢复原 Task&lt;/b&gt;&lt;br&gt;&lt;br&gt;ISR 先恢复额外寄存器；异常返回时，硬件从原 PSP 栈恢复自动现场。&lt;br&gt;&lt;br&gt;CPU 回到 &lt;b&gt;Thread Mode + PSP&lt;/b&gt;，原 Task 从被中断位置继续运行。" vertex="1">
+          <mxGeometry height="420" width="360" x="3290" y="1530" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="s1card" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#86868B;strokeWidth=5;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s2card">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e23" edge="1" parent="1" source="s2card" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#86868B;strokeWidth=5;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s3card">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e34" edge="1" parent="1" source="s3card" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#86868B;strokeWidth=5;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s4card">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e45" edge="1" parent="1" source="s4card" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#86868B;strokeWidth=5;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s5card">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5hub" edge="1" parent="1" source="s5card" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#1D1D1F;strokeWidth=5;endArrow=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="runtimeHub">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ehub61" edge="1" parent="1" source="runtimeHub" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0071E3;strokeWidth=5;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;entryX=0.5;entryY=0;" target="s61card">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3200" y="1258" />
+              <mxPoint x="1000" y="1258" />
+              <mxPoint x="1000" y="1330" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ehub62" edge="1" parent="1" source="runtimeHub" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#E07A00;strokeWidth=5;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s62card">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3376" y="1320" />
+              <mxPoint x="2840" y="1320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="i1" edge="1" parent="1" source="s1a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9BBFE8;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s1b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i2" edge="1" parent="1" source="s2a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9ED6B4;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s2b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i3a" edge="1" parent="1" source="s3a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#CDB2E0;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s3b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i3b" edge="1" parent="1" source="s3b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#CDB2E0;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s3c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i3c" edge="1" parent="1" source="s3c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#CDB2E0;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s3d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i4a" edge="1" parent="1" source="s4a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#EFC48C;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s4b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i4b" edge="1" parent="1" source="s4b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#EFC48C;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s4c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i4c" edge="1" parent="1" source="s4c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#EFC48C;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s4d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i5a" edge="1" parent="1" source="s5a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E5AAA5;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s5b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i5b" edge="1" parent="1" source="s5b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E5AAA5;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s5c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i5c" edge="1" parent="1" source="s5c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#E5AAA5;strokeWidth=3;endArrow=block;endFill=1;endSize=8;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="s5d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i61a" edge="1" parent="1" source="s61a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7AB7F4;strokeWidth=4;endArrow=block;endFill=1;endSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s61b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i61b" edge="1" parent="1" source="s61b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7AB7F4;strokeWidth=4;endArrow=block;endFill=1;endSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s61c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i61c" edge="1" parent="1" source="s61c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7AB7F4;strokeWidth=4;endArrow=block;endFill=1;endSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s61d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i62a" edge="1" parent="1" source="s62a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#EAA55C;strokeWidth=4;endArrow=block;endFill=1;endSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s62b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i62b" edge="1" parent="1" source="s62b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#EAA55C;strokeWidth=4;endArrow=block;endFill=1;endSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s62c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i62c" edge="1" parent="1" source="s62c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#EAA55C;strokeWidth=4;endArrow=block;endFill=1;endSize=9;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="s62d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="footer" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=18;fontColor=#86868B;spacing=0;" value="STM32F421C6 · Cortex-M4 · FreeRTOS" vertex="1">
+          <mxGeometry height="35" width="1560" x="2150" y="2070" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

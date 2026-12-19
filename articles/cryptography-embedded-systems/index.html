@@ -1,0 +1,211 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>嵌入式系统的密码学安全 · Jace Lee</title><meta name="description" content="从身份认证、通信、固件和数据存储考虑嵌入式系统的保护需求。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="嵌入式系统的密码学安全 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/cryptography-embedded-systems/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/cryptography-embedded-systems/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/cryptography-embedded-systems/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/cryptography-embedded-systems/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>嵌入式系统的密码学安全</h1>
+      <div class="tags"><a href="/articles/?tag=%E5%9B%BA%E4%BB%B6%E5%8D%87%E7%BA%A7">固件升级</a><span class="minor">约 7 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">密码工具与用途</a><a href="#sec-2" data-anchor="sec-2">节点入网、认证与会话保护</a><a href="#sec-3" data-anchor="sec-3">通信安全</a><a href="#sec-4" data-anchor="sec-4">固件保护与安全升级</a><a href="#sec-5" data-anchor="sec-5">敏感数据存储</a></details>
+      <div class="reading"><h2 id="sec-1">密码工具与用途<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>工具</th>
+<th>主要用途</th>
+<th>使用要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>对称加密</td>
+<td>保护数据机密性，适合大量数据</td>
+<td>双方持有共享秘密密钥；加密本身不自动提供身份认证或防重放</td>
+</tr>
+<tr>
+<td>公钥加密</td>
+<td>向指定接收方秘密传递数据</td>
+<td>用接收方公钥加密，由对应私钥解密；公钥必须可信</td>
+</tr>
+<tr>
+<td>密码学哈希，如 SHA-256</td>
+<td>生成固定长度摘要</td>
+<td>参照摘要可信时，可用于检查内容完整性；摘要本身不证明发布者身份</td>
+</tr>
+<tr>
+<td>MAC，如 HMAC</td>
+<td>验证消息完整性及其来自共享密钥持有者</td>
+<td>生成和验证都需要秘密密钥；共享该密钥的成员都能生成有效 MAC</td>
+</tr>
+<tr>
+<td>数字签名</td>
+<td>验证内容完整性与签名者身份</td>
+<td>私钥签名、公钥验签；须确认公钥与发布者的绑定关系</td>
+</tr>
+<tr>
+<td>AEAD，如 AES-GCM、AES-CCM</td>
+<td>同时提供机密性与完整性认证</td>
+<td>正确管理密钥、nonce 和认证标签；协议另行处理重放</td>
+</tr>
+</tbody>
+</table>
+<p><strong>CRC 与哈希的边界：</strong> CRC 用于检测传输、存储中的意外差错。攻击者若能同时替换数据和校验值，CRC 或普通哈希均不能独立阻止篡改。哈希的抗碰撞性指难以构造同摘要的不同输入；固定长度摘要在数学上仍然存在碰撞。</p>
+<h2 id="sec-2">节点入网、认证与会话保护<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>设备 ID 用于标识设备；准入认证需要证明设备持有与该身份绑定的秘密密钥或私钥。固定 ID 及其固定密文都可以被复制重放。</p>
+<ol>
+<li><strong>挑战—响应的核心：</strong> 验证方发出本次会话的随机挑战 <code>N</code>；设备用密钥对 <code>N</code>、双方身份及会话上下文生成 MAC 或签名；验证方核验响应，并确保挑战未过期、仅接受一次。随后按权限决定是否允许入网或执行操作。</li>
+</ol>
+<ul>
+<li><strong>序列号/计数器</strong>：接收方维护状态或接收窗口，拒绝重复、过旧报文；重启后的状态恢复也要纳入设计。</li>
+<li><strong>时间戳</strong>：检查允许的时间窗口，并在窗口内去重；需要处理时钟同步与回拨。</li>
+<li><strong>完整性绑定</strong>：身份、命令、序列号等关键字段应纳入 MAC、签名或 AEAD 的认证范围。</li>
+<li><strong>密钥粒度</strong>：共享群组密钥只能证明“属于持钥群体”；识别具体节点需要设备级凭据。</li>
+</ul>
+<ol>
+<li><strong>nonce、salt 与随机数：</strong></li>
+</ol>
+<ul>
+<li>nonce 是协议中的一次性值，通常可公开；AES-GCM/CCM 要求同一密钥下加密使用的 nonce 不重复，接收方仍须独立拒绝重放。</li>
+<li>salt 常用于口令哈希和密钥派生，通常可公开存储；它不承担设备身份认证的作用。</li>
+<li>密钥与随机挑战应使用密码学安全随机源；时间戳或未经熵评估的 ADC 采样不能直接当作安全随机数。</li>
+</ul>
+<ol>
+<li><strong>HTTPS 的组合方式：</strong> HTTPS 是 HTTP over TLS。典型的 TLS 1.3 证书认证握手使用证书与签名认证服务器，通过临时密钥协商（如 ECDHE）及密钥派生生成双向流量密钥，再用 AEAD 保护业务数据。客户端必须验证证书链与服务身份；公钥认证、密钥建立、数据加密各司其职。</li>
+</ol>
+<h2 id="sec-3">通信安全<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>攻击</th>
+<th>核心方式</th>
+<th>防护重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>窃听</td>
+<td>获取通信内容</td>
+<td>加密，妥善保护密钥</td>
+</tr>
+<tr>
+<td>重放攻击 Replay</td>
+<td>重新发送曾经有效的报文；报文可以是密文</td>
+<td>对经过认证的挑战值、序列号或时间戳检查新鲜性，并拒绝重复使用</td>
+</tr>
+<tr>
+<td>中间人攻击 MITM</td>
+<td>插入双方链路，冒充对端、替换密钥或修改通信</td>
+<td>认证对端身份，将身份与密钥协商、会话内容绑定</td>
+</tr>
+<tr>
+<td>中继攻击 Relay</td>
+<td>实时转发合法设备的通信，让远处设备看起来就在附近</td>
+<td>安全测距、距离界定，必要时要求用户确认</td>
+</tr>
+</tbody>
+</table>
+<p>中继攻击属于中间人攻击的一类，可能完全不需要解密报文。<strong>身份认证成功不等于设备距离足够近</strong>；无钥匙门禁等场景需要独立验证距离。</p>
+<ol>
+<li>
+<p>汽车蓝牙钥匙：中继攻击</p>
+<p>汽车通过蓝牙认证附近的手机或钥匙后允许解锁。攻击者可在车主和车辆两端部署中继设备，实时转发双方通信，使认证正常通过，即使合法钥匙实际并不在车辆附近。攻击者无需破解密钥或加密内容，因此认证成功并不能证明设备就在附近，还需要安全测距等距离验证机制。</p>
+</li>
+<li>
+<p>固定开锁信号：重放攻击</p>
+<p>果无线遥控器每次发送相同的有效开锁报文，攻击者可以记录一次合法通信，并在之后重新发送，使车辆再次执行开锁。即使报文本身经过加密，只要旧报文仍然有效，就无法防止重放，因此通常需要挑战值、计数器等新鲜性机制。</p>
+</li>
+<li>
+<p>蓝牙或 LoRa 节点入网：复制 ID 与重放密文</p>
+<p>节点入网时，如果只发送设备 ID，攻击者可以直接复制 ID 冒充设备；即使将 ID 加密，只要每次密文相同，攻击者仍可复制整个密文进行重放。可靠的入网认证应将请求与当前交互绑定，例如加入随机挑战、序列号或时间戳，并通过 MAC 或数字签名验证其真实性和新鲜性。</p>
+</li>
+</ol>
+<h2 id="sec-4">固件保护与安全升级<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>目标</th>
+<th>对应机制</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>固件在分发、传输时保密</td>
+<td>固件包加密，保护设备端解密密钥</td>
+</tr>
+<tr>
+<td>确认固件来自授权发布者</td>
+<td>对固件及关键元数据签名，设备使用可信公钥验签</td>
+</tr>
+<tr>
+<td>仅启动授权且未被篡改的代码</td>
+<td>安全启动 Secure Boot</td>
+</tr>
+<tr>
+<td>防止安装存在漏洞的旧版本</td>
+<td>防降级检查，保护安全版本计数器</td>
+</tr>
+<tr>
+<td>升级断电或新固件失败后恢复</td>
+<td>A/B 分区、暂存区或恢复镜像，配合可靠的更新状态管理</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>
+<p>加密固件升级</p>
+<p>设备固件编译完成后，可在发布端制作成经过加密和认证的升级包，再通过串口、USB、蓝牙等方式传输到设备。Bootloader 接收后验证来源和完整性，并按格式完成解密和安装。加密主要防止固件内容泄露，签名或 MAC 则用于确认固件确实来自授权发布者。</p>
+</li>
+<li>
+<p>恶意程序导出已解密固件</p>
+<p>即使升级包在传输和存储时一直保持加密状态，固件运行前通常仍需要在设备中以可执行形式存在。如果攻击者能够写入并运行未授权程序，就可能直接读取已经解密的应用区域并通过接口导出。因此还需要保护启动链、调试接口、内存访问权限和关键配置。</p>
+</li>
+<li>
+<p>鼠标、耳机等产品被克隆</p>
+<p>攻击者如果能够复制产品硬件，并获取可运行的固件，就可能把固件烧录到仿制硬件中，从而复制产品功能。防克隆不仅要防止代码被读取，还应通过设备身份、密钥或授权机制把固件与合法硬件绑定，限制固件在其他设备上运行。</p>
+</li>
+<li>
+<p>OTA 与 Bootloader 更新：备份和恢复</p>
+<p>远程升级过程中可能发生断电、镜像损坏或新程序无法启动，因此常采用 A/B 分区或恢复镜像：保留当前可用版本，将新镜像写入另一分区，验证并试运行成功后再正式切换，失败则回退。除此之外，还需要签名验证和版本控制，防止安装未授权或过旧的固件。</p>
+</li>
+</ol>
+<h2 id="sec-5">敏感数据存储<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>以账户信息、计量余额、配置和运行记录为例，需要分别处理：</p>
+<ul>
+<li><strong>防读取</strong>：加密敏感内容，解密密钥存放于受保护区域。</li>
+<li><strong>防修改</strong>：用 MAC、AEAD 或签名认证数据，并绑定设备身份、数据类型等必要上下文。</li>
+<li><strong>防恢复旧状态</strong>：结合受保护的单调计数器、版本状态或服务端记录，识别被替换回去的旧数据；旧数据即使认证有效，也可能已经过期。</li>
+<li><strong>保护密钥和访问路径</strong>：控制调试口、升级口、存储接口与运行时读取权限；密码学保护依赖这些边界持续有效。</li>
+</ul>
+<ol>
+<li>
+<p>网站登录与支付密码：HTTPS</p>
+<p>用户提交账号、密码等敏感数据前，客户端先通过 TLS 与服务器建立安全连接并验证服务器身份，之后的 HTTP 数据使用协商得到的密钥进行认证加密。网络中的旁听者虽然能够看到部分连接特征，但无法直接读取或任意篡改受保护的业务数据。</p>
+</li>
+<li>
+<p>电表、水表 Flash：修改计量余额</p>
+<p>如果仪表直接把用户编号、余额等数据存入可读写 Flash，而缺少有效的完整性保护，攻击者可能修改余额字段，或者把以前的高余额数据重新写回。对此不仅需要保护数据机密性和完整性，还需要防止旧的合法数据被回滚使用。</p>
+</li>
+<li>
+<p>行车记录仪与车辆诊断数据</p>
+<p>行车记录仪、车辆诊断系统可能保存录音、影像、位置、故障及驾驶操作等敏感信息。如果存储介质或导出接口缺少权限控制，未授权人员就可能读取甚至修改这些数据。因此需要结合加密、访问控制和完整性保护，在保护隐私的同时保证事故记录真实可靠。</p>
+</li>
+<li>
+<p>联网 ATM</p>
+<p>ATM 与银行后台通信时会处理身份验证和交易相关数据，因此既要验证通信对端身份，也要保护敏感信息不被窃取，并防止交易指令被修改或重复执行。该场景同时涉及终端本身的安全和网络通信安全。</p>
+</li>
+<li>
+<p>飞机黑匣子</p>
+<p>事故发生后，专业人员需要从 FDR、CVR 等记录器中提取飞行参数和驾驶舱录音，并保证数据能够正确恢复和分析。由于这些记录既可能作为事故证据，又包含敏感信息，因此需要关注数据完整性、专业读出能力以及访问和发布权限控制。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/firmware-uses-encryption/" class="link">加密的作用与常见算法 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/aes-symmetric-encryption-works/" class="link">AES 对称加密原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">密码工具与用途</a><a href="#sec-2" data-anchor="sec-2">节点入网、认证与会话保护</a><a href="#sec-3" data-anchor="sec-3">通信安全</a><a href="#sec-4" data-anchor="sec-4">固件保护与安全升级</a><a href="#sec-5" data-anchor="sec-5">敏感数据存储</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

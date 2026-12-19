@@ -1,0 +1,84 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>嵌入式软件分层设计方法 · Jace Lee</title><meta name="description" content="明确 BSP、HAL 与应用层的职责和接口边界。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="嵌入式软件分层设计方法 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/designing-layers-embedded-software/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/designing-layers-embedded-software/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/designing-layers-embedded-software/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/designing-layers-embedded-software/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>嵌入式软件分层设计方法</h1>
+      <div class="tags"><a href="/articles/?tag=%E8%BD%AF%E4%BB%B6%E5%88%86%E5%B1%82">软件分层</a><a href="/articles/?tag=C">C</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">模块设计规则 层面</a><a href="#sec-2" data-anchor="sec-2">技术要求 层面</a><a href="#sec-3" data-anchor="sec-3">*实现现方向 *层面</a></details>
+      <div class="reading"><h2 id="sec-1"><em>模块设计规则</em> 层面<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>高内聚、低耦合</li>
+<li>模块具备自检能力</li>
+<li>明确资源的所有者</li>
+<li>精心设计并定义模块接口</li>
+<li>模块包含作者、版本、编译及运行环境等信息</li>
+</ul>
+</blockquote>
+<h2 id="sec-2"><em>技术要求</em> 层面<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>指针（函数指针，空指针，结构体指针等）</li>
+<li>结构体(struct)</li>
+<li>联合体(union)</li>
+<li>枚举(enum)</li>
+<li>接口和回调函数(callback)</li>
+<li>动态分配内存（malloc）</li>
+<li>预处理器指令（宏定义，条件编译，文件包含，错误指示）</li>
+<li>模块划分</li>
+</ul>
+</blockquote>
+<h2 id="sec-3">*实现现方向 *层面<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>我们的开发本质上就是在实现 BSP 和 HAL。
+<ul>
+<li>HAL:对器件、寄存器、器件状态的控制</li>
+<li>BSP: open, close, write, read iocontrol</li>
+</ul>
+</li>
+</ul>
+</blockquote>
+<p>以 MPU6050 为例:</p>
+<blockquote>
+<p><em><strong>步骤一:确认资源信息</strong></em></p>
+<ul>
+<li><em><strong>模块型号：MPU6050</strong></em></li>
+<li><em><strong>所需 MCU 性能：IIC,INT</strong></em></li>
+</ul>
+<p>eg:信息获取途径:模块相关、芯片手册、硬件原理图</p>
+<ul>
+<li>MPU6050 用 IIC 通信读取寄存器</li>
+<li>数据交付采用 INT 方式触发</li>
+</ul>
+<p><em><strong>步骤二：确认对象之间的关系</strong></em></p>
+<ul>
+<li><em><strong>高级对象：代表了整个模块。</strong></em></li>
+<li><em><strong>低级对象：封装了更基本或更接近硬件层面功能的对象。</strong></em></li>
+<li><em><strong>高级对象一般通过组合或调用多个低级对象来实现具体功能。</strong></em></li>
+</ul>
+<p>eg:高级对象（MPU6050）通过低级对象（I2C 控制 MPU6050），来读写寄存器完成初始化、读数据等</p>
+<p><em><strong>步骤三：实现具体模块功能</strong></em></p>
+<p><em><strong>模块对象通过实现自己的成员函数，调用这些低级对象来完成具体任务，实现模块对象与低级对象的链接。</strong></em></p>
+<p><em><strong>步骤四：实现程序自诊断</strong></em></p>
+<p><em><strong>高级模块每个任务中最好均定义返回值，以确保问题发生时可以及时定位问题所在。</strong></em></p>
+<p><em><strong>步骤五：实现驱动程序线程安全</strong></em></p>
+<p><em><strong>独立性：模块出现问题时不影响系统正常运行。</strong></em></p>
+<p><em><strong>资源性：避免重复调用造成内存浪费。及时回收已产生的内存资源。</strong></em></p>
+<p>eg: :如创建某个队列资源时，若创建失败，应及时释放队列所占用的空间。</p>
+<p><em><strong>步骤六：实现面向对象的方式实例化，并调用其子成员</strong></em></p>
+<p>eg:高级对象编写的驱动框架需要分配一个实际的内存空间</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/software-needs-layers/" class="link">软件架构分层的必要性 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/layers-typical-embedded-system/" class="link">典型嵌入式系统的分层架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">模块设计规则 层面</a><a href="#sec-2" data-anchor="sec-2">技术要求 层面</a><a href="#sec-3" data-anchor="sec-3">*实现现方向 *层面</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,242 @@
+<mxfile host="Electron">
+  <diagram id="hardware-reference" name="硬件架构设计">
+    <mxGraphModel dx="1417" dy="824" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="board" parent="1" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FBFCFD;strokeColor=#DFE4EA;strokeWidth=1.2;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=10;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="510" width="798" x="36" y="122" as="geometry" />
+        </mxCell>
+        <mxCell id="board-title" parent="board" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#475569;fontStyle=1;spacing=0;" value="目标板 · MCU 与外设" vertex="1">
+          <mxGeometry height="24" width="400" x="20" y="13" as="geometry" />
+        </mxCell>
+        <mxCell id="flash" parent="board" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FBF8F0;strokeColor=#DDD0AE;strokeWidth=1.3;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=10;" value="&lt;div style=&quot;font-size:22px;font-weight:700;color:#1E293B;&quot;&gt;W25Q64&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:12px;color:#475569;&quot;&gt;外部 SPI Flash&lt;/div&gt;&lt;div style=&quot;margin-top:7px;font-size:11px;color:#64748B;&quot;&gt;固件包 / 解密暂存 / 备份&lt;/div&gt;" vertex="1">
+          <mxGeometry height="110" width="245" x="269" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="key" parent="board" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FBF4F4;strokeColor=#D9BFC2;strokeWidth=1.3;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=6;" value="&lt;div style=&quot;font-size:20px;line-height:24px;font-weight:700;color:#1E293B;&quot;&gt;KEY&lt;/div&gt;&lt;div style=&quot;margin-top:4px;font-size:11px;line-height:13px;color:#475569;&quot;&gt;Boot 判定 / APP 确认&lt;/div&gt;&lt;div style=&quot;margin-top:3px;font-size:10px;line-height:12px;color:#64748B;&quot;&gt;PA0 · 低电平按下&lt;/div&gt;" vertex="1">
+          <mxGeometry height="76" width="170" x="26" y="211" as="geometry" />
+        </mxCell>
+        <mxCell id="led" parent="board" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F4F8F1;strokeColor=#C4D2B7;strokeWidth=1.3;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=6;" value="&lt;div style=&quot;font-size:20px;line-height:24px;font-weight:700;color:#1E293B;&quot;&gt;LED&lt;/div&gt;&lt;div style=&quot;margin-top:4px;font-size:11px;line-height:13px;color:#475569;&quot;&gt;运行状态指示&lt;/div&gt;&lt;div style=&quot;margin-top:3px;font-size:10px;line-height:12px;color:#64748B;&quot;&gt;PC13 · 低电平点亮&lt;/div&gt;" vertex="1">
+          <mxGeometry height="76" width="170" x="26" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="eeprom" parent="board" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F1F8F6;strokeColor=#B7D1CA;strokeWidth=1.3;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=10;" value="&lt;div style=&quot;font-size:20px;font-weight:700;color:#1E293B;&quot;&gt;AT24C02&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:12px;color:#475569;&quot;&gt;EEPROM · 升级状态&lt;/div&gt;&lt;div style=&quot;margin-top:7px;font-size:11px;color:#64748B;&quot;&gt;软件 I²C · GPIO 模拟&lt;/div&gt;" vertex="1">
+          <mxGeometry height="98" width="170" x="26" y="384" as="geometry" />
+        </mxCell>
+        <mxCell id="mcu" parent="board" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F1F5FA;strokeColor=#B8C5D6;strokeWidth=1.3;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=10;" value="&lt;div style=&quot;font-size:29px;line-height:36px;font-weight:700;color:#0F172A;&quot;&gt;MCU&lt;/div&gt;&lt;div style=&quot;margin-top:12px;font-size:19px;line-height:25px;font-weight:700;color:#526579;&quot;&gt;STM32F411C8U6&lt;/div&gt;&lt;div style=&quot;margin-top:14px;font-size:13px;line-height:18px;color:#475569;&quot;&gt;Cortex-M4 内核&lt;/div&gt;" vertex="1">
+          <mxGeometry height="258" width="245" x="269" y="223" as="geometry" />
+        </mxCell>
+        <mxCell id="ch340" parent="board" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FCF5EF;strokeColor=#DEC5B3;strokeWidth=1.3;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=10;" value="&lt;div style=&quot;font-size:22px;font-weight:700;color:#1E293B;&quot;&gt;CH340&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:12px;color:#475569;&quot;&gt;USB ↔ UART&lt;/div&gt;&lt;div style=&quot;margin-top:7px;font-size:11px;color:#64748B;&quot;&gt;有线串口 · GND&lt;/div&gt;" vertex="1">
+          <mxGeometry height="98" width="155" x="619" y="223" as="geometry" />
+        </mxCell>
+        <mxCell id="hc05" parent="board" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F7F4FA;strokeColor=#CCBFDA;strokeWidth=1.3;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=10;" value="&lt;div style=&quot;font-size:22px;font-weight:700;color:#1E293B;&quot;&gt;HC-05&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:12px;color:#475569;&quot;&gt;蓝牙 ↔ UART&lt;/div&gt;&lt;div style=&quot;margin-top:7px;font-size:11px;color:#64748B;&quot;&gt;无线串口 · GND&lt;/div&gt;" vertex="1">
+          <mxGeometry height="98" width="155" x="619" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="choice-note" parent="board" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#69727D;fontStyle=1;spacing=0;" value="二选一插接 · 非同时连接" vertex="1">
+          <mxGeometry height="24" width="231" x="543" y="334" as="geometry" />
+        </mxCell>
+        <mxCell id="pc" parent="1" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F7F7F8;strokeColor=#CDCFD3;strokeWidth=1.3;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=10;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="327" width="205" x="925" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="pc-title" parent="pc" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#59616B;fontStyle=1;spacing=0;" value="上位机 / PC" vertex="1">
+          <mxGeometry height="32" width="171" x="17" y="18" as="geometry" />
+        </mxCell>
+        <mxCell id="pc-subtitle" parent="pc" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#64748B;fontStyle=0;spacing=0;" value="串口工具 · 固件发送" vertex="1">
+          <mxGeometry height="23" width="171" x="17" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="pc-usb" parent="pc" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CDCFD3;strokeWidth=1.2;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=6;" value="&lt;div style=&quot;font-size:16px;line-height:20px;font-weight:700;color:#1E293B;&quot;&gt;USB 串口&lt;/div&gt;&lt;div style=&quot;margin-top:4px;font-size:11px;line-height:13px;color:#475569;&quot;&gt;CH340 对应 COM 端口&lt;/div&gt;&lt;div style=&quot;margin-top:3px;font-size:10px;line-height:12px;color:#64748B;&quot;&gt;有线升级&lt;/div&gt;" vertex="1">
+          <mxGeometry height="64" width="170" x="17" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="pc-bluetooth" parent="pc" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CDCFD3;strokeWidth=1.2;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=6;" value="&lt;div style=&quot;font-size:16px;line-height:20px;font-weight:700;color:#1E293B;&quot;&gt;蓝牙虚拟串口&lt;/div&gt;&lt;div style=&quot;margin-top:4px;font-size:11px;line-height:13px;color:#475569;&quot;&gt;HC-05 蓝牙连接&lt;/div&gt;&lt;div style=&quot;margin-top:3px;font-size:10px;line-height:12px;color:#64748B;&quot;&gt;无线升级&lt;/div&gt;" vertex="1">
+          <mxGeometry height="64" width="170" x="17" y="234" as="geometry" />
+        </mxCell>
+        <mxCell id="EU0JEcb5LwaBKpLH_cmr-1" connectable="0" parent="pc" style="group" value="" vertex="1">
+          <mxGeometry height="42" width="198" y="169" as="geometry" />
+        </mxCell>
+        <mxCell id="choice-title" parent="EU0JEcb5LwaBKpLH_cmr-1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=13;fontColor=#475569;fontStyle=1;spacing=0;" value="USART1 接入方式：二选一" vertex="1">
+          <mxGeometry height="13.440000000000001" width="198" as="geometry" />
+        </mxCell>
+        <mxCell id="choice-detail" parent="EU0JEcb5LwaBKpLH_cmr-1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=12;fontColor=#64748B;fontStyle=0;spacing=0;" value="CH340 有线 / HC-05 蓝牙&lt;br&gt;使用时仅接入其中一路" vertex="1">
+          <mxGeometry height="23.520000000000003" width="198" y="18.48" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=28;fontColor=#0F172A;fontStyle=1;spacing=0;" value="DSN-02 硬件架构设计" vertex="1">
+          <mxGeometry height="42" width="700" x="44" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=13;fontColor=#64748B;fontStyle=0;spacing=0;" value="STM32F411CEU6 · Bootloader / APP1 / APP2 共用硬件" vertex="1">
+          <mxGeometry height="24" width="920" x="46" y="79" as="geometry" />
+        </mxCell>
+        <mxCell id="jlink" parent="1" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F1F7FA;strokeColor=#BAD0DA;strokeWidth=1.3;shadow=0;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontSize=14;fontColor=#1E293B;spacing=6;" value="&lt;div style=&quot;font-size:22px;line-height:26px;font-weight:700;color:#1E293B;&quot;&gt;J-Link&lt;/div&gt;&lt;div style=&quot;margin-top:4px;font-size:11px;line-height:13px;color:#475569;&quot;&gt;下载 / 调试 / RTT 日志&lt;/div&gt;&lt;div style=&quot;margin-top:3px;font-size:10px;line-height:12px;color:#64748B;&quot;&gt;SWD 接口 · GND&lt;/div&gt;" vertex="1">
+          <mxGeometry height="84" width="245" x="305" y="694" as="geometry" />
+        </mxCell>
+        <mxCell id="spi-MOSI" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#BEAC83;strokeWidth=1.5;exitX=0.05306122;exitY=0.000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.05306122;entryY=1.000000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="flash">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spi-label-MOSI" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#887756;fontStyle=0;spacing=0;" value="PA7&lt;br&gt;MOSI" vertex="1">
+          <mxGeometry height="32" width="39" x="323" y="299" as="geometry" />
+        </mxCell>
+        <mxCell id="spi-MISO" edge="1" parent="1" source="flash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#BEAC83;strokeWidth=1.5;exitX=0.25306122;exitY=1.000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.25306122;entryY=0.000000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="mcu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spi-label-MISO" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#887756;fontStyle=0;spacing=0;" value="PA6&lt;br&gt;MISO" vertex="1">
+          <mxGeometry height="32" width="39" x="372" y="299" as="geometry" />
+        </mxCell>
+        <mxCell id="spi-SCK" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#BEAC83;strokeWidth=1.5;exitX=0.45306122;exitY=0.000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.45306122;entryY=1.000000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="flash">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spi-label-SCK" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#887756;fontStyle=0;spacing=0;" value="PA5&lt;br&gt;SCK" vertex="1">
+          <mxGeometry height="32" width="39" x="421" y="299" as="geometry" />
+        </mxCell>
+        <mxCell id="spi-CS" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#BEAC83;strokeWidth=1.5;exitX=0.65306122;exitY=0.000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.65306122;entryY=1.000000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="flash">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spi-label-CS" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#887756;fontStyle=0;spacing=0;" value="PA4&lt;br&gt;CS" vertex="1">
+          <mxGeometry height="32" width="39" x="470" y="299" as="geometry" />
+        </mxCell>
+        <mxCell id="key-input" edge="1" parent="1" source="key" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#BFA0A5;strokeWidth=1.5;exitX=1.000000;exitY=0.500000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.000000;entryY=0.100775;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="mcu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="key-signal" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#85696E;fontStyle=0;spacing=0;" value="PA0" vertex="1">
+          <mxGeometry height="17" width="56" x="240" y="349" as="geometry" />
+        </mxCell>
+        <mxCell id="led-output" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#A7B697;strokeWidth=1.5;exitX=0.000000;exitY=0.445736;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.000000;entryY=0.500000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="led">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="led-signal" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#6C7D5E;fontStyle=0;spacing=0;" value="PC13" vertex="1">
+          <mxGeometry height="17" width="60" x="238" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="i2c-scl" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#97B7AD;strokeWidth=1.5;exitX=0.000000;exitY=0.763566;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.000000;entryY=0.367347;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="eeprom">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i2c-scl-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=9;fontColor=#617F75;fontStyle=0;spacing=0;" value="PB8 · SCL" vertex="1">
+          <mxGeometry height="15" width="61" x="238" y="523" as="geometry" />
+        </mxCell>
+        <mxCell id="i2c-sda" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#97B7AD;strokeWidth=1.5;exitX=0.000000;exitY=0.895349;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.000000;entryY=0.714286;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=block;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="eeprom">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="i2c-sda-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=9;fontColor=#617F75;fontStyle=0;spacing=0;" value="PB9 · SDA" vertex="1">
+          <mxGeometry height="15" width="61" x="238" y="557" as="geometry" />
+        </mxCell>
+        <mxCell id="ch340-rx" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#C3A58F;strokeWidth=1.5;exitX=1.000000;exitY=0.089147;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.000000;entryY=0.234694;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="ch340">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ch340-rx-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#8B715D;fontStyle=0;spacing=0;" value="PA9 TX → RX" vertex="1">
+          <mxGeometry height="16" width="89" x="558" y="348" as="geometry" />
+        </mxCell>
+        <mxCell id="ch340-tx" edge="1" parent="1" source="ch340" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#C3A58F;strokeWidth=1.5;exitX=0.000000;exitY=0.561224;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.000000;entryY=0.213178;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="mcu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ch340-tx-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#8B715D;fontStyle=0;spacing=0;" value="PA10 RX ← TX" vertex="1">
+          <mxGeometry height="16" width="89" x="558" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="ch340-gnd" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#B4BCC6;strokeWidth=1.5;exitX=1.000000;exitY=0.337209;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.000000;entryY=0.887755;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=none;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="ch340">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ch340-gnd-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#69727D;fontStyle=0;spacing=0;" value="GND ↔ GND" vertex="1">
+          <mxGeometry height="15" width="89" x="558" y="413" as="geometry" />
+        </mxCell>
+        <mxCell id="hc05-rx" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#B0A0C1;strokeWidth=1.5;exitX=1.000000;exitY=0.678295;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.000000;entryY=0.234694;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="hc05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hc05-rx-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#7E6D90;fontStyle=0;spacing=0;" value="PA9 TX → RX" vertex="1">
+          <mxGeometry height="16" width="89" x="558" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="hc05-tx" edge="1" parent="1" source="hc05" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#B0A0C1;strokeWidth=1.5;exitX=0.000000;exitY=0.561224;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.000000;entryY=0.802326;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="mcu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hc05-tx-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#7E6D90;fontStyle=0;spacing=0;" value="PA10 RX ← TX" vertex="1">
+          <mxGeometry height="16" width="89" x="558" y="532" as="geometry" />
+        </mxCell>
+        <mxCell id="hc05-gnd" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#B4BCC6;strokeWidth=1.5;exitX=1.000000;exitY=0.926357;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.000000;entryY=0.887755;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=none;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="hc05">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hc05-gnd-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#69727D;fontStyle=0;spacing=0;" value="GND ↔ GND" vertex="1">
+          <mxGeometry height="15" width="89" x="558" y="565" as="geometry" />
+        </mxCell>
+        <mxCell id="pc-usb-link" edge="1" parent="1" source="ch340" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#C3A58F;strokeWidth=1.5;exitX=1.000000;exitY=0.500000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.000000;entryY=0.500000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=block;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="pc-usb">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pc-usb-link-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#8B715D;fontStyle=0;spacing=0;" value="USB" vertex="1">
+          <mxGeometry height="16" width="68" x="842" y="373" as="geometry" />
+        </mxCell>
+        <mxCell id="pc-bluetooth-link" edge="1" parent="1" source="hc05" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#B0A0C1;strokeWidth=1.5;exitX=1.000000;exitY=0.500000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.000000;entryY=0.500000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=block;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=1;dashPattern=6 4;" target="pc-bluetooth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pc-bluetooth-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#7E6D90;fontStyle=0;spacing=0;" value="蓝牙" vertex="1">
+          <mxGeometry height="17" width="68" x="842" y="524" as="geometry" />
+        </mxCell>
+        <mxCell id="swdio" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#9AB7C4;strokeWidth=1.5;exitX=0.25;exitY=1.000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.25;entryY=0.000000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=block;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="jlink">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swdio-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#637E8B;fontStyle=0;spacing=0;" value="PA13&lt;br&gt;SWDIO" vertex="1">
+          <mxGeometry height="32" width="51" x="372.25" y="646" as="geometry" />
+        </mxCell>
+        <mxCell id="swclk" edge="1" parent="1" source="jlink" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#9AB7C4;strokeWidth=1.5;exitX=0.5;exitY=0.000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1.000000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="mcu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swclk-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#637E8B;fontStyle=0;spacing=0;" value="PA14&lt;br&gt;SWCLK" vertex="1">
+          <mxGeometry height="32" width="49" x="433.5" y="646" as="geometry" />
+        </mxCell>
+        <mxCell id="debug-usb" edge="1" parent="1" source="pc" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;strokeColor=#9AB7C4;strokeWidth=1.5;exitX=0.497561;exitY=1.000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.000000;entryY=0.500000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=block;startFill=1;endArrow=block;endFill=1;startSize=7;endSize=7;dashed=0;dashPattern=6 4;" target="jlink">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1027" y="736" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="debug-usb-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#637E8B;fontStyle=0;spacing=0;" value="USB · 下载 / 调试 / RTT" vertex="1">
+          <mxGeometry height="18" width="215" x="742" y="713" as="geometry" />
+        </mxCell>
+        <mxCell id="footer" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#94A3B8;fontStyle=0;spacing=0;" value="接口连线已标注 MCU 引脚与信号方向；CH340 / HC-05 为替代接入方式。" vertex="1">
+          <mxGeometry height="16" width="1060" x="45" y="795" as="geometry" />
+        </mxCell>
+        <mxCell id="swd-gnd" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#B4BCC6;strokeWidth=1.5;exitX=0.75;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=none;" target="jlink">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swd-gnd-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#69727D;spacing=0;" value="GND" vertex="1">
+          <mxGeometry height="18" width="46" x="494.75" y="653" as="geometry" />
+        </mxCell>
+        <mxCell id="flash-gnd" edge="1" parent="1" source="flash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#B4BCC6;strokeWidth=1.5;exitX=0.88979592;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.88979592;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=none;dashed=0;" target="mcu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="flash-gnd-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#69727D;spacing=0;" value="GND" vertex="1">
+          <mxGeometry height="18" width="29" x="528" y="304" as="geometry" />
+        </mxCell>
+        <mxCell id="eeprom-gnd" edge="1" parent="1" source="eeprom" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#B4BCC6;strokeWidth=1.5;exitX=1.00000000;exitY=0.90816327;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.96899225;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=none;dashed=0;" target="mcu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eeprom-gnd-label" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;fontSize=10;fontColor=#69727D;spacing=0;" value="GND ↔ GND" vertex="1">
+          <mxGeometry height="12" width="61" x="238" y="580" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FBFCFD;strokeColor=#E1E5EA;strokeWidth=1.2;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="136" width="205" x="925" y="79" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference-title" parent="interface-reference" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;spacing=0;fontSize=14;fontStyle=1;fontColor=#475569;" value="接口速查" vertex="1">
+          <mxGeometry height="24" width="173" x="16" y="12" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference-spi-name" parent="interface-reference" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;spacing=0;fontSize=11;fontStyle=1;fontColor=#59616B;" value="SPI1" vertex="1">
+          <mxGeometry height="16" width="62" x="16" y="51" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference-spi-purpose" parent="interface-reference" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;spacing=0;fontSize=11;fontStyle=0;fontColor=#69727D;" value="外部 Flash 读写" vertex="1">
+          <mxGeometry height="16" width="105" x="84" y="51" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference-i2c-name" parent="interface-reference" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;spacing=0;fontSize=11;fontStyle=1;fontColor=#59616B;" value="软件 I²C" vertex="1">
+          <mxGeometry height="16" width="62" x="16" y="71" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference-i2c-purpose" parent="interface-reference" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;spacing=0;fontSize=11;fontStyle=0;fontColor=#69727D;" value="EEPROM 状态存取" vertex="1">
+          <mxGeometry height="16" width="105" x="84" y="71" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference-uart-name" parent="interface-reference" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;spacing=0;fontSize=11;fontStyle=1;fontColor=#59616B;" value="USART1" vertex="1">
+          <mxGeometry height="16" width="62" x="16" y="91" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference-uart-purpose" parent="interface-reference" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;spacing=0;fontSize=11;fontStyle=0;fontColor=#69727D;" value="固件传输" vertex="1">
+          <mxGeometry height="16" width="105" x="84" y="91" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference-swd-name" parent="interface-reference" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;spacing=0;fontSize=11;fontStyle=1;fontColor=#59616B;" value="SWD" vertex="1">
+          <mxGeometry height="16" width="62" x="16" y="111" as="geometry" />
+        </mxCell>
+        <mxCell id="interface-reference-swd-purpose" parent="interface-reference" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;fontFamily=Microsoft YaHei;spacing=0;fontSize=11;fontStyle=0;fontColor=#69727D;" value="下载 / 调试" vertex="1">
+          <mxGeometry height="16" width="105" x="84" y="111" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

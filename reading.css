@@ -1,0 +1,108 @@
+/* Stellar shell and accessibility */
+.site-scrim,[hidden]{display:none!important}
+.skip{position:fixed;left:12px;top:-90px;z-index:9;background:var(--bg);padding:12px}
+.skip:focus{top:8px}
+.tools #lang{display:flex;align-items:center;min-height:44px;gap:4px;font-size:14px;padding:0 6px}
+.site-main{min-height:70vh}
+.foot .flexend{flex-wrap:wrap}
+.foot .flex{gap:16px}
+.about h1{font-size:36px;color:var(--ink)}
+html[lang=en] .hello{max-width:53%}
+html[lang=en] .hello p{font-size:clamp(17px,1.55vw,22px)}
+html[lang=en] .hello .quote{max-width:425px}
+html[lang=en] .stats a{gap:10px}
+.labpage .row{grid-template-columns:1fr minmax(0,46%)}
+.labpage .row>:last-child{justify-self:end}
+.labpage .actions{flex-wrap:wrap}
+.site-main h1,.site-main h2,.site-main h3,.sub,.actions,.steps a{overflow-wrap:anywhere}
+.modules h4{margin:16px 0 7px}
+.modules h3{margin:20px 0 9px}
+.modules a,.index section>a.flexend{padding:9px 0;border-bottom:1px solid var(--line)}
+.opts{scrollbar-width:thin}
+#subtags:not(:empty){margin:18px 0}
+.filters{margin-top:16px}
+.more select{margin:0}
+.reset{display:block;padding:2rem 0}
+.tags a{cursor:pointer}
+.reader article{min-width:0}
+.reader .series-links{color:var(--muted)}
+.reader .series-links a:before{content:none}
+.reader .series-links a{color:var(--accent)}
+aside .subheading,.mobiletoc .subheading{padding-inline-start:26px;font-size:13px}
+aside b:not(:first-child){margin-top:24px}
+aside a{overflow-wrap:anywhere}
+.copyanchor{color:var(--accent);font-weight:400;margin-left:9px;font-size:16px;opacity:.38;vertical-align:middle}
+.copyanchor:hover,.copyanchor:focus{opacity:1}
+.reading img{height:auto;max-height:580px;max-width:100%;padding:4px}
+.reading h4{margin:24px 0 12px}
+.reading h5,.reading h6{font-size:16px}
+.reading .katex-display,.reading eqn,.reading blockquote,.source-table{display:block;overflow-x:auto;max-width:100%}
+.reading .katex{font-size:1.11em}
+.reading eq{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:3px 0}
+.reading eqn{padding:5px 0}
+.reading .katex svg{display:inline}
+.reading pre{white-space:pre;max-width:100%;overflow-x:auto}
+.reading pre.short{max-height:36em;overflow:auto}
+.code .expand{color:#e4dcff;background:#2e3541;display:block;width:100%;border-radius:8px;font-size:14px;padding:6px}
+.hljs-title,.hljs-built_in,.hljs-attr{color:#92caff}
+.hljs-literal,.hljs-symbol{color:#ffcb97}
+.hljs-params{color:#f0f0f2}
+.source-table{padding:12px 0;border-block:1px solid var(--line);margin:32px auto;font-size:15px}
+.source-table summary{cursor:pointer}
+.reading .source-table td:first-child{white-space:normal;min-width:12rem}
+.reading .source-table td{min-width:10rem}
+.related .row h3{margin:0}
+.related a{text-decoration:none;color:var(--ink)}
+.related .targets a{color:var(--accent)}
+.related a:hover{color:var(--accent)}
+.neighbors{display:flex;justify-content:space-between;gap:21px;margin:16px 0 0}
+.neighbors a{display:grid;max-width:52%;font-weight:600}
+.neighbors small{color:var(--muted);font-weight:400}
+body:has(dialog[open]){overflow:hidden}
+dialog.search{overscroll-behavior:contain}
+dialog .x{font-size:26px}
+dialog .pill{margin:10px 8px 0 0}
+dialog .picked{background:var(--wash);color:var(--accent)}
+dialog .item small:last-child{margin-top:4px}
+dialog.zoom .flexend{position:sticky;top:-25px;left:0;background:var(--bg);padding:8px 0}
+dialog.zoom img{max-height:74vh;object-fit:contain}
+dialog.zoom img.actual{max-width:none;max-height:none}
+@media(max-width:990px){
+ html[lang=en] nav{gap:13px}
+ html[lang=en] .actions{gap:10px}
+ html[lang=en] .hello .quote{max-width:340px}
+}
+@media(max-width:820px){
+ nav.open{max-height:calc(100dvh - 58px);overflow:auto}
+ .site-main{min-height:75vh}
+ .opts{flex-wrap:nowrap;overflow:auto}
+}
+@media(max-width:700px){
+ html[lang=en] .hello{max-width:100%}
+ html[lang=en] .hello .quote{margin:auto}
+ html[lang=en] .hello p{font-size:15px}
+ html[lang=en] .stats span{font-size:11px}
+ html[lang=en] .stats a{gap:3px}
+ html[lang=en] .spot h2{max-width:67%;font-size:21px}
+ html[lang=en] .actions{font-size:13px;gap:12px}
+ html[lang=en] .actions .cta{padding-inline:14px;font-size:13px}
+ .reading code{font-size:14px}
+ .reading .related h3{font-size:15px}
+ .reading ol,.reading ul{padding-left:1.25em}
+ .row .targets a{display:inline-flex;align-items:center;min-height:36px}
+ .labpage .row .link{display:block;margin-top:8px}
+ .code{padding:10px 13px}
+ .reader .flexend>h2{font-size:19px}
+ .about h1{font-size:29px}
+ .tools #lang{font-size:13px}
+ .foot .flex{gap:10px}
+ .foot .flexend{gap:9px}
+ .note{overflow-wrap:anywhere}
+ .neighbors{flex-direction:column}
+ .neighbors a{max-width:100%}
+}
+@media(max-width:360px){
+ html[lang=en] .actions{gap:9px}
+ html[lang=en] .actions .cta{padding-inline:10px}
+ html[lang=en] .stats span{font-size:10px}
+}

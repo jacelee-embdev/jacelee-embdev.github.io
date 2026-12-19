@@ -1,0 +1,607 @@
+<mxfile host="Electron">
+  <diagram id="software-architecture" name="软件架构设计">
+    <mxGraphModel dx="3778" dy="2198" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=50;fontColor=#17212F;fontStyle=1;align=left;verticalAlign=middle;" value="DSN-05 软件架构设计" vertex="1">
+          <mxGeometry height="70" width="2200" x="70" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#6C7784;fontStyle=0;align=left;verticalAlign=middle;" value="Bootloader 与 APP 分阶段运行，共用硬件与升级配置" vertex="1">
+          <mxGeometry height="37" width="2640" x="74" y="117" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#778391;fontStyle=0;align=right;verticalAlign=middle;" value="箭头：层级概览 / 工程交接" vertex="1">
+          <mxGeometry height="69" width="1010" x="2760" y="47" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-project" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8E0E9;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="1710" width="1832" x="56" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-title" parent="boot-project" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=37;fontColor=#40546B;fontStyle=1;align=left;verticalAlign=middle;" value="Bootloader" vertex="1">
+          <mxGeometry height="52" width="1420" x="34" y="23" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-subtitle" parent="boot-project" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="SPL · 裸机启动、下载、解密、安装与恢复" vertex="1">
+          <mxGeometry height="34" width="1420" x="36" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="b-business" parent="boot-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="230" width="1764" x="34" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="b-business-heading" parent="b-business" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="05  启动与业务层" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="b-entry" parent="b-business" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F5FA;strokeColor=#B8C5D6;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="134" width="846" x="20" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-entry-title" parent="b-entry" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526579;fontStyle=1;align=left;verticalAlign=middle;" value="启动入口" vertex="1">
+          <mxGeometry height="34" width="818" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-entry-body" parent="b-entry" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="保留跳转请求 / 初始化 / 按键重试" vertex="1">
+          <mxGeometry height="26" width="818" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-entry-files" parent="b-entry" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#526579;fontStyle=0;align=left;verticalAlign=middle;" value="main.c/.h" vertex="1">
+          <mxGeometry height="26" width="818" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-state" parent="b-business" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F6F3FA;strokeColor=#CEC3DC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="134" width="846" x="898" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-state-title" parent="b-state" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#7C6E8D;fontStyle=1;align=left;verticalAlign=middle;" value="Bootloader 升级控制" vertex="1">
+          <mxGeometry height="34" width="818" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-state-body" parent="b-state" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="状态机 / 解密 / 备份校验与恢复 / 安装 / APP 启动" vertex="1">
+          <mxGeometry height="26" width="818" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-state-files" parent="b-state" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#7C6E8D;fontStyle=0;align=left;verticalAlign=middle;" value="bootloader.c/.h" vertex="1">
+          <mxGeometry height="26" width="818" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-middleware" parent="boot-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="250" width="1764" x="34" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="b-middleware-heading" parent="b-middleware" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="04  中间件层" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="b-ymodem" parent="b-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FCF5EF;strokeColor=#DEC5B3;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="20" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="b-ymodem-title" parent="b-ymodem" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#8B715D;fontStyle=1;align=left;verticalAlign=middle;" value="Ymodem" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-ymodem-body" parent="b-ymodem" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="轮询收包 / CRC 校验" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-ymodem-files" parent="b-ymodem" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#8B715D;fontStyle=0;align=left;verticalAlign=middle;" value="ymodem.c/.h&lt;br&gt;common.c/.h" vertex="1">
+          <mxGeometry height="46" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-crc" parent="b-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FAF9EF;strokeColor=#D9D4B7;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="369" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="b-crc-title" parent="b-crc" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#827C5A;fontStyle=1;align=left;verticalAlign=middle;" value="CRC-16/XMODEM" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-crc-body" parent="b-crc" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="协议数据包校验" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-crc-files" parent="b-crc" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#827C5A;fontStyle=0;align=left;verticalAlign=middle;" value="crcccitt.c&lt;br&gt;checksum.h" vertex="1">
+          <mxGeometry height="46" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-aes" parent="b-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F8F2FA;strokeColor=#D7C3DC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="718" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="b-aes-title" parent="b-aes" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#876C90;fontStyle=1;align=left;verticalAlign=middle;" value="AES-256-CBC" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-aes-body" parent="b-aes" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="加密包 → 新 APP 明文" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-aes-files" parent="b-aes" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#876C90;fontStyle=0;align=left;verticalAlign=middle;" value="aes.c/.h" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-sfud" parent="b-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FBF8F0;strokeColor=#DDD0AE;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="1067" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="b-sfud-title" parent="b-sfud" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#887756;fontStyle=1;align=left;verticalAlign=middle;" value="SFUD" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-sfud-body" parent="b-sfud" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="Flash 通用访问 / SPI 移植" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-sfud-files" parent="b-sfud" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#887756;fontStyle=0;align=left;verticalAlign=middle;" value="sfud.c/.h&lt;br&gt;sfud_port.c&lt;br&gt;sfud_adapter.c/.h" vertex="1">
+          <mxGeometry height="69" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-logger" parent="b-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FBF5F1;strokeColor=#DECDBF;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="1416" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="b-logger-title" parent="b-logger" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#8C7665;fontStyle=1;align=left;verticalAlign=middle;" value="EasyLogger / RTT" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-logger-body" parent="b-logger" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="日志格式化 / RTT 同步输出" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-logger-files" parent="b-logger" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#8C7665;fontStyle=0;align=left;verticalAlign=middle;" value="elog.c/.h&lt;br&gt;elog_port.c&lt;br&gt;SEGGER_RTT.c/.h&lt;br&gt;debug.c/.h" vertex="1">
+          <mxGeometry height="92" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-bsp" parent="boot-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="280" width="1764" x="34" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="b-bsp-heading" parent="b-bsp" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="03  BSP 板级设备层" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="b-eeprom" parent="b-bsp" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F8F6;strokeColor=#B7D1CA;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="180" width="552" x="20" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="b-eeprom-title" parent="b-eeprom" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#617F75;fontStyle=1;align=left;verticalAlign=middle;" value="AT24C02" vertex="1">
+          <mxGeometry height="34" width="524" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-eeprom-body" parent="b-eeprom" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="升级状态 / 长度 / 旧备份记录 / 软件 I²C" vertex="1">
+          <mxGeometry height="26" width="524" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-eeprom-files" parent="b-eeprom" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#617F75;fontStyle=0;align=left;verticalAlign=middle;" value="at24cxx.c/.h&lt;br&gt;iic.c/.h" vertex="1">
+          <mxGeometry height="46" width="524" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-keyled" parent="b-bsp" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FAF5F4;strokeColor=#D8C7C3;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="180" width="552" x="606" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="b-keyled-title" parent="b-keyled" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#8A746D;fontStyle=1;align=left;verticalAlign=middle;" value="按键 / LED" vertex="1">
+          <mxGeometry height="34" width="524" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-keyled-body" parent="b-keyled" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="升级入口 / 状态指示" vertex="1">
+          <mxGeometry height="26" width="524" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-keyled-files" parent="b-keyled" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#8A746D;fontStyle=0;align=left;verticalAlign=middle;" value="key.c/.h&lt;br&gt;led.c/.h" vertex="1">
+          <mxGeometry height="46" width="524" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-handler" parent="b-bsp" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F7F4EF;strokeColor=#D5CABC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="180" width="552" x="1192" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="b-handler-title" parent="b-handler" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#867868;fontStyle=1;align=left;verticalAlign=middle;" value="W25Q 存储管理" vertex="1">
+          <mxGeometry height="34" width="524" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-handler-body" parent="b-handler" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="SFUD 管理 A/B 区 / 缓冲写入与回读校验" vertex="1">
+          <mxGeometry height="26" width="524" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-handler-files" parent="b-handler" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#867868;fontStyle=0;align=left;verticalAlign=middle;" value="w25qxx_handler.c/.h&lt;br&gt;w25qxx.c/.h（保留）" vertex="1">
+          <mxGeometry height="46" width="524" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-core" parent="boot-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="250" width="1764" x="34" y="1220" as="geometry" />
+        </mxCell>
+        <mxCell id="b-core-heading" parent="b-core" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="02  MCU 外设与系统支撑" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="b-uart" parent="b-core" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F7FA;strokeColor=#BAD0DA;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="154" width="413" x="20" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="b-uart-title" parent="b-uart" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#637E8B;fontStyle=1;align=left;verticalAlign=middle;" value="USART1" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-uart-body" parent="b-uart" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="轮询收发" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-uart-files" parent="b-uart" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#637E8B;fontStyle=0;align=left;verticalAlign=middle;" value="usart.c/.h" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-tools" parent="b-core" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F5F6F9;strokeColor=#C8CEDA;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="154" width="413" x="457" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="b-tools-title" parent="b-tools" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#6A7589;fontStyle=1;align=left;verticalAlign=middle;" value="Flash / IWDG / 延时" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-tools-body" parent="b-tools" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="安装写入 / 首次试运行 IWDG / 延时" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-tools-files" parent="b-tools" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#6A7589;fontStyle=0;align=left;verticalAlign=middle;" value="flash.c/.h&lt;br&gt;iwdg.c/.h&lt;br&gt;delay.c/.h" vertex="1">
+          <mxGeometry height="69" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-system" parent="b-core" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F7F7F8;strokeColor=#CDCFD3;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="154" width="413" x="894" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="b-system-title" parent="b-system" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#59616B;fontStyle=1;align=left;verticalAlign=middle;" value="系统启动 / 中断" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-system-body" parent="b-system" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="时钟 / 向量表 / 中断" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-system-files" parent="b-system" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#59616B;fontStyle=0;align=left;verticalAlign=middle;" value="system_stm32f4xx.c/.h&lt;br&gt;startup_stm32f411xe.s&lt;br&gt;stm32f4xx_it.c/.h" vertex="1">
+          <mxGeometry height="69" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-spi" parent="b-core" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F8FAF1;strokeColor=#CED6B9;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="154" width="413" x="1331" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="b-spi-title" parent="b-spi" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#7B8661;fontStyle=1;align=left;verticalAlign=middle;" value="SPI1" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="b-spi-body" parent="b-spi" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="SFUD 的底层传输" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-spi-files" parent="b-spi" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#7B8661;fontStyle=0;align=left;verticalAlign=middle;" value="spi.c/.h" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b-core-note" parent="b-core" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="BSP 的软件 I²C、按键和 LED 直接使用 SPL GPIO 接口。" vertex="1">
+          <mxGeometry height="24" width="1724" x="20" y="222" as="geometry" />
+        </mxCell>
+        <mxCell id="b-base" parent="boot-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="140" width="1764" x="34" y="1540" as="geometry" />
+        </mxCell>
+        <mxCell id="b-base-heading" parent="b-base" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="01  芯片基础库层" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="b-cmsis" parent="b-base" style="rounded=1;arcSize=10;html=1;fillColor=#F5F8FC;strokeColor=#C4D2E1;strokeWidth=1.3;" value="" vertex="1">
+          <mxGeometry height="74" width="846" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="b-cmsis-title" parent="b-cmsis" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#667C95;fontStyle=1;align=left;verticalAlign=middle;" value="CMSIS" vertex="1">
+          <mxGeometry height="32" width="818" x="14" y="7" as="geometry" />
+        </mxCell>
+        <mxCell id="b-cmsis-body" parent="b-cmsis" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="内核访问 / 器件定义" vertex="1">
+          <mxGeometry height="24" width="818" x="14" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="b-spl" parent="b-base" style="rounded=1;arcSize=10;html=1;fillColor=#F7F6F4;strokeColor=#D2CEC6;strokeWidth=1.3;" value="" vertex="1">
+          <mxGeometry height="74" width="846" x="898" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="b-spl-title" parent="b-spl" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#7C786D;fontStyle=1;align=left;verticalAlign=middle;" value="STM32 SPL 标准外设库" vertex="1">
+          <mxGeometry height="32" width="818" x="14" y="7" as="geometry" />
+        </mxCell>
+        <mxCell id="b-spl-body" parent="b-spl" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="STM32F4xx_StdPeriph_Driver" vertex="1">
+          <mxGeometry height="24" width="818" x="14" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="app-project" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8E0E9;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="1710" width="1832" x="1952" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="app-title" parent="app-project" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=37;fontColor=#40546B;fontStyle=1;align=left;verticalAlign=middle;" value="APP" vertex="1">
+          <mxGeometry height="52" width="1420" x="34" y="23" as="geometry" />
+        </mxCell>
+        <mxCell id="app-subtitle" parent="app-project" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="HAL + FreeRTOS · 后台下载与应用运行" vertex="1">
+          <mxGeometry height="34" width="1420" x="36" y="84" as="geometry" />
+        </mxCell>
+        <mxCell id="a-business" parent="app-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="230" width="1764" x="34" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="a-business-heading" parent="a-business" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="05  启动与业务层" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="a-entry" parent="a-business" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F5FA;strokeColor=#B8C5D6;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="134" width="328" x="20" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-entry-title" parent="a-entry" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#526579;fontStyle=1;align=left;verticalAlign=middle;" value="启动入口" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-entry-body" parent="a-entry" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="初始化 / BSP 后首次确认" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-entry-files" parent="a-entry" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#526579;fontStyle=0;align=left;verticalAlign=middle;" value="main.c/.h" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-init" parent="a-business" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F2F5F8;strokeColor=#C5CED8;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="134" width="328" x="369" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-init-title" parent="a-init" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#657485;fontStyle=1;align=left;verticalAlign=middle;" value="应用任务创建" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-init-body" parent="a-init" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="通知队列 / 常驻任务创建" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-init-files" parent="a-init" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#657485;fontStyle=0;align=left;verticalAlign=middle;" value="freertos.c&lt;br&gt;os_init.c/.h" vertex="1">
+          <mxGeometry height="46" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-writer" parent="a-business" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F6F3FA;strokeColor=#CEC3DC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="134" width="328" x="1067" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-writer-title" parent="a-writer" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#7C6E8D;fontStyle=1;align=left;verticalAlign=middle;" value="动态写入任务" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-writer-body" parent="a-writer" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="写入 A 区 / 故障与停止反馈" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-writer-files" parent="a-writer" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#7C6E8D;fontStyle=0;align=left;verticalAlign=middle;" value="fw_update.c/.h" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-writer-task" parent="a-writer" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=16;fontColor=#7C6E8D;fontStyle=0;align=left;verticalAlign=middle;" value="fw_write_task" vertex="1">
+          <mxGeometry height="22" width="300" x="14" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="a-ota" parent="a-business" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F6F3FA;strokeColor=#CEC3DC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="134" width="328" x="718" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-ota-title" parent="a-ota" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#7C6E8D;fontStyle=1;align=left;verticalAlign=middle;" value="固件更新任务" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-ota-body" parent="a-ota" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="收包 / 状态提交 / 安装确认" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-ota-files" parent="a-ota" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#7C6E8D;fontStyle=0;align=left;verticalAlign=middle;" value="fw_update.c/.h" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-ota-task" parent="a-ota" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=16;fontColor=#7C6E8D;fontStyle=0;align=left;verticalAlign=middle;" value="fw_update_task" vertex="1">
+          <mxGeometry height="22" width="300" x="14" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="a-status" parent="a-business" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F4F8F1;strokeColor=#C4D2B7;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="134" width="328" x="1416" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-status-title" parent="a-status" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#6C7D5E;fontStyle=1;align=left;verticalAlign=middle;" value="运行状态任务" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-status-body" parent="a-status" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="LED 翻转 / 运行日志" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-status-files" parent="a-status" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#6C7D5E;fontStyle=0;align=left;verticalAlign=middle;" value="app.c/.h" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-status-task" parent="a-status" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=16;fontColor=#6C7D5E;fontStyle=0;align=left;verticalAlign=middle;" value="app" vertex="1">
+          <mxGeometry height="22" width="300" x="14" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="a-task-cooperation" parent="a-business" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="任务协作：数据指针队列 + 分包完成 / 停止确认信号量" vertex="1">
+          <mxGeometry height="34" width="1274" x="470" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="a-middleware" parent="app-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="250" width="1764" x="34" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="a-middleware-heading" parent="a-middleware" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="04  中间件层" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="a-ymodem" parent="a-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FCF5EF;strokeColor=#DEC5B3;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="20" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="a-ymodem-title" parent="a-ymodem" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#8B715D;fontStyle=1;align=left;verticalAlign=middle;" value="Ymodem" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-ymodem-body" parent="a-ymodem" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="CRC / 序号检查 / 双缓冲接收" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-ymodem-files" parent="a-ymodem" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#8B715D;fontStyle=0;align=left;verticalAlign=middle;" value="ymodem.c/.h&lt;br&gt;common.c/.h" vertex="1">
+          <mxGeometry height="46" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-crc" parent="a-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FAF9EF;strokeColor=#D9D4B7;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="369" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="a-crc-title" parent="a-crc" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#827C5A;fontStyle=1;align=left;verticalAlign=middle;" value="CRC-16/XMODEM" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-crc-body" parent="a-crc" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="协议数据包校验" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-crc-files" parent="a-crc" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#827C5A;fontStyle=0;align=left;verticalAlign=middle;" value="crcccitt.c&lt;br&gt;checksum.h" vertex="1">
+          <mxGeometry height="46" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-sfud" parent="a-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FBF8F0;strokeColor=#DDD0AE;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="718" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="a-sfud-title" parent="a-sfud" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#887756;fontStyle=1;align=left;verticalAlign=middle;" value="SFUD" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-sfud-body" parent="a-sfud" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="Flash 访问 / HAL + RTOS 移植" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-sfud-files" parent="a-sfud" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#887756;fontStyle=0;align=left;verticalAlign=middle;" value="sfud.c/.h&lt;br&gt;sfud_port.c&lt;br&gt;sfud_adapter.c/.h" vertex="1">
+          <mxGeometry height="69" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-kernel" parent="a-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F5F3FA;strokeColor=#CFC6DE;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="1067" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="a-kernel-title" parent="a-kernel" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#7D7092;fontStyle=1;align=left;verticalAlign=middle;" value="FreeRTOS" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-kernel-body" parent="a-kernel" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="任务调度 / 队列 / 信号量" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-kernel-files" parent="a-kernel" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#7D7092;fontStyle=0;align=left;verticalAlign=middle;" value="cmsis_os2.c&lt;br&gt;tasks.c · queue.c&lt;br&gt;port.c · heap_4.c&lt;br&gt;FreeRTOSConfig.h" vertex="1">
+          <mxGeometry height="92" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-logger" parent="a-middleware" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FBF5F1;strokeColor=#DECDBF;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="182" width="328" x="1416" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="a-logger-title" parent="a-logger" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#8C7665;fontStyle=1;align=left;verticalAlign=middle;" value="EasyLogger / RTT" vertex="1">
+          <mxGeometry height="34" width="300" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-logger-body" parent="a-logger" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="日志格式化 / RTT 同步输出" vertex="1">
+          <mxGeometry height="26" width="300" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-logger-files" parent="a-logger" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#8C7665;fontStyle=0;align=left;verticalAlign=middle;" value="elog.c/.h&lt;br&gt;elog_port.c&lt;br&gt;SEGGER_RTT.c/.h&lt;br&gt;debug.c/.h" vertex="1">
+          <mxGeometry height="92" width="300" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-bsp" parent="app-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="280" width="1764" x="34" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="a-bsp-heading" parent="a-bsp" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="03  BSP 板级设备层" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="a-eeprom" parent="a-bsp" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F8F6;strokeColor=#B7D1CA;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="180" width="413" x="20" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="a-eeprom-title" parent="a-eeprom" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#617F75;fontStyle=1;align=left;verticalAlign=middle;" value="AT24C02" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-eeprom-body" parent="a-eeprom" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="升级配置 / 软件 I²C" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-eeprom-files" parent="a-eeprom" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#617F75;fontStyle=0;align=left;verticalAlign=middle;" value="at24cxx.c/.h&lt;br&gt;iic.c/.h" vertex="1">
+          <mxGeometry height="46" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uart-handler" parent="a-bsp" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F7FA;strokeColor=#BAD0DA;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="180" width="413" x="457" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uart-handler-title" parent="a-uart-handler" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#637E8B;fontStyle=1;align=left;verticalAlign=middle;" value="USART1 接收适配" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uart-handler-body" parent="a-uart-handler" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="&lt;div style=&quot;line-height:24px;&quot;&gt;IDLE / TC → 长度通知队列&lt;br&gt;DMA 数据留在接收缓冲区&lt;/div&gt;" vertex="1">
+          <mxGeometry height="48" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uart-handler-files" parent="a-uart-handler" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#637E8B;fontStyle=0;align=left;verticalAlign=middle;" value="uart_handler.c/.h" vertex="1">
+          <mxGeometry height="46" width="385" x="14" y="106" as="geometry" />
+        </mxCell>
+        <mxCell id="a-keyled" parent="a-bsp" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#FAF5F4;strokeColor=#D8C7C3;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="180" width="413" x="894" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="a-keyled-title" parent="a-keyled" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#8A746D;fontStyle=1;align=left;verticalAlign=middle;" value="按键 / LED" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-keyled-body" parent="a-keyled" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="安装按键确认 / 运行指示" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-keyled-files" parent="a-keyled" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#8A746D;fontStyle=0;align=left;verticalAlign=middle;" value="key.c/.h&lt;br&gt;led.c/.h" vertex="1">
+          <mxGeometry height="46" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-handler" parent="a-bsp" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F7F4EF;strokeColor=#D5CABC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="180" width="413" x="1331" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="a-handler-title" parent="a-handler" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#867868;fontStyle=1;align=left;verticalAlign=middle;" value="W25Q 存储管理" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-handler-body" parent="a-handler" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="&lt;div style=&quot;line-height:24px;&quot;&gt;A 区缓冲写入 / 刷新尾包&lt;br&gt;通过 SFUD 回读校验&lt;/div&gt;" vertex="1">
+          <mxGeometry height="48" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-handler-files" parent="a-handler" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#867868;fontStyle=0;align=left;verticalAlign=middle;" value="w25qxx_handler.c/.h&lt;br&gt;w25qxx.c/.h（保留）" vertex="1">
+          <mxGeometry height="46" width="385" x="14" y="106" as="geometry" />
+        </mxCell>
+        <mxCell id="a-core" parent="app-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="250" width="1764" x="34" y="1220" as="geometry" />
+        </mxCell>
+        <mxCell id="a-core-heading" parent="a-core" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="02  MCU 外设与系统支撑" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uart" parent="a-core" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F1F7FA;strokeColor=#BAD0DA;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="154" width="413" x="20" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uart-title" parent="a-uart" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#637E8B;fontStyle=1;align=left;verticalAlign=middle;" value="USART1 / DMA" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uart-body" parent="a-uart" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="串口与 DMA 初始化" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-uart-files" parent="a-uart" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#637E8B;fontStyle=0;align=left;verticalAlign=middle;" value="usart.c/.h&lt;br&gt;dma.c/.h" vertex="1">
+          <mxGeometry height="46" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-gpio" parent="a-core" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F4F8F1;strokeColor=#C4D2B7;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="154" width="413" x="457" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-gpio-title" parent="a-gpio" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#6C7D5E;fontStyle=1;align=left;verticalAlign=middle;" value="GPIO" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-gpio-body" parent="a-gpio" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="引脚初始化 / BSP 的 HAL GPIO 支撑" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-gpio-files" parent="a-gpio" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#6C7D5E;fontStyle=0;align=left;verticalAlign=middle;" value="gpio.c/.h&lt;br&gt;main.h" vertex="1">
+          <mxGeometry height="46" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-system" parent="a-core" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F7F7F8;strokeColor=#CDCFD3;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="154" width="413" x="894" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-system-title" parent="a-system" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#59616B;fontStyle=1;align=left;verticalAlign=middle;" value="系统启动 / 中断" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-system-body" parent="a-system" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="时钟 / 向量表 / 中断" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-system-files" parent="a-system" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#59616B;fontStyle=0;align=left;verticalAlign=middle;" value="system_stm32f4xx.c&lt;br&gt;startup_stm32f411xe.s&lt;br&gt;stm32f4xx_it.c/.h" vertex="1">
+          <mxGeometry height="69" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-spi" parent="a-core" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#F8FAF1;strokeColor=#CED6B9;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="154" width="413" x="1331" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="a-spi-title" parent="a-spi" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=24;fontColor=#7B8661;fontStyle=1;align=left;verticalAlign=middle;" value="SPI1" vertex="1">
+          <mxGeometry height="34" width="385" x="14" y="9" as="geometry" />
+        </mxCell>
+        <mxCell id="a-spi-body" parent="a-spi" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=18;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="SFUD 的 HAL 底层传输" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="48" as="geometry" />
+        </mxCell>
+        <mxCell id="a-spi-files" parent="a-spi" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#7B8661;fontStyle=0;align=left;verticalAlign=middle;" value="spi.c/.h" vertex="1">
+          <mxGeometry height="26" width="385" x="14" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="a-core-note" parent="a-core" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Consolas;fontSize=17;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="HAL 支撑：stm32f4xx_hal_msp.c · stm32f4xx_hal_timebase_tim.c" vertex="1">
+          <mxGeometry height="24" width="1724" x="20" y="222" as="geometry" />
+        </mxCell>
+        <mxCell id="a-base" parent="app-project" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="140" width="1764" x="34" y="1540" as="geometry" />
+        </mxCell>
+        <mxCell id="a-base-heading" parent="a-base" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="01  芯片基础库层" vertex="1">
+          <mxGeometry height="34" width="400" x="22" y="15" as="geometry" />
+        </mxCell>
+        <mxCell id="a-cmsis" parent="a-base" style="rounded=1;arcSize=10;html=1;fillColor=#F5F8FC;strokeColor=#C4D2E1;strokeWidth=1.3;" value="" vertex="1">
+          <mxGeometry height="74" width="846" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="a-cmsis-title" parent="a-cmsis" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#667C95;fontStyle=1;align=left;verticalAlign=middle;" value="CMSIS" vertex="1">
+          <mxGeometry height="32" width="818" x="14" y="7" as="geometry" />
+        </mxCell>
+        <mxCell id="a-cmsis-body" parent="a-cmsis" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="内核访问 / 器件定义" vertex="1">
+          <mxGeometry height="24" width="818" x="14" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="a-hal" parent="a-base" style="rounded=1;arcSize=10;html=1;fillColor=#F7F6F4;strokeColor=#D2CEC6;strokeWidth=1.3;" value="" vertex="1">
+          <mxGeometry height="74" width="846" x="898" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="a-hal-title" parent="a-hal" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#7C786D;fontStyle=1;align=left;verticalAlign=middle;" value="STM32 HAL 库" vertex="1">
+          <mxGeometry height="32" width="818" x="14" y="7" as="geometry" />
+        </mxCell>
+        <mxCell id="a-hal-body" parent="a-hal" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=17;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="STM32F4xx_HAL_Driver" vertex="1">
+          <mxGeometry height="24" width="818" x="14" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FAFBFC;strokeColor=#E1E6EC;strokeWidth=1.5;shadow=0;container=1;collapsible=0;recursiveResize=0;" value="" vertex="1">
+          <mxGeometry height="178" width="3728" x="56" y="1910" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-title" parent="handoff" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#596676;fontStyle=1;align=left;verticalAlign=middle;" value="应用内升级时的工程交接" vertex="1">
+          <mxGeometry height="35" width="2700" x="34" y="13" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-app" parent="handoff" style="rounded=1;arcSize=10;html=1;fillColor=#F6F3FA;strokeColor=#CEC3DC;strokeWidth=1.4;container=1;collapsible=0;" value="" vertex="1">
+          <mxGeometry height="100" width="950" x="34" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-app-title" parent="handoff-app" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=26;fontColor=#7C6E8D;fontStyle=1;align=left;verticalAlign=middle;" value="APP：下载、校验并提交升级配置" vertex="1">
+          <mxGeometry height="36" width="906" x="22" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-app-body" parent="handoff-app" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="新加密包 → W25Q A 区；数据与长度确认后提交 EEPROM 状态" vertex="1">
+          <mxGeometry height="31" width="906" x="22" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-boot" parent="handoff" style="rounded=1;arcSize=10;html=1;fillColor=#F6F3FA;strokeColor=#CEC3DC;strokeWidth=1.4;container=1;collapsible=0;" value="" vertex="1">
+          <mxGeometry height="100" width="1300" x="1214" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-boot-title" parent="handoff-boot" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=26;fontColor=#7C6E8D;fontStyle=1;align=left;verticalAlign=middle;" value="Bootloader：解密、备份、安装与失败恢复" vertex="1">
+          <mxGeometry height="36" width="1256" x="22" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-boot-body" parent="handoff-boot" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="A 区加密包 → B 区明文；旧 APP → A 区；B 区 → 内部 APP" vertex="1">
+          <mxGeometry height="31" width="1256" x="22" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-run" parent="handoff" style="rounded=1;arcSize=10;html=1;fillColor=#F4F8F1;strokeColor=#C4D2B7;strokeWidth=1.4;container=1;collapsible=0;" value="" vertex="1">
+          <mxGeometry height="100" width="950" x="2744" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-run-title" parent="handoff-run" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=26;fontColor=#6C7D5E;fontStyle=1;align=left;verticalAlign=middle;" value="APP：启动与首次确认" vertex="1">
+          <mxGeometry height="36" width="906" x="22" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-run-body" parent="handoff-run" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=22;fontColor=#687481;fontStyle=0;align=left;verticalAlign=middle;" value="BSP 后、RTOS 前写回正常状态；等待 IWDG 复位后运行" vertex="1">
+          <mxGeometry height="31" width="906" x="22" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-reset-label" parent="handoff" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#687481;fontStyle=0;align=center;verticalAlign=middle;" value="软件复位" vertex="1">
+          <mxGeometry height="30" width="190" x="1004" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-jump-label" parent="handoff" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#687481;fontStyle=0;align=center;verticalAlign=middle;" value="跳转 APP" vertex="1">
+          <mxGeometry height="30" width="190" x="2534" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="footer" parent="1" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;spacing=0;fontFamily=Microsoft YaHei;fontSize=20;fontColor=#8A949F;fontStyle=0;align=left;verticalAlign=middle;" value="按职责分层，保留关键文件；串口接收适配见 BSP/UART/uart_handler.c/.h。W25Q 的当前升级读写经 SFUD 完成。" vertex="1">
+          <mxGeometry height="31" width="3700" x="70" y="2110" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-reset" edge="1" parent="1" source="handoff-app" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#98A5B3;strokeWidth=1.8;exitX=1.000000000;exitY=0.500000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.000000000;entryY=0.500000000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=9;dashed=0;dashPattern=7 5;jumpStyle=arc;jumpSize=10;" target="handoff-boot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-jump" edge="1" parent="1" source="handoff-boot" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#98A5B3;strokeWidth=1.8;exitX=1.000000000;exitY=0.500000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.000000000;entryY=0.500000000;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=9;dashed=0;dashPattern=7 5;jumpStyle=arc;jumpSize=10;" target="handoff-run">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-overview-business-middleware" edge="1" parent="1" source="b-middleware" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#A4AFBC;strokeWidth=2;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=10;" target="b-business">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-overview-middleware-bsp" edge="1" parent="1" source="b-bsp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#A4AFBC;strokeWidth=2;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=10;" target="b-middleware">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-overview-bsp-core" edge="1" parent="1" source="b-core" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#A4AFBC;strokeWidth=2;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=10;" target="b-bsp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-overview-core-base" edge="1" parent="1" source="b-base" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#A4AFBC;strokeWidth=2;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=10;" target="b-core">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a-overview-business-middleware" edge="1" parent="1" source="a-middleware" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#A4AFBC;strokeWidth=2;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=10;" target="a-business">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a-overview-middleware-bsp" edge="1" parent="1" source="a-bsp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#A4AFBC;strokeWidth=2;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=10;" target="a-middleware">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a-overview-bsp-core" edge="1" parent="1" source="a-core" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#A4AFBC;strokeWidth=2;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=10;" target="a-bsp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a-overview-core-base" edge="1" parent="1" source="a-base" style="edgeStyle=orthogonalEdgeStyle;rounded=0;jettySize=0;html=1;strokeColor=#A4AFBC;strokeWidth=2;exitX=0.5;exitY=0;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;entryPerimeter=0;startArrow=none;endArrow=block;endFill=1;endSize=10;" target="a-core">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

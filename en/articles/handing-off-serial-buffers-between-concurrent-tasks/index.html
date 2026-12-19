@@ -1,0 +1,55 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Handing off serial buffers between concurrent tasks · Jace Lee</title><meta name="description" content="Follow the handoff from the code filling a buffer to the code consuming it."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Handing off serial buffers between concurrent tasks · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/handing-off-serial-buffers-between-concurrent-tasks/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/handing-off-serial-buffers-between-concurrent-tasks/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/handing-off-serial-buffers-between-concurrent-tasks/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/handing-off-serial-buffers-between-concurrent-tasks/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>Handing off serial buffers between concurrent tasks</h1>
+      <div class="tags"><a href="/en/articles/?tag=UART">UART</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Follow the handoff from the code filling a buffer to the code consuming it.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">阶段五：Buffer 缓冲与并发移交</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">解决方案一:Pattern / Dead Beef 标记法</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">解决方案二:临时申请新的 Buffer</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">阶段五：Buffer 缓冲与并发移交<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>这是整个接收架构最容易出现并发问题的位置。</p>
+<p>典型情况：<code>DMA 正在写 Buffer</code>同时：<code>Parser / APP 正在读 Buffer</code></p>
+<p>如果 APP 被高优先级线程抢占，而 DMA 持续写入：<strong>DMA 最终可能追上 APP，并覆盖 APP 尚未处理的数据。</strong></p>
+<h3 id="sec-1-1">解决方案一:Pattern / Dead Beef 标记法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p>初始化 Buffer：<code>0xF</code>FFFFFFFFFFFFF</p>
+</li>
+<li>
+<p>DMA 写入真实数据后，对应区域不再保持 Pattern。</p>
+</li>
+<li>
+<p>Parser 可以根据 Pattern 判断：</p>
+<ul>
+<li>数据写到了哪里</li>
+<li>当前是否还有数据可以解析</li>
+<li>某块区域是否已经被 APP 处理完成</li>
+</ul>
+</li>
+<li>
+<p>APP 处理完数据后，可以重新将区域恢复为 Pattern。</p>
+<p>优点：<strong>可以减少部分锁、IPC、线程通知开销。</strong></p>
+<p>缺点：Pattern 主要用于状态判断，并不能从根本上解决 DMA 追上 APP 的覆盖问题。</p>
+</li>
+</ol>
+<h3 id="sec-1-2">解决方案二:临时申请新的 Buffer<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>如果 DMA 即将进入 APP 尚未释放的区域,不能直接覆盖。</p>
+<p>一种处理思路是：临时申请新的 Buffer：<code>malloc → DMA继续接收</code>,同时把新 Buffer 交给 APP。</p>
+<p>APP 使用结束：<code>free</code></p>
+<p>核心思想不是一定要使用 malloc，而是：</p>
+<blockquote>
+<p><strong>在内存占用、实时性和偶发大数据之间取得平衡。</strong></p>
+</blockquote>
+<p>绝大多数数据只有几十 Byte 时，没有必要为了偶尔出现的几百 Byte 数据永久分配一个巨大的 Buffer。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/uart-hardware-reception-dma-capture/" class="link">UART hardware reception and DMA capture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/protocol-parsing-validation-resynchronization/" class="link">Protocol parsing, validation and resynchronization <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">阶段五：Buffer 缓冲与并发移交</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">解决方案一:Pattern / Dead Beef 标记法</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">解决方案二:临时申请新的 Buffer</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

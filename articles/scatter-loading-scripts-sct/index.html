@@ -1,0 +1,162 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>链接脚本.sct · Jace Lee</title><meta name="description" content="在分散加载文件中定义加载区域与执行区域，再对照启动代码。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="链接脚本.sct · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/scatter-loading-scripts-sct/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/scatter-loading-scripts-sct/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/scatter-loading-scripts-sct/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/scatter-loading-scripts-sct/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=7">工程实践与工具</a></div>
+      <h1>链接脚本.sct</h1>
+      <div class="tags"><a href="/articles/?tag=SCT">SCT</a><a href="/articles/?tag=%E7%BC%96%E8%AF%91%E9%93%BE%E6%8E%A5">编译链接</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">链接脚本概述</a><a href="#sec-2" data-anchor="sec-2">加载域与执行域</a><a href="#sec-3" data-anchor="sec-3">链接脚本的基本结构</a><a href="#sec-4" data-anchor="sec-4">链接脚本与启动文件的关系</a><a href="#sec-5" data-anchor="sec-5">实际开发中的应用</a><a href="#sec-6" data-anchor="sec-6">总结</a></details>
+      <div class="reading"><h2 id="sec-1">链接脚本概述<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><code>.sct</code>（Scatter File，分散加载文件）是 Arm Compiler 工具链使用的链接脚本，用于描述程序的内存布局。</p>
+<p>它在链接阶段由链接器读取，而不是在芯片启动时执行，主要负责：</p>
+<ul>
+<li>规定可用内存区域的起始地址和容量；</li>
+<li>规定向量表、代码、常量、变量等内容的存放位置；</li>
+<li>规定程序各部分的加载地址和执行地址。</li>
+</ul>
+<p><img data-no-lazy="" width="781" height="194" src="/media/scatter-loading-scripts-sct/scatter_linking.png" alt="链接器依据分散加载文件生成可执行文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">加载域与执行域<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>加载域（Load Region，LR）</strong></p>
+<p>描述程序镜像在加载时的存储布局。在单片机开发中，通常对应固件烧录后在 Flash 中的存储位置。</p>
+</li>
+<li>
+<p><strong>执行域（Execution Region，ER）</strong></p>
+<p>描述程序运行时的内存布局，包括代码的执行位置和数据的访问位置，可以位于 Flash，也可以位于 RAM。</p>
+</li>
+<li>
+<p><strong>加载域与执行域的关系</strong></p>
+<p>两者分别从加载视角（Load View）和执行视角（Execution View）描述同一个程序镜像。</p>
+<p>在 <code>.sct</code> 的语法结构中，一个加载域可以包含多个执行域的描述，但这并不意味着执行域的物理地址必须位于加载域的地址范围内。</p>
+<p><img data-no-lazy="" width="764" height="291" src="/media/scatter-loading-scripts-sct/load_execution_views.png" alt="加载视图与执行视图中的只读、读写和零初始化段" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>加载地址等于执行地址：无需搬运，例如直接在 Flash 中运行的代码。</li>
+<li>加载地址不等于执行地址：启动时需要进行复制或解压，例如 <code>.data</code> 和需要在 RAM 中运行的代码。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-3">链接脚本的基本结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>以一份典型的 Keil 工程链接脚本为例：</p>
+<pre><code class="language-text">LR_IROM1 0x08000000 0x00080000 {
+    ER_IROM1 0x08000000 0x00080000 {
+        *.o (RESET, +First)
+        *(InRoot$$Sections)
+        .ANY (+RO)
+        .ANY (+XO)
+    }
+
+    RW_IRAM1 0x20000000 0x00010000 {
+        .ANY (+RW +ZI)
+    }
+}
+</code></pre>
+<ol>
+<li>
+<p><strong>加载域描述</strong></p>
+<pre><code class="language-text">LR_IROM1 0x08000000 0x00080000
+</code></pre>
+<p>依次为域名称、加载起始地址、最大允许长度。</p>
+</li>
+<li>
+<p><strong>Flash 执行域描述</strong></p>
+<pre><code class="language-text">ER_IROM1 0x08000000 0x00080000 {
+    *.o (RESET, +First)
+    *(InRoot$$Sections)
+    .ANY (+RO)
+    .ANY (+XO)
+}
+</code></pre>
+<ul>
+<li><code>RESET, +First</code>：将 RESET 段（通常为向量表）放在该执行域的最前面。</li>
+<li><code>InRoot$$Sections</code>：放置必须位于根执行域的运行库区段。</li>
+<li><code>.ANY (+RO)</code>：匹配尚未分配的只读区段。</li>
+<li><code>.ANY (+XO)</code>：匹配尚未分配的仅执行区段。</li>
+</ul>
+</li>
+<li>
+<p><strong>RAM 执行域描述</strong></p>
+<pre><code class="language-text">RW_IRAM1 0x20000000 0x00010000 {
+    .ANY (+RW +ZI)
+}
+</code></pre>
+<p>将尚未分配的 RW、ZI 区段安排到指定 RAM 区域。</p>
+</li>
+<li>
+<p><strong>常见区段属性</strong></p>
+<table>
+<thead>
+<tr>
+<th>属性</th>
+<th>英文全称</th>
+<th>含义</th>
+<th>典型对应</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RO</td>
+<td>Read Only</td>
+<td>只读</td>
+<td><code>.text</code>、<code>.rodata</code></td>
+</tr>
+<tr>
+<td>RW</td>
+<td>Read Write</td>
+<td>可读写、具有初始数据</td>
+<td><code>.data</code></td>
+</tr>
+<tr>
+<td>ZI</td>
+<td>Zero Initialized</td>
+<td>零初始化</td>
+<td><code>.bss</code></td>
+</tr>
+<tr>
+<td>XO</td>
+<td>Execute Only</td>
+<td>仅执行</td>
+<td>特殊代码段</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-4">链接脚本与启动文件的关系<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>链接脚本负责规划内存布局，启动代码负责按照该布局建立程序运行环境。</p>
+<p><img data-no-lazy="" width="811" height="191" src="/media/scatter-loading-scripts-sct/scatter_startup_flow.png" alt="链接脚本与启动代码配合初始化运行环境" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>对于典型的 Keil STM32 工程，栈和堆的大小通常在启动文件中定义：</p>
+<pre><code class="language-asm"><span class="hljs-symbol">Stack_Size</span> <span class="hljs-meta">EQU</span> <span class="hljs-number">0x400</span>
+<span class="hljs-symbol">Heap_Size</span>  <span class="hljs-meta">EQU</span> <span class="hljs-number">0x200</span>
+</code></pre>
+<p>但也可以通过链接脚本专门划分栈和堆的内存区域、规定其地址与大小。</p>
+<h2 id="sec-5">实际开发中的应用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>通常在以下场景中需要修改链接脚本：</p>
+<p>通常在以下场景中需要修改链接脚本：</p>
+<ul>
+<li><strong>Bootloader + App：</strong> 划分 Flash 空间，修改 App 的加载地址、执行地址，并配合设置中断向量表 <code>VTOR</code>。</li>
+<li><strong>程序在 RAM 中运行：</strong> 将指定代码段的执行地址分配到 RAM，由启动代码完成搬运。</li>
+<li><strong>多内存区域分配：</strong> 将不同代码和数据分配到 ITCM、DTCM、AXI SRAM、SDRAM 等区域。</li>
+<li><strong>双核通信：</strong> 规划共享内存区域，避免两个核的内存分配发生冲突。</li>
+</ul>
+<p>链接完成后，可以通过 <code>.map</code> 文件检查各个段、函数及变量的实际地址和内存占用情况。</p>
+<h2 id="sec-6">总结<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>链接脚本的核心是<strong>建立程序各组成部分与物理内存之间的映射关系</strong>。</p>
+<ul>
+<li>加载域：描述程序加载时存放在哪里。</li>
+<li>执行域：描述程序运行时使用哪里的内存。</li>
+<li>链接器：依据链接脚本完成地址分配。</li>
+<li>启动代码：依据链接结果建立实际运行环境。</li>
+</ul>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=7" class="link">工程实践与工具 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/source-code-executable/" class="link">程序如何变成可执行文件？ <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/elf-axf-hex-bin-file-formats/" class="link">hex elf axf bin文件格式 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">链接脚本概述</a><a href="#sec-2" data-anchor="sec-2">加载域与执行域</a><a href="#sec-3" data-anchor="sec-3">链接脚本的基本结构</a><a href="#sec-4" data-anchor="sec-4">链接脚本与启动文件的关系</a><a href="#sec-5" data-anchor="sec-5">实际开发中的应用</a><a href="#sec-6" data-anchor="sec-6">总结</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

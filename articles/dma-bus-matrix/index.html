@@ -1,0 +1,111 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DMA 总线矩阵 · Jace Lee</title><meta name="description" content="从总线主设备和从设备的连接关系理解传输路径与竞争。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="DMA 总线矩阵 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/dma-bus-matrix/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/dma-bus-matrix/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/dma-bus-matrix/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/dma-bus-matrix/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>DMA 总线矩阵</h1>
+      <div class="tags"><a href="/articles/?tag=DMA">DMA</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">AHB 总线矩阵组成结构</a><a href="#sec-2" data-anchor="sec-2">STM32F411 的 Master 与 Slave 结构</a><a href="#sec-3" data-anchor="sec-3">DMA 并行访问时的总线仲裁机制</a><a href="#sec-4" data-anchor="sec-4">FIFO 在 DMA 中的作用</a></details>
+      <div class="reading"><h2 id="sec-1">AHB 总线矩阵组成结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>STM32F411 的系统核心是 <strong>32-bit multilayer AHB bus matrix（多层 AHB 总线矩阵）</strong>，负责连接多个 Master 和 Slave，实现不同高速模块之间的数据访问。</p>
+<p>简化模型：</p>
+<pre><code class="language-text">          Master（主动访问者）
+                  |
+                 ↓
+          AHB Bus Matrix
+                  |
+                 ↓
+          Slave（被访问资源）
+          
+Master：可以主动发起访问请求，例如 CPU、DMA；
+Slave：响应 Master 的访问，例如 Flash、SRAM、外设。
+</code></pre>
+<p><img data-no-lazy="" width="1190" height="676" src="/media/dma-bus-matrix/bus_matrix.png" alt="STM32 总线矩阵" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ol>
+<li>
+<p>Bus Matrix 的作用：</p>
+<ul>
+<li>完成 Master 与 Slave 之间的数据通路连接；</li>
+<li>当多个 Master 同时访问资源时，负责仲裁；</li>
+<li>允许不同 Master 同时访问不同 Slave，提高系统并行效率。</li>
+</ul>
+</li>
+<li>
+<p>STM32F411 为什么给 DMA 设计独立 Peripheral Bus？</p>
+<p>核心原因：<strong>减少高速 AHB 总线上的竞争。</strong></p>
+<p>如果所有数据都经过 AHB：(CPU 访问、 DMA 访问、 外设访问 )都会竞争有限的总线带宽。当访问压力过大时，会产生：( 总线等待、 响应延迟、 超时错误。)因此 DMA 使用独立外设访问路径：外设数据直接进入 DMA、 DMA 再写入 SRAM.</p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-2">STM32F411 的 Master 与 Slave 结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>六个 Master（M）</p>
+<p>Cortex-M4 内核三条总线:</p>
+<ul>
+<li>I-Bus 指令访问总线；</li>
+<li>D-Bus 数据访问总线；</li>
+<li>S-Bus 用于访问 SRAM、外设等系统资源。</li>
+</ul>
+<p>DMA 相关三个 Master</p>
+<ul>
+<li>DMA1 Memory Bus</li>
+<li>DMA2 Memory Bus</li>
+<li>DMA2 Peripheral Bus</li>
+</ul>
+<p>五个 Slave（S）</p>
+<ul>
+<li>
+<p>Flash ICode:用于 Cortex-M4 指令访问 Flash。</p>
+</li>
+<li>
+<p>Flash DCode:用于 Cortex-M4 数据访问 Flash。</p>
+</li>
+<li>
+<p>SRAM</p>
+</li>
+<li>
+<p>AHB1 Peripheral</p>
+</li>
+<li>
+<p>AHB2 Peripheral</p>
+<p><img data-no-lazy="" width="1154" height="480" src="/media/dma-bus-matrix/bus_masters.png" alt="总线主设备与从设备说明" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ul>
+</blockquote>
+<h2 id="sec-3">DMA 并行访问时的总线仲裁机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>DMA 并不是完全独占总线。当多个主设备同时访问 SRAM 或其他资源时，需要通过 总线仲裁器（Arbiter） 决定访问顺序。</p>
+<p>例如，假设 CPU、DMA1、DMA2 同时请求访问 SRAM，由于 SRAM 等资源通常不能同时响应多个访问，因此需要仲裁。</p>
+<p>仲裁依据包括请求优先级、DMA 通道优先级配置以及总线矩阵内部调度规则。当高优先级设备占用总线时，低优先级设备必须等待；严重情况下会出现超时，导致数据丢失。这就是 DMA 与 CPU 并行传输时，多主设备同时访问系统总线所导致的 <strong>带宽竞争和访问冲突</strong> 。</p>
+</blockquote>
+<h2 id="sec-4">FIFO 在 DMA 中的作用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>FIFO 产生的背景</p>
+<blockquote>
+<p>DMA 传输并没有完全解决访问冲突的问题。当 DMA 请求没有立即获得总线访问权时，外设仍然可能持续产生数据。</p>
+<p>例如，在一次 ADC 写入 DMA、DMA 请求写入 SRAM 的事件当中，如果 SRAM 一直没有空闲，就会导致 ADC 新数据继续产生，而 DMA 无法及时搬运，从而导致数据丢失。</p>
+<p>因此，DMA 需要一个临时存储区域来保存等待传输的数据，这个区域就是<strong>FIFO（First In First Out）缓冲器</strong>。</p>
+</blockquote>
+</li>
+<li>
+<p>FIFO 工作过程</p>
+<blockquote>
+<p>FIFO 的作用：在总线竞争期间暂存 DMA 数据，等待总线释放后继续完成传输。</p>
+<p><img data-no-lazy="" width="1268" height="768" src="/media/dma-bus-matrix/peripheral_to_memory.png" alt="DMA 外设到存储器传输" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/dma-communication-system-architecture/" class="link">DMA 通信原理与系统架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/use-dma-data-transfers/" class="link">DMA 的作用与数据搬运 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">AHB 总线矩阵组成结构</a><a href="#sec-2" data-anchor="sec-2">STM32F411 的 Master 与 Slave 结构</a><a href="#sec-3" data-anchor="sec-3">DMA 并行访问时的总线仲裁机制</a><a href="#sec-4" data-anchor="sec-4">FIFO 在 DMA 中的作用</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

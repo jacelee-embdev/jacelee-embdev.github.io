@@ -1,0 +1,76 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AHT21 error handling and severity levels · Jace Lee</title><meta name="description" content="Decide which conditions call for an assertion or an explicit error check."><meta name="referrer" content="no-referrer"><meta property="og:title" content="AHT21 error handling and severity levels · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/aht21-error-handling-severity-levels/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/aht21-error-handling-severity-levels/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/aht21-error-handling-severity-levels/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/aht21-error-handling-severity-levels/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
+      <h1>AHT21 error handling and severity levels</h1>
+      <div class="tags"><a href="/en/articles/?tag=AHT21">AHT21</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Decide which conditions call for an assertion or an explicit error check.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">异常处理：assert、if 与错误分级</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">assert 和 if 的作用与选择</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">Error Fetch：异常的集中管理</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">错误分级与 DFMEA 失效分析</a><a href="#sec-2" data-anchor="sec-2">工程源码</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">异常处理：assert、if 与错误分级<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">assert 和 if 的作用与选择<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在嵌入式开发中，<code>assert</code> 和 <code>if</code> 都可以用于检测异常，但设计目的和处理方式有所不同。</p>
+<p><strong>① assert：主要用于开发调试阶段</strong></p>
+<p><code>assert</code>（断言）主要检查程序中理论上不应该被违反的条件，例如内部指针异常、参数违反既定约束、程序逻辑错误等。</p>
+<p>一旦断言失败，通常会终止程序或进入断言错误处理函数。在 STM32 等嵌入式工程中，常见的处理方式是进入死循环，方便开发人员定位问题。</p>
+<p>断言一般用于尽早暴露编程错误；发布时可以通过相关宏关闭，但具体取决于断言实现和工程配置。</p>
+<p><strong>② if：主要用于异常处理和容错</strong></p>
+<p><code>if</code> 不仅能检查错误，还可以在检测到异常后执行对应的处理逻辑。例如函数返回失败、设备通信超时或资源申请失败时，可以选择返回错误码、记录日志、重试或执行恢复操作。</p>
+<p>与 <code>assert</code> 不同，<code>if</code> 的处理方式更加灵活，适合开发阶段和产品发布后的运行时错误处理。</p>
+<p><strong>选择原则：不应该发生的程序逻辑错误，优先考虑 assert；实际运行中可能发生且需要处理的异常，使用 if。</strong></p>
+<h3 id="sec-1-2">Error Fetch：异常的集中管理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>对于比较复杂的嵌入式系统，仅仅检测到错误还不够，还需要考虑发生错误后如何恢复。</p>
+<p>可以设计一个专门的 <strong>Error Fetch（异常收集与处理）线程</strong>，用于接收其他任务上报的异常，并根据错误类型和严重程度采取不同措施。</p>
+<p>例如：</p>
+<ul>
+<li><strong>轻微异常：</strong> 某次采样数据无效，可以丢弃数据并等待下一次采样。</li>
+<li><strong>一般故障：</strong> AHT21 发生 IIC 通信错误，可以尝试重新通信、初始化设备，必要时重启相关任务。</li>
+<li><strong>严重故障：</strong> 系统出现无法恢复或影响安全运行的错误，可能需要进入安全状态或执行系统重启。</li>
+</ul>
+<p>这种设计避免了每个模块都自行决定如何处理系统级故障，也有利于统一记录错误和实施恢复策略。</p>
+<h3 id="sec-1-3">错误分级与 DFMEA 失效分析<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>错误分级不能仅凭代码中某个函数是否返回 <code>-1</code> 来决定，而应结合故障原因、影响范围和可恢复性进行分析。</p>
+<p>这里涉及 <strong>DFMEA（Design Failure Mode and Effects Analysis，设计失效模式与影响分析）</strong>。</p>
+<p>它主要分析系统可能出现哪些失效、失效会造成什么后果、原因是什么，以及需要采取哪些预防、检测和改进措施。</p>
+<p>例如，对于 AHT21 读取失败，可以分析：</p>
+<ul>
+<li>失效模式：传感器无法正常返回温湿度数据。</li>
+<li>可能原因：IIC 通信异常、传感器故障等。</li>
+<li>失效影响：APP 无法获取有效温湿度。</li>
+<li>处理措施：通信重试、重新初始化、上报故障或启用降级策略。</li>
+</ul>
+<p>DFMEA 本身不是运行时的异常处理程序，而是为错误分级、容错机制及恢复策略提供设计依据。</p>
+<h2 id="sec-2">工程源码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/aht21-handler/">AHT21 manager interface</a></h3><p class="minor">Review private data structures and status reporting.</p></div><div class="targets link"><a href="/en/labs/aht21-handler/">Notes 3</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/064_AHT21_Handler_Interface" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>工程源码: <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/064_AHT21_Handler_Interface" target="_blank" rel="noopener noreferrer">aht21_handler.h设计</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/064_AHT21_Handler_Interface/Z02_BSP/AHT21/sw_bsp_aht21_handler/Inc/sw_bsp_aht21_handler.h#L45" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_handler.h</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/064_AHT21_Handler_Interface" target="_blank" rel="noopener noreferrer">064_AHT21_Handler_Interface</a></td>
+<td>定义管理层私有数据与状态返回值</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/064_AHT21_Handler_Interface/Z02_BSP/AHT21/sw_bsp_aht21_handler/Inc/sw_bsp_aht21_handler.h#L45" title="TEMP_HUMI_ERROR" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_handler.h</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/aht21-handler-integration/">AHT21 manager integration</a></h3><p class="minor">Trace a sampling request through the manager, driver and system adapter.</p></div><div class="targets link"><a href="/en/labs/aht21-handler-integration/">Notes 4</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/065_AHT21_Handler_Integration_Test" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/aht21-management-interfaces-data-structures/" class="link">AHT21 management interfaces and data structures <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/aht21-handler/" class="link">The role of the AHT21 management layer <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">异常处理：assert、if 与错误分级</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">assert 和 if 的作用与选择</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">Error Fetch：异常的集中管理</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">错误分级与 DFMEA 失效分析</a><a href="#sec-2" data-anchor="sec-2">工程源码</a><b>Labs</b><a href="/en/labs/aht21-handler/">AHT21 manager interface</a><a href="/en/labs/aht21-handler-integration/">AHT21 manager integration</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

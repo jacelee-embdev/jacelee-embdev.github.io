@@ -1,0 +1,198 @@
+<mxfile host="Electron">
+  <diagram id="ota-flow" name="OTA 升级流程">
+    <mxGraphModel dx="5085" dy="2960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=46;fontStyle=1;strokeColor=none;fillColor=none;" value="OTA 升级流程" vertex="1">
+          <mxGeometry height="80" width="650" x="90" y="45" as="geometry" />
+        </mxCell>
+        <mxCell id="phase1" parent="1" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;fontStyle=1;strokeColor=none;fillColor=none;" value="01  下载请求与文件信息" vertex="1">
+          <mxGeometry height="50" width="650" x="90" y="165" as="geometry" />
+        </mxCell>
+        <mxCell id="phase2" parent="1" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;fontStyle=1;strokeColor=none;fillColor=none;" value="02  双 buffer&#xa;接收与 Flash 写入" vertex="1">
+          <mxGeometry height="90" width="260" x="90" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="phase3" parent="1" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;fontStyle=1;strokeColor=none;fillColor=none;" value="03  更新确认与进入 Boot" vertex="1">
+          <mxGeometry height="50" width="850" x="90" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="start" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=100;fillColor=#EDE6FC;strokeColor=#9C86BE;fontSize=30;" value="Start" vertex="1">
+          <mxGeometry height="100" width="180" x="70" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="wait-command" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#FF6666;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="等待下载请求数据&#xa;无数据时线程阻塞" vertex="1">
+          <mxGeometry height="150" width="300" x="350" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="validate-download" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rhombus;fillColor=#FFF5D6;strokeColor=#B79B57;" value="请求下载指令是否为&#xa;0x11 0x22 0x33？" vertex="1">
+          <mxGeometry height="220" width="340" x="780" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="download-init" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="进入下载模式&#xa;写入下载标志 0x11&#xa;（AT24C02）&#xa;初始接收 buffer1" vertex="1">
+          <mxGeometry height="200" width="340" x="1270" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="ymodem-header" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="解析 Ymodem 头包&#xa;获取文件大小 size&#xa;累计有效数据长度清零" vertex="1">
+          <mxGeometry height="200" width="380" x="1790" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="buffer-note" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;dashed=1;fillColor=#F7F9FC;strokeColor=#B1BECE;align=left;spacing=24;fontSize=26;" value="双 buffer 交接规则（说明）&#xa;提交后，由 loadw25q 异步写入 W25Q64。&#xa;写入完成后释放 buffer；接收线程仅复用空闲 buffer。" vertex="1">
+          <mxGeometry height="190" width="1120" x="2410" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="wait-free-buffer" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#FF9999;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="等待当前 buffer 空闲&#xa;占用时阻塞等待" vertex="1">
+          <mxGeometry height="180" width="360" x="370" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="receive-frame" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="接收并解析 Ymodem 数据帧&#xa;有效数据存入当前 buffer&#xa;无数据时阻塞等待" vertex="1">
+          <mxGeometry height="180" width="390" x="845" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="submit-write" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="提交 buffer 地址与有效长度&#xa;给 loadw25q 异步写入 W25Q64&#xa;累计有效数据长度&#xa;（不含末包填充）" vertex="1">
+          <mxGeometry height="200" width="420" x="1350" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="download-status" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rhombus;fillColor=#FFF5D6;strokeColor=#B79B57;" value="累计有效数据长度&#xa;= size？" vertex="1">
+          <mxGeometry height="220" width="360" x="1920" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="switch-buffer" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="切换到另一个接收 buffer&#xa;buffer1 ⇄ buffer2" vertex="1">
+          <mxGeometry height="130" width="360" x="1920" y="1135" as="geometry" />
+        </mxCell>
+        <mxCell id="wait-all-written" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="完成 Ymodem 结束握手&#xa;等待所有待写数据&#xa;写入 W25Q64 完成" vertex="1">
+          <mxGeometry height="200" width="380" x="2440" y="800" as="geometry" />
+        </mxCell>
+        <mxCell id="save-app-size" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="在 AT24C02 指定地址&#xa;保存 App 大小 size" vertex="1">
+          <mxGeometry height="180" width="320" x="2990" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="save-ready-flag" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="在 AT24C02 写入&#xa;完成标志 0x22" vertex="1">
+          <mxGeometry height="180" width="280" x="3510" y="810" as="geometry" />
+        </mxCell>
+        <mxCell id="exit-download" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="退出下载模式&#xa;发送下载完成响应&#xa;0x44 0x55 0x66" vertex="1">
+          <mxGeometry height="180" width="280" x="3510" y="1410" as="geometry" />
+        </mxCell>
+        <mxCell id="wait-update" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#FF9999;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="等待更新请求数据&#xa;无数据时线程阻塞" vertex="1">
+          <mxGeometry height="180" width="360" x="2970" y="1410" as="geometry" />
+        </mxCell>
+        <mxCell id="validate-update" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rhombus;fillColor=#FFF5D6;strokeColor=#B79B57;" value="请求更新指令是否为&#xa;0x77 0x88 0x99？" vertex="1">
+          <mxGeometry height="220" width="360" x="2450" y="1390" as="geometry" />
+        </mxCell>
+        <mxCell id="button-timeout" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rhombus;fillColor=#FFF5D6;strokeColor=#B79B57;" value="20 s 内&#xa;是否按下按键？" vertex="1">
+          <mxGeometry height="200" width="340" x="1930" y="1400" as="geometry" />
+        </mxCell>
+        <mxCell id="soft-reset" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="执行软复位" vertex="1">
+          <mxGeometry height="130" width="280" x="1460" y="1435" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-reset" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=100;fillColor=#EDE6FC;strokeColor=#9C86BE;fontSize=30;" value="进入 Boot" vertex="1">
+          <mxGeometry height="110" width="220" x="990" y="1445" as="geometry" />
+        </mxCell>
+        <mxCell id="wait-restart" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=12;fillColor=#EDF4FC;strokeColor=#7795B9;" value="等待系统关机重启" vertex="1">
+          <mxGeometry height="130" width="280" x="1460" y="1755" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-restart" parent="1" style="whiteSpace=wrap;html=0;align=center;verticalAlign=middle;strokeWidth=3;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;rounded=1;arcSize=100;fillColor=#EDE6FC;strokeColor=#9C86BE;fontSize=30;" value="进入 Boot" vertex="1">
+          <mxGeometry height="110" width="220" x="990" y="1765" as="geometry" />
+        </mxCell>
+        <mxCell id="e01" edge="1" parent="1" source="start" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="wait-command" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e02" edge="1" parent="1" source="wait-command" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="validate-download" value="收到数据">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-50" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e03" edge="1" parent="1" source="validate-download" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="download-init" value="是：匹配">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-50" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e04" edge="1" parent="1" source="validate-download" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="wait-command" value="否：不匹配">
+          <mxGeometry relative="1" x="-0.76" as="geometry">
+            <mxPoint x="90" y="-32.200000000000045" as="offset" />
+            <Array as="points">
+              <mxPoint x="950" y="530" />
+              <mxPoint x="500" y="530" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e05" edge="1" parent="1" source="download-init" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="ymodem-header" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e06" edge="1" parent="1" source="ymodem-header" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="wait-free-buffer" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1980" y="600" />
+              <mxPoint x="550" y="600" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e07" edge="1" parent="1" source="wait-free-buffer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="receive-frame" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e08" edge="1" parent="1" source="receive-frame" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="submit-write" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e09" edge="1" parent="1" source="submit-write" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="download-status" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="download-status" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="wait-all-written" value="是：已收齐">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-55" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e11" edge="1" parent="1" source="download-status" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="switch-buffer" value="否：未收齐">
+          <mxGeometry relative="1" x="-0.19999999999999996" as="geometry">
+            <mxPoint x="110" y="10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="switch-buffer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="wait-free-buffer" value="返回接收下一帧">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="40" y="-50" as="offset" />
+            <Array as="points">
+              <mxPoint x="550" y="1200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e13" edge="1" parent="1" source="wait-all-written" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="save-app-size" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" edge="1" parent="1" source="save-app-size" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="save-ready-flag" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" edge="1" parent="1" source="save-ready-flag" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="exit-download" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" edge="1" parent="1" source="exit-download" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="wait-update" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e17" edge="1" parent="1" source="wait-update" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="validate-update" value="收到数据">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-60" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e18" edge="1" parent="1" source="validate-update" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="button-timeout" value="是：匹配">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-60" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e19" edge="1" parent="1" source="validate-update" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="wait-update" value="否：不匹配">
+          <mxGeometry relative="1" x="-0.84" as="geometry">
+            <mxPoint x="130" y="-24" as="offset" />
+            <Array as="points">
+              <mxPoint x="2630" y="1990" />
+              <mxPoint x="3150" y="1990" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e20" edge="1" parent="1" source="button-timeout" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="soft-reset" value="是：按下按键">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-60" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e21" edge="1" parent="1" source="soft-reset" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="boot-reset" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e22" edge="1" parent="1" source="button-timeout" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="wait-restart" value="否：20 s 超时未按下">
+          <mxGeometry relative="1" x="-0.8" as="geometry">
+            <mxPoint x="170" y="2" as="offset" />
+            <Array as="points">
+              <mxPoint x="2100" y="1820" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e23" edge="1" parent="1" source="wait-restart" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#53667E;strokeWidth=3;endArrow=block;endFill=1;endSize=12;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=24;labelBackgroundColor=#FFFFFF;" target="boot-restart" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

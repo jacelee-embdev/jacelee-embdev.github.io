@@ -1,0 +1,71 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Embedded coding conventions and study resources · Jace Lee</title><meta name="description" content="Review practical coding guidelines and references for further study."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Embedded coding conventions and study resources · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/embedded-coding-conventions-study-resources/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/embedded-coding-conventions-study-resources/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/embedded-coding-conventions-study-resources/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/embedded-coding-conventions-study-resources/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Embedded coding conventions and study resources</h1>
+      <div class="tags"><a href="/en/articles/?tag=C">C</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Review practical coding guidelines and references for further study.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">编码注意事项</a><a href="#sec-2" data-anchor="sec-2">学习资料</a></details>
+      <div class="reading" lang="zh-CN"><blockquote>
+<p>新版规范发布</p>
+<ul>
+<li><a href="/media/embedded-coding-conventions-study-resources/embedded_c_source_coding_standard.md" download="">嵌入式 C 源文件编码规范（完整版，Markdown）</a></li>
+<li><a href="/media/embedded-coding-conventions-study-resources/embedded_c_header_coding_standard.md" download="">嵌入式 C 头文件编码规范（完整版，Markdown）</a></li>
+<li>编码规范工具：<a href="https://github.com/jacelee-embdev/my-ai-skills/tree/main/001_embedded-code-style/embedded-code-style_v2.0" target="_blank" rel="noopener noreferrer">https://github.com/jacelee-embdev/my-ai-skills/tree/main/001_embedded-code-style/embedded-code-style_v2.0</a></li>
+</ul>
+</blockquote>
+<h2 id="sec-1">编码注意事项<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>位移数值加括号</p>
+<p><img data-no-lazy="" width="811" height="661" src="/media/embedded-coding-conventions-study-resources/magic_numbers.png" alt="代码中直接使用数值常量的示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><code>__</code> 起步:靠近内核,靠近硬件:非必要不修改</p>
+</li>
+<li>
+<p>变量私有区与公开区规划,函数私有区与公开区规划</p>
+</li>
+<li>
+<p>命名规范： <strong>项目名 + 所属层 + 设备名 + 文件角色</strong>。</p>
+</li>
+<li>
+<p>尖括号表示可替换文件</p>
+<p><img data-no-lazy="" width="397" height="180" src="/media/embedded-coding-conventions-study-resources/header_dependencies.png" alt="头文件依赖说明示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-2">学习资料<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>嵌入式领域最好的代码规范：<a href="https://misra.org.uk/" target="_blank" rel="noopener noreferrer">MISRA C</a></p>
+<blockquote>
+<ul>
+<li><a href="https://st-eit.notion.site/MISAR-C-2012-c3444949996c432da1588f604acf6b31" target="_blank" rel="noopener noreferrer">在线中文版</a></li>
+<li><a href="https://hjk.life/posts/misra-c-2012/#%E6%9C%AF%E8%AF%AD%E4%B8%AD%E8%8B%B1%E8%A1%A8" target="_blank" rel="noopener noreferrer">个人解读版</a></li>
+</ul>
+<p>MISRA C 是一套面向嵌入式和高可靠系统的 C 语言编程规范，通过限制容易出错、存在歧义或行为不确定的写法，提高代码的安全性、可靠性、可移植性和可维护性。</p>
+<p>核心思想是：<strong>限制 C 语言中容易出错、存在歧义或不可预测的写法，让程序更加安全、可靠和易维护。</strong></p>
+</blockquote>
+</li>
+<li>
+<p>拓展阅读:</p>
+<blockquote>
+<ul>
+<li><a href="https://microdynamics.github.io/1.%20Breeze%20Mini%E5%9B%9B%E8%BD%B4%E9%A3%9E%E8%A1%8C%E5%99%A8/3.1%20%E4%BB%A3%E7%A0%81%E7%BC%96%E5%86%99%E8%A7%84%E8%8C%83/#_2" target="_blank" rel="noopener noreferrer">代码编写规范</a></li>
+<li><a href="https://www.cnblogs.com/const-zpc/p/16364435.html" target="_blank" rel="noopener noreferrer">嵌入式软件开发之程序编程规范(五) - 大橙子疯 - 博客园</a></li>
+</ul>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/formatting-commenting-embedded-code/" class="link">Formatting and commenting embedded code <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/naming-identifiers-embedded-software/" class="link">Naming identifiers in embedded software <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">编码注意事项</a><a href="#sec-2" data-anchor="sec-2">学习资料</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

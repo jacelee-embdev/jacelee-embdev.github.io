@@ -1,0 +1,739 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>USB and On-The-Go · Jace Lee</title><meta name="description" content="Explore USB hardware, protocol layers, OTG roles and an STM32 experiment."><meta name="referrer" content="no-referrer"><meta property="og:title" content="USB and On-The-Go · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/usb-go/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/usb-go/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/usb-go/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/usb-go/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>USB and On-The-Go</h1>
+      <div class="tags"><a href="/en/articles/?tag=USB">USB</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">10 min read</span></div>
+      
+      <div class="note fallback"><p>Explore USB hardware, protocol layers, OTG roles and an STM32 experiment.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">USB 基础认识</a><a href="#sec-2" data-anchor="sec-2">USB 硬件结构</a><a href="#sec-3" data-anchor="sec-3">USB 通信原理</a><a href="#sec-4" data-anchor="sec-4">USB 协议内部结构</a><a href="#sec-5" data-anchor="sec-5">USB OTG</a><a href="#sec-6" data-anchor="sec-6">STM32 USB 开发</a><a href="#sec-7" data-anchor="sec-7">实验：USB</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">USB 相关文件及目录结构</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">USB CDC 软件架构</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">实验目的</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">参考结果</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">USB 基础认识<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>USB 的起源</strong></p>
+<p>在 USB 出现之前，计算机连接不同外设需要使用不同接口，例如串口、并口、PS/2 接口等。这些接口缺乏统一的连接标准，设备管理复杂，部分设备还需要独立供电。</p>
+<p>1996 年，USB 1.0 正式发布，其主要目的是统一计算机与外部设备之间的连接方式。</p>
+<p>USB 主要解决了四个问题：接口统一、数据通信、设备供电、即插即用。</p>
+</li>
+<li>
+<p><strong>USB 的发展历史</strong></p>
+<p><img data-no-lazy="" width="752" height="290" src="/media/usb-go/usb_standard_timeline.png" alt="USB 标准版本与接口发展时间线" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>发布时间</strong></th>
+<th><strong>标准</strong></th>
+<th><strong>主要变化</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1996</td>
+<td>USB 1.0</td>
+<td>建立统一连接标准</td>
+</tr>
+<tr>
+<td>1998</td>
+<td>USB 1.1</td>
+<td>完善早期 USB 规范</td>
+</tr>
+<tr>
+<td>2000</td>
+<td>USB 2.0</td>
+<td>提升至 480 Mbps</td>
+</tr>
+<tr>
+<td>2008</td>
+<td>USB 3.0</td>
+<td>引入超高速传输</td>
+</tr>
+<tr>
+<td>2013</td>
+<td>USB 3.1</td>
+<td>提升至 10 Gbps</td>
+</tr>
+<tr>
+<td>2014</td>
+<td>USB Type-C</td>
+<td>引入正反可插接口</td>
+</tr>
+<tr>
+<td>2017</td>
+<td>USB 3.2</td>
+<td>支持最高 20 Gbps</td>
+</tr>
+<tr>
+<td>2019</td>
+<td>USB4</td>
+<td>支持最高 40 Gbps</td>
+</tr>
+<tr>
+<td>2022</td>
+<td>USB4 Version 2.0</td>
+<td>支持 80 Gbps</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>什么是 USB?</strong></p>
+<p>USB(Universal Serial Bus,通用串行总线)是一套用于设备之间连接、通信、供电和管理的标准体系。</p>
+<p>它不仅规定了硬件连接方式，还规定了通信协议、设备识别及管理机制。</p>
+</li>
+<li>
+<p><strong>USB 与其他通信方式的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>对比项目</strong></th>
+<th><strong>UART</strong></th>
+<th><strong>I²C</strong></th>
+<th><strong>SPI</strong></th>
+<th><strong>USB 2.0</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通信方式</td>
+<td>异步</td>
+<td>同步</td>
+<td>同步</td>
+<td>时钟嵌入信号</td>
+</tr>
+<tr>
+<td>双工方式</td>
+<td>全双工</td>
+<td>半双工</td>
+<td>通常全双工</td>
+<td>半双工</td>
+</tr>
+<tr>
+<td>通信结构</td>
+<td>点对点</td>
+<td>主从式</td>
+<td>主从式</td>
+<td>主机—设备</td>
+</tr>
+<tr>
+<td>独立时钟线</td>
+<td>无</td>
+<td>有</td>
+<td>有</td>
+<td>无</td>
+</tr>
+<tr>
+<td>自动识别设备</td>
+<td>不支持</td>
+<td>不支持</td>
+<td>不支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>协议复杂度</td>
+<td>低</td>
+<td>较低</td>
+<td>较低</td>
+<td>高</td>
+</tr>
+<tr>
+<td>主要用途</td>
+<td>调试、设备通信</td>
+<td>板级低速通信</td>
+<td>板级高速通信</td>
+<td>外部设备互联</td>
+</tr>
+</tbody>
+</table>
+<p>USB 与前面学习过的 UART、I²C、SPI 最大的区别在于：<strong>USB 不仅负责传输数据，还负责管理设备。</strong></p>
+</li>
+</ol>
+<h2 id="sec-2">USB 硬件结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>USB 接口类型</strong></p>
+<p><img data-no-lazy="" width="789" height="221" src="/media/usb-go/usb_connector_types.png" alt="四种常见 USB 接头的外形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>需要区分三个独立的概念：</p>
+<table>
+<thead>
+<tr>
+<th><strong>概念</strong></th>
+<th><strong>代表对象</strong></th>
+<th><strong>决定什么</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>物理接口</td>
+<td>Type-A、Type-C</td>
+<td>如何连接</td>
+</tr>
+<tr>
+<td>通信标准</td>
+<td>USB 2.0、USB 3.0、USB4</td>
+<td>如何通信、通信速率</td>
+</tr>
+<tr>
+<td>供电协议</td>
+<td>USB PD</td>
+<td>如何协商供电</td>
+</tr>
+</tbody>
+</table>
+<p>Type-C 接口不一定支持 USB 3.0，也不一定支持 USB PD。</p>
+</li>
+<li>
+<p>USB 引脚及功能</p>
+<p>以传统 USB 2.0 四线接口为例：</p>
+<p><img data-no-lazy="" width="751" height="238" src="/media/usb-go/usb_signal_wiring.png" alt="USB 主机与设备的电源、差分线和地线连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>引脚</strong></th>
+<th><strong>功能</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VBUS</td>
+<td>总线供电，传统 USB 默认为 5 V</td>
+</tr>
+<tr>
+<td>GND</td>
+<td>电源地及信号参考地</td>
+</tr>
+<tr>
+<td>D+（DP）</td>
+<td>正差分数据线</td>
+</tr>
+<tr>
+<td>D−（DM）</td>
+<td>负差分数据线</td>
+</tr>
+<tr>
+<td>ID（传统 OTG）</td>
+<td>初始角色识别</td>
+</tr>
+<tr>
+<td>CC1/CC2（Type-C）</td>
+<td>连接检测、插入方向、角色及供电能力识别</td>
+</tr>
+</tbody>
+</table>
+<p>其中 ID 和 CC 并不属于传统 USB 的四线结构，而是不同接口规范中的扩展引脚。</p>
+</li>
+<li>
+<p><strong>差分信号</strong></p>
+<p>USB 2.0 使用 D+ 和 D− 组成差分信号对，通过两根信号线之间的电压差传递信息。</p>
+<p><img data-no-lazy="" width="749" height="244" src="/media/usb-go/differential_waveforms.png" alt="USB 差分信号与电压差波形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>差分传输主要具有抗共模干扰、降低电磁辐射、提高信号完整性等优势。</p>
+<p><strong>D+ 和 D− 并不是一根负责发送、一根负责接收。</strong> 两根线共同传输同一个差分信号，收发双方分时使用这对线路。</p>
+<p>PCB 设计时，通常要求差分走线等长、保持合理间距，差分阻抗目标为 90 Ω。</p>
+</li>
+<li>
+<p><strong>USB 硬件组成</strong></p>
+<p><img data-no-lazy="" width="758" height="192" src="/media/usb-go/usb_hardware_path.png" alt="从 USB 接口到处理器的硬件连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>USB PHY（Physical Layer）负责电气信号的发送、接收及转换；USB Controller（控制器）负责数据包处理、端点管理、校验和传输控制；CPU 则通过软件协议栈实现具体的 USB 功能。</p>
+<p>PHY 可以集成在 MCU 内部，也可以作为独立芯片连接到 USB 控制器。</p>
+</li>
+</ol>
+<h2 id="sec-3">USB 通信原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>Host 与 Device</strong></p>
+<p>USB 采用主机—设备通信架构。</p>
+<p><img data-no-lazy="" width="763" height="285" src="/media/usb-go/usb_hub_topology.png" alt="主机通过集线器连接多个 USB 设备" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>角色</strong></th>
+<th><strong>主要职责</strong></th>
+<th><strong>典型对象</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Host（主机）</td>
+<td>发起通信、枚举设备、分配地址、调度总线</td>
+<td>PC、主机模式下的 MCU</td>
+</tr>
+<tr>
+<td>Device（设备）</td>
+<td>响应主机请求、提供设备信息、收发数据</td>
+<td>鼠标、U 盘、设备模式下的 MCU</td>
+</tr>
+<tr>
+<td>Hub（集线器）</td>
+<td>扩展 USB 连接端口</td>
+<td>USB 分线器</td>
+</tr>
+</tbody>
+</table>
+<p>USB 2.0 的正常数据传输事务均由 Host 发起，Device 不能像 UART 一样随时主动占用总线发送数据。</p>
+</li>
+<li>
+<p><strong>主机轮询机制</strong></p>
+<p>Host 按照调度计划访问各个 Device 的端点，询问设备是否有数据需要传输。</p>
+<p>例如，鼠标移动后并不会直接占用 USB 总线，而是先准备好数据，等待主机下一次轮询时将数据返回。</p>
+</li>
+<li>
+<p><strong>USB 数据传输的组织形式</strong></p>
+<p>USB 数据传输具有三个层次：</p>
+<p><img data-no-lazy="" width="750" height="283" src="/media/usb-go/transfer_transactions.png" alt="USB 传输、事务与数据包之间的层次" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>数据包</strong></th>
+<th><strong>作用</strong></th>
+<th><strong>常见类型</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Token（令牌包）</td>
+<td>指定事务类型及目标设备、端点</td>
+<td>IN、OUT、SETUP</td>
+</tr>
+<tr>
+<td>Data（数据包）</td>
+<td>承载实际数据</td>
+<td>DATA0、DATA1</td>
+</tr>
+<tr>
+<td>Handshake（握手包）</td>
+<td>反馈事务结果</td>
+<td>ACK、NAK、STALL</td>
+</tr>
+<tr>
+<td>SOF（帧起始包）</td>
+<td>提供总线调度的时间基准，属于特殊令牌包</td>
+<td>SOF</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>IN 与 OUT 事务</strong></p>
+<p><img data-no-lazy="" width="758" height="447" src="/media/usb-go/host_read_transaction.png" alt="主机读取设备数据的 IN 事务时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="768" height="461" src="/media/usb-go/host_write_transaction.png" alt="主机写入设备数据的 OUT 事务时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>注意：无论 IN 还是 OUT，都是由主机首先发出令牌包。</p>
+</li>
+<li>
+<p><strong>USB 2.0 速率等级</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>速率等级</strong></th>
+<th><strong>英文全称</strong></th>
+<th><strong>标称速率</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LS（低速）</td>
+<td>Low Speed</td>
+<td>1.5 Mbps</td>
+</tr>
+<tr>
+<td>FS（全速）</td>
+<td>Full Speed</td>
+<td>12 Mbps</td>
+</tr>
+<tr>
+<td>HS（高速）</td>
+<td>High Speed</td>
+<td>480 Mbps</td>
+</tr>
+</tbody>
+</table>
+<p>FS 和 HS 是 STM32 USB 开发中经常遇到的两个概念。标称速率是总线传输速率，不等于实际有效数据吞吐量。</p>
+</li>
+</ol>
+<h2 id="sec-4">USB 协议内部结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>设备的逻辑组织结构</strong></p>
+<p>USB 设备在协议层按照以下结构组织：</p>
+<p><img data-no-lazy="" width="753" height="390" src="/media/usb-go/device_endpoint_hierarchy.png" alt="USB 设备、配置、接口及端点的层次" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>层级</strong></th>
+<th><strong>含义</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Device（设备）</td>
+<td>整个 USB 设备</td>
+</tr>
+<tr>
+<td>Configuration（配置）</td>
+<td>设备的一套工作配置</td>
+</tr>
+<tr>
+<td>Interface（接口）</td>
+<td>某项功能或功能的一部分</td>
+</tr>
+<tr>
+<td>Endpoint（端点）</td>
+<td>设备内部具体的数据收发节点</td>
+</tr>
+</tbody>
+</table>
+<p>一个设备可以具有多个配置，一个配置可以包含多个接口，一个接口可以包含多个端点。</p>
+<p>这里的 Interface 是<strong>协议层的逻辑接口</strong>，不是 Type-C 那样的物理接口。</p>
+</li>
+<li>
+<p><strong>Endpoint（端点）</strong></p>
+<p>端点是 USB 设备内部可寻址的逻辑通信节点。主机通过设备地址和端点信息，确定与哪个设备的哪个端点进行通信。</p>
+<p><img data-no-lazy="" width="746" height="283" src="/media/usb-go/endpoint_directions.png" alt="控制端点及收发端点的数据方向" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>端点的主要属性包括端点编号、传输方向、传输类型、最大数据包长度。</p>
+<p>其中，EP0 是所有 USB 设备必须具备的默认控制端点，支持双向控制传输，主要负责枚举、设备配置及控制请求。</p>
+<p>普通非控制端点是单向的，EP1 IN 和 EP1 OUT 是两个不同的逻辑端点。</p>
+<p><strong>IN 和 OUT 始终以主机的视角定义。</strong></p>
+</li>
+<li>
+<p><strong>Endpoint 与 FIFO</strong></p>
+<p>Endpoint 属于协议层的逻辑概念，FIFO（First In First Out，先进先出）属于硬件层的数据缓冲资源。</p>
+<p><img data-no-lazy="" width="749" height="219" src="/media/usb-go/endpoint_fifo_path.png" alt="USB 端点与发送、接收队列的数据流向" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>STM32 USB 控制器通常使用共享 RX FIFO 接收数据，使用多个 TX FIFO 为不同 IN 端点提供发送缓冲。</p>
+</li>
+<li>
+<p><strong>USB 的四种传输方式</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>传输类型</strong></th>
+<th><strong>中文名称</strong></th>
+<th><strong>主要特点</strong></th>
+<th><strong>典型用途</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Control</td>
+<td>控制传输</td>
+<td>可靠、有重试机制</td>
+<td>枚举、配置</td>
+</tr>
+<tr>
+<td>Bulk</td>
+<td>批量传输</td>
+<td>可靠、适合大量数据、无固定时延保证</td>
+<td>U 盘、虚拟串口</td>
+</tr>
+<tr>
+<td>Interrupt</td>
+<td>中断传输</td>
+<td>周期调度、延迟可预测、可重试</td>
+<td>鼠标、键盘</td>
+</tr>
+<tr>
+<td>Isochronous</td>
+<td>等时传输</td>
+<td>预留周期带宽、不重传</td>
+<td>音频、视频</td>
+</tr>
+</tbody>
+</table>
+<p>其中，Interrupt 传输并不是 MCU 中的 NVIC 中断，其本质仍然是由 USB 主机周期性访问端点。</p>
+<p>Isochronous 也常被称为同步传输，但这里的同步强调时间连续性，不是 I²C、SPI 中的同步时钟概念。</p>
+</li>
+<li>
+<p><strong>Descriptor（描述符）</strong></p>
+<p>描述符是 USB 设备内部用于描述自身身份、功能和通信能力的数据结构，通常由设备固件提供。</p>
+<table>
+<thead>
+<tr>
+<th><strong>描述符</strong></th>
+<th><strong>描述内容</strong></th>
+<th><strong>核心问题</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Device Descriptor</td>
+<td>厂商、产品、USB 版本等</td>
+<td>我是谁？</td>
+</tr>
+<tr>
+<td>Configuration Descriptor</td>
+<td>接口数量、供电需求等</td>
+<td>我如何配置？</td>
+</tr>
+<tr>
+<td>Interface Descriptor</td>
+<td>功能类别、端点数量等</td>
+<td>我有什么功能？</td>
+</tr>
+<tr>
+<td>Endpoint Descriptor</td>
+<td>方向、类型、包长等</td>
+<td>我如何收发数据？</td>
+</tr>
+<tr>
+<td>String Descriptor</td>
+<td>厂商名称、产品名称、序列号</td>
+<td>我的名称是什么？</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Enumeration（枚举）</strong></p>
+<p>枚举是 USB 主机识别设备、分配地址并完成初始化配置的过程，也是 USB 实现即插即用的基础。</p>
+<p><img data-no-lazy="" width="737" height="480" src="/media/usb-go/device_enumeration.png" alt="USB 设备接入、寻址和配置流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>USB Class（设备类）</strong></p>
+<p>USB 设备类是针对不同设备功能制定的标准化协议，使操作系统能够使用通用驱动管理同类设备。</p>
+<table>
+<thead>
+<tr>
+<th><strong>设备类</strong></th>
+<th><strong>英文全称</strong></th>
+<th><strong>典型设备</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HID</td>
+<td>Human Interface Device</td>
+<td>鼠标、键盘、手柄</td>
+</tr>
+<tr>
+<td>CDC</td>
+<td>Communications Device Class</td>
+<td>虚拟串口</td>
+</tr>
+<tr>
+<td>MSC</td>
+<td>Mass Storage Class</td>
+<td>U 盘、移动硬盘</td>
+</tr>
+<tr>
+<td>UAC</td>
+<td>USB Audio Class</td>
+<td>声卡、麦克风</td>
+</tr>
+<tr>
+<td>UVC</td>
+<td>USB Video Class</td>
+<td>摄像头</td>
+</tr>
+<tr>
+<td>Hub</td>
+<td>Hub Class</td>
+<td>USB 集线器</td>
+</tr>
+<tr>
+<td>Vendor Specific</td>
+<td>厂商自定义类</td>
+<td>自定义工业设备、仪器</td>
+</tr>
+</tbody>
+</table>
+<p>所谓 USB 设备免驱，并不是真的没有驱动，而是操作系统已经内置了对应的通用类驱动。</p>
+</li>
+</ol>
+<h2 id="sec-5">USB OTG<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是 USB OTG?</strong></p>
+<p>USB OTG（USB On-The-Go）是 USB 标准的扩展规范，使具备相应能力的设备既可以作为 Host，也可以作为 Device，并在支持的条件下切换角色。</p>
+<p><img data-no-lazy="" width="753" height="316" src="/media/usb-go/otg_role_switch.png" alt="手机在 OTG 主机和设备角色间切换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>USB 和 USB OTG 不是两种并列的通信协议。<strong>USB 是基础标准，OTG 是在 USB 基础上扩展的角色管理能力。</strong></p>
+</li>
+<li>
+<p><strong>USB OTG 工作模式</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>模式</strong></th>
+<th><strong>MCU 的角色</strong></th>
+<th><strong>应用场景</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Host Mode</td>
+<td>主机</td>
+<td>STM32 读取 U 盘</td>
+</tr>
+<tr>
+<td>Device Mode</td>
+<td>设备</td>
+<td>STM32 作为虚拟串口连接 PC</td>
+</tr>
+<tr>
+<td>OTG / Dual Role</td>
+<td>支持两种角色</td>
+<td>根据连接情况选择或切换角色</td>
+</tr>
+</tbody>
+</table>
+<p>DRD（Dual Role Device，双角色设备）用于描述能够承担 Host 和 Device 两种角色的设备，但不一定实现传统 OTG 的全部协商协议。</p>
+</li>
+<li>
+<p><strong>OTG 角色识别</strong></p>
+<p>传统 Micro-USB OTG 使用 ID 引脚识别初始角色。</p>
+<p><img data-no-lazy="" width="771" height="295" src="/media/usb-go/otg_id_detection.png" alt="插头 ID 引脚与 OTG 初始角色" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>Type-C 不再使用传统 ID 引脚，而是通过 CC1/CC2 引脚完成连接检测与初始角色识别，并可结合 USB PD 实现角色切换。</p>
+</li>
+<li>
+<p><strong>OTG 相关协议</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>协议</strong></th>
+<th><strong>英文全称</strong></th>
+<th><strong>作用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SRP</td>
+<td>Session Request Protocol</td>
+<td>会话请求协议，请求开启 VBUS 并建立会话</td>
+</tr>
+<tr>
+<td>HNP</td>
+<td>Host Negotiation Protocol</td>
+<td>主机协商协议，交换 Host 与 Device 角色</td>
+</tr>
+</tbody>
+</table>
+<p>需要注意，数据角色与供电角色不是同一个概念。传统 OTG 通过 HNP 交换主机角色后，仍由 A-Device 提供 VBUS 电源。</p>
+</li>
+</ol>
+<h2 id="sec-6">STM32 USB 开发<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>STM32H757 USB 外设</strong></p>
+<p>STM32H757XIH6 内部具有两个 USB OTG 控制器，能够支持 USB 2.0 通信。</p>
+<table>
+<thead>
+<tr>
+<th>外设</th>
+<th>内置 PHY</th>
+<th>支持的最高速率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>USB OTG FS</td>
+<td>全速 PHY</td>
+<td>12 Mbps</td>
+</tr>
+<tr>
+<td>USB OTG HS</td>
+<td>全速 PHY</td>
+<td>外接高速 PHY 后达到 480 Mbps</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="752" height="312" src="/media/usb-go/usb_phy_options.png" alt="STM32H757 全速和高速 USB 收发器连接方案" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>USB OTG HS 控制器并不意味着实际通信速率一定是 480 Mbps。使用内置 FS PHY 时，实际仍然是全速 USB。</p>
+<p>此外，使用内置 FS PHY 时，需要提供准确的 48 MHz USB 工作时钟。</p>
+</li>
+<li>
+<p><strong>STM32 USB 软件架构</strong></p>
+<p>与 UART、I²C 等外设不同，USB 通常还需要使用专门的 USB 软件协议栈。</p>
+<p><img data-no-lazy="" width="744" height="383" src="/media/usb-go/usb_software_layers.png" alt="STM32 USB 协议栈与底层驱动分层" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>STM32Cube 提供 USB Device 和 USB Host 中间件，负责实现大量底层 USB 协议逻辑，开发者不需要从零实现枚举、数据包处理等功能。</p>
+</li>
+<li>
+<p><strong>USB 虚拟串口（CDC-ACM）</strong></p>
+<p>USB 虚拟串口是通过 USB CDC-ACM 类协议，在操作系统中建立类似传统串口的通信接口。</p>
+<p>Windows 中通常表现为 <code>COMx</code>，Linux 中通常表现为 <code>/dev/ttyACM0</code>。</p>
+<p><img data-no-lazy="" width="751" height="291" src="/media/usb-go/cdc_uart_bridge.png" alt="原生 USB CDC 与串口桥接芯片方案对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>对比项目</th>
+<th>USB 转 UART</th>
+<th>原生 USB CDC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCU 使用外设</td>
+<td>UART</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>外部转换芯片</td>
+<td>需要</td>
+<td>不需要</td>
+</tr>
+<tr>
+<td>MCU 侧信号</td>
+<td>TX、RX</td>
+<td>D+、D−</td>
+</tr>
+<tr>
+<td>实际传输协议</td>
+<td>UART</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>PC 端表现</td>
+<td>COM 口</td>
+<td>COM 口</td>
+</tr>
+<tr>
+<td>波特率设置</td>
+<td>影响 UART 实际速率</td>
+<td>不改变 USB 总线速率</td>
+</tr>
+</tbody>
+</table>
+<p>原生 USB CDC 虚拟串口的本质是：<strong>使用 USB 协议传输数据，在操作系统层面提供串口编程接口。</strong></p>
+<p>在 STM32Cube 传统 USB Device CDC 中间件中，常见的开发接口有：</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CDC_Transmit_FS()</code></td>
+<td>提交待发送的数据</td>
+</tr>
+<tr>
+<td><code>CDC_Receive_FS()</code></td>
+<td>接收数据回调</td>
+</tr>
+<tr>
+<td><code>CDC_Control_FS()</code></td>
+<td>处理 CDC 类控制请求</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-7">实验：USB<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/usb-cdc/">USB CDC virtual COM port</a></h3><p class="minor">Check line echo over USB FS.</p></div><div class="targets link"><a href="/en/labs/usb-cdc/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/019_USB_FS_CDC_Virtual_COM_Port_Line_Echo" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-7-1">USB 相关文件及目录结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" width="1102" height="1166" src="/media/usb-go/cdc_project_tree.png" alt="USB 虚拟串口实验文件目录" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-7-2">USB CDC 软件架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" width="1102" height="1405" src="/media/usb-go/cdc_project_layers.png" alt="USB CDC 实验各层接口和调用关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-7-3">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>掌握 STM32H757 的 USB FS CDC 虚拟串口通信。让开发板在电脑上枚举为虚拟串口，接收以 CRLF 结尾的文本，并回显原始内容和字节数，验证 USB 数据收发功能。</p>
+<h3 id="sec-7-4">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/019_USB_FS_CDC_Virtual_COM_Port_Line_Echo" target="_blank" rel="noopener noreferrer">019_USB_FS_CDC_Virtual_COM_Port_Line_Echo</a></p>
+<p>CM7 枚举为 USB FS CDC 虚拟串口，接收以 CRLF 结尾的文本，并回显原始内容和字节数。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ring-buffer-operations/" class="link">Ring buffer operations <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/json-cjson/" class="link">JSON with cJSON <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">USB 基础认识</a><a href="#sec-2" data-anchor="sec-2">USB 硬件结构</a><a href="#sec-3" data-anchor="sec-3">USB 通信原理</a><a href="#sec-4" data-anchor="sec-4">USB 协议内部结构</a><a href="#sec-5" data-anchor="sec-5">USB OTG</a><a href="#sec-6" data-anchor="sec-6">STM32 USB 开发</a><a href="#sec-7" data-anchor="sec-7">实验：USB</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">USB 相关文件及目录结构</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">USB CDC 软件架构</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">实验目的</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">参考结果</a><b>Labs</b><a href="/en/labs/usb-cdc/">USB CDC virtual COM port</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

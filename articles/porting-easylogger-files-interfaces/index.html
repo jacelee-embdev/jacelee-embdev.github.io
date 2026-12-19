@@ -1,0 +1,270 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EasyLogger 文件与接口移植 · Jace Lee</title><meta name="description" content="将日志组件接到板级输出接口，逐项完成移植配置。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="EasyLogger 文件与接口移植 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/porting-easylogger-files-interfaces/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/porting-easylogger-files-interfaces/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/porting-easylogger-files-interfaces/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/porting-easylogger-files-interfaces/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>EasyLogger 文件与接口移植</h1>
+      <div class="tags"><a href="/articles/?tag=EasyLogger">EasyLogger</a><a href="/articles/?tag=%E6%97%A5%E5%BF%97">日志</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">基础准备</a><a href="#sec-2" data-anchor="sec-2">文件移植</a><a href="#sec-3" data-anchor="sec-3">接口移植</a></details>
+      <div class="reading"><h2 id="sec-1">基础准备<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li><a href="https://github.com/armink/EasyLogger?tab=readme-ov-file" target="_blank" rel="noopener noreferrer">EasyLogger 源码下载</a></li>
+<li>参考资料: <a href="https://github.com/armink/EasyLogger/blob/master/docs/zh/port/kernel.md" target="_blank" rel="noopener noreferrer">EasyLogger 官方移植文档</a> · <a href="https://github.com/armink/EasyLogger/blob/master/docs/zh/api/kernel.md" target="_blank" rel="noopener noreferrer">EasyLogger 官方 API 说明</a></li>
+<li>一个基础工程,已经实现:串口重定向,能够在PC上显示打印的信息</li>
+</ul>
+</blockquote>
+<h2 id="sec-2">文件移植<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>文件裁剪</p>
+<blockquote>
+<p>将下载的 EasyLogger 项目下的 "easylogger"文件夹这个拷贝至此目录:<code>Project\Middlewares\easylogger</code></p>
+</blockquote>
+</li>
+<li>
+<p>文件包含至工程</p>
+<blockquote>
+<ul>
+<li>
+<p>建立文件族"<code>Middlewares\easylogger</code>",并包含以下文件:</p>
+<p><img data-no-lazy="" width="338" height="178" src="/media/porting-easylogger-files-interfaces/easylogger_sources.png" alt="EasyLogger 工程源文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>包含头文件目录:<code>Project\Middlewares\easylogger\inc</code></p>
+</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-3">接口移植<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>文件 elog_port.c 配置</p>
+<blockquote>
+<ol>
+<li>
+<p>新增头文件支持</p>
+<pre><code class="language-c"><span class="hljs-comment">//  用于声明 printf()、snprintf() 等标准格式化输出函数。elog_port_output() 使用 printf()，时间接口使用 snprintf()。</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdio.h&gt;</span>               </span>
+
+<span class="hljs-comment">// 用于声明 HAL_GetTick()，并提供 STM32 HAL/CMSIS 相关类型和接口。</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"stm32f4xx_hal.h"</span> <span class="hljs-comment">// 用于支持日志时间计算</span></span>
+</code></pre>
+</li>
+<li>
+<p>API 修改1:</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">elog_port_output</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">char</span> *<span class="hljs-built_in">log</span>, <span class="hljs-type">size_t</span> size)</span> {
+    
+    <span class="hljs-comment">/* add your code here */</span>
+    
+    <span class="hljs-comment">//将 EasyLogger 已格式化好的日志交给 printf()，再通过已完成的串口重定向发送到 USART。%.*s 可以按        EasyLogger 给出的长度输出，不要求字符串必须以 \\0 结尾。</span>
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"%.*s"</span>,size,<span class="hljs-built_in">log</span>); <span class="hljs-comment">//新增内容</span>
+}
+</code></pre>
+</li>
+<li>
+<p>API 修改2:</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">elog_port_output_lock</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span> {
+    
+    <span class="hljs-comment">/* add your code here */</span>
+    __disable_irq(); <span class="hljs-comment">// 新增内容,关闭全局中断，防止日志并发输出造成内容交叉</span>
+    
+}
+</code></pre>
+</li>
+<li>
+<p>API 修改3:</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">elog_port_output_unlock</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span> {
+    
+    <span class="hljs-comment">/* add your code here */</span>
+    __enable_irq();<span class="hljs-comment">// 新增内容,开启全局中断，结束日志输出临界区</span>
+    
+}
+</code></pre>
+</li>
+<li>
+<p>API 修改4:</p>
+<pre><code class="language-c"><span class="hljs-type">const</span> <span class="hljs-type">char</span> *<span class="hljs-title function_">elog_port_get_time</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span> {
+    
+    <span class="hljs-comment">/* add your code here */</span>
+    
+   <span class="hljs-comment">/*******************新增代码开始 ************* */</span>
+    <span class="hljs-comment">//原因:将 HAL_GetTick() 得到的毫秒计数转换成 EasyLogger 所需的字符串，并作为日志时间字段返回。静态    缓冲区用于保证函数返回后字符串仍然有效。</span>
+    <span class="hljs-type">static</span> <span class="hljs-type">char</span> time_buf[<span class="hljs-number">16</span>];
+    <span class="hljs-type">uint32_t</span> tick = HAL_GetTick();
+
+    <span class="hljs-comment">/* 格式：启动后的 秒.毫秒，例如 12.345 */</span>
+    (<span class="hljs-type">void</span>)<span class="hljs-built_in">snprintf</span>(time_buf,
+                   <span class="hljs-keyword">sizeof</span>(time_buf),
+                   <span class="hljs-string">"%lu.%03lu"</span>,
+                   (<span class="hljs-type">unsigned</span> <span class="hljs-type">long</span>)(tick / <span class="hljs-number">1000U</span>),
+                   (<span class="hljs-type">unsigned</span> <span class="hljs-type">long</span>)(tick % <span class="hljs-number">1000U</span>));
+
+    <span class="hljs-keyword">return</span> time_buf;
+     <span class="hljs-comment">/*******************新增代码结束 ************* */</span>
+    
+}
+</code></pre>
+</li>
+<li>
+<p>API 修改5:</p>
+<pre><code class="language-c"><span class="hljs-type">const</span> <span class="hljs-type">char</span> *<span class="hljs-title function_">elog_port_get_p_info</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span> {
+    
+    <span class="hljs-comment">/* add your code here */</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-string">""</span>; <span class="hljs-comment">//新增内容,消除警告</span>
+}
+</code></pre>
+</li>
+<li>
+<p>API 修改7:</p>
+<pre><code class="language-c"><span class="hljs-type">const</span> <span class="hljs-type">char</span> *<span class="hljs-title function_">elog_port_get_t_info</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span> {
+    
+    <span class="hljs-comment">/* add your code here */</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-string">""</span>;<span class="hljs-comment">//新增内容,消除警告</span>
+}
+</code></pre>
+</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>文件 elog_cfg.h 配置</p>
+<blockquote>
+<ol>
+<li>
+<p>修改换行配置</p>
+<pre><code class="language-c">替换
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> ELOG_NEWLINE_SIGN                        <span class="hljs-string">"\n"</span></span>
+
+为:
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> ELOG_NEWLINE_SIGN                        <span class="hljs-string">"\r\n"</span></span>
+
+<span class="hljs-comment">//原因:\r 将光标移到行首，\n 将光标移动到下一行。串口终端通常使用 CRLF，能避免换行后光标仍停留在原列。</span>
+</code></pre>
+</li>
+<li>
+<p>注释宏</p>
+<pre><code class="language-c"><span class="hljs-comment">//#define ELOG_ASYNC_OUTPUT_ENABLE</span>
+<span class="hljs-comment">//注释原因:当前是 Keil 裸机工程，没有 POSIX pthread 和异步日志处理线程，因此先使用同步输出。</span>
+
+<span class="hljs-comment">//#define ELOG_BUF_OUTPUT_ENABLE</span>
+<span class="hljs-comment">//注释原因:让日志生成后立即从串口输出，不必等待缓冲区满或手动调用 elog_flush()，便于移植阶段调试。</span>
+</code></pre>
+</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>文件 main.c 测试代码</p>
+<blockquote>
+<ol>
+<li>
+<p>新增头文件支持</p>
+<pre><code class="language-c"><span class="hljs-comment">//原因:引入 EasyLogger 的类型、日志等级、格式选项以及 elog_init()、elog_i() 等 API 和宏。</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"elog.h"</span></span>
+</code></pre>
+</li>
+<li>
+<p>新增宏</p>
+<pre><code class="language-c"><span class="hljs-comment">//原因:定义当前模块的日志标签，输出中的 main 就来自该字符串，方便区分日志来源。</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> TAG <span class="hljs-string">"main"</span></span>
+</code></pre>
+</li>
+<li>
+<p>新增 elog 初始化API</p>
+<pre><code class="language-c"><span class="hljs-comment">// 原因:在 UART 初始化完成后初始化、配置并启动 EasyLogger；如果不调用 elog_start()，普通日志不会输出。</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">app_elog_init</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    elog_init(); <span class="hljs-comment">// 初始化elog    初始化的 EasyLogger 的核心功能，初始化后才可以使用下面的API。</span>
+    
+ <span class="hljs-comment">/*
+     * ELOG_COLOR_ENABLE 决定是否编译颜色功能。
+     * 当前版本初始化后默认开启颜色，这里再次显式开启，便于表达配置意图。
+     */</span>
+    elog_set_text_color_enabled(<span class="hljs-literal">true</span>);
+
+    <span class="hljs-comment">/* 设置每个级别的日志输出格式*/</span>
+    elog_set_fmt(ELOG_LVL_ASSERT,  ELOG_FMT_TIME | ELOG_FMT_LVL | ELOG_FMT_TAG | ELOG_FMT_DIR | ELOG_FMT_LINE | ELOG_FMT_FUNC);
+    elog_set_fmt(ELOG_LVL_DEBUG,   ELOG_FMT_TIME | ELOG_FMT_LVL | ELOG_FMT_TAG | ELOG_FMT_DIR | ELOG_FMT_LINE | ELOG_FMT_FUNC);
+    elog_set_fmt(ELOG_LVL_ERROR,   ELOG_FMT_TIME | ELOG_FMT_LVL | ELOG_FMT_TAG | ELOG_FMT_DIR | ELOG_FMT_LINE | ELOG_FMT_FUNC);
+    elog_set_fmt(ELOG_LVL_INFO,    ELOG_FMT_TIME | ELOG_FMT_LVL | ELOG_FMT_TAG | ELOG_FMT_DIR | ELOG_FMT_LINE | ELOG_FMT_FUNC);
+    elog_set_fmt(ELOG_LVL_WARN,    ELOG_FMT_TIME | ELOG_FMT_LVL | ELOG_FMT_TAG | ELOG_FMT_DIR | ELOG_FMT_LINE | ELOG_FMT_FUNC);
+    elog_set_fmt(ELOG_LVL_VERBOSE, ELOG_FMT_TIME | ELOG_FMT_LVL | ELOG_FMT_TAG | ELOG_FMT_DIR | ELOG_FMT_LINE | ELOG_FMT_FUNC);
+
+    <span class="hljs-comment">// 启动elog  在初始化完成后，必须调用启动方法，日志才会被输出。</span>
+    elog_start();
+}
+</code></pre>
+</li>
+<li>
+<p>新增 elog 测试API</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">test_log</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    elog_a(TAG,<span class="hljs-string">"Hello EasyLogger!"</span>);
+    elog_e(TAG,<span class="hljs-string">"Hello EasyLogger!"</span>);
+    elog_w(TAG,<span class="hljs-string">"Hello EasyLogger!"</span>); 
+    elog_i(TAG,<span class="hljs-string">"Hello EasyLogger!"</span>);
+    elog_d(TAG,<span class="hljs-string">"Hello EasyLogger!"</span>);
+    elog_v(TAG,<span class="hljs-string">"Hello EasyLogger!"</span>);
+}
+</code></pre>
+</li>
+<li>
+<p>main 函数内</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    a_int();
+    b_int();
+    c_int();
+    ...init();
+    app_elog_init(); <span class="hljs-comment">//新增代码</span>
+    
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+         <span class="hljs-comment">//新增代码开始</span>
+         test_log();
+         <span class="hljs-built_in">printf</span>(<span class="hljs-string">"TEST 1142!\r\n"</span>);
+         HAL_Delay(<span class="hljs-number">2000</span>);
+          
+         <span class="hljs-comment">//新增代码开始 结束</span>
+    }
+    
+}
+</code></pre>
+</li>
+</ol>
+</blockquote>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/014_EasyLogger_UART_Port" target="_blank" rel="noopener noreferrer">014_EasyLogger_UART_Port</a></td>
+<td>EasyLogger 输出接口与初始化</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/014_EasyLogger_UART_Port/Middlewares/easylogger/port/elog_port.c#L66" title="elog_port_output" target="_blank" rel="noopener noreferrer">elog_port.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/014_EasyLogger_UART_Port/Core/Src/main.c#L69" title="app_elog_init" target="_blank" rel="noopener noreferrer">main.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/easylogger-uart/">EasyLogger 串口移植</a></h3><p class="minor">EasyLogger 输出接口与初始化。</p></div><div class="targets link"><a href="/labs/easylogger-uart/">关联笔记 3</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/014_EasyLogger_UART_Port" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/guide-easylogger-source-tree/" class="link">EasyLogger 文件结构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/checking-serial-logs-mobaxterm/" class="link">MobaXterm 串口日志查看与验证 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">基础准备</a><a href="#sec-2" data-anchor="sec-2">文件移植</a><a href="#sec-3" data-anchor="sec-3">接口移植</a><b>实验工程</b><a href="/labs/easylogger-uart/">EasyLogger 串口移植</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

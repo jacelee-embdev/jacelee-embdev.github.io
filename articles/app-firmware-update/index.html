@@ -1,0 +1,144 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>APP 源码分析：固件更新任务 · Jace Lee</title><meta name="description" content="从 fw_update.c 的任务入口开始，跟踪应用如何处理一次更新。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="APP 源码分析：固件更新任务 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/app-firmware-update/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/app-firmware-update/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/app-firmware-update/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/app-firmware-update/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>APP 源码分析：固件更新任务</h1>
+      <div class="tags"><a href="/articles/?tag=%E6%BA%90%E7%A0%81%E8%B5%B0%E8%AF%BB">源码走读</a><a href="/articles/?tag=OTA">OTA</a><span class="minor">约 2 分钟</span></div>
+      <div class="tags series-links">相关专题 <a href="/topics/ota/#entry-app-firmware-update" class="link" data-series="ota">OTA 固件升级</a></div>
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">fw_update.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">fw_update.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">fw_update.h</a></details>
+      <div class="reading"><h2 id="sec-1">fw_update.c/h<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ul>
+<li>源码：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/02_APP1/Business/OTA/fw_update.c#L449" target="_blank" rel="noopener noreferrer">fw_update.c</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/02_APP1/Business/OTA/fw_update.h" target="_blank" rel="noopener noreferrer">fw_update.h</a></li>
+</ul>
+<p>FW Update 模块负责 <strong>接收升级命令、组织加密包下载和 A 区写入、保存升级信息，并在安装确认后软件复位</strong>。它是 App1 在线升级的业务调度中心，后续解密、备份和安装由 Bootloader 完成。</p>
+<h3 id="sec-1-1">fw_update.c<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><code>FWUpdate_TaskEntry()</code></p>
+<p>收到下载命令 <strong><code>11 22 33</code></strong> 后组织下载，提交成功后回复 <strong><code>44 55 66</code></strong>；收到安装命令 <strong><code>77 88 99</code></strong> 并确认按键后复位。按键超时则重新等待下载，但保留待安装标志。</p>
+</li>
+<li>
+<p><code>FWUpdate_PrepareDownload()</code></p>
+<p>保存下载未完成状态，重置 A 区管理状态，创建数据队列、同步信号量和固件写入任务。</p>
+</li>
+<li>
+<p><code>FWUpdate_WriteTaskEntry()</code></p>
+<p>先接收文件长度，再循环获取数据指针，将有效数据追加到 A 区；每次处理完成后通过信号量通知 Ymodem。</p>
+</li>
+<li>
+<p><code>FWUpdate_ReleaseResources()</code></p>
+<p>通知写入任务停止，等待停止确认后，删除写入任务、数据队列和相关信号量。</p>
+</li>
+<li>
+<p><code>FWUpdate_StartCommandReceive()</code></p>
+<p>清理旧接收状态，使用 DMA 接收至空闲方式准备命令接收，并关闭半传输中断。</p>
+</li>
+<li>
+<p><code>FWUpdate_ReceiveCommand()</code></p>
+<p>等待串口接收长度通知，要求收到 <strong>3 字节</strong>，再与目标命令比较。</p>
+</li>
+<li>
+<p><code>FWUpdate_WaitKeyConfirm()</code></p>
+<p>每隔 <strong>50 ms</strong> 检测一次按键，最多检测 <strong>400 次</strong>，等待约 <strong>20 秒</strong>。</p>
+</li>
+<li>
+<p><code>FWUpdate_WaitWriteComplete()</code></p>
+<p>轮询 EEPROM 应答，等待器件就绪，最长约 <strong>10 ms</strong>。</p>
+</li>
+<li>
+<p><code>FWUpdate_SaveState()</code></p>
+<p>将升级状态写入 EEPROM，等待器件就绪后回读比较，确认保存结果。</p>
+</li>
+<li>
+<p><code>FWUpdate_SaveMetadata()</code></p>
+<p>保存并回读校验加密包长度，成功后写入 <strong><code>0x22</code> 待安装状态</strong>。</p>
+</li>
+<li>
+<p><code>FWUpdate_SoftReset()</code></p>
+<p>屏蔽异常并请求系统软件复位，由 Bootloader 接管后续启动和升级流程。</p>
+</li>
+</ol>
+<h3 id="sec-1-2">fw_update.h<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>对外函数：</p>
+<ol>
+<li>
+<p><code>void FWUpdate_SoftReset(void);</code></p>
+<p>请求系统软件复位，复位后由 Bootloader 处理 EEPROM 状态。</p>
+</li>
+<li>
+<p><code>void FWUpdate_TaskEntry(void *p_argument);</code></p>
+<p>提供固件更新任务入口，处理下载、提交和安装确认；参数当前未使用，任务持续运行或触发复位。</p>
+<p>共享变量：</p>
+</li>
+<li>
+<p><code>extern QueueHandle_t g_fw_data_queue;</code></p>
+<p>向写入任务交接文件长度指针和数据指针。</p>
+</li>
+<li>
+<p><code>extern SemaphoreHandle_t g_fw_write_done_semaphore;</code></p>
+<p>通知 Ymodem 文件准备或当前数据处理已经完成。</p>
+</li>
+<li>
+<p><code>extern volatile uint8_t g_fw_write_fault;</code></p>
+<p>保存本次写入故障状态；非零表示处理失败。</p>
+<p>状态与容量宏：</p>
+</li>
+<li>
+<p><code>APP_STATE_NORMAL_BOOT</code></p>
+<p>值为 <strong><code>0x00</code></strong>，表示正常启动。</p>
+</li>
+<li>
+<p><code>APP_STATE_DOWNLOAD_INCOMPLETE</code></p>
+<p>值为 <strong><code>0x11</code></strong>，表示下载未完成。</p>
+</li>
+<li>
+<p><code>APP_STATE_INSTALL_PENDING</code></p>
+<p>值为 <strong><code>0x22</code></strong>，表示加密包已提交，等待安装。</p>
+</li>
+<li>
+<p><code>APP_STATE_FIRST_BOOT_PENDING</code></p>
+<p>值为 <strong><code>0x33</code></strong>，表示安装完成，等待首次启动。</p>
+</li>
+<li>
+<p><code>APP_STATE_UPDATE_FAILED</code></p>
+<p>值为 <strong><code>0x44</code></strong>，表示首次试运行尚未确认。</p>
+</li>
+<li>
+<p><code>APP_STATE_DOWNLOAD_REQUIRED</code></p>
+<p>值为 <strong><code>0x55</code></strong>，表示需要重新下载固件。</p>
+</li>
+<li>
+<p><code>FW_UPDATE_MAX_SIZE</code></p>
+<p>等于 A 区容量，当前为 <strong>64 KiB</strong>，限制可接收的加密包大小。</p>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">052_Encrypted_OTA_Integrated_Project</a></td>
+<td>APP1 · 固件更新任务</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/02_APP1/Business/OTA/fw_update.c#L449" title="APP1 / FWUpdate_TaskEntry" target="_blank" rel="noopener noreferrer">fw_update.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/encrypted-ota-integration/">加密 OTA 固件升级综合实验</a></h3><p class="minor">对照 APP 和 Bootloader，验证固件接收、升级与异常恢复。</p></div><div class="targets link"><a href="/labs/encrypted-ota-integration/">关联笔记 32</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div class="note series" data-topic="ota" hidden><a href="/topics/ota/#entry-app-firmware-update" class="link">OTA 固件升级　·　7 / 8</a>
+   <div class="neighbors"><a href="/articles/ota-ymodem-aes/?topic=ota"><small>上一篇</small><span>OTA 样例的 YMODEM 与 AES 流程图</span></a><a href="/articles/bootloader-update/?topic=ota"><small>下一篇</small><span>Bootloader 源码分析：固件升级业务</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/application-source-walkthrough-application-tasks/" class="link">APP 源码分析：应用任务 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/application-source-walkthrough-os-initialization/" class="link">APP 源码分析：操作系统初始化 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">fw_update.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">fw_update.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">fw_update.h</a><b>实验工程</b><a href="/labs/encrypted-ota-integration/">加密 OTA 固件升级综合实验</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

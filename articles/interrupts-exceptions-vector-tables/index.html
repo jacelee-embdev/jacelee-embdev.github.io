@@ -1,0 +1,139 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中断、异常与向量表的关系 · Jace Lee</title><meta name="description" content="对照异常编号、外设请求和向量表，定位实际执行的处理函数。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="中断、异常与向量表的关系 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/interrupts-exceptions-vector-tables/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/interrupts-exceptions-vector-tables/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/interrupts-exceptions-vector-tables/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/interrupts-exceptions-vector-tables/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>中断、异常与向量表的关系</h1>
+      <div class="tags"><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">什么是内核，什么是总线，以及什么是外设?</a><a href="#sec-2" data-anchor="sec-2">什么是中断,什么是异常?</a><a href="#sec-3" data-anchor="sec-3">NVIC控制器</a><a href="#sec-4" data-anchor="sec-4">中断向量表的2次幂对齐</a><a href="#sec-5" data-anchor="sec-5">什么是软中断？</a></details>
+      <div class="reading"><h2 id="sec-1">什么是内核，什么是总线，以及什么是外设?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p><strong>内核负责执行程序，总线负责传输信息，外设负责完成具体功能。</strong></p>
+<ol>
+<li>
+<p>内核:</p>
+<ul>
+<li>组成:运算器,控制器,寄存器等.</li>
+<li>功能:程序执行,数据处理,外设控制.</li>
+<li>例:ARM Cortex-M4</li>
+</ul>
+</li>
+<li>
+<p>总线:</p>
+<ul>
+<li>组成:地址总线,数据总线,控制总线</li>
+<li>功能:在内核、存储器、外设之间传输信息</li>
+<li>例:AHB、APB</li>
+</ul>
+</li>
+<li>
+<p>外设:</p>
+<ul>
+<li>组成:寄存器与专用硬件电路.</li>
+<li>功能:完成输入,输出,通信,定时等具体功能</li>
+<li>例:
+<ul>
+<li>GPIO：控制引脚输入和输出。</li>
+<li>TIM：定时、计数和 PWM。</li>
+<li>USART、SPI、I²C：完成通信。</li>
+<li>RTC：记录时间。</li>
+<li>USB、SDIO：连接外部设备。</li>
+</ul>
+</li>
+</ul>
+<p><img data-no-lazy="" width="1411" height="1765" src="/media/interrupts-exceptions-vector-tables/exception_mapping.png" alt="中断与异常向量的对应关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-2">什么是中断,什么是异常?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ol>
+<li><strong>异常</strong> 是使 CPU 暂停当前程序、转去执行处理函数的事件，通常是由当前指令引起，属于<strong>同步事件</strong>。如:
+<ul>
+<li>除零 | 非法指令 | 非法内存访问 | 执行SVC指令</li>
+</ul>
+</li>
+<li><strong>中断是异常的一种</strong>,通常由 CPU 外部的硬件产生，属于<strong>异步事件</strong>。如:
+<ul>
+<li>串口收到数据 | 定时器计时完成 | GPIO电平变化</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">NVIC控制器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p>NVIC 是 Cortex-M4 内核中的中断控制器，主要负责：</p>
+<p>管理中断的使能、挂起和优先级 | 支持中断抢占与嵌套 | 提高中断响应速度</p>
+</li>
+<li>
+<p>访问权限:</p>
+<ul>
+<li><strong>特权级（Privileged Mode）</strong>：可以访问全部 NVIC 寄存器。</li>
+<li><strong>用户级（User Mode）</strong>：只能访问少部分允许开放的寄存器。</li>
+<li>在 STM32 裸机程序中，代码通常运行在特权级；使用 RTOS 和 MPU 时，这种权限限制更常见。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-4">中断向量表的2次幂对齐<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>中断向量表的起始地址，必须按照能够容纳整张向量表的 <strong>2 的幂次方</strong>进行对齐，也称为“向上匀整”</p>
+<pre><code class="language-text">16 个内部异常 + 87 个外部中断 = 103 项
+103 × 4 字节 = 412 字节
+412 字节向上圆整为 512 字节，即 0x200
+因此，中断向量表需要按照 0x200 字节对齐。
+</code></pre>
+<p>在 Bootloader 跳转 App 时，需要按照这一要求设置 App 中断向量表的偏移地址。</p>
+</blockquote>
+<h2 id="sec-5">什么是软中断？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p><strong>软中断</strong>是由软件主动触发的中断或异常，而不是由外设硬件直接产生。<strong>用户访问NVIC_STIR寄存器，写入中断号可以以软中断的方式触发中断。</strong></p>
+<p>在 Cortex-M4 中，常见方式有：</p>
+<ol>
+<li>
+<p><strong>SVC</strong></p>
+<p>执行 <code>SVC</code> 指令，触发 SVC 异常，常用于向操作系统请求服务。</p>
+</li>
+<li>
+<p><strong>PendSV</strong></p>
+<p>由软件将 PendSV 设置为挂起，常用于 RTOS 的任务切换。</p>
+</li>
+<li>
+<p><strong>软件触发外部中断</strong></p>
+<p>通过 NVIC 的寄存器，将某个中断设置为挂起，使其进入对应的中断处理函数。</p>
+</li>
+</ol>
+</blockquote>
+<p><strong>配套练习</strong>　<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/008_FreeRTOS_Software_Interrupt" target="_blank" rel="noopener noreferrer">008_FreeRTOS_Software_Interrupt</a></p>
+<p>调用 <code>Trigger_USART1_Interrupt()</code> 后，<code>NVIC_SetPendingIRQ(USART1_IRQn)</code> 会将 USART1 中断置为挂起。在 <code>USART1_IRQHandler()</code> 设置断点，可以观察软件触发的中断入口。</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/008_FreeRTOS_Software_Interrupt" target="_blank" rel="noopener noreferrer">008_FreeRTOS_Software_Interrupt</a></td>
+<td>软件挂起 USART1 中断并进入中断处理函数</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/008_FreeRTOS_Software_Interrupt/BSP/key/src/bsp_key.c#L272" title="Trigger_USART1_Interrupt" target="_blank" rel="noopener noreferrer">bsp_key.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/008_FreeRTOS_Software_Interrupt/Core/Src/stm32f4xx_it.c#L180" title="USART1_IRQHandler" target="_blank" rel="noopener noreferrer">stm32f4xx_it.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/pend-interrupt/">软件触发中断</a></h3><p class="minor">软件挂起 USART1 中断并进入中断处理函数。</p></div><div class="targets link"><a href="/labs/pend-interrupt/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/008_FreeRTOS_Software_Interrupt" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/configuring-exti-nvic-stm32/" class="link">STM32 的 EXTI 与 NVIC 中断配置 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/register-mapping-works/" class="link">寄存器映射原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">什么是内核，什么是总线，以及什么是外设?</a><a href="#sec-2" data-anchor="sec-2">什么是中断,什么是异常?</a><a href="#sec-3" data-anchor="sec-3">NVIC控制器</a><a href="#sec-4" data-anchor="sec-4">中断向量表的2次幂对齐</a><a href="#sec-5" data-anchor="sec-5">什么是软中断？</a><b>实验工程</b><a href="/labs/pend-interrupt/">软件触发中断</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

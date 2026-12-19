@@ -1,0 +1,91 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thread safety in printf · Jace Lee</title><meta name="description" content="Compare ways to prevent concurrent tasks from interfering with serial output."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Thread safety in printf · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/thread-safety-printf/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/thread-safety-printf/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/thread-safety-printf/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/thread-safety-printf/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>Thread safety in printf</h1>
+      <div class="tags"><a href="/en/articles/?tag=UART">UART</a><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Compare ways to prevent concurrent tasks from interfering with serial output.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">解决方法一</a><a href="#sec-2" data-anchor="sec-2">解决方法二</a><a href="#sec-3" data-anchor="sec-3">终极之解</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">解决方法一<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>强行停止任务调度,代码运行死等，无法处理其他任务，丢失实时性</p>
+<pre><code class="language-c">Printf(<span class="hljs-string">"hello world"</span>);
+vTaskSuspendAll();
+xTaskResumeAll();
+</code></pre>
+</blockquote>
+<h2 id="sec-2">解决方法二<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>将方法一的操作，从打印一整串字符串，拆分到打印一个字节.</p>
+<p>优点：相较于方法一，提高了系统的实时性，并且串口日志不会丢失。</p>
+<p>缺点:但新的问题是：串口日志顺序乱码。</p>
+<pre><code class="language-c">
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdio.h&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"FreeRTOS.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"task.h"</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> __GNUC__</span>
+    <span class="hljs-meta">#<span class="hljs-keyword">define</span> PUTCHAR_PROTOTYPE int _io_putchar(int ch)</span>
+<span class="hljs-meta">#<span class="hljs-keyword">else</span></span>
+    <span class="hljs-meta">#<span class="hljs-keyword">define</span> PUTCHAR_PROTOTYPE int fputc(int ch, FILE *f)</span>
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span> <span class="hljs-comment">/* __GNUC__ */</span></span>
+
+<span class="hljs-comment">/**
+  * @brief  Retargets the C library printf function to the USART.
+  * @param  None
+  * @retval None
+  */</span>
+PUTCHAR_PROTOTYPE
+{
+    vTaskSuspendAll();
+    HAL_UART_Transmit(&amp;huart1, (<span class="hljs-type">uint8_t</span> *)&amp;ch, <span class="hljs-number">1</span>, <span class="hljs-number">0xFFFF</span>);
+    xTaskResumeAll();
+    <span class="hljs-keyword">return</span> ch;
+}
+</code></pre>
+</blockquote>
+<p><strong>配套练习</strong>　<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/004_FreeRTOS_Printf_Thread_Safety" target="_blank" rel="noopener noreferrer">004_FreeRTOS_Printf_Thread_Safety</a></p>
+<p>观察多个任务同时调用 <code>printf</code> 的情形。串口重定向函数每输出一个字符就暂停并恢复调度，因此一整行日志仍可能被其他任务的输出打断。</p>
+<h2 id="sec-3">终极之解<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>无论是方法一还是方法二，都会导致操作系统的挂起与释放</p>
+<p>这两种方法各有弊端：</p>
+<ol>
+<li>
+<p>方法一：单次挂起时间长，会影响操作系统调度的实时性</p>
+</li>
+<li>
+<p>方法二：频繁挂起、频繁释放，更是增加了总耗时</p>
+<p>终极解决方法是引入日志系统（例如 EasyLog），将要打印的数据放入缓冲区，等到系统不繁忙时一次性全部打印出来。</p>
+</li>
+</ol>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/004_FreeRTOS_Printf_Thread_Safety" target="_blank" rel="noopener noreferrer">004_FreeRTOS_Printf_Thread_Safety</a></td>
+<td>多个任务共享串口，重定向函数中暂停调度</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/004_FreeRTOS_Printf_Thread_Safety/Core/Src/freertos.c#L149" title="StartDefaultTask_2" target="_blank" rel="noopener noreferrer">freertos.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/004_FreeRTOS_Printf_Thread_Safety/Core/Src/usart.c#L128" title="vTaskSuspendAll" target="_blank" rel="noopener noreferrer">usart.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/rtos-printf-safety/">Concurrent printf calls</a></h3><p class="minor">Inspect scheduler control around shared UART output.</p></div><div class="targets link"><a href="/en/labs/rtos-printf-safety/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/004_FreeRTOS_Printf_Thread_Safety" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-serial-output-cubemx/" class="link">FreeRTOS serial output with CubeMX <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-time-bases-serial-connections-q/" class="link">FreeRTOS time bases and serial connections Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">解决方法一</a><a href="#sec-2" data-anchor="sec-2">解决方法二</a><a href="#sec-3" data-anchor="sec-3">终极之解</a><b>Labs</b><a href="/en/labs/rtos-printf-safety/">Concurrent printf calls</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

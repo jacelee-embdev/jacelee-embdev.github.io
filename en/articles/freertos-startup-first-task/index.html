@@ -1,0 +1,63 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreeRTOS startup and the first task · Jace Lee</title><meta name="description" content="Trace initialization through the scheduler’s first context restore."><meta name="referrer" content="no-referrer"><meta property="og:title" content="FreeRTOS startup and the first task · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/freertos-startup-first-task/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/freertos-startup-first-task/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/freertos-startup-first-task/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/freertos-startup-first-task/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>FreeRTOS startup and the first task</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Trace initialization through the scheduler’s first context restore.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">第四阶段: 用户初始化与 OS 初始化</a><a href="#sec-2" data-anchor="sec-2">第五阶段：启动第一个任务</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">第四阶段: 用户初始化与 OS 初始化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>执行 1：进入用户 <code>main()</code></p>
+<p>第三阶段的 C Runtime 初始化完成后，<code>__main</code> 调用用户编写的 <code>main()</code>，程序正式进入用户代码。此时还没有开始运行 FreeRTOS 任务，CPU 仍在执行普通的初始化流程。</p>
+</li>
+<li>
+<p>执行 2：完成用户初始化</p>
+<p>在 <code>main()</code> 中先完成应用程序需要的初始化，例如 GPIO、串口、定时器、中断以及其他业务模块的初始化。具体初始化内容取决于工程；部分 STM32 工程还会在这里完成 HAL、系统时钟等配置。</p>
+</li>
+<li>
+<p>执行 3：完成 OS 初始化</p>
+<p>随后初始化 FreeRTOS 运行所需的对象，例如创建 <strong>Task、Queue、Semaphore、Mutex</strong> 等。创建任务时，每个任务都会获得自己的 <strong>TCB 和 Task Stack</strong>；如果采用 <code>heap_4.c</code> 等动态内存方案，这些空间通常由 <code>pvPortMalloc()</code> 从 FreeRTOS 的 <code>ucHeap[]</code> 中分配。</p>
+</li>
+<li>
+<p>执行 4：启动调度器</p>
+<p>用户初始化和 OS 对象创建完成后，调用：<strong>vTaskStartScheduler();</strong> 从这里开始，FreeRTOS 调度器正式启动，普通的 <code>main()</code> 初始化流程结束，程序进入下一阶段：启动第一个任务。</p>
+</li>
+</ol>
+<h2 id="sec-2">第五阶段：启动第一个任务<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>执行 1：<code>vTaskStartScheduler()</code> 启动 FreeRTOS 调度器</p>
+<p>上一阶段最后调用 <code>vTaskStartScheduler()</code>，FreeRTOS 开始启动调度器，并准备运行当前应该首先执行的任务。此时各个 Task 在创建时已经准备好了自己的 <strong>TCB 和 Task Stack</strong>，任务的初始上下文也已经预先放在任务栈中。</p>
+<p>由于第一个任务此前从未运行过，没有可供恢复的历史寄存器现场，因此 FreeRTOS 在创建任务时会在 Task Stack 中<strong>预先伪造一份初始寄存器现场</strong>，供后续第一次恢复任务时使用。</p>
+</li>
+<li>
+<p>执行 2：触发 SVC 异常</p>
+<p>FreeRTOS 通过 <strong>SVC（Supervisor Call）异常</strong>启动第一个任务。CPU 进入 <code>SVC_Handler</code> 后处于 <strong>Handler Mode</strong>，因此此时使用的是 <strong>MSP 主栈</strong>。</p>
+</li>
+<li>
+<p>执行 3：恢复第一个任务的上下文</p>
+<p><code>SVC_Handler 根据当前任务的 TCB 找到第一个任务的栈顶，并从该 Task Stack 中恢复之前预先构造好的初始寄存器现场，同时把 </code><strong><code>PSP 设置为该任务的栈顶指针</code></strong>。即:PSP → 第一个 Task 的 Task Stack</p>
+</li>
+<li>
+<p>执行 4：异常返回，开始执行第一个 Task</p>
+<p>首任务上下文恢复完成后，CPU 执行异常返回，从 <strong>Handler Mode</strong> 回到 <strong>Thread Mode</strong>，并开始使用 PSP。此时 PC 被恢复为第一个任务的入口地址，第一个 Task 正式开始运行。</p>
+<p>从这一刻开始，系统进入正常的 FreeRTOS 多任务运行阶段：</p>
+<pre><code class="language-text">普通 Task 运行：Thread Mode + PSP
+异常 / 中断处理：Handler Mode + MSP
+</code></pre>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/task-switches-interrupt-context-switches/" class="link">Task switches and interrupt context switches <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mutexes-double-buffering-q/" class="link">Mutexes and double buffering Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">第四阶段: 用户初始化与 OS 初始化</a><a href="#sec-2" data-anchor="sec-2">第五阶段：启动第一个任务</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

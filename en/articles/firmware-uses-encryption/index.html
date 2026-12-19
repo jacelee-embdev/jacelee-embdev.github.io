@@ -1,0 +1,126 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Why firmware uses encryption · Jace Lee</title><meta name="description" content="Review the purposes of encryption and common algorithm families."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Why firmware uses encryption · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/firmware-uses-encryption/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/firmware-uses-encryption/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/firmware-uses-encryption/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/firmware-uses-encryption/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>Why firmware uses encryption</h1>
+      <div class="tags"><a href="/en/articles/?tag=Bootloader%20%26%20OTA">Bootloader &amp; OTA</a><span class="minor">4 min read</span></div>
+      
+      <div class="note fallback"><p>Review the purposes of encryption and common algorithm families.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">什么是加密?</a><a href="#sec-2" data-anchor="sec-2">常见加密算法</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">对称加密算法</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">非对称加密算法</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">哈希算法</a><a href="#sec-3" data-anchor="sec-3">为什么需要加密算法?</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">什么是加密?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><strong>加密（Encryption）</strong>：将可直接使用的<strong>明文（Plaintext）转换为不可直接读取的密文（Ciphertext）</strong>；通过解密再恢复为明文。</p>
+<h2 id="sec-2">常见加密算法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-2-1">对称加密算法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p>原理:发送方与接收方共享<strong>同一个密钥</strong>：<strong>明文 → 密钥加密 → 密文 → 密钥解密 → 明文</strong></p>
+</li>
+<li>
+<p>优点：</p>
+<ul>
+<li>加解密速度快</li>
+<li>计算开销相对较低</li>
+<li>适合固件、文件等<strong>大数据量加密</strong></li>
+</ul>
+</li>
+<li>
+<p>缺点：</p>
+<ul>
+<li><strong>密钥分发和管理困难</strong></li>
+<li>一旦密钥泄露，依赖该密钥的数据保护能力随之失效</li>
+</ul>
+</li>
+<li>
+<p>AES</p>
+<p>AES（Advanced Encryption Standard）是目前常用的对称分组密码，固定<strong>128 bit 分组长度</strong>，支持：</p>
+</li>
+</ol>
+<ul>
+<li>AES-128：128 bit 密钥</li>
+<li>AES-192：192 bit 密钥</li>
+<li>AES-256：256 bit 密钥</li>
+</ul>
+<p>NIST FIPS 197 明确定义的 AES 密钥长度就是 <strong>128 / 192 / 256 bit</strong>。</p>
+<ol>
+<li>
+<p>DES</p>
+<p>DES（数据加密标准）：它是一种比较早期的对称加密算法。DES采用64位的分组长度，但是其中有效密钥长度为56位。由于密钥长度相对较短，现在已经不太安全，容易被暴力破解。例如，在早期的银行系统数据加密中曾经使用DES算法，但随着计算机计算能力的提升，其安全性受到挑战。</p>
+</li>
+</ol>
+<h3 id="sec-2-2">非对称加密算法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>原理:使用一对相互关联的密钥：
+<ul>
+<li><strong>公钥（Public Key）</strong> 可以公开</li>
+<li><strong>私钥（Private Key）</strong> 必须由持有者严格保管</li>
+</ul>
+</li>
+<li>两种典型用途
+<ul>
+<li>加密：接收方公钥加密 → 接收方私钥解密,       主要用于保证只有指定私钥持有者能够恢复数据。</li>
+<li>数字签名：私钥签名 → 公钥验签,                     主要验证： 数据是否来自预期签名者 , 数据是否被篡改.</li>
+</ul>
+</li>
+<li>常见算法:
+<ul>
+<li><strong>RSA</strong>：这是最著名的非对称加密算法之一。</li>
+<li><strong>ECC</strong>（椭圆曲线密码学）：ECC是基于椭圆曲线离散对数问题的非对称加密算法。</li>
+</ul>
+</li>
+<li>相比对称加密，非对称密码计算开销更大，因此通常不会直接承担大量固件数据的加密工作，而更多用于<strong>签名、认证、密钥协商等场景</strong>。</li>
+</ol>
+<h3 id="sec-2-3">哈希算法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>原理:哈希算法不是用于加密解密消息，而是将任意长度的数据转换为固定长度的哈希值（也称为消息摘要）。例如，一个文件或者一段消息可以通过哈希算法生成一个固定长度的哈希值。哈希算法是单向的，即从哈希值很难反推出原始数据。而且，对于不同的输入数据，理想情况下应该生成不同的哈希值。</li>
+<li>特点:
+<ul>
+<li><strong>单向计算，不存在“解密”</strong></li>
+<li>输入发生变化，摘要通常随之改变</li>
+<li>适合检测数据是否发生变化</li>
+</ul>
+</li>
+<li>常见算法:
+<ul>
+<li><strong>MD5（消息摘要算法第5版）</strong>：它可以将任意长度的数据转换为128位的哈希值。但是MD5存在安全漏洞，如碰撞问题（不同的数据可能生成相同的哈希值），现在已经不适合用于安全要求较高的场合。例如，早期用于验证文件完整性，但现在已经被更安全的算法取代。</li>
+<li><strong>SHA （安全哈希算法）</strong>:包括SHA-1、SHA-2（SHA-224、SHA-256、SHA-384、SHA-UE607UE512)和SHA- 3。SHA-1也逐渐被发现存在安全问题，而SHA- 2和SHA- 3是目前比较安全的哈希算法。例如，在数字签名、软件下载验证等场景中，使用SHA-256等算法来验证文件的完整性和真实性。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-3">为什么需要加密算法?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>知识产权保护</p>
+<p>很多产品的软件、算法和程序都凝聚了大量研发成本。</p>
+<p>例如，汽车电子中的<strong>发动机控制算法</strong>涉及燃油喷射、点火时间等核心控制逻辑。如果程序缺乏保护，竞争对手可能通过反向分析获取其中的实现思路。</p>
+<p><strong>作用：</strong> 防止核心程序和算法被非法获取、复制，保护企业的技术成果。</p>
+</li>
+<li>
+<p>数据安全</p>
+<p>很多设备都会存储或处理用户数据、密码、配置参数等敏感信息。</p>
+<p>例如，智能门锁、安防摄像头等产品可能保存<strong>用户密码、监控数据等内容</strong>。如果这些数据以明文形式存在，一旦被获取就可能造成信息泄露。</p>
+<p><strong>作用：</strong> 保护数据在存储和传输过程中的安全，即使数据被窃取，也不能直接读取。</p>
+</li>
+<li>
+<p>防止产品被篡改</p>
+<p>产品中的程序直接决定设备的运行逻辑。</p>
+<p>例如，自动化生产线上的<strong>机器人控制程序</strong>如果遭到恶意修改，可能导致设备动作异常，甚至引发生产事故或产品质量问题。</p>
+<p><strong>作用：</strong> 防止程序被非法修改，确保设备按照预期逻辑运行。</p>
+</li>
+<li>
+<p>确保系统的可靠性和稳定性</p>
+<p>部分产品对程序的安全性和稳定性要求很高。</p>
+<p>例如，<strong>心脏起搏器等医疗设备</strong>中的控制程序负责关键功能，如果受到外部干扰或恶意攻击，可能直接影响设备正常工作。</p>
+<p><strong>作用：</strong> 降低程序被破坏或干扰的风险，保证系统长期稳定、可靠运行。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/dual-region-firmware-updates-active-partition/" class="link">Dual-region firmware updates and the active partition <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/cryptography-embedded-systems/" class="link">Cryptography in embedded systems <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">什么是加密?</a><a href="#sec-2" data-anchor="sec-2">常见加密算法</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">对称加密算法</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">非对称加密算法</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">哈希算法</a><a href="#sec-3" data-anchor="sec-3">为什么需要加密算法?</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

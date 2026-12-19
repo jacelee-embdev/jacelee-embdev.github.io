@@ -1,0 +1,138 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The I²C protocol · Jace Lee</title><meta name="description" content="Read the timing of data and clock signals on a shared two-wire bus."><meta name="referrer" content="no-referrer"><meta property="og:title" content="The I²C protocol · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/i2c-protocol/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/i2c-protocol/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/i2c-protocol/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/i2c-protocol/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>The I²C protocol</h1>
+      <div class="tags"><a href="/en/articles/?tag=I%C2%B2C">I²C</a><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Read the timing of data and clock signals on a shared two-wire bus.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">前言：串口通信缺点</a><a href="#sec-2" data-anchor="sec-2">I2C 总线介绍</a><a href="#sec-3" data-anchor="sec-3">I2C 总线时序</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">空闲状态</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">起始信号</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">停止信号</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">应答信号</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">读写时序</a><a href="#sec-3-6" class="subheading" data-anchor="sec-3-6">一次完整的 I2C 时序</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">前言：串口通信缺点<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>耗材多(三线:TX,RX,GND)</p>
+</li>
+<li>
+<p>点对点架构,组网能力差</p>
+</li>
+<li>
+<p>无应答机制</p>
+</li>
+<li>
+<p>异步通信,浪费资源</p>
+</li>
+</ol>
+<h2 id="sec-2">I2C 总线介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>构成:</p>
+<p><strong>SDA</strong>：串行数据线，用来传数据（双向）。</p>
+<p><strong>SCL</strong>：串行时钟线，用来同步节奏（通常由主机控制）。</p>
+<p><img data-no-lazy="" width="1256" height="481" src="/media/i2c-protocol/i2c_bus_topology.png" alt="I2C 时钟线、数据线、上拉电阻与设备连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>工作原理</strong>:</p>
+<ol>
+<li>
+<p><strong>主从关系</strong>:在总线上,主和从,收和发关系不是恒定的,而取决于此时数据的传输方向</p>
+</li>
+<li>
+<p><strong>数据传送</strong>:</p>
+<ol>
+<li>
+<p>主机发送数据:主机先寻址→发送数据→主机终止数据传输</p>
+</li>
+<li>
+<p>主机接收数据:主机寻址→主机接收→主机终止接收</p>
+</li>
+</ol>
+</li>
+<li>
+<p><strong>时钟同步</strong>：SCL</p>
+</li>
+</ol>
+</li>
+<li>
+<p>I2C特点</p>
+<ol>
+<li>
+<p>引脚占用极少:<strong>2根</strong></p>
+</li>
+<li>
+<p>通信方式:<strong>半双工</strong></p>
+</li>
+</ol>
+</li>
+</ol>
+<h2 id="sec-3">I2C 总线时序<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-3-1">空闲状态<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在总线不传输数据时,SCL与SDA均保持<strong>高电平</strong></p>
+<h3 id="sec-3-2">起始信号<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>
+<p>SCL保持<strong>高</strong></p>
+</li>
+<li>
+<p>SDA<strong>高转低</strong></p>
+</li>
+</ul>
+<h3 id="sec-3-3">停止信号<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>
+<p>SCL保持<strong>高</strong></p>
+</li>
+<li>
+<p>SDA<strong>低转高</strong></p>
+</li>
+</ul>
+<h3 id="sec-3-4">应答信号<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>
+<p>应答(ACK):接收方在第9个时钟周期的SCL高电平期间,将SDA<strong>拉低</strong></p>
+</li>
+<li>
+<p>非应答(NACK):接收方在第9个时钟周期的SCL高电平期间,将SDA<strong>保持高电平</strong></p>
+</li>
+</ul>
+<h3 id="sec-3-5">读写时序<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p>数据按位传输:(MSB高位先行)</p>
+</li>
+<li>
+<p><strong>数据改变:</strong> 只有当 SCL 为<strong>低电平</strong>时，SDA 线上的电平才允许发生变化（切换 0 或 1）</p>
+</li>
+<li>
+<p><strong>数据有效 (读取):</strong> 当 SCL 为<strong>高电平</strong>时，SDA 线上的数据必须保持<strong>稳定</strong>，接收方在此时读取数据</p>
+</li>
+</ol>
+<h3 id="sec-3-6">一次完整的 I2C 时序<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" width="1183" height="495" src="/media/i2c-protocol/i2c_transfer_timing.png" alt="I2C 地址、读写位、数据与应答时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/48_OLED" target="_blank" rel="noopener noreferrer">48_OLED</a></td>
+<td>模拟 I2C 起止时序，向 OLED 写入命令与数据</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/48_OLED/Users/main.c#L8" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/48_OLED/Drivers/BSP/oled/oled.c#L33" title="oled_iic_start" target="_blank" rel="noopener noreferrer">oled.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/48_OLED/Drivers/BSP/boot_animation/boot_animation.c#L26" title="oled_start_animation" target="_blank" rel="noopener noreferrer">boot_animation.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/i2c-oled/">OLED over software I²C</a></h3><p class="minor">Write commands and display data using bit-banged I²C.</p></div><div class="targets link"><a href="/en/labs/i2c-oled/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/48_OLED" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/spi-protocol/" class="link">The SPI protocol <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/usart-communication/" class="link">Serial communication with USART <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">前言：串口通信缺点</a><a href="#sec-2" data-anchor="sec-2">I2C 总线介绍</a><a href="#sec-3" data-anchor="sec-3">I2C 总线时序</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">空闲状态</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">起始信号</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">停止信号</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">应答信号</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">读写时序</a><a href="#sec-3-6" class="subheading" data-anchor="sec-3-6">一次完整的 I2C 时序</a><b>Labs</b><a href="/en/labs/i2c-oled/">OLED over software I²C</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

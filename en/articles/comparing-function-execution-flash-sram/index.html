@@ -1,0 +1,89 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comparing function execution in flash and SRAM · Jace Lee</title><meta name="description" content="Place a function in different memory regions and measure its runtime."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Comparing function execution in flash and SRAM · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/comparing-function-execution-flash-sram/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/comparing-function-execution-flash-sram/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/comparing-function-execution-flash-sram/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/comparing-function-execution-flash-sram/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
+      <h1>Comparing function execution in flash and SRAM</h1>
+      <div class="tags"><a href="/en/articles/?tag=Flash">Flash</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Place a function in different memory regions and measure its runtime.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">SCT 分散加载实践</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">配置独立的 SCT 文件</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">自定义函数段</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">修改 SCT 内存分区</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">通过 MAP 文件验证地址</a><a href="#sec-2" data-anchor="sec-2">Flash 与 SRAM 函数执行性能测试</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">SCT 分散加载实践<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">配置独立的 SCT 文件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>Keil MDK 操作步骤：</p>
+<ol>
+<li>打开 <code>Options for Target → Linker</code>。</li>
+<li>取消勾选 <code>Use Memory Layout from Target Dialog</code>。</li>
+<li>创建自定义 <code>.sct</code> 文件，建议保留原始文件。</li>
+<li>在 Linker 页面指定自定义 SCT 文件路径。</li>
+<li>重新编译工程。</li>
+</ol>
+<h3 id="sec-1-2">自定义函数段<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/056_SCT_Flash_SRAM_Execution_Test/Z02_Business/SCT_Test_Task/sct_test_task.c#L105" target="_blank" rel="noopener noreferrer">可供参考的代码</a></li>
+</ul>
+<h3 id="sec-1-3">修改 SCT 内存分区<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/056_SCT_Flash_SRAM_Execution_Test/MDK-ARM/STM32F411CEU6/User_sct/user_sct.sct#L20" target="_blank" rel="noopener noreferrer">可供参考的文件</a></p>
+<pre><code class="language-text">; *************************************************************
+; *** Scatter-Loading Description File generated by uVision ***
+; *************************************************************
+
+LR_IROM1 0x08000000 0x00070000  {    ; load region size_region
+  ER_IROM1 0x08000000 0x00070000  {  ; load address = execution address
+   *.o (RESET, +First)
+   *(InRoot$$Sections)
+   .ANY (+RO)
+   .ANY (+XO)
+  }
+  RW_IRAM1 0x20000000 0x00020000  {  ; RW data
+   .ANY (+RW +ZI)
+   *.o (myram)
+  }
+}
+
+LR_IROM2 0x08070000 0x00010000  {    ; load region size_region
+  ER_IROM2 0x08070000 0x00010000  {  ; load address = execution address
+   *.o (myflash)
+  }
+}
+</code></pre>
+</li>
+</ul>
+<h3 id="sec-1-4">通过 MAP 文件验证地址<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>编译<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/056_SCT_Flash_SRAM_Execution_Test" target="_blank" rel="noopener noreferrer">分散加载配套工程</a>后，打开生成的 <code>STM32F411CEU6.map</code>，核对函数的加载地址和执行地址。</li>
+</ul>
+<h2 id="sec-2">Flash 与 SRAM 函数执行性能测试<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="1734" height="1396" src="/media/comparing-function-execution-flash-sram/execution_time.png" alt="分散加载执行时间日志" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/056_SCT_Flash_SRAM_Execution_Test" target="_blank" rel="noopener noreferrer">SCT 分散加载试验</a></li>
+</ul>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/056_SCT_Flash_SRAM_Execution_Test" target="_blank" rel="noopener noreferrer">056_SCT_Flash_SRAM_Execution_Test</a></td>
+<td>分散加载配置与 Flash、SRAM 执行时间对比</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/056_SCT_Flash_SRAM_Execution_Test/MDK-ARM/STM32F411CEU6/User_sct/user_sct.sct#L20" title="myflash" target="_blank" rel="noopener noreferrer">user_sct.sct</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/056_SCT_Flash_SRAM_Execution_Test/Z02_Business/SCT_Test_Task/sct_test_task.c#L105" title="SCT_MeasureFlashTime" target="_blank" rel="noopener noreferrer">sct_test_task.c L105</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/056_SCT_Flash_SRAM_Execution_Test/Z02_Business/SCT_Test_Task/sct_test_task.c#L135" title="SCT_MeasureSramTime" target="_blank" rel="noopener noreferrer">sct_test_task.c L135</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/sct-flash-sram/">Flash versus SRAM execution</a></h3><p class="minor">Compare execution time with different linker placements.</p></div><div class="targets link"><a href="/en/labs/sct-flash-sram/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/056_SCT_Flash_SRAM_Execution_Test" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/scatter-loading-memory-partitions/" class="link">Scatter loading and memory partitions <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/sct-file-structure-selector-syntax/" class="link">SCT file structure and selector syntax <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">SCT 分散加载实践</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">配置独立的 SCT 文件</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">自定义函数段</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">修改 SCT 内存分区</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">通过 MAP 文件验证地址</a><a href="#sec-2" data-anchor="sec-2">Flash 与 SRAM 函数执行性能测试</a><b>Labs</b><a href="/en/labs/sct-flash-sram/">Flash versus SRAM execution</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

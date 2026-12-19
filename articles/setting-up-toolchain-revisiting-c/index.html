@@ -1,0 +1,138 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>开发环境搭建与 C 语言基础 · Jace Lee</title><meta name="description" content="准备 Keil、STM32CubeMX 和器件包，梳理写固件会用到的 C 语言知识。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="开发环境搭建与 C 语言基础 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/setting-up-toolchain-revisiting-c/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/setting-up-toolchain-revisiting-c/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/setting-up-toolchain-revisiting-c/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/setting-up-toolchain-revisiting-c/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>开发环境搭建与 C 语言基础</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E5%BC%80%E5%8F%91%E7%8E%AF%E5%A2%83">开发环境</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">开发环境搭建</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">官方安装包/器件包获取</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">安装 STM32CubeMX</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">为什么要安装 CH340 驱动？</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">五种方法下载程序</a><a href="#sec-2" data-anchor="sec-2">MDK5 配置与使用</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">MDK5 的使用技巧</a><a href="#sec-3" data-anchor="sec-3">MDK5 的调试功能</a><a href="#sec-4" data-anchor="sec-4">C 语言基础复习</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">数据类型</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">宏定义</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">typedef</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">条件编译</a></details>
+      <div class="reading"><h2 id="sec-1">开发环境搭建<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">官方安装包/器件包获取<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>MDK官方安装包获取:<a href="https://www.keil.com/demo/eval/arm.htm#/DOWNLOAD" target="_blank" rel="noopener noreferrer">https://www.keil.com/demo/eval/arm.htm#/DOWNLOAD</a></p>
+</li>
+<li>
+<p>官方器件包获取</p>
+</li>
+<li>
+<p>STM32CubeMX官方安装包获取(速度慢):<a href="https://www.st.com/content/st_com/zh/stm32cubemx.html" target="_blank" rel="noopener noreferrer">https://www.st.com/content/st_com/zh/stm32cubemx.html</a></p>
+</li>
+</ol>
+<h3 id="sec-1-2">安装 STM32CubeMX<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>作用:通过界面的方式,快速生成工程文件.</p>
+</li>
+<li>
+<p>安装→配置</p>
+</li>
+</ol>
+<h3 id="sec-1-3">为什么要安装 CH340 驱动？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>USB使用USB电平标准,STM32使用COMS电平标准</p>
+<h3 id="sec-1-4">五种方法下载程序<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>串口下载</p>
+<ol>
+<li>
+<p>安装CH340驱动</p>
+</li>
+<li>
+<p>安装FlyMcu:<a href="http://www.mcuisp.com/" target="_blank" rel="noopener noreferrer">http://www.mcuisp.com/</a></p>
+</li>
+<li>
+<p>接线:TX与RX交叉接线</p>
+</li>
+<li>
+<p>程序下载:通过HEX文件下载</p>
+</li>
+</ol>
+</li>
+<li>
+<p>ST-Link V2下载</p>
+</li>
+<li>
+<p>STM32 ST-LINK Utility下载</p>
+</li>
+<li>
+<p>JLink下载</p>
+</li>
+<li>
+<p>STVP下载</p>
+</li>
+</ol>
+<h2 id="sec-2">MDK5 配置与使用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-2-1">MDK5 的使用技巧<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ul>
+<li>
+<p>查找花括号匹配:CTRL+E</p>
+</li>
+<li>
+<p>快速编辑一列:"Alt"选择一列编辑</p>
+</li>
+<li>
+<p>快速打开头文件</p>
+</li>
+<li>
+<p>快速拆分窗口</p>
+</li>
+<li>
+<p>查找与替换</p>
+</li>
+</ul>
+<h2 id="sec-3">MDK5 的调试功能<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>仿真测试</p>
+</li>
+<li>
+<p>断点与失能</p>
+</li>
+<li>
+<p>进入函数与退出函数</p>
+</li>
+<li>
+<p>添加变量制"Watch",观察其变化</p>
+</li>
+<li>
+<p>各种寄存器</p>
+<p><img data-no-lazy="" width="749" height="898" src="/media/setting-up-toolchain-revisiting-c/mdk_peripheral_debug.png" alt="MDK5 调试器的内核与外设查看菜单" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-4">C 语言基础复习<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-4-1">数据类型<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="1195" height="1078" src="/media/setting-up-toolchain-revisiting-c/c_data_types.png" alt="C 语言数据类型、位宽与取值范围" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-2">宏定义<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>好处:提升易读性且方便修改</p>
+</li>
+<li>
+<p>例：<code>#define PI 3.14</code></p>
+</li>
+<li>
+<p>宏函数</p>
+</li>
+</ol>
+<h3 id="sec-4-3">typedef<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>功能:给数据类型起别名</li>
+</ol>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span> usi;
+usi a=<span class="hljs-number">10</span>;
+</code></pre>
+<h3 id="sec-4-4">条件编译<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="1199" height="1446" src="/media/setting-up-toolchain-revisiting-c/conditional_compilation.png" alt="条件编译指令及用法示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/comma-operator-increments-c-q/" class="link">C 语言逗号运算符与自增运算知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/software-needs-layers/" class="link">软件架构分层的必要性 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">开发环境搭建</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">官方安装包/器件包获取</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">安装 STM32CubeMX</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">为什么要安装 CH340 驱动？</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">五种方法下载程序</a><a href="#sec-2" data-anchor="sec-2">MDK5 配置与使用</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">MDK5 的使用技巧</a><a href="#sec-3" data-anchor="sec-3">MDK5 的调试功能</a><a href="#sec-4" data-anchor="sec-4">C 语言基础复习</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">数据类型</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">宏定义</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">typedef</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">条件编译</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

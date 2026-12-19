@@ -1,0 +1,116 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MCU 的 OTA 升级需求与演进 · Jace Lee</title><meta name="description" content="设备交付后仍要更新程序，存储、通信和启动流程需要怎样改变？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="MCU 的 OTA 升级需求与演进 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/requirements-design-choices-mcu-updates/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/requirements-design-choices-mcu-updates/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/requirements-design-choices-mcu-updates/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/requirements-design-choices-mcu-updates/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>MCU 的 OTA 升级需求与演进</h1>
+      <div class="tags"><a href="/articles/?tag=OTA">OTA</a><a href="/articles/?tag=%E9%9C%80%E6%B1%82%E5%88%86%E6%9E%90">需求分析</a><a href="/articles/?tag=Bootloader">Bootloader</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">固件升级技术演进</a><a href="#sec-2" data-anchor="sec-2">常见固件升级方案</a><a href="#sec-3" data-anchor="sec-3">固件升级安全机制</a><a href="#sec-4" data-anchor="sec-4">本次学习方案架构</a></details>
+      <div class="reading"><h2 id="sec-1">固件升级技术演进<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><strong>ROM → EPROM/EEPROM → Flash → Bootloader/IAP → OTA</strong></p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>核心特点</th>
+<th>升级方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ROM</td>
+<td>程序固化，出厂后不可修改</td>
+<td>无现场升级能力</td>
+</tr>
+<tr>
+<td>EPROM / EEPROM</td>
+<td>程序可重新写入</td>
+<td>EPROM 需紫外擦除；EEPROM 可电擦写</td>
+</tr>
+<tr>
+<td>Flash</td>
+<td>可电擦除、分块擦写</td>
+<td>ISP/编程器等方式更新</td>
+</tr>
+<tr>
+<td>Bootloader / IAP</td>
+<td>设备自身程序负责接收、校验、写入新固件</td>
+<td>UART、USB、CAN、Ethernet 等</td>
+</tr>
+<tr>
+<td>OTA</td>
+<td>固件通过网络/无线链路下发</td>
+<td>Wi-Fi、BLE、蜂窝网络等远程升级</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-2">常见固件升级方案<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>不支持二次升级</p>
+<p>生产阶段通过 SWD/JTAG/ISP/专用烧录器直接写入程序，产品出厂后不提供用户侧升级能力。适用于功能固定、成本敏感、后期升级需求很低的产品；缺点是软件问题无法远程修复，通常需要返厂重新烧录。</p>
+</li>
+<li>
+<p>UART 串口升级</p>
+<p>由 Bootloader 通过 UART 接收升级文件，完成<strong>数据接收 → 完整性校验 → Flash 擦除/写入 → 启动新程序</strong>。常配合 XMODEM、YMODEM 或自定义协议，需重点处理超时、重传、丢包和异常中断。</p>
+</li>
+<li>
+<p>CAN / Ethernet 升级</p>
+<p>基本升级流程与 UART 相同，只是更换传输接口。CAN 更适合汽车、工业控制等抗干扰和实时性要求较高的场景；Ethernet 带宽高，更适合大容量固件或网络化设备。</p>
+</li>
+<li>
+<p>无线 OTA 升级</p>
+<p>通过 BLE、Wi-Fi、4G/5G 等无线方式远程获取固件，再由设备内部完成升级。除基本下载和 Flash 写入外，还需要考虑<strong>版本管理、断点续传、完整性/真实性校验、掉电保护、双分区和失败回滚</strong>。</p>
+</li>
+</ol>
+<h2 id="sec-3">固件升级安全机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>完整性校验</p>
+<p>CRC 可检测传输错误和数据损坏，适合判断固件是否完整，但<strong>不能证明固件来源可信，也不能防止恶意篡改</strong>。更完整的方案通常使用 Hash，并结合数字签名或 MAC 做真实性校验。</p>
+</li>
+<li>
+<p>固件加密</p>
+<p>AES-256 等对称加密用于保护固件内容，防止升级包被直接读取和逆向分析。密钥应存放在安全区域、Secure Element、OTP/eFuse 或其他受保护的硬件密钥存储中，而不是直接明文写入普通 Flash。</p>
+</li>
+<li>
+<p>数字签名 / 固件认证</p>
+<p>要防止非法固件被设备接受，应增加<strong>数字签名或 MAC 校验</strong>。常见方案包括 RSA、ECDSA、Ed25519 等签名算法，由设备保存可信公钥，对升级包进行身份和完整性验证。</p>
+</li>
+</ol>
+<h2 id="sec-4">本次学习方案架构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>硬件架构</p>
+<p>方案由<strong>主控 MCU、低功耗无线通信模块、外部 Flash、硬件加密模块、USART/BLE 通信接口</strong>组成。</p>
+</li>
+</ol>
+<ul>
+<li>主控 MCU：运行应用程序、Bootloader 和升级控制逻辑。</li>
+<li>无线模块：负责 BLE 等无线固件传输。</li>
+<li>外部 Flash：缓存升级文件或保存备用固件。</li>
+<li>硬件加密模块：保存 AES-256 密钥并承担相关密码运算。</li>
+<li>双通信通道：既支持 USART 本地升级，也支持 BLE 无线升级。</li>
+</ul>
+<ol>
+<li>
+<p>软件架构</p>
+<p>文件下载采用 <strong>YMODEM</strong>，利用分包、CRC、ACK/NAK、超时重传等机制保证串口文件传输可靠性；升级文件使用 <strong>AES-256</strong> 保护数据内容；外部 Flash 采用<strong>运行分区 + 备用分区</strong>的双分区设计，新固件先下载到备用区域，验证成功后再切换启动目标。</p>
+</li>
+<li>
+<p>方案优势</p>
+<p>双分区支持升级失败回滚；硬件级加密提升安全性；支持多种通信接口；可后台下载升级包；模块化、扩展性较好。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/preparing-ota-hardware-projects/" class="link">OTA 实验物料与工程准备 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ota-workflow/" class="link">OTA 升级流程与功能分工 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">固件升级技术演进</a><a href="#sec-2" data-anchor="sec-2">常见固件升级方案</a><a href="#sec-3" data-anchor="sec-3">固件升级安全机制</a><a href="#sec-4" data-anchor="sec-4">本次学习方案架构</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

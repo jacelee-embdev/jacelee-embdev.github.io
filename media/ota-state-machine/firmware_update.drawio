@@ -1,0 +1,207 @@
+<mxfile host="Electron">
+  <diagram id="flow-design" name="固件更新整体流程">
+    <mxGraphModel dx="4250" dy="2473" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=50;fontStyle=1;fontColor=#233142;align=left;verticalAlign=middle;spacing=0;" value="DSN-06-01 流程设计_固件更新整体流程" vertex="1">
+          <mxGeometry height="72" width="3000" x="70" y="34" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=25;fontStyle=0;fontColor=#71808E;align=left;verticalAlign=middle;spacing=0;" value="首次由 Bootloader 下载；后续由 APP 下载。两条路径共用安装与首次启动确认，正常运行后可持续升级。" vertex="1">
+          <mxGeometry height="42" width="3400" x="74" y="117" as="geometry" />
+        </mxCell>
+        <mxCell id="firmware" parent="1" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#F5F7F9;strokeColor=#CAD2DA;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=31;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="上位机构建 APP 固件&lt;br&gt;生成 .bin → 加密打包 → 发送固件" vertex="1">
+          <mxGeometry height="145" width="1410" x="2080" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="boot" parent="1" style="rounded=1;arcSize=5;html=1;fillColor=#F8FAFD;strokeColor=#DAE3EB;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;shadow=0;" value="" vertex="1">
+          <mxGeometry height="1670" width="1800" x="70" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-heading" parent="boot" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=33;fontStyle=1;fontColor=#455B71;align=left;verticalAlign=middle;spacing=0;" value="Bootloader · 接收与安装" vertex="1">
+          <mxGeometry height="50" width="600" x="30" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-caption" parent="boot" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontStyle=0;fontColor=#71808E;align=left;verticalAlign=middle;spacing=0;" value="首次无 APP：由 Boot 下载加密包" vertex="1">
+          <mxGeometry height="31" width="600" x="30" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="start" parent="boot" style="rounded=1;arcSize=50;html=1;whiteSpace=wrap;fillColor=#F5F2FA;strokeColor=#CFC3E2;fontColor=#74628E;fontFamily=Microsoft YaHei;fontSize=31;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="首次部署：先烧录 Bootloader" vertex="1">
+          <mxGeometry height="80" width="600" x="145" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-start" parent="boot" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=31;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="上电进入 Bootloader&lt;br&gt;当前无有效 APP，等待下载" vertex="1">
+          <mxGeometry height="105" width="600" x="145" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="first-receive" parent="boot" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=31;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="按键触发 Boot 下载&lt;br&gt;将加密包保存到外部 A 区" vertex="1">
+          <mxGeometry height="120" width="600" x="145" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="install" parent="boot" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#FBF7ED;strokeColor=#DCCEAA;fontColor=#887544;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="共用：解密、备份与安装&lt;br&gt;A 区密文 → B 区新 APP 明文&lt;br&gt;有旧 APP 时备份到 A 区并保存记录&lt;br&gt;B 区新 APP → 内部 Flash，待试运行" vertex="1">
+          <mxGeometry height="160" width="600" x="145" y="835" as="geometry" />
+        </mxCell>
+        <mxCell id="install-reset" parent="boot" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=31;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="安装成功后软件复位&lt;br&gt;回到 Boot 准备首次试运行" vertex="1">
+          <mxGeometry height="110" width="600" x="145" y="1140" as="geometry" />
+        </mxCell>
+        <mxCell id="trial" parent="boot" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#F5F2FA;strokeColor=#CFC3E2;fontColor=#74628E;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="Boot 预置未确认状态（0x44）&lt;br&gt;启动 IWDG（约 6 秒）&lt;br&gt;跳转新 APP 首次试运行" vertex="1">
+          <mxGeometry height="130" width="620" x="980" y="1130" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-return" parent="boot" style="rhombus;rounded=0;fillColor=#FBF7ED;strokeColor=#DCCEAA;fontColor=#887544;fontSize=28;html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="Boot 读取标志&lt;br&gt;固件启动已确认？" vertex="1">
+          <mxGeometry height="175" width="620" x="980" y="1355" as="geometry" />
+        </mxCell>
+        <mxCell id="reuse-note" parent="boot" style="rounded=1;arcSize=10;dashed=1;dashPattern=5 4;html=1;whiteSpace=wrap;fillColor=#F5F7F9;strokeColor=#CAD2DA;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="&lt;div style=&quot;line-height:34px;&quot;&gt;&lt;b&gt;流程复用与 A/B 区用途&lt;/b&gt;&lt;br&gt;首次由 Boot 下载；后续由 APP 下载&lt;br&gt;两条路径共用下方安装与启动确认&lt;br&gt;&lt;br&gt;下载阶段：A 区保存新加密包&lt;br&gt;解密后：B 区保存新 APP 明文&lt;br&gt;随后 A 区可覆盖为旧 APP 备份&lt;br&gt;回滚来源为 A 区旧备份，非 B 区&lt;br&gt;首次安装没有旧 APP 备份&lt;/div&gt;" vertex="1">
+          <mxGeometry height="410" width="620" x="980" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="recover-old-app" parent="boot" style="rounded=1;arcSize=12;fillColor=#FAF2F0;strokeColor=#DFC3BC;fontColor=#956B60;fontSize=25;html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="核验 A 区旧 APP 备份及持久记录&lt;br&gt;有效时恢复内部 APP 并校验完整 CRC&lt;br&gt;恢复成功后保存旧 APP 长度与启动状态" vertex="1">
+          <mxGeometry height="135" width="600" x="145" y="1375" as="geometry" />
+        </mxCell>
+        <mxCell id="rollback-result" parent="boot" style="rhombus;rounded=0;fillColor=#FBF7ED;strokeColor=#DCCEAA;fontColor=#887544;fontSize=28;html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="回滚成功？" vertex="1">
+          <mxGeometry height="100" width="420" x="235" y="1575" as="geometry" />
+        </mxCell>
+        <mxCell id="unconfirmed-label" parent="boot" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;align=center;verticalAlign=middle;spacing=0;fontColor=#956B60;" value="否：仍为 0x44" vertex="1">
+          <mxGeometry height="38" width="235" x="782.5" y="1400" as="geometry" />
+        </mxCell>
+        <mxCell id="confirmed-label" parent="boot" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;align=center;verticalAlign=middle;spacing=0;fontColor=#71808E;" value="是：确认标志为 0x00" vertex="1">
+          <mxGeometry height="38" width="290" x="1320" y="1537" as="geometry" />
+        </mxCell>
+        <mxCell id="rollback-success-label" parent="boot" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;align=center;verticalAlign=middle;spacing=0;fontColor=#956B60;" value="是：旧 APP 已恢复并确认" vertex="1">
+          <mxGeometry height="38" width="400" x="600" y="1580" as="geometry" />
+        </mxCell>
+        <mxCell id="redownload-label" parent="boot" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;align=center;verticalAlign=middle;spacing=0;fontColor=#956B60;textDirection=vertical-lr;" value="否：无有效旧备份或恢复、校验、保存失败，禁止启动当前 APP留在 Boot，按键重新下载" vertex="1">
+          <mxGeometry height="870" width="50" x="20" y="760" as="geometry" />
+        </mxCell>
+        <mxCell id="app" parent="1" style="rounded=1;arcSize=5;html=1;fillColor=#F8FBF9;strokeColor=#DAE3EB;strokeWidth=1.5;container=1;collapsible=0;recursiveResize=0;shadow=0;" value="" vertex="1">
+          <mxGeometry height="1670" width="1810" x="1950" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="app-heading" parent="app" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=33;fontStyle=1;fontColor=#455B71;align=left;verticalAlign=middle;spacing=0;" value="APP · 运行与持续更新" vertex="1">
+          <mxGeometry height="50" width="530" x="30" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="app-caption" parent="app" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontStyle=0;fontColor=#71808E;align=left;verticalAlign=middle;spacing=0;" value="后续升级：APP 下载，Boot 安装" vertex="1">
+          <mxGeometry height="31" width="530" x="30" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="running" parent="app" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=31;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="APP 正常运行&lt;br&gt;等待下一次升级请求" vertex="1">
+          <mxGeometry height="110" width="650" x="700" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="app-receive" parent="app" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=31;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="APP 下载并校验新加密包&lt;br&gt;保存 A 区并提交待安装状态" vertex="1">
+          <mxGeometry height="110" width="650" x="700" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="app-reset" parent="app" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=31;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="收到安装命令并按键确认&lt;br&gt;软件复位，交由 Boot 安装" vertex="1">
+          <mxGeometry height="130" width="650" x="700" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="self-check" parent="app" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#FBF7ED;strokeColor=#DCCEAA;fontColor=#887544;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="APP 首次启动确认&lt;br&gt;BSP 初始化后写回&lt;br&gt;固件启动确认成功标志（0x00）" vertex="1">
+          <mxGeometry height="130" width="650" x="700" y="1130" as="geometry" />
+        </mxCell>
+        <mxCell id="confirmed" parent="app" style="rounded=1;arcSize=12;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=31;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="IWDG 超时复位&lt;br&gt;返回 Bootloader 读取确认标志" vertex="1">
+          <mxGeometry height="125" width="650" x="700" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="scope" parent="app" style="rounded=1;arcSize=10;dashed=1;dashPattern=5 4;html=1;whiteSpace=wrap;fillColor=#F5F7F9;strokeColor=#CAD2DA;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=22;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="首次确认点：BSP 初始化后、RTOS 启动前。&lt;br&gt;0x00 表示固件已到达当前启动确认点。&lt;br&gt;确认后的运行故障不在此回滚范围。" vertex="1">
+          <mxGeometry height="110" width="510" x="70" y="1270" as="geometry" />
+        </mxCell>
+        <mxCell id="normal-start" parent="app" style="rounded=1;arcSize=12;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontSize=26;html=1;whiteSpace=wrap;fontFamily=Microsoft YaHei;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=10;" value="APP 正常启动&lt;br&gt;运行已确认的新 APP / 回滚的旧 APP" vertex="1">
+          <mxGeometry height="100" width="650" x="70" y="1550" as="geometry" />
+        </mxCell>
+        <mxCell id="confirmation-reached-label" parent="app" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;align=center;verticalAlign=middle;spacing=0;fontColor=#71808E;" value="确认标志已写入" vertex="1">
+          <mxGeometry height="38" width="210" x="795" y="1300" as="geometry" />
+        </mxCell>
+        <mxCell id="trial-timeout-label" parent="app" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;align=center;verticalAlign=middle;spacing=0;fontColor=#956B60;" value="异常：未到达确认点&lt;br&gt;或确认标志未写入" vertex="1">
+          <mxGeometry height="70" width="260" x="1160" y="1290" as="geometry" />
+        </mxCell>
+        <mxCell id="footer" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;fontColor=#71808E;align=left;verticalAlign=middle;spacing=0;" value="本图展示更新主线、首次启动确认及 IWDG 异常返回；Boot 侧处理细节见 DSN-06-02，APP 接收、写入与确认细节见 DSN-06-03。" vertex="1">
+          <mxGeometry height="32" width="3670" x="74" y="2110" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=22;fontStyle=0;fontColor=#71808E;align=left;verticalAlign=middle;spacing=0;" value="实线：设备执行与工程交接&lt;br&gt;虚线：上位机固件包；浅红实线：异常恢复" vertex="1">
+          <mxGeometry height="60" width="1750" x="74" y="205" as="geometry" />
+        </mxCell>
+        <mxCell id="normal-start-join" parent="1" style="ellipse;html=1;fillColor=#98A7B6;strokeColor=#98A7B6;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="8" width="8" x="1356" y="1996" as="geometry" />
+        </mxCell>
+        <mxCell id="normal-jump-label" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontStyle=0;fontColor=#71808E;align=center;verticalAlign=middle;spacing=0;" value="软件复位后&lt;br&gt;Boot 提前跳转" vertex="1">
+          <mxGeometry height="60" width="300" x="1690" y="1930" as="geometry" />
+        </mxCell>
+        <mxCell id="first-power-on" edge="1" parent="1" source="start" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="boot-start">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="first-download-entry" edge="1" parent="1" source="boot-start" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="first-receive">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="first-to-shared-install" edge="1" parent="1" source="first-receive" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="install">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="next-update-request" edge="1" parent="1" source="running" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="app-receive">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="next-update-confirmation" edge="1" parent="1" source="app-receive" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="app-reset">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="app-reset-to-boot-install" edge="1" parent="1" source="app-reset" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="install">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="install-success-reset" edge="1" parent="1" source="install" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="install-reset">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="reset-to-boot-trial" edge="1" parent="1" source="install-reset" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="trial">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-jump-to-trial-app" edge="1" parent="1" source="trial" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="self-check">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="app-confirm-then-iwdg" edge="1" parent="1" source="self-check" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="confirmed">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="iwdg-reset-to-boot" edge="1" parent="1" source="confirmed" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="boot-return">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-normal-jump-loop" edge="1" parent="1" source="normal-start" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="running">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3510" y="2000" />
+              <mxPoint x="3510" y="905" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="host-package-to-boot" edge="1" parent="1" source="firmware" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#A4B4C4;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;dashed=1;dashPattern=7 5;" target="first-receive">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="40" y="277.5" />
+              <mxPoint x="40" y="905" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="host-package-to-app" edge="1" parent="1" source="firmware" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#A4B4C4;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;dashed=1;dashPattern=7 5;" target="app-receive">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2785" y="380" />
+              <mxPoint x="2540" y="380" />
+              <mxPoint x="2540" y="1095" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="app-trial-abnormal-iwdg" edge="1" parent="1" source="self-check" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#B9A49D;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="confirmed">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3400" y="1595" />
+              <mxPoint x="3400" y="1842.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="iwdg-unconfirmed-recovery" edge="1" parent="1" source="boot-return" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#B9A49D;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="recover-old-app">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="recovery-result" edge="1" parent="1" source="recover-old-app" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#B9A49D;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="rollback-result">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rollback-to-redownload" edge="1" parent="1" source="rollback-result" style="edgeStyle=orthogonalEdgeStyle;orthogonal=1;rounded=0;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#B9A49D;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="first-receive">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="90" y="2025" />
+              <mxPoint x="90" y="935" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="confirmed-to-normal-start" edge="1" parent="1" source="boot-return" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=none;endFill=1;endSize=13;" target="normal-start-join">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rollback-to-normal-start" edge="1" parent="1" source="rollback-result" style="orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;strokeColor=#B9A49D;strokeWidth=2.5;endArrow=classic;endFill=1;endSize=13;edgeStyle=orthogonalEdgeStyle;" target="normal-start">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="merged-normal-start" edge="1" parent="1" source="normal-start-join" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.5;endArrow=block;endFill=1;endSize=13;" target="normal-start">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

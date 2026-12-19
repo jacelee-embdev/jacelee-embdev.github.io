@@ -1,0 +1,38 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Encrypted firmware updates with external flash · Jace Lee</title><meta name="description" content="Explore where an external memory device fits into the bootloader architecture."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Encrypted firmware updates with external flash · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/encrypted-firmware-updates-external-flash/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/encrypted-firmware-updates-external-flash/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/encrypted-firmware-updates-external-flash/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/encrypted-firmware-updates-external-flash/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>Encrypted firmware updates with external flash</h1>
+      <div class="tags"><a href="/en/articles/?tag=Flash">Flash</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Explore where an external memory device fits into the bootloader architecture.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">External Flash Bootloader</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">External Flash Bootloader<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><strong>问题引入：</strong>  Bootloader 将升级固件备份在 MCU 内部 Flash，会同时占用运行区与备份区空间，内部 Flash 容量压力较大。将<strong>升级包备份区迁移到外部 Flash</strong>，核心收益是降低 MCU 内部 Flash 容量需求，同时为升级包存储、访问控制及后续扩展提供更灵活的空间。</p>
+<p>什么样的产品适合外部下载？</p>
+<ol>
+<li>
+<p><strong>成本方面：</strong> 内部 Flash 接近饱和，继续加入 Bootloader 会明显增加存储压力时，可使用外部 Flash，避免更换更大容量的芯片，降低成本。</p>
+</li>
+<li>
+<p><strong>安全性方面：</strong> 对金融数据、个人隐私、企业机密等敏感信息要求较高的产品，可配合加密和访问控制，提高升级安全性。</p>
+</li>
+<li>
+<p><strong>功能扩展方面：</strong> 需要频繁更新功能或软件版本、频繁擦写大量数据的产品，可利用外部 Flash 提供更灵活的升级存储空间，并减少对内部核心程序的影响。</p>
+<p><img data-no-lazy="" width="15360" height="8640" src="/media/encrypted-firmware-updates-external-flash/external_flash_upgrade.png.webp" data-original="/media/encrypted-firmware-updates-external-flash/external_flash_upgrade.png" alt="外部 Flash 与蓝牙升级架构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<ul>
+<li>源文件:<a href="/media/encrypted-firmware-updates-external-flash/external_flash_upgrade.drawio" download="">外部 Flash 与蓝牙升级架构（draw.io 源文件）</a></li>
+</ul>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/testing-encrypted-bin-files-bootloader/" class="link">Testing encrypted BIN files in a bootloader <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/testing-public-aes-interface/" class="link">Testing the public AES interface <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">External Flash Bootloader</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

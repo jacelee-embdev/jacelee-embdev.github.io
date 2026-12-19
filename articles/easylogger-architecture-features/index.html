@@ -1,0 +1,163 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EasyLogger 架构与特性 · Jace Lee</title><meta name="description" content="从模块职责和日志等级了解 EasyLogger 的组成。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="EasyLogger 架构与特性 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/easylogger-architecture-features/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/easylogger-architecture-features/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/easylogger-architecture-features/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/easylogger-architecture-features/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>EasyLogger 架构与特性</h1>
+      <div class="tags"><a href="/articles/?tag=EasyLogger">EasyLogger</a><a href="/articles/?tag=%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1">架构设计</a><a href="/articles/?tag=%E6%97%A5%E5%BF%97">日志</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">简介</a><a href="#sec-2" data-anchor="sec-2">EasyLog 整体架构</a><a href="#sec-3" data-anchor="sec-3">EasyLog 主要特性</a></details>
+      <div class="reading"><h2 id="sec-1">简介<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>EasyLog 是一款<strong>轻量级、高性能的 C/C++ 日志库</strong>，主要面向资源敏感型的软件项目，例如：</p>
+<ul>
+<li>IoT 设备；</li>
+<li>可穿戴设备；</li>
+<li>嵌入式系统等。</li>
+</ul>
+<p>相比 Log4c、zlog 等传统日志库，EasyLog 的特点：</p>
+<ul>
+<li>功能更加精简；</li>
+<li>API 接口更少，学习和使用成本更低；</li>
+<li>适合资源受限环境；</li>
+<li>支持插件化扩展，可动态增加功能，例如输出到 Flash、文件、串口等。</li>
+</ul>
+</blockquote>
+<h2 id="sec-2">EasyLog 整体架构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>EasyLog 采用分层设计，主要包括：</p>
+<p><img data-no-lazy="" width="1448" height="1086" src="/media/easylogger-architecture-features/easylogger_architecture.png" alt="EasyLogger 架构图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+<ol>
+<li>
+<p>Application Layer（应用层）</p>
+<blockquote>
+<ul>
+<li>作用：应用程序通过 EasyLog 提供的 API 调用日志功能。
+<ul>
+<li>例如：
+<ul>
+<li>elog_info()</li>
+<li>elog_warn()</li>
+<li>elog_error()</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>应用层只负责产生日志，不关心日志如何处理。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>EasyLogger Core Layer（核心日志处理层）</p>
+<blockquote>
+<p>核心处理层是 EasyLog 的主要功能模块，负责：</p>
+<ol>
+<li>
+<p><strong>日志格式化 Format</strong></p>
+<p>将原始日志按照配置格式进行整理。</p>
+<p>例如添加：日志等级、时间戳、线程信息、进程信息、文件名、函数名等。</p>
+</li>
+<li>
+<p><strong>日志等级过滤 Level Filter</strong></p>
+<p>根据配置筛选日志等级，只输出满足条件的日志。</p>
+<p>例如：配置：只输出 ERROR,则：保留：ERROR, 过滤：DEBUG,WARNING,INFO</p>
+</li>
+<li>
+<p><strong>Buffer（缓冲管理）</strong></p>
+<p>管理日志缓冲区。</p>
+<p>主要用于：</p>
+<ul>
+<li>提高日志输出性能；</li>
+<li>支持异步输出模式；</li>
+<li>减少日志输出对主程序运行的影响。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>配置模块 elog_cfg</p>
+<blockquote>
+<p>配置模块负责定义 EasyLog 的运行参数。主要包括：</p>
+<ol>
+<li>
+<p>日志等级配置</p>
+<p>例如：Debug、Error、 Warning、Info 等。</p>
+</li>
+<li>
+<p>输出格式配置</p>
+<p>可以配置： 时间戳格式；  日志显示格式；  附加信息。</p>
+</li>
+<li>
+<p>输出目标配置</p>
+<p>支持输出到： 串口、文件、Flash、其他硬件接口。</p>
+<p>其中部分输出接口采用空函数方式，由用户根据实际平台实现。</p>
+</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>Port Layer（硬件接口层）</p>
+<blockquote>
+<p>Port Layer 用于连接 EasyLog 与底层硬件平台。主要负责：</p>
+<ol>
+<li>
+<p>Output（输出模块）</p>
+<p>实现不同平台下的日志输出。例如： UART、USB、Flash、文件等。</p>
+<p>通过插件方式，可以扩展新的输出方式。</p>
+</li>
+<li>
+<p>Timestamp（时间戳生成）</p>
+<p>负责获取系统时间，并添加到日志信息中。</p>
+<p>例如：[2026-08-22 10:30:15]</p>
+</li>
+</ol>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-3">EasyLog 主要特性<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>多信息日志输出</p>
+<blockquote>
+<p>日志不仅可以输出简单文本，还可以包含丰富上下文信息：</p>
+<p>包括：日志等级、时间戳、PID（进程 ID）、TID（线程 ID）、函数信息等。 例如：</p>
+<pre><code class="language-text">[INFO]
+[10-27 23:29:18]
+pid:2898
+tid:14046
+main.c:84
+Hello EasyLogger
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>线程安全设计</p>
+<blockquote>
+<p>EasyLog 的日志输出设计为线程安全。为了支持多线程环境，通常结合： Mutex（互斥锁）| Queue（队列）| Buffer（缓冲区） 保证： 数据安全&amp; 输出效率&amp; 多任务环境稳定运行。</p>
+<p>同时支持： RT-Thread、UCOS、Linux、Windows、Nuttx 等系统。</p>
+</blockquote>
+</li>
+<li>
+<p>异步输出与缓冲输出</p>
+<blockquote>
+<p>EasyLog 支持：</p>
+<ul>
+<li>异步输出: 特点：志生成与日志输出分离； 避免输出操作阻塞业务线程。</li>
+<li>缓冲输出: 特点：先缓存日志、 再统一输出、 提高效率。适合：多线程系统与高实时性场景。</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/porting-segger-rtt/" class="link">SEGGER RTT 移植步骤 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/easylogger-output-filtering/" class="link">EasyLogger 日志输出与过滤 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">简介</a><a href="#sec-2" data-anchor="sec-2">EasyLog 整体架构</a><a href="#sec-3" data-anchor="sec-3">EasyLog 主要特性</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

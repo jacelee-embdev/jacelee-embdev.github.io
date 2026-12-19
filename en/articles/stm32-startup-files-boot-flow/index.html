@@ -1,0 +1,163 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32 startup files and boot flow · Jace Lee</title><meta name="description" content="Read the startup file alongside the steps the processor takes after reset."><meta name="referrer" content="no-referrer"><meta property="og:title" content="STM32 startup files and boot flow · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32-startup-files-boot-flow/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32-startup-files-boot-flow/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32-startup-files-boot-flow/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/stm32-startup-files-boot-flow/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>STM32 startup files and boot flow</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Read the startup file alongside the steps the processor takes after reset.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">STM32 的启动文件</a><a href="#sec-2" data-anchor="sec-2">STM32 的启动流程</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">STM32 的启动文件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>启动文件的概念</strong></p>
+<p>启动文件（Startup File）是 STM32 工程中的汇编文件（<code>.s</code>），负责建立程序运行所需的初始环境，引导 CPU 从复位状态进入 <code>main()</code> 函数。</p>
+</li>
+<li>
+<p><strong>启动文件的组成</strong></p>
+<table>
+<thead>
+<tr>
+<th>组成部分</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stack / Heap</td>
+<td>堆栈空间的定义与分配</td>
+</tr>
+<tr>
+<td>Interrupt Vector Table</td>
+<td>提供初始 MSP 值、复位入口及异常和中断入口</td>
+</tr>
+<tr>
+<td>Reset_Handler</td>
+<td>执行复位后的初始化工作</td>
+</tr>
+<tr>
+<td>Default_Handler</td>
+<td>提供默认的异常和中断处理入口</td>
+</tr>
+<tr>
+<td>Weak Definition</td>
+<td>允许用户定义的处理函数覆盖默认定义</td>
+</tr>
+</tbody>
+</table>
+<p>不同工具链的实现方式有所差异。例如，Keil 工程通常在启动文件中定义堆栈空间，而 GCC 工程通常通过链接脚本（<code>.ld</code>）进行规划。</p>
+</li>
+<li>
+<p><strong>中断向量表（Interrupt Vector Table）</strong></p>
+<p>中断向量表是一张按照固定顺序排列的地址表，通常位于程序映像的起始位置。每个表项占用 32 bit，即 4 字节，相邻表项的地址偏移量为 <code>0x04</code>。</p>
+<p><img data-no-lazy="" width="738" height="316" src="/media/stm32-startup-files-boot-flow/interrupt_vector_table.png" alt="向量表中的主栈初值、复位入口和中断入口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>其中，前两个表项与 CPU 启动直接相关：</p>
+<ul>
+<li><code>0x00</code>：存放主堆栈指针（MSP）的初始值。</li>
+<li><code>0x04</code>：存放 <code>Reset_Handler</code> 的入口地址。</li>
+</ul>
+<p>其余有效表项存放对应的系统异常或外部中断处理函数地址。CPU 根据异常编号以及向量表基地址定位相应表项。</p>
+</li>
+<li>
+<p><strong>Default_Handler 与弱定义机制</strong></p>
+<p>启动文件通过弱定义（Weak）为异常和外部中断提供默认处理入口，通常指向 <code>Default_Handler</code>。</p>
+<pre><code class="language-asm"><span class="hljs-symbol">.weak</span> USART1_IRQHandler
+<span class="hljs-symbol">.thumb_set</span> USART1_IRQHandler, Default_Handler
+</code></pre>
+<p>当开发者在 C 文件中实现同名的非弱定义函数时：</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">USART1_IRQHandler</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 中断处理逻辑</span>
+}
+</code></pre>
+<p>链接器会使用用户实现的函数覆盖原来的弱定义；若未实现，则对应中断触发后通常进入 <code>Default_Handler</code> 的死循环。</p>
+<p>这种设计既保证了中断入口的完整性，又允许开发者按需实现中断服务函数。</p>
+</li>
+</ol>
+<h2 id="sec-2">STM32 的启动流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>上电复位与硬件引导</strong></p>
+<p>STM32 上电或复位后，CPU 根据芯片的启动配置确定启动位置，由硬件自动完成以下操作：</p>
+<ul>
+<li>读取向量表基地址 <code>+ 0x00</code> 处的数据，装载至 MSP。</li>
+<li>读取向量表基地址 <code>+ 0x04</code> 处的复位向量，设置 PC 并进入 <code>Reset_Handler</code>。</li>
+</ul>
+<p>至此，CPU 从硬件引导阶段进入软件初始化阶段。</p>
+</li>
+<li>
+<p><strong>Reset_Handler 与运行环境初始化</strong></p>
+<p><code>Reset_Handler</code> 是 CPU 复位后执行的第一个函数，负责建立系统及 C/C++ 程序的运行环境。</p>
+<table>
+<thead>
+<tr>
+<th>始化操作</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SystemInit</td>
+<td>完成系统底层初始化，如 FPU、时钟相关寄存器等</td>
+</tr>
+<tr>
+<td>拷贝 <code>.data</code> 段</td>
+<td>将已初始化的全局、静态变量的初始值从 Flash 拷贝到 RAM</td>
+</tr>
+<tr>
+<td>清零 <code>.bss</code> 段</td>
+<td>将未显式初始化或初始化为 0 的全局、静态变量清零</td>
+</tr>
+<tr>
+<td>C/C++ 运行库初始化</td>
+<td>执行运行库所需的初始化及静态构造函数等</td>
+</tr>
+<tr>
+<td>main()</td>
+<td>进入用户程序</td>
+</tr>
+</tbody>
+</table>
+<p>不同工具链的实现方式有所区别：</p>
+<table>
+<thead>
+<tr>
+<th>工具链</th>
+<th>运行环境初始化方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keil（MDK-ARM）</td>
+<td>通过 <code>__main</code> 完成运行环境初始化，最终进入 <code>main()</code></td>
+</tr>
+<tr>
+<td>GCC</td>
+<td>在启动代码中完成 <code>.data</code> 拷贝和 <code>.bss</code> 清零，再调用 <code>__libc_init_array</code> 和 <code>main()</code></td>
+</tr>
+</tbody>
+</table>
+<p>具体初始化顺序取决于芯片型号和启动文件实现。</p>
+</li>
+<li>
+<p><strong>完整启动流程</strong></p>
+<p>以下以 STM32H757 的 GCC 启动方案为例，省略少量芯片特有的初始化操作。</p>
+<p><img data-no-lazy="" width="753" height="531" src="/media/stm32-startup-files-boot-flow/reset_runtime_flow.png" alt="复位后硬件引导、运行环境初始化与主程序入口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>启动流程与 Bootloader 的关系</strong></p>
+<p>Bootloader 与 APP 本质上是两个独立的程序，通常分别拥有自己的启动文件、中断向量表、<code>Reset_Handler</code> 和 <code>main()</code>。</p>
+<p>因此，Bootloader 跳转至 APP 并不是直接跳转到 APP 的 <code>main()</code>，而是需要正确设置 APP 的 MSP、中断向量表基地址（VTOR）等，并跳转至 APP 的 <code>Reset_Handler</code>，由 APP 自身完成运行环境的初始化。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32-memory-map/" class="link">The STM32 memory map <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/data-bss-heap-stack/" class="link">.data, .bss, heap and stack <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">STM32 的启动文件</a><a href="#sec-2" data-anchor="sec-2">STM32 的启动流程</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

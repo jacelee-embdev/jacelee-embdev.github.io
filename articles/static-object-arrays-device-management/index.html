@@ -1,0 +1,224 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>静态对象数组与设备管理 · Jace Lee</title><meta name="description" content="用固定长度的数组管理多个设备实例。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="静态对象数组与设备管理 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/static-object-arrays-device-management/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/static-object-arrays-device-management/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/static-object-arrays-device-management/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/static-object-arrays-device-management/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>静态对象数组与设备管理</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E5%AF%B9%E8%B1%A1%E5%B0%81%E8%A3%85">对象封装</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">静态对象数组的创建方法</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">静态对象数组的基本思想</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">静态对象数组的定义与创建</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">对象数组的访问与操作</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">实战：使用静态对象数组管理 GPIO</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">静态对象数组的特点与适用场景</a></details>
+      <div class="reading"><h2 id="sec-1">静态对象数组的创建方法<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">静态对象数组的基本思想<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>当需要管理多个相同类型的对象（如 LED、GPIO、传感器）时，可以通过<strong>结构体数组统一创建和管理对象</strong>，避免分别定义大量变量及重复编写操作代码。</p>
+<p>静态对象数组的主要特点是：<strong>对象数量固定、内存连续、配置集中，并且可以通过循环进行批量操作</strong>。</p>
+<h3 id="sec-1-2">静态对象数组的定义与创建<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>定义对象结构体</p>
+<p>以 LED 为例，通过结构体封装端口、引脚和状态：</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> {</span>
+    <span class="hljs-type">uint8_t</span> port;   <span class="hljs-comment">// 端口号</span>
+    <span class="hljs-type">uint8_t</span> pin;    <span class="hljs-comment">// 引脚号</span>
+    <span class="hljs-type">uint8_t</span> state;  <span class="hljs-comment">// 状态：0=关闭，1=打开</span>
+} LED_t;
+</code></pre>
+</li>
+<li>
+<p>创建对象数组</p>
+<p>语法：<code>类型名 数组名[元素个数] = {初始化列表};</code></p>
+<pre><code class="language-c">LED_t leds[<span class="hljs-number">4</span>] = {
+    {<span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>},  <span class="hljs-comment">// LED0：端口1，引脚0，关闭</span>
+    {<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>},  <span class="hljs-comment">// LED1：端口1，引脚1，关闭</span>
+    {<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>},  <span class="hljs-comment">// LED2：端口1，引脚2，打开</span>
+    {<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">0</span>}   <span class="hljs-comment">// LED3：端口1，引脚3，关闭</span>
+};
+</code></pre>
+<p>数组中的每个元素都是一个独立的 <code>LED_t</code> 对象，包含各自的成员数据。</p>
+<p><strong>内存特点</strong>： 数组元素在内存中连续存储，相邻元素的地址间隔为 <code>sizeof(LED_t)</code>，支持通过下标快速访问。</p>
+</li>
+</ol>
+<h3 id="sec-1-3">对象数组的访问与操作<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>访问单个对象</p>
+<p>通过数组下标定位对象，再使用 <code>.</code> 运算符访问结构体成员</p>
+<pre><code class="language-c"><span class="hljs-comment">// 修改第3个LED的状态</span>
+leds[<span class="hljs-number">2</span>].state = <span class="hljs-number">1</span>;
+
+<span class="hljs-comment">// 读取第2个LED的引脚号</span>
+<span class="hljs-type">uint8_t</span> pin = leds[<span class="hljs-number">1</span>].pin;
+</code></pre>
+</li>
+<li>
+<p>批量操作</p>
+<p>通过 <code>for</code> 循环统一操作多个对象，避免重复编写相同的代码。</p>
+<pre><code class="language-c"><span class="hljs-comment">// 打开所有LED</span>
+<span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">4</span>; i++) 
+{
+    leds[i].state = <span class="hljs-number">1</span>;
+}
+
+<span class="hljs-comment">// 只打开偶数下标的LED</span>
+<span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">4</span>; i++)
+{
+    <span class="hljs-keyword">if</span> (i % <span class="hljs-number">2</span> == <span class="hljs-number">0</span>) 
+    {
+        leds[i].state = <span class="hljs-number">1</span>;
+    }
+}
+</code></pre>
+</li>
+</ol>
+<h3 id="sec-1-4">实战：使用静态对象数组管理 GPIO<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>定义 GPIO 结构体与配置数组</p>
+<p>每个 GPIO 对象包含端口、引脚、工作模式和电平状态，将 8 个 GPIO 对象统一存储在配置数组中。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdint.h&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stddef.h&gt;</span></span>
+
+<span class="hljs-comment">// GPIO对象类型</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> 
+{</span>
+    <span class="hljs-type">uint8_t</span> port;   <span class="hljs-comment">// 端口：0=GPIOA，1=GPIOB</span>
+    <span class="hljs-type">uint8_t</span> pin;    <span class="hljs-comment">// 引脚：0~15</span>
+    <span class="hljs-type">uint8_t</span> mode;   <span class="hljs-comment">// 模式：0=输入，1=输出</span>
+    <span class="hljs-type">uint8_t</span> state;  <span class="hljs-comment">// 状态：0=低电平，1=高电平</span>
+} GPIO_Pin_t;
+
+<span class="hljs-comment">// 创建静态GPIO对象数组</span>
+<span class="hljs-type">static</span> GPIO_Pin_t gpio_config[] = 
+{
+    <span class="hljs-comment">// port, pin, mode, state</span>
+    {<span class="hljs-number">0</span>, <span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>},  <span class="hljs-comment">// PA0：输出，初始低电平</span>
+    {<span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>},  <span class="hljs-comment">// PA1：输出，初始低电平</span>
+    {<span class="hljs-number">0</span>, <span class="hljs-number">2</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>},  <span class="hljs-comment">// PA2：输出，初始低电平</span>
+    {<span class="hljs-number">0</span>, <span class="hljs-number">3</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>},  <span class="hljs-comment">// PA3：输入</span>
+    {<span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>},  <span class="hljs-comment">// PB0：输出，初始低电平</span>
+    {<span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>},  <span class="hljs-comment">// PB1：输出，初始低电平</span>
+    {<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>},  <span class="hljs-comment">// PB2：输入</span>
+    {<span class="hljs-number">1</span>, <span class="hljs-number">3</span>, <span class="hljs-number">1</span>, <span class="hljs-number">1</span>}   <span class="hljs-comment">// PB3：输出，初始高电平</span>
+};
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> GPIO_COUNT \
+    (sizeof(gpio_config) / sizeof(gpio_config[<span class="hljs-number">0</span>]))</span>
+</code></pre>
+<p>配置数组集中保存全部 GPIO 的初始参数，可以通过修改配置表调整引脚设置，而不必修改具体操作逻辑。</p>
+</li>
+<li>
+<p>批量初始化函数</p>
+<p>通过循环遍历配置数组，根据各对象的配置完成 GPIO 初始化。</p>
+<pre><code class="language-c"><span class="hljs-comment">// GPIO_Init、GPIO_Write由具体芯片驱动实现</span>
+
+<span class="hljs-type">void</span> <span class="hljs-title function_">GPIO_Init_All</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">size_t</span> i = <span class="hljs-number">0</span>; i &lt; GPIO_COUNT; i++)
+    {
+        <span class="hljs-comment">// 初始化GPIO模式</span>
+        GPIO_Init(gpio_config[i].port,
+                  gpio_config[i].pin,
+                  gpio_config[i].mode);
+
+        <span class="hljs-comment">// 输出模式下，设置初始电平</span>
+        <span class="hljs-keyword">if</span> (gpio_config[i].mode == <span class="hljs-number">1</span>)
+        {
+            GPIO_Write(gpio_config[i].port,
+                       gpio_config[i].pin,
+                       gpio_config[i].state);
+        }
+    }
+}
+</code></pre>
+</li>
+<li>
+<p>LED 控制函数</p>
+<p>通过数组下标选择目标 GPIO，并在操作前检查索引范围和工作模式。</p>
+<pre><code class="language-c"><span class="hljs-comment">// 设置LED状态</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">LED_Set</span><span class="hljs-params">(<span class="hljs-type">uint8_t</span> index, <span class="hljs-type">uint8_t</span> state)</span>
+{
+    <span class="hljs-keyword">if</span> (index &gt;= GPIO_COUNT || state &gt; <span class="hljs-number">1</span>) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">if</span> (gpio_config[index].mode != <span class="hljs-number">1</span>) <span class="hljs-keyword">return</span>;
+
+    <span class="hljs-comment">// 更新对象状态</span>
+    gpio_config[index].state = state;
+
+    <span class="hljs-comment">// 更新硬件输出电平</span>
+    GPIO_Write(gpio_config[index].port,
+               gpio_config[index].pin,
+               state);
+}
+
+<span class="hljs-comment">// 翻转LED状态</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">LED_Toggle</span><span class="hljs-params">(<span class="hljs-type">uint8_t</span> index)</span>
+{
+    <span class="hljs-keyword">if</span> (index &gt;= GPIO_COUNT) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">if</span> (gpio_config[index].mode != <span class="hljs-number">1</span>) <span class="hljs-keyword">return</span>;
+
+    LED_Set(index, !gpio_config[index].state);
+}
+</code></pre>
+</li>
+<li>
+<p>主函数调用</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 批量初始化所有GPIO</span>
+    GPIO_Init_All();
+
+    <span class="hljs-comment">// 打开第1个LED（PA0）</span>
+    LED_Set(<span class="hljs-number">0</span>, <span class="hljs-number">1</span>);
+
+    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-comment">// 翻转第3个LED（PA2）</span>
+        LED_Toggle(<span class="hljs-number">2</span>);
+        delay_ms(<span class="hljs-number">200</span>);
+    }
+}
+</code></pre>
+</li>
+</ol>
+<h3 id="sec-1-5">静态对象数组的特点与适用场景<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th><strong>特点</strong></th>
+<th><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数量固定</td>
+<td>数组长度确定后，运行期间不能直接改变</td>
+</tr>
+<tr>
+<td>内存连续</td>
+<td>数组元素连续存储，可通过下标访问</td>
+</tr>
+<tr>
+<td>配置集中</td>
+<td>多个对象的初始参数统一保存在配置表中</td>
+</tr>
+<tr>
+<td>批量操作</td>
+<td>可通过循环统一初始化、读取或修改对象</td>
+</tr>
+<tr>
+<td>易于维护</td>
+<td>增加或修改对象时，主要调整配置数组</td>
+</tr>
+</tbody>
+</table>
+<p><strong>适用场景</strong>： 对象数量固定、配置相对稳定的嵌入式系统，例如 GPIO、LED、传感器和通信端口的统一管理，尤其适合规模较小的配置数组。</p>
+<p>需要注意，<code>static</code> 修饰文件作用域数组时，主要用于限制其链接范围；文件作用域数组本身就具有静态存储期。静态存储期的对象不需要使用 <code>malloc()</code> 动态分配内存，也不需要手动 <code>free()</code>。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/object-lifetime-construction-destruction/" class="link">对象生命周期与构造、析构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/designing-implementing-object-pool/" class="link">对象池的设计与实现 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">静态对象数组的创建方法</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">静态对象数组的基本思想</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">静态对象数组的定义与创建</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">对象数组的访问与操作</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">实战：使用静态对象数组管理 GPIO</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">静态对象数组的特点与适用场景</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

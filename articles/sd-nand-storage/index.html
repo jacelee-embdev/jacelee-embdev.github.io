@@ -1,0 +1,479 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SDNAD · Jace Lee</title><meta name="description" content="了解带 SD 接口的 NAND 存储器如何管理内部介质。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="SDNAD · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/sd-nand-storage/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/sd-nand-storage/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/sd-nand-storage/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/sd-nand-storage/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
+      <h1>SDNAD</h1>
+      <div class="tags"><a href="/articles/?tag=SD%20NAND">SD NAND</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 7 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">基本概念</a><a href="#sec-2" data-anchor="sec-2">内部组成</a><a href="#sec-3" data-anchor="sec-3">硬件接口</a><a href="#sec-4" data-anchor="sec-4">通信方式</a><a href="#sec-5" data-anchor="sec-5">存储组织与寻址方式</a><a href="#sec-6" data-anchor="sec-6">软件访问模型</a><a href="#sec-7" data-anchor="sec-7">与其他 NAND 存储器件的对比</a><a href="#sec-8" data-anchor="sec-8">工程应用</a><a href="#sec-9" data-anchor="sec-9">实验：SDNAD</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a></details>
+      <div class="reading"><h2 id="sec-1">基本概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是 SD NAND?</strong></p>
+<p>SD NAND 是一种基于 NAND Flash 的<strong>非易失性板载存储器</strong>，内部集成了 NAND Flash 存储阵列和 SD 协议控制器，对外提供标准 SD 通信接口。</p>
+<p>它的主要特点：</p>
+<ul>
+<li><strong>非易失性</strong>：掉电后数据不会丢失。</li>
+<li><strong>板载式存储</strong>：采用贴片封装，直接焊接在 PCB 上。</li>
+<li><strong>标准化接口</strong>：通过 SD 协议与主控芯片进行通信。</li>
+<li><strong>内置存储管理</strong>：由内部控制器负责坏块管理、数据纠错、磨损均衡等工作。</li>
+</ul>
+<p>从嵌入式开发的角度来看，可以将 SD NAND 理解为一张<strong>采用芯片封装、直接焊接在 PCB 上的 SD 卡</strong>。</p>
+</li>
+<li>
+<p><strong>在嵌入式存储体系中的定位?</strong></p>
+<p><img data-no-lazy="" width="753" height="298" src="/media/sd-nand-storage/semiconductor_memory_types.png" alt="SD NAND 在半导体存储器中的位置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>SD NAND 并不是一种新的 Flash 存储原理，而是基于 NAND Flash 实现的一种<strong>集成式存储解决方案</strong>。</p>
+<table>
+<thead>
+<tr>
+<th><strong>存储器</strong></th>
+<th><strong>主要用途</strong></th>
+<th><strong>掉电保存</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SRAM</td>
+<td>程序运行、临时变量</td>
+<td>否</td>
+</tr>
+<tr>
+<td>SDRAM</td>
+<td>大容量运行内存、数据缓冲</td>
+<td>否</td>
+</tr>
+<tr>
+<td>NOR Flash</td>
+<td>固件、程序代码、配置参数</td>
+<td>是</td>
+</tr>
+<tr>
+<td>SD NAND</td>
+<td>文件、日志、图片等大容量数据</td>
+<td>是</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/sd-nand-storage/memory_usage_comparison.png" target="_blank" rel="noopener">查看原图《各类存储器的用途与掉电保存能力》</a></p>
+</li>
+</ol>
+<h2 id="sec-2">内部组成<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>内部结构</strong></p>
+<p><img data-no-lazy="" width="748" height="333" src="/media/sd-nand-storage/sd_nand_controller.png" alt="SD NAND 内部控制器与存储阵列" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>SD NAND 内部主要由两部分组成：</p>
+<ul>
+<li>NAND Flash:实际存储数据</li>
+<li>内部控制器:处理通信协议、管理和访问 NAND Flash</li>
+</ul>
+</li>
+<li>
+<p><strong>内部控制器的主要功能</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>功能</strong></th>
+<th><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SD 协议处理</td>
+<td>接收主机命令，完成数据传输</td>
+</tr>
+<tr>
+<td>FTL（Flash Translation Layer）</td>
+<td>建立逻辑地址与物理存储位置之间的映射</td>
+</tr>
+<tr>
+<td>ECC（Error Correction Code）</td>
+<td>检测并纠正一定范围内的位错误</td>
+</tr>
+<tr>
+<td>Bad Block Management</td>
+<td>识别、隔离和替换坏块</td>
+</tr>
+<tr>
+<td>Wear Leveling（磨损均衡）</td>
+<td>分散擦写操作，避免局部存储块过早损坏</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/sd-nand-storage/controller_management.png" target="_blank" rel="noopener">查看原图《SD NAND 控制器的地址映射与介质管理功能》</a></p>
+<p>这些功能由 SD NAND 内部控制器完成，不需要 STM32 自行实现。这也是 SD NAND 相较于裸 NAND Flash 更容易开发的主要原因。</p>
+</li>
+</ol>
+<h2 id="sec-3">硬件接口<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>引脚定义</strong></p>
+<p>以常见的 8 引脚 SD NAND 为例：</p>
+<p><img data-no-lazy="" width="750" height="318" src="/media/sd-nand-storage/sd_nand_pinout.png" alt="SD NAND 八引脚封装顶视图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>引脚</strong></th>
+<th><strong>方向（相对 STM32）</strong></th>
+<th><strong>功能</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLK</td>
+<td>输出</td>
+<td>提供同步通信时钟</td>
+</tr>
+<tr>
+<td>CMD</td>
+<td>双向</td>
+<td>发送命令、接收响应</td>
+</tr>
+<tr>
+<td>DAT0</td>
+<td>双向</td>
+<td>数据线 Bit 0</td>
+</tr>
+<tr>
+<td>DAT1</td>
+<td>双向</td>
+<td>数据线 Bit 1</td>
+</tr>
+<tr>
+<td>DAT2</td>
+<td>双向</td>
+<td>数据线 Bit 2</td>
+</tr>
+<tr>
+<td>DAT3</td>
+<td>双向</td>
+<td>数据线 Bit 3，也参与模式选择</td>
+</tr>
+<tr>
+<td>VCC / VDD</td>
+<td>—</td>
+<td>电源，常见为 3.3 V</td>
+</tr>
+<tr>
+<td>VSS</td>
+<td>—</td>
+<td>电源地（GND）</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>与 STM32 的硬件连接</strong></p>
+<p>STM32H757 可以通过内部的 <strong>SDMMC 外设</strong>访问 SD NAND。</p>
+<p><img data-no-lazy="" width="751" height="324" src="/media/sd-nand-storage/sdmmc_bus_wiring.png" alt="STM32H757 与 SD NAND 的四位总线接线" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>外围电路及 PCB 设计</strong></p>
+<ul>
+<li><strong>上拉电阻</strong>：CMD、DAT0～DAT3 通常通过 10 kΩ 电阻上拉至电源，防止总线处于高阻态时电平不确定。</li>
+<li><strong>串联电阻</strong>：CLK 可以串联适当阻值的电阻（如 22 Ω），改善信号完整性。</li>
+<li><strong>去耦电容</strong>：VCC 与 GND 之间配置去耦电容，靠近芯片电源引脚。</li>
+<li><strong>PCB 走线</strong>：信号线尽量短，保持连续的地参考平面，高速通信时注意阻抗及数据线之间的长度差。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-4">通信方式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>SD NAND 通常支持 SD 模式，部分型号还支持 SPI 模式。</p>
+<ol>
+<li>
+<p><strong>SD 模式</strong></p>
+<p><img data-no-lazy="" width="744" height="623" src="/media/sd-nand-storage/sd_bus_widths.png" alt="一位与四位数据总线的信号连接对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li><strong>1-bit 模式</strong>：仅使用 DAT0 进行数据传输，通常是上电初始化时的默认模式。</li>
+<li><strong>4-bit 模式</strong>：同时使用 DAT0～DAT3 传输数据，相同时钟频率下，理论数据吞吐量为 1-bit 模式的四倍。</li>
+</ul>
+<p>两种模式的数据线均为双向，但同一时刻数据只向一个方向传输，属于半双工通信。</p>
+</li>
+<li>
+<p><strong>SPI 模式</strong></p>
+<p>对于支持 SPI 模式的 SD NAND，其部分引脚的功能会发生变化：</p>
+<table>
+<thead>
+<tr>
+<th><strong>SD 模式引脚</strong></th>
+<th><strong>SPI 模式功能</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLK</td>
+<td>SCK</td>
+</tr>
+<tr>
+<td>CMD</td>
+<td>MOSI</td>
+</tr>
+<tr>
+<td>DAT0</td>
+<td>MISO</td>
+</tr>
+<tr>
+<td>DAT3</td>
+<td>CS</td>
+</tr>
+<tr>
+<td>DAT1、DAT2</td>
+<td>保留</td>
+</tr>
+</tbody>
+</table>
+<p>SPI 模式适合没有 SDMMC 外设的主控芯片，通常传输效率低于 4-bit SD 模式。</p>
+</li>
+</ol>
+<p>对于 STM32H757，优先采用 <strong>SDMMC + 4-bit SD 模式</strong>。</p>
+<h2 id="sec-5">存储组织与寻址方式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>物理存储与逻辑存储</strong></p>
+<p>裸 NAND Flash 内部以 Page（页）和 Block（块）组织存储空间，一般按页读写、按块擦除。</p>
+<p>但 SD NAND 将这些物理存储结构隐藏在内部控制器之后，对主机提供统一的逻辑扇区访问接口。</p>
+<p><img data-no-lazy="" width="755" height="341" src="/media/sd-nand-storage/logical_block_mapping.png" alt="闪存转换层将逻辑块映射到物理存储空间" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>LBA 逻辑块寻址</strong></p>
+<p>LBA（Logical Block Addressing）即逻辑块寻址。</p>
+<p>在 STM32 的 SD 存储驱动中，通常以 <strong>512 Bytes（字节）为一个逻辑块</strong>进行访问。</p>
+<table>
+<thead>
+<tr>
+<th><strong>逻辑块地址</strong></th>
+<th><strong>对应的逻辑字节范围</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LBA 0</td>
+<td>0～511</td>
+</tr>
+<tr>
+<td>LBA 1</td>
+<td>512～1023</td>
+</tr>
+<tr>
+<td>LBA 2</td>
+<td>1024～1535</td>
+</tr>
+<tr>
+<td>LBA 3</td>
+<td>1536～2047</td>
+</tr>
+</tbody>
+</table>
+<p>与 SRAM、SDRAM 不同，SD NAND 不是直接映射到 CPU 地址空间的字节寻址存储器，而是需要通过通信协议发送命令访问的<strong>块设备（Block Device）</strong>。</p>
+<p>如果只需要修改某个扇区中的一个字节，通常需要先读取整个扇区，修改对应字节，再将扇区写回。</p>
+</li>
+</ol>
+<h2 id="sec-6">软件访问模型<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>软件层次结构</strong></p>
+<p><img data-no-lazy="" width="747" height="379" src="/media/sd-nand-storage/sd_storage_stack.png" alt="应用层到 SD NAND 的软件层次" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>SD NAND 有两种主要的软件使用方式：</p>
+<ul>
+<li><strong>直接块读写</strong>：通过 HAL 库直接读写指定逻辑块，不需要文件系统。</li>
+<li><strong>文件系统访问</strong>：移植 FatFs 等文件系统，以文件和目录的形式管理数据。</li>
+</ul>
+<p>文件系统是可选的软件层，并不是 SD NAND 本身的一部分。</p>
+</li>
+<li>
+<p><strong>基本访问流程</strong></p>
+<p><img data-no-lazy="" width="752" height="179" src="/media/sd-nand-storage/sd_card_access_flow.png" alt="从配置 SDMMC 到数据读写和挂载文件系统" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>常用 HAL 库函数</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>函数</strong></th>
+<th><strong>功能</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HAL_SD_Init()</td>
+<td>初始化设备</td>
+</tr>
+<tr>
+<td>HAL_SD_GetCardInfo()</td>
+<td>获取容量、块大小等信息</td>
+</tr>
+<tr>
+<td>HAL_SD_ReadBlocks()</td>
+<td>读取逻辑块</td>
+</tr>
+<tr>
+<td>HAL_SD_WriteBlocks()</td>
+<td>写入逻辑块</td>
+</tr>
+<tr>
+<td>HAL_SD_ReadBlocks_DMA()</td>
+<td>DMA 读取数据</td>
+</tr>
+<tr>
+<td>HAL_SD_WriteBlocks_DMA()</td>
+<td>DMA 写入数据</td>
+</tr>
+<tr>
+<td>HAL_SD_GetCardState()</td>
+<td>获取设备当前状态</td>
+</tr>
+</tbody>
+</table>
+<p>虽然实际连接的是 SD NAND，但由于采用 SD 协议，因此可以复用 STM32 的 SD 卡驱动。</p>
+</li>
+</ol>
+<h2 id="sec-7">与其他 NAND 存储器件的对比<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>SD NAND、SD 卡、eMMC 都属于带有内部控制器的 NAND Flash 存储解决方案。</p>
+<table>
+<thead>
+<tr>
+<th><strong>对比项</strong></th>
+<th><strong>裸 NAND Flash</strong></th>
+<th><strong>SD NAND</strong></th>
+<th><strong>SD 卡</strong></th>
+<th><strong>eMMC</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存储介质</td>
+<td>NAND</td>
+<td>NAND</td>
+<td>NAND</td>
+<td>NAND</td>
+</tr>
+<tr>
+<td>内置控制器</td>
+<td>无</td>
+<td>有</td>
+<td>有</td>
+<td>有</td>
+</tr>
+<tr>
+<td>通信接口</td>
+<td>并行 NAND / SPI NAND</td>
+<td>SD / SPI</td>
+<td>SD / SPI</td>
+<td>MMC</td>
+</tr>
+<tr>
+<td>常用总线宽度</td>
+<td>取决于接口</td>
+<td>1 / 4-bit</td>
+<td>1 / 4-bit</td>
+<td>1 / 4 / 8-bit</td>
+</tr>
+<tr>
+<td>坏块管理</td>
+<td>主机负责</td>
+<td>内部负责</td>
+<td>内部负责</td>
+<td>内部负责</td>
+</tr>
+<tr>
+<td>安装方式</td>
+<td>板载</td>
+<td>板载</td>
+<td>卡槽插拔</td>
+<td>板载</td>
+</tr>
+<tr>
+<td>开发难度</td>
+<td>较高</td>
+<td>较低</td>
+<td>较低</td>
+<td>较低</td>
+</tr>
+<tr>
+<td>典型应用</td>
+<td>专用存储系统</td>
+<td>MCU 数据存储</td>
+<td>可移动存储</td>
+<td>手机、嵌入式 Linux</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-8">工程应用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>典型应用场景</strong></p>
+<p>SD NAND 适合需要较大容量、掉电保存数据，同时又不需要频繁更换存储器的嵌入式设备。</p>
+<p>例如工业控制器的运行日志、传感器历史数据、设备配置文件、HMI 图片资源，以及 OTA 升级固件的暂存。</p>
+</li>
+<li>
+<p><strong>主要选型参数</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>参数</strong></th>
+<th><strong>关注内容</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Capacity</td>
+<td>存储容量，注意区分 Gbit 与 GByte</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>最大时钟频率、实际读写速度</td>
+</tr>
+<tr>
+<td>P/E Cycles</td>
+<td>NAND Flash 擦写寿命</td>
+</tr>
+<tr>
+<td>TBW</td>
+<td>累计可写入的数据量指标（若厂商提供）</td>
+</tr>
+<tr>
+<td>Data Retention</td>
+<td>数据保持能力</td>
+</tr>
+<tr>
+<td>Operating Temperature</td>
+<td>工作温度范围</td>
+</tr>
+<tr>
+<td>Package</td>
+<td>封装形式及尺寸</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>开发注意事项</strong></p>
+<ul>
+<li><strong>擦写寿命</strong>：Flash 的擦写次数有限，应避免不必要的频繁写入。</li>
+<li><strong>掉电保护</strong>：非易失性不代表正在写入的数据一定安全，突然断电仍可能造成数据或文件系统损坏。</li>
+<li><strong>Cache 一致性</strong>：STM32H757 的 Cortex-M7 使用 D-Cache 时，采用 DMA 读写 SD NAND 需要注意缓存一致性及缓冲区所在 RAM 的可访问性。</li>
+<li><strong>设备状态</strong>：写入后应确认设备完成内部操作，再进行后续操作或断电。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-9">实验：SDNAD<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/sdnand-block/">SD NAND 块读写</a></h3><p class="minor">对照 SDMMC2 读回的末块数据验证写入结果。</p></div><div class="targets link"><a href="/labs/sdnand-block/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/017_SDMMC2_SDNAND_Last_Block_Read_Write_Verify" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h3 id="sec-9-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>利用 STM32H757 的 SDMMC2 外设，以四位总线模式访问 SD NAND 存储器，读取存储容量及扇区数据。通过对最后一个逻辑块进行数据备份、写入、回读校验及恢复操作，验证 SD NAND 的基本读写功能，并通过 USART1 输出实验结果。</p>
+<h3 id="sec-9-2">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/017_SDMMC2_SDNAND_Last_Block_Read_Write_Verify" target="_blank" rel="noopener noreferrer">017_SDMMC2_SDNAND_Last_Block_Read_Write_Verify</a></p>
+<p>CM7 通过 SDMMC2 读取 SD NAND 容量，备份最后一个逻辑块，写入并回读校验 512 字节测试数据，随后尝试恢复原始数据。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/fatfs-embedded-systems/" class="link">FatFs <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/eeprom-access-bl24c16f/" class="link">EEPROM <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">基本概念</a><a href="#sec-2" data-anchor="sec-2">内部组成</a><a href="#sec-3" data-anchor="sec-3">硬件接口</a><a href="#sec-4" data-anchor="sec-4">通信方式</a><a href="#sec-5" data-anchor="sec-5">存储组织与寻址方式</a><a href="#sec-6" data-anchor="sec-6">软件访问模型</a><a href="#sec-7" data-anchor="sec-7">与其他 NAND 存储器件的对比</a><a href="#sec-8" data-anchor="sec-8">工程应用</a><a href="#sec-9" data-anchor="sec-9">实验：SDNAD</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a><b>实验工程</b><a href="/labs/sdnand-block/">SD NAND 块读写</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

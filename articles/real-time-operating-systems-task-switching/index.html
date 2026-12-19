@@ -1,0 +1,63 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实时操作系统与任务切换 · Jace Lee</title><meta name="description" content="任务切换时，寄存器内容怎样保存到各自的任务栈？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="实时操作系统与任务切换 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/real-time-operating-systems-task-switching/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/real-time-operating-systems-task-switching/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/real-time-operating-systems-task-switching/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/real-time-operating-systems-task-switching/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
+      <h1>实时操作系统与任务切换</h1>
+      <div class="tags"><a href="/articles/?tag=%E4%BB%BB%E5%8A%A1%E8%B0%83%E5%BA%A6">任务调度</a><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">实时操作系统(RTOS)简介</a><a href="#sec-2" data-anchor="sec-2">上下文切换概念</a><a href="#sec-3" data-anchor="sec-3">ISR 与 Busy Waiting</a><a href="#sec-4" data-anchor="sec-4">线程的概念</a></details>
+      <div class="reading"><h2 id="sec-1">实时操作系统(RTOS)简介<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>性能指标:
+<ul>
+<li>实时性</li>
+<li>可靠</li>
+</ul>
+</li>
+<li>RTOS内核(kernel)
+<ul>
+<li>系统初始化</li>
+<li>线程调度</li>
+<li>线程通信</li>
+<li>线程同步</li>
+</ul>
+</li>
+</ul>
+</blockquote>
+<h2 id="sec-2">上下文切换概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>“上下文切换”是指操作系统暂停当前任务，将其 CPU 寄存器状态<strong>入栈</strong>保存到该任务的专属堆栈中，随后切换堆栈指针（SP），并<strong>出栈</strong>恢复下一个待运行任务的历史寄存器状态，以此实现 CPU 执行权的无缝交接。</p>
+<h2 id="sec-3">ISR 与 Busy Waiting<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ol>
+<li>什么是Busy Waiting(忙等待)？
+<ul>
+<li>忙等待就是 CPU 通过不停地执行死循环来检查某个外部条件是否达成，在条件满足前，CPU 像“监工”一样一刻不停地空转。</li>
+</ul>
+</li>
+<li>忙等待的局限性
+<ul>
+<li>它最大的问题是极度浪费 CPU 算力和电力，并且这种“死等”机制会霸占处理器，导致系统无法及时处理其他任务。</li>
+</ul>
+</li>
+<li>什么是 ISR（中断服务程序）？
+<ul>
+<li>ISR 是一段预设的“应急处理代码”，它让 CPU 能够平时专注做自己的事，只有当硬件发来“报警信号”时，才临时跳过去快速处理紧急事务，处理完再回来。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-4">线程的概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="723" height="304" src="/media/real-time-operating-systems-task-switching/task_switch_context.png" alt="任务切出与切入的数据流向" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/freertos-function-macro-names/" class="link">FreeRTOS 函数与宏命名约定 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/thread-safety-printf/" class="link">printf 的线程安全问题 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">实时操作系统(RTOS)简介</a><a href="#sec-2" data-anchor="sec-2">上下文切换概念</a><a href="#sec-3" data-anchor="sec-3">ISR 与 Busy Waiting</a><a href="#sec-4" data-anchor="sec-4">线程的概念</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

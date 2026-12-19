@@ -1,0 +1,111 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>串口不定长接收方法 · Jace Lee</title><meta name="description" content="帧长未知时，如何用空闲中断、协议字段或超时判断接收结束？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="串口不定长接收方法 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/uart-frame-boundary/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/uart-frame-boundary/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/uart-frame-boundary/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/uart-frame-boundary/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>串口不定长接收方法</h1>
+      <div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=IDLE">IDLE</a><span class="minor">约 3 分钟</span></div>
+      <div class="tags series-links">相关专题 <a href="/topics/uart-reception/#entry-uart-frame-boundary" class="link" data-series="uart-reception">串口接收与组帧</a></div>
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">空闲中断 IDLE</a><a href="#sec-2" data-anchor="sec-2">特定协议：帧头 / 帧尾 / 长度判断</a><a href="#sec-3" data-anchor="sec-3">超时判断</a></details>
+      <div class="reading"><p>—— 核心问题：<strong>不知道一帧有多少字节时，如何判断“一帧接收结束”。</strong></p>
+<h2 id="sec-1">空闲中断 IDLE<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>原理</p>
+<p>利用 USART 的 <strong>IDLE 空闲检测</strong>判断本轮数据已经停止发送。</p>
+<p>接收过程中持续收数据；当串口一段时间没有继续收到数据，产生 <strong>IDLE 中断</strong>，将当前已接收数据视为一帧。空闲中断可以配合普通接收中断，也可以配合 DMA。</p>
+</li>
+<li>
+<p>实现思路</p>
+<p><strong>接收中断 + IDLE：</strong></p>
+<p><code>RXNE接收 → 每字节存入缓冲区、RxCnt++ → IDLE产生 → RxLen=RxCnt → 置完成标志 → RxCnt清零</code></p>
+<p>这种方式的数据长度直接由软件累计的 <code>RxCnt</code> 得到。</p>
+<p><strong>DMA + IDLE：</strong></p>
+<p><code>DMA持续搬运数据 → IDLE产生 → 停止DMA → 根据DMA剩余计数计算RxLen → 置完成标志 → 重启DMA</code></p>
+<p>接收长度：<code>RxLen = DMA缓冲区总长度 - DMA剩余传输数量</code></p>
+</li>
+<li>
+<p>特点</p>
+<ul>
+<li>不需要提前知道数据长度。</li>
+<li>不依赖具体通信协议。</li>
+<li>DMA + IDLE 更适合数据量较大、连续接收的场景。</li>
+<li><strong>帧边界本质上由“数据流出现空闲”决定。</strong></li>
+<li>如果一帧内部本身存在较长发送间隔，可能被误认为帧结束。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-2">特定协议：帧头 / 帧尾 / 长度判断<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>原理</p>
+<p>由<strong>通信协议本身定义帧边界</strong>。协议中加入：</p>
+<ul>
+<li>固定帧头：确定一帧开始；</li>
+<li>长度字段：确定后续有效数据数量；</li>
+<li>固定帧尾：可用于确定/校验一帧结束。</li>
+</ul>
+<p>示例:帧头(0x5A 0xA5) + 长度(1 Byte) + 数据(N Byte)</p>
+</li>
+<li>
+<p>实现思路</p>
+<p>通常逐字节接收，相当于做一个简单的<strong>协议状态机</strong>：<code>等待帧头1 → 等待帧头2 → 获取长度N → 接收N字节数据 → 一帧完成</code></p>
+<p>当 <code>RxCnt == N + 3</code> 时认为整帧完成。</p>
+<p>如果加入帧尾，则接收完规定长度后，再检查帧尾是否正确，然后才认为该帧有效。</p>
+</li>
+<li>
+<p>特点</p>
+<p><strong>帧边界由协议决定，而不是串口发送间隔决定。</strong></p>
+<p>不怕一帧内部存在短暂停顿。</p>
+<p>能对数据进行格式校验，可靠性更高。</p>
+</li>
+</ol>
+<h2 id="sec-3">超时判断<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>原理</p>
+<p>思路与 IDLE 类似：<strong>只要连续一段时间没有收到新的字节，就认为这一帧结束。</strong></p>
+<p>区别在于：</p>
+<ul>
+<li>IDLE：使用 USART 外设自身的空闲检测；</li>
+<li>超时判断：由<strong>定时器/软件计时</strong>自己判断接收间隔。一般采用：<code>串口接收中断 + 超时检测</code></li>
+</ul>
+</li>
+<li>
+<p>实现思路</p>
+<p>每收到一个字节：<code>保存数据 → RxCnt++ → 标记正在接收 → 超时计数器清零</code></p>
+<p>之后定时器持续计时：<code>没有新字节 → Tick持续增加 → 超过阈值 → RxLen=RxCnt → 置完成标志</code></p>
+</li>
+<li>
+<p>超时时间</p>
+<p>超时阈值需要结合<strong>波特率和单字节传输时间</strong>设置。</p>
+<p>例如 8N1：<code>1字节 = 1起始位 + 8数据位 + 1停止位 = 10 bit</code>,9600 baud：</p>
+<p><code>Tbyte = 10 / 9600 ≈ 1.04 ms</code>.建议超时时间至少取约 <strong>1.5 × 单字节传输时间</strong>，也可以适当放大。</p>
+</li>
+<li>
+<p>定时方式</p>
+<p><strong>硬件定时器</strong>：精度高，可获得较细的时间分辨率。</p>
+<p><strong>软件计时 / SysTick</strong>：节省硬件定时器，但最小分辨率受 SysTick 周期限制。</p>
+</li>
+<li>
+<p>特点</p>
+<ul>
+<li>不需要固定协议和固定长度。</li>
+<li>超时时间可以自行控制。</li>
+<li>参数需要根据波特率和发送特性合理设置。</li>
+<li>阈值太短容易拆帧；太长则帧完成判定延迟增加。</li>
+</ul>
+</li>
+</ol>
+</div>
+      <div class="note series" data-topic="uart-reception" hidden><a href="/topics/uart-reception/#entry-uart-frame-boundary" class="link">串口接收与组帧　·　3 / 6</a>
+   <div class="neighbors"><a href="/articles/uart-driver-layers/?topic=uart-reception"><small>上一篇</small><span>串口驱动分层设计</span></a><a href="/articles/ring-buffer/?topic=uart-reception"><small>下一篇</small><span>环形缓冲区的设计与实现</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/high-speed-uart-driver-freertos/" class="link">FreeRTOS 高速串口驱动框架 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/state-machine-uart-reception/" class="link">串口接收状态机 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">空闲中断 IDLE</a><a href="#sec-2" data-anchor="sec-2">特定协议：帧头 / 帧尾 / 长度判断</a><a href="#sec-3" data-anchor="sec-3">超时判断</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,297 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Running code from RAM · Jace Lee</title><meta name="description" content="Distinguish load and execution addresses and verify where a function actually runs."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Running code from RAM · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/running-code-ram/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/running-code-ram/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/running-code-ram/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/running-code-ram/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Running code from RAM</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32H757">STM32H757</a><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">5 min read</span></div>
+      
+      <div class="note fallback"><p>Distinguish load and execution addresses and verify where a function actually runs.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">基本认识与应用场景</a><a href="#sec-2" data-anchor="sec-2">核心机制：LMA 与 VMA</a><a href="#sec-3" data-anchor="sec-3">RAM 函数的实现方式</a><a href="#sec-4" data-anchor="sec-4">STM32H757 中的使用注意事项</a><a href="#sec-5" data-anchor="sec-5">如何验证程序在 RAM 中运行</a><a href="#sec-6" data-anchor="sec-6">其他 RAM 运行方案</a><a href="#sec-7" data-anchor="sec-7">实验：RAM</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">实验目的</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">参考结果</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">基本认识与应用场景<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是 RAM 运行?</strong></p>
+<p>MCU 通常将程序存储在 Flash 中，上电后 CPU 直接从 Flash 中取指并执行。但程序的存储位置和执行位置并不一定相同，也可以将程序存储在 Flash 中，上电后将其拷贝到 RAM，再由 CPU 从 RAM 中取指执行。</p>
+<table>
+<thead>
+<tr>
+<th>运行方式</th>
+<th>程序存储位置</th>
+<th>程序执行位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>常规运行</td>
+<td>Flash</td>
+<td>Flash</td>
+</tr>
+<tr>
+<td>部分程序在 RAM 运行</td>
+<td>Flash</td>
+<td>部分 Flash、部分 RAM</td>
+</tr>
+<tr>
+<td>整体程序在 RAM 运行</td>
+<td>Flash 等非易失性存储器</td>
+<td>RAM</td>
+</tr>
+</tbody>
+</table>
+<p>由于 RAM 具有易失性，因此通常仍需要 Flash 来持久化存储程序。</p>
+</li>
+<li>
+<p><strong>为什么要在 RAM 中运行程序</strong></p>
+<table>
+<thead>
+<tr>
+<th>应用场景</th>
+<th>目的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IAP / OTA 固件升级</td>
+<td>避免擦写 Flash 时影响 CPU 取指</td>
+</tr>
+<tr>
+<td>性能优化</td>
+<td>降低关键代码的访问延迟，提高实时性</td>
+</tr>
+<tr>
+<td>动态代码加载</td>
+<td>在运行期间加载并执行新的程序代码</td>
+</tr>
+<tr>
+<td>特殊启动与调试</td>
+<td>支持 RAM Boot、Bootloader 加载等方案</td>
+</tr>
+</tbody>
+</table>
+<p>实际嵌入式开发中，通常采用<strong>Flash 正常启动 + 局部函数在 RAM 中运行</strong>的方案，以减少 RAM 空间占用。</p>
+</li>
+</ol>
+<h2 id="sec-2">核心机制：LMA 与 VMA<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>链接器在分配程序的存储空间时，涉及两个重要的地址概念。</p>
+<table>
+<thead>
+<tr>
+<th>念</th>
+<th>英文全称</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LMA</td>
+<td>Load Memory Address</td>
+<td>加载地址，程序镜像中该段的存放地址</td>
+</tr>
+<tr>
+<td>VMA</td>
+<td>Virtual Memory Address</td>
+<td>运行地址，程序运行时实际使用的地址</td>
+</tr>
+</tbody>
+</table>
+<p>对于普通函数，LMA 和 VMA 通常都位于 Flash；对于 RAM 函数，LMA 位于 Flash，VMA 位于 RAM。</p>
+<p><img data-no-lazy="" width="740" height="306" src="/media/running-code-ram/ram_function_addresses.png" alt="RAM 函数的加载地址、运行地址与启动复制" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>这种机制与 <code>.data</code> 段的初始化类似：<code>.data</code> 段拷贝的是变量的初始值，而 <code>.RamFunc</code> 段拷贝的是可执行的机器指令。</p>
+<h2 id="sec-3">RAM 函数的实现方式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>以 STM32 + GCC 工具链为例，主要涉及三个部分：<strong>函数段属性、链接脚本、启动文件</strong>。</p>
+<ol>
+<li>
+<p><strong>C 源文件：标记目标函数</strong></p>
+<p>通过 <code>section</code> 属性，将指定函数放入 <code>.RamFunc</code> 段。</p>
+<pre><code class="language-c">__attribute__((section(<span class="hljs-string">".RamFunc"</span>), noinline))
+<span class="hljs-type">void</span> <span class="hljs-title function_">MyRamFunction</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">/* 需要在 RAM 中执行的代码 */</span>
+}
+</code></pre>
+</li>
+<li>
+<p><strong>链接脚本（.ld）：分配存储空间</strong></p>
+<p>定义 <code>.RamFunc</code> 段，指定其加载地址和运行地址。</p>
+<pre><code class="language-ld">_siramfunc = LOADADDR(.RamFunc);
+
+.RamFunc :
+{
+    . = ALIGN(4);
+    _sramfunc = .;
+
+    *(.RamFunc)
+    *(.RamFunc*)
+
+    . = ALIGN(4);
+    _eramfunc = .;
+} &gt;RAM_D1 AT&gt;FLASH
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>关键语法或符号</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&gt;RAM_D1</code></td>
+<td>指定 VMA 所在区域</td>
+</tr>
+<tr>
+<td><code>AT&gt;FLASH</code></td>
+<td>指定 LMA 所在区域</td>
+</tr>
+<tr>
+<td><code>_siramfunc</code></td>
+<td>Flash 中的起始地址</td>
+</tr>
+<tr>
+<td><code>_sramfunc</code></td>
+<td>RAM 中的起始地址</td>
+</tr>
+<tr>
+<td><code>_eramfunc</code></td>
+<td>RAM 中的结束地址（不包含）</td>
+</tr>
+</tbody>
+</table>
+<p>其中 <code>RAM_D1</code> 和 <code>FLASH</code> 是链接脚本 <code>MEMORY</code> 中定义的区域名称，并非固定关键字。</p>
+</li>
+<li>
+<p><strong>启动文件（startup.s）：完成代码拷贝</strong></p>
+<p>在 <code>Reset_Handler</code> 中增加拷贝逻辑，根据链接脚本提供的三个地址符号，将 <code>.RamFunc</code> 段从 Flash 拷贝到 RAM，确保在首次调用前完成初始化。</p>
+<p>其核心逻辑与 <code>.data</code> 段的初始化一致。</p>
+</li>
+<li>
+<p><strong>整体运行流程</strong></p>
+<p><img data-no-lazy="" width="745" height="295" src="/media/running-code-ram/ram_function_lifecycle.png" alt="从标记 RAM 函数到处理器取指的过程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>部分 STM32CubeMX 生成的 GCC 工程已经将 <code>.RamFunc</code> 合并到了 <code>.data</code> 输出段中，可以复用原有的启动拷贝机制，不需要重复修改启动文件。实际开发时应先检查工程的链接脚本。</p>
+</li>
+</ol>
+<h2 id="sec-4">STM32H757 中的使用注意事项<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>RAM 区域的选择</strong></p>
+<table>
+<thead>
+<tr>
+<th>存储区域</th>
+<th>起始地址</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ITCM RAM</td>
+<td><code>0x00000000</code></td>
+<td>M7 内核高速、实时性要求较高的代码</td>
+</tr>
+<tr>
+<td>AXI SRAM</td>
+<td><code>0x24000000</code></td>
+<td>普通 RAM 函数及较大规模代码</td>
+</tr>
+<tr>
+<td>DTCM RAM</td>
+<td><code>0x20000000</code></td>
+<td>主要用于高速数据、栈等</td>
+</tr>
+</tbody>
+</table>
+<p>对于 STM32H757 的 M7 内核，ITCM RAM 是专门适合存放实时性要求较高的指令代码的存储区域，容量为 64 KiB。</p>
+</li>
+<li>
+<p><strong>Cache 一致性</strong></p>
+<p>如果在 Cache 已启用的情况下，将代码拷贝到可缓存的 RAM 区域，需要考虑指令与数据的 Cache 一致性。</p>
+<ul>
+<li>Clean D-Cache：将新写入的机器指令同步到内存。</li>
+<li>Invalidate I-Cache：避免 CPU 读取旧的指令。</li>
+<li>DSB / ISB：保证内存操作与后续取指的同步。</li>
+</ul>
+<p>若在 Cache 启用前已经完成拷贝，通常不需要额外维护 Cache。</p>
+</li>
+<li>
+<p><strong>MPU 权限与代码依赖</strong></p>
+<p>目标 RAM 区域必须允许 CPU 执行指令，即不能被 MPU 设置为 XN（Execute Never）。</p>
+<p>将一个函数放入 RAM，并不意味着它调用的其他函数、访问的全局常量以及中断服务函数也会自动转移到 RAM。</p>
+</li>
+<li>
+<p><strong>Flash 双 Bank 机制</strong></p>
+<p>STM32H757 支持 RWW（Read While Write，读写并行），当 CPU 从一个 Bank 取指时，可以对另一个 Bank 进行擦写。</p>
+<p>因此，IAP 升级并不一定需要将 Flash 擦写函数放到 RAM 中。主要是在擦写当前取指所在的 Bank，同时又需要保持程序正常执行时，才需要考虑这一方案，并确保相关代码和数据不依赖正在擦写的 Bank。</p>
+</li>
+</ol>
+<h2 id="sec-5">如何验证程序在 RAM 中运行<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>验证方式</th>
+<th>验证内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查看 <code>.map</code> 文件</td>
+<td>确认目标函数的 VMA 在 RAM，LMA 在 Flash</td>
+</tr>
+<tr>
+<td>打印函数地址</td>
+<td>确认函数地址位于目标 RAM 区域</td>
+</tr>
+<tr>
+<td>调试器查看 PC 寄存器</td>
+<td>在目标函数中设置断点，确认 CPU 实际执行的指令地址位于 RAM</td>
+</tr>
+</tbody>
+</table>
+<p>其中，查看 <code>.map</code> 文件可以验证链接配置是否正确，而查看 PC 寄存器可以验证程序是否真正从 RAM 中取指执行。</p>
+<h2 id="sec-6">其他 RAM 运行方案<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>除了通过 <code>.RamFunc</code> 实现局部函数在 RAM 中运行，还有两种方案：</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>实现方式</th>
+<th>应用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>局部 RAM 运行</td>
+<td>指定函数链接到 RAM，上电后拷贝</td>
+<td>IAP、性能优化</td>
+</tr>
+<tr>
+<td>整体 RAM 运行</td>
+<td>将整个应用程序链接到 RAM，通过启动程序或 Bootloader 加载执行</td>
+<td>特殊启动、RAM 调试</td>
+</tr>
+<tr>
+<td>动态代码加载</td>
+<td>运行期间接收机器代码，加载到 RAM 后执行</td>
+<td>动态功能加载</td>
+</tr>
+</tbody>
+</table>
+<p>整体 RAM 运行还需要考虑启动入口、栈指针、中断向量表及 VTOR 配置；动态代码加载则需要额外考虑代码重定位、Thumb 状态和安全性。</p>
+<h2 id="sec-7">实验：RAM<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/cm7-dtcm/">CM7 code in DTCM</a></h3><p class="minor">Check execution from the specified RAM region.</p></div><div class="targets link"><a href="/en/labs/cm7-dtcm/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/022_CM7_DTCM_Function_Execution" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-7-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在 STM32H757 的 CM7 上，将用 <code>__RAM_FUNC</code> 标记的函数链接到 <code>.RamFunc</code> 段。固件烧录到 Flash 后，复位时由启动代码将该段复制到 DTCM。通过 USART1 对比普通函数与 RAM 函数的入口地址，并观察 PB1 上的 LED 翻转，理解函数的<strong>加载地址</strong>和<strong>运行地址</strong>如何配合。</p>
+<h3 id="sec-7-2">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/022_CM7_DTCM_Function_Execution" target="_blank" rel="noopener noreferrer">022_CM7_DTCM_Function_Execution</a></p>
+<p>CM7 启动时将 <code>.RamFunc</code> 从 Flash 复制到 DTCM，通过 USART1 输出函数地址，并调用 DTCM 中的函数翻转 PB1 LED。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/programming-internal-flash-stm32h7/" class="link">Programming internal flash on STM32H7 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32h757xih6-boot-sequence/" class="link">STM32H757XIH6 boot sequence <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">基本认识与应用场景</a><a href="#sec-2" data-anchor="sec-2">核心机制：LMA 与 VMA</a><a href="#sec-3" data-anchor="sec-3">RAM 函数的实现方式</a><a href="#sec-4" data-anchor="sec-4">STM32H757 中的使用注意事项</a><a href="#sec-5" data-anchor="sec-5">如何验证程序在 RAM 中运行</a><a href="#sec-6" data-anchor="sec-6">其他 RAM 运行方案</a><a href="#sec-7" data-anchor="sec-7">实验：RAM</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">实验目的</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">参考结果</a><b>Labs</b><a href="/en/labs/cm7-dtcm/">CM7 code in DTCM</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

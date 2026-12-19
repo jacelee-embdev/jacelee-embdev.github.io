@@ -1,0 +1,112 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Detecting clicks and long presses with external interrupts · Jace Lee</title><meta name="description" content="Follow the button logic, firmware implementation and debugging process."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Detecting clicks and long presses with external interrupts · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/detecting-clicks-long-presses-external-interrupts/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/detecting-clicks-long-presses-external-interrupts/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/detecting-clicks-long-presses-external-interrupts/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/detecting-clicks-long-presses-external-interrupts/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Detecting clicks and long presses with external interrupts</h1>
+      <div class="tags"><a href="/en/articles/?tag=MCUs%20%26%20hardware">MCUs &amp; hardware</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Follow the button logic, firmware implementation and debugging process.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">调试思路</a><a href="#sec-2" data-anchor="sec-2">按键业务逻辑</a><a href="#sec-3" data-anchor="sec-3">工程实现</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">调试思路<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>调试 RTOS 卡死问题时，不要只观察程序表面现象，而应沿着实际执行路径逐步定位：</p>
+<pre><code class="language-text">复现问题
+→ 查看调用栈
+→ 判断卡在哪个函数
+→ 使用断点缩小范围
+→ 不断进入调用的子程序，缩小至出问题的地方
+</code></pre>
+</blockquote>
+<h2 id="sec-2">按键业务逻辑<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>按键按下</p>
+<blockquote>
+<ul>
+<li>引脚由高电平变为低电平，触发下降沿中断。</li>
+<li>中断服务函数记录下降沿类型和当前时间 <code>T1</code>。</li>
+<li>通过 <code>xQueueSendFromISR()</code> 将事件发送到按键内部队列。</li>
+<li>将中断触发方式切换为上升沿，等待按键释放。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>按键释放</p>
+<blockquote>
+<p>引脚由低电平恢复为高电平，触发上升沿中断。</p>
+<p>中断服务函数记录上升沿类型和当前时间 <code>T2</code>。</p>
+<p>将事件发送到按键内部队列。</p>
+<p>将中断触发方式重新切换为下降沿，等待下一次按键按下。</p>
+</blockquote>
+</li>
+<li>
+<p>按键线程处理（状态机）</p>
+<blockquote>
+<p><strong>状态 0：等待下降沿</strong></p>
+<ol>
+<li>
+<p>收到下降沿：保存按下时间 <code>T1</code>，切换到状态 1。</p>
+</li>
+<li>
+<p>收到上升沿：判定为异常事件，不进行处理。</p>
+<p><strong>状态 1：等待上升沿</strong></p>
+</li>
+</ol>
+<ul>
+<li>收到上升沿：取得释放时间 <code>T2</code>。</li>
+<li>计算按键持续时间：press_time = T2 - T1;
+<ul>
+<li>小于 <code>10 ms</code>：无效按键；</li>
+<li>小于 <code>500 ms</code>：短按；</li>
+<li>大于 <code>500 ms</code>：长按；</li>
+</ul>
+</li>
+<li>判断完成后，重新回到状态 0，等待下一次下降沿。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>发送按键结果</p>
+<blockquote>
+<p>按键线程完成判断后，不再发送原始的下降沿、上升沿信息，而是将最终的按键结果发送到 <code>key_queue</code>：</p>
+<ul>
+<li><code>KEY_SHORT_PRESSED</code>：短按；</li>
+<li><code>KEY_LONG_PRESSED</code>：长按。</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-3">工程实现<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/009_FreeRTOS_Button_EXTI_V1" target="_blank" rel="noopener noreferrer">工程源码</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/009_FreeRTOS_Button_EXTI_V1" target="_blank" rel="noopener noreferrer">009_FreeRTOS_Button_EXTI_V1</a></td>
+<td>外部中断上报按键边沿，任务识别事件</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/009_FreeRTOS_Button_EXTI_V1/BSP/key/src/bsp_key.c#L182" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">bsp_key.c L182</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/009_FreeRTOS_Button_EXTI_V1/BSP/key/src/bsp_key.c#L54" title="key_task_entry" target="_blank" rel="noopener noreferrer">bsp_key.c L54</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/009_FreeRTOS_Button_EXTI_V1/Core/Src/freertos.c#L126" title="StartDefaultTask" target="_blank" rel="noopener noreferrer">freertos.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/button-isr-v1/">Button interrupts V1</a></h3><p class="minor">Send an interrupt event to a FreeRTOS task.</p></div><div class="targets link"><a href="/en/labs/button-isr-v1/">Notes 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/009_FreeRTOS_Button_EXTI_V1" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/cortex-m4f-registers-exception-stacking/" class="link">Cortex-M4F registers and exception stacking <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/pending-interrupts-two-ways-miss-event/" class="link">Pending interrupts and two ways to miss an event <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">调试思路</a><a href="#sec-2" data-anchor="sec-2">按键业务逻辑</a><a href="#sec-3" data-anchor="sec-3">工程实现</a><b>Labs</b><a href="/en/labs/button-isr-v1/">Button interrupts V1</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

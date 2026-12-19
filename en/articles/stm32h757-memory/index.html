@@ -1,0 +1,231 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Memory layout on the STM32H757 · Jace Lee</title><meta name="description" content="Map the internal RAM banks and decide where to place project data."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Memory layout on the STM32H757 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32h757-memory/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32h757-memory/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32h757-memory/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/stm32h757-memory/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Memory layout on the STM32H757</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">6 min read</span></div>
+      <div class="tags series-links">In this series <a href="/en/topics/dual-core-ipc/#entry-stm32h757-memory" class="link" data-series="dual-core-ipc">STM32H757 inter-core communication</a></div>
+      <div class="note fallback"><p>Map the internal RAM banks and decide where to place project data.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">内存架构概述</a><a href="#sec-2" data-anchor="sec-2">Flash 与 RAM</a><a href="#sec-3" data-anchor="sec-3">STM32H757 内部 RAM 分区</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">ITCM 与 DTCM</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">AXI SRAM</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">SRAM1、SRAM2、SRAM3</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">SRAM4 与 Backup SRAM</a><a href="#sec-4" data-anchor="sec-4">内存分配与项目开发注意事项</a></details>
+      <div class="reading" lang="zh-CN"><p><img data-no-lazy="" width="1803" height="1850" src="/media/stm32h757-memory/internal_memory_map.png.webp" data-original="/media/stm32h757-memory/internal_memory_map.png" alt="STM32H757XIH6 内部存储区域分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-1">内存架构概述<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>STM32H757XIH6 采用 <strong>Cortex-M7 + Cortex-M4 异构双核架构</strong>，M7 最高运行频率为 480 MHz，M4 为 240 MHz。</p>
+<p>与常见的 STM32F1、F4 相比，H757 的内存结构更加分散，不同内存区域在访问速度、总线连接、DMA 可访问性及用途上存在区别。</p>
+<p>芯片将系统划分为三个总线与电源域：</p>
+<ul>
+<li><strong>D1 域</strong>：以 Cortex-M7、高性能总线和高速存储资源为主。</li>
+<li><strong>D2 域</strong>：包含 Cortex-M4、部分 SRAM 以及大量通信外设。</li>
+<li><strong>D3 域</strong>：主要负责系统控制、低功耗管理及部分存储资源。</li>
+</ul>
+<p>这样设计主要是为了让不同内核、外设和 DMA 能够通过各自的总线访问内存，减少访问冲突，并支持双核协作和分域低功耗管理。</p>
+<h2 id="sec-2">Flash 与 RAM<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ul>
+<li><strong>Flash</strong>：非易失性存储器，用于保存程序代码、常量及配置数据。H757 内置 2 MB Flash，分为两个 1 MB Bank，可用于双 Bank 更新、Bootloader 等设计。</li>
+<li><strong>RAM</strong>：易失性存储器，用于保存程序运行时的数据，包括全局变量、栈、堆及各种缓冲区。H757 内部具有多个独立的 RAM 区域，总容量为 <strong>1060 KB</strong>（包含 4 KB Backup SRAM）。ST 官方也常将其概括为约 1 MB RAM。</li>
+</ul>
+<h2 id="sec-3">STM32H757 内部 RAM 分区<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>以下容量与地址依据 ST 官方 STM32H757 数据手册及 RM0399 参考手册整理。地址主要用于理解内存映射和后续修改链接脚本。</p>
+<table>
+<thead>
+<tr>
+<th><strong>内存区域</strong></th>
+<th><strong>容量</strong></th>
+<th><strong>起始地址</strong></th>
+<th><strong>所属区域</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ITCM</td>
+<td>64 KB</td>
+<td>0x00000000</td>
+<td>M7 专用</td>
+</tr>
+<tr>
+<td>DTCM</td>
+<td>128 KB</td>
+<td>0x20000000</td>
+<td>M7 专用</td>
+</tr>
+<tr>
+<td>AXI SRAM</td>
+<td>512 KB</td>
+<td>0x24000000</td>
+<td>D1</td>
+</tr>
+<tr>
+<td>SRAM1</td>
+<td>128 KB</td>
+<td>0x30000000</td>
+<td>D2</td>
+</tr>
+<tr>
+<td>SRAM2</td>
+<td>128 KB</td>
+<td>0x30020000</td>
+<td>D2</td>
+</tr>
+<tr>
+<td>SRAM3</td>
+<td>32 KB</td>
+<td>0x30040000</td>
+<td>D2</td>
+</tr>
+<tr>
+<td>SRAM4</td>
+<td>64 KB</td>
+<td>0x38000000</td>
+<td>D3</td>
+</tr>
+<tr>
+<td>Backup SRAM</td>
+<td>4 KB</td>
+<td>0x38800000</td>
+<td>备份域</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sec-3-1">ITCM 与 DTCM<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>TCM（Tightly Coupled Memory，紧耦合存储器）通过专用接口连接 Cortex-M7，不需要通过普通系统总线访问，具有低延迟、确定性较强的特点。</p>
+<p><strong>ITCM（Instruction TCM）——高速指令存储器</strong></p>
+<p>主要用于存放对执行速度和实时性要求较高的代码，例如关键中断服务程序、时间敏感的控制算法等。</p>
+<p><strong>DTCM（Data TCM）——高速数据存储器</strong></p>
+<p>主要用于存放 M7 频繁访问的数据，例如实时控制变量、中断处理数据，以及对访问延迟要求较高的栈、堆等。</p>
+<p>两者的区别：</p>
+<table>
+<thead>
+<tr>
+<th><strong>对比</strong></th>
+<th><strong>ITCM</strong></th>
+<th><strong>DTCM</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>核心用途</td>
+<td>存放关键代码</td>
+<td>存放关键数据</td>
+</tr>
+<tr>
+<td>主要访问</td>
+<td>M7 取指</td>
+<td>M7 数据读写</td>
+</tr>
+<tr>
+<td>特点</td>
+<td>执行延迟低</td>
+<td>数据访问延迟低</td>
+</tr>
+<tr>
+<td>容量</td>
+<td>64 KB</td>
+<td>128 KB</td>
+</tr>
+</tbody>
+</table>
+<p>需要注意，<strong>TCM 并不是普通的共享 SRAM</strong>。它们专门服务于 Cortex-M7，普通 DMA1、DMA2 无法直接访问，但 <strong>MDMA 可以通过 M7 的专用从接口访问</strong>。</p>
+<h3 id="sec-3-2">AXI SRAM<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>AXI SRAM 位于 D1 域，容量为 <strong>512 KB</strong>，是芯片内部最大的一块连续通用 SRAM。</p>
+<p>它通过 AXI 总线连接系统，适合存放：</p>
+<ul>
+<li>较大的数组和数据缓冲区</li>
+<li>图像帧缓冲区（Frame Buffer）</li>
+<li>普通应用数据及需要较大空间的动态数据</li>
+</ul>
+<p>与 DTCM 相比，AXI SRAM 的容量更大，而且可供其他总线主设备访问，通用性更强。但其访问延迟受到总线和 Cache 配置等因素影响，不具有 TCM 那样直接的访问特性。</p>
+<p><strong>AXI SRAM 与 ITCM/DTCM 的主要区别，是大容量通用存储与低延迟专用存储之间的取舍。</strong></p>
+<h3 id="sec-3-3">SRAM1、SRAM2、SRAM3<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>这三块内存均位于 D2 域，通过 AHB 总线访问，总容量为 288 KB。</p>
+<ul>
+<li><strong>SRAM1 / SRAM2</strong>：适合 Cortex-M4 的代码或运行数据，也常用于 DMA 收发缓冲区。</li>
+<li><strong>SRAM3</strong>：容量较小，适合 Ethernet、USB 等外设的数据缓冲，也可以用于双核共享数据。</li>
+</ul>
+<p>需要明确，<strong>D2 SRAM 并不是 Cortex-M4 独占的内存</strong>。M7 也可以通过总线访问，因此可以按照应用需求划分为 M4 专用区、DMA 缓冲区或双核共享区。</p>
+<p>在双核项目中，两核访问同一块 SRAM 时，还需要通过 HSEM 等机制实现必要的同步，避免数据竞争。</p>
+<h3 id="sec-3-4">SRAM4 与 Backup SRAM<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>这两块内存都位于 D3 相关区域，但用途存在明显区别。</p>
+<p><strong>SRAM4（64 KB）</strong></p>
+<p>属于普通系统 SRAM，可以被多个总线主设备访问，适用于 D3 域的 BDMA 缓冲区、双核共享数据，以及部分低功耗场景下的数据保留。</p>
+<p>在特定低功耗模式下，即使 D1、D2 域关闭，也可以通过相应配置保留 SRAM4 中的数据。但它并不是断电后自动保存数据的非易失性存储器。</p>
+<p><strong>Backup SRAM（4 KB）</strong></p>
+<p>属于备份域，主要用于保存少量需要在低功耗或主电源切换期间保留的数据，例如运行状态、唤醒信息、计数值及 RTC 配套数据。</p>
+<p>它与普通 SRAM 最大的区别是：<strong>在具备 VBAT 备份供电及正确配置的前提下，即使主电源 VDD 断开，也可以继续保存数据。</strong></p>
+<p>结合当前开发板手册：</p>
+<ul>
+<li>VBAT 默认由 VDD 供电。</li>
+<li>开发板引出了 VBAT 引脚，可外接纽扣电池。</li>
+<li>若没有外部备份电源，不能保证主电源断开后 Backup SRAM 的数据仍然保留。</li>
+</ul>
+<h2 id="sec-4">内存分配与项目开发注意事项<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>理解 H7 内存布局，重点不在于记住每一块内存的地址，而是明确 <strong>CPU、DMA 与各块内存之间的访问关系</strong>。</p>
+<ol>
+<li>
+<p><strong>根据用途选择内存</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>应用需求</strong></th>
+<th><strong>优先考虑</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M7 高实时性关键代码</td>
+<td>ITCM</td>
+</tr>
+<tr>
+<td>M7 高频访问的重要数据</td>
+<td>DTCM</td>
+</tr>
+<tr>
+<td>大型数组、图像缓冲区</td>
+<td>AXI SRAM</td>
+</tr>
+<tr>
+<td>普通 DMA 收发缓冲区</td>
+<td>SRAM1 / SRAM2</td>
+</tr>
+<tr>
+<td>M4 运行数据、双核共享数据</td>
+<td>D2 SRAM</td>
+</tr>
+<tr>
+<td>D3 域 BDMA、特定低功耗数据</td>
+<td>SRAM4</td>
+</tr>
+<tr>
+<td>VBAT 供电下需要保留的小数据</td>
+<td>Backup SRAM</td>
+</tr>
+</tbody>
+</table>
+<p>这只是常见的内存分配思路，具体还需要结合外设所用的 DMA 控制器、总线访问权限和缓存配置确定。</p>
+</li>
+<li>
+<p><strong>DMA 与 Cache 的问题</strong></p>
+<p>要特别注意两个问题。</p>
+<p><strong>第一，DMA 并不是可以访问所有 RAM。</strong></p>
+<p>例如，DMA1/DMA2 无法直接访问 ITCM、DTCM。如果把普通 DMA 的缓冲区放在 DTCM，即使 CPU 能正常读写，也可能导致 DMA 无法完成传输。</p>
+<p><strong>第二，DMA 与 Cortex-M7 之间存在 Cache 一致性问题。</strong></p>
+<p>M7 具有 I-Cache 和 D-Cache。当 DMA 与 CPU 共同访问可缓存的 SRAM 区域时，CPU Cache 中的数据可能与实际 SRAM 内容不一致。</p>
+<p>常见解决思路是使用 MPU 将 DMA 缓冲区配置为不可缓存，或者在合适的时机进行 D-Cache Clean / Invalidate 操作。</p>
+</li>
+<li>
+<p><strong>内存位置并非由变量类型决定</strong></p>
+<p>同一个 <code>uint8_t</code> 数组可以存放在 DTCM、AXI SRAM 或 D2 SRAM 中，具体取决于链接脚本、段属性与内存分配策略。</p>
+<p>因此，项目中不仅要考虑数据的大小，还要考虑它最终被分配到哪块内存、谁需要访问，以及对应的总线和 Cache 属性。</p>
+<p>这也是后续学习 STM32H7 的 <strong>DMA、MPU 和 Cache</strong> 时，必须先理解内存布局的原因。</p>
+</li>
+</ol>
+</div>
+      <div class="note series" data-topic="dual-core-ipc" hidden><a href="/en/topics/dual-core-ipc/#entry-stm32h757-memory" class="link">STM32H757 inter-core communication　·　2 / 5</a>
+   <div class="neighbors"><a href="/en/articles/stm32h757-dual-core/?topic=dual-core-ipc"><small>Previous</small><span>Meet the dual-core STM32H757XIH6</span></a><a href="/en/articles/stm32h757-cache/?topic=dual-core-ipc"><small>Next</small><span>Instruction and data caches</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/memory-protection-unit-mpu/" class="link">The memory protection unit (MPU) <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/interrupt-priorities-external-interrupts/" class="link">Interrupt priorities and external interrupts <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">内存架构概述</a><a href="#sec-2" data-anchor="sec-2">Flash 与 RAM</a><a href="#sec-3" data-anchor="sec-3">STM32H757 内部 RAM 分区</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">ITCM 与 DTCM</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">AXI SRAM</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">SRAM1、SRAM2、SRAM3</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">SRAM4 与 Backup SRAM</a><a href="#sec-4" data-anchor="sec-4">内存分配与项目开发注意事项</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

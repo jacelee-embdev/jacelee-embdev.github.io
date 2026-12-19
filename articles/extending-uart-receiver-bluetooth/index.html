@@ -1,0 +1,54 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从 UART 接收扩展到蓝牙接收 · Jace Lee</title><meta name="description" content="配置蓝牙模块与上位机虚拟串口，复用已有的接收逻辑。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="从 UART 接收扩展到蓝牙接收 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/extending-uart-receiver-bluetooth/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/extending-uart-receiver-bluetooth/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/extending-uart-receiver-bluetooth/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/extending-uart-receiver-bluetooth/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>从 UART 接收扩展到蓝牙接收</h1>
+      <div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE">通信协议</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">蓝牙模块设置</a><a href="#sec-2" data-anchor="sec-2">PC 端蓝牙串口虚拟化</a></details>
+      <div class="reading"><p><em>从 UART 接收扩展为 Bluetooth 接收不涉及软件的修改，仅为硬件修改。</em></p>
+<h2 id="sec-1">蓝牙模块设置<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>进入 AT 模式并连接串口</p>
+<p>HC-05 长按按键/KEY 后上电进入 AT 模式，AT 模式通常使用 <code>38400</code> 波特率；串口助手发送 <code>AT</code>，返回 <code>OK</code> 即连接正常。</p>
+</li>
+<li>
+<p>修改通信波特率</p>
+<p>查询 <code>AT+UART?</code>，将数据透传波特率统一设置为 MCU 使用的 <code>115200</code>：<code>AT+UART=115200,0,0</code>。注意 AT 模式的 <code>38400</code> 和正常透传模式的 <code>115200</code> 是两回事。</p>
+</li>
+<li>
+<p>设置从机模式</p>
+<p>发送 <code>AT+ROLE?</code>，PC 主动连接 HC-05 时应为 <code>+ROLE:0</code>；如果不是，则执行 <code>AT+ROLE=0</code>。</p>
+</li>
+<li>
+<p>确认配对密码</p>
+<p>发送 <code>AT+PSWD?</code> 查询密码，一般为 0000 或<code>1234</code>，后续 PC 配对时使用。</p>
+</li>
+<li>
+<p>最终检查</p>
+<p>依次执行 <code>AT+ROLE?</code>、<code>AT+PSWD?</code>、<code>AT+UART?</code>，确认最终配置为 <code>ROLE=0</code>、<code>PSWD=1234</code>、<code>UART=115200,0,0</code>。之后重新上电进入正常透传模式，MCU UART 同样设置为 <code>115200</code>。</p>
+</li>
+</ol>
+<h2 id="sec-2">PC 端蓝牙串口虚拟化<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><a href="https://blog.csdn.net/TENET123/article/details/139554032" target="_blank" rel="noopener noreferrer">参考教程</a></p>
+<p>PC 端按参考教程配置：打开电脑蓝牙并给 HC-05 上电 → 添加蓝牙设备 → 打开“更多蓝牙设置” → 进入“COM 端口” → “添加” → 选择“传出” → 浏览并选择 HC-05 → 输入配对密码 <code>1234</code> → 完成后生成“蓝牙链接上的标准串行端口（COMxx）”，上位机直接选择该 COM 口通信即可。</p>
+<blockquote>
+<ul>
+<li>Bug:Win11 能创建 COM 口但无法通信</li>
+</ul>
+<p>Win11 的“蓝牙设备发现”如果处于<strong>默认</strong>模式，可能在普通蓝牙搜索中找不到 HC-05，也不会要求输入 <code>0000/1234</code>；但在“更多蓝牙设置 → COM 端口 → 添加 → 传出”中却仍能找到 HC-05 并创建虚拟 COM 口。此时上位机虽然能看到该串口，但一打开就可能长时间卡死，最后提示打开失败，因为实际上还没有完成真正的 Bluetooth Classic / SPP 配对。</p>
+<p>解决方法：<strong>先删除之前的 HC-05 和虚拟 COM 口，然后进入 设置 → 蓝牙和设备 → 设备 → 蓝牙设备发现，将“默认”改为“高级”，再重新添加 HC-05。这时 Windows 会正常要求输入 <code>1234</code>，完成认证后再建立虚拟 COM 口，即可正常双向通信。</strong></p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/crc-fundamentals-model-parameters/" class="link">CRC 校验原理与模型参数 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ymodem-frame-parsing-transfer-state-machines/" class="link">YMODEM 帧解析与收发状态机 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">蓝牙模块设置</a><a href="#sec-2" data-anchor="sec-2">PC 端蓝牙串口虚拟化</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

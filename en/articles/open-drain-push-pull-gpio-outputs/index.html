@@ -1,0 +1,84 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open-drain and push-pull GPIO outputs · Jace Lee</title><meta name="description" content="Compare the output circuits that drive a pin high or low."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Open-drain and push-pull GPIO outputs · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/open-drain-push-pull-gpio-outputs/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/open-drain-push-pull-gpio-outputs/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/open-drain-push-pull-gpio-outputs/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/open-drain-push-pull-gpio-outputs/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Open-drain and push-pull GPIO outputs</h1>
+      <div class="tags"><a href="/en/articles/?tag=GPIO">GPIO</a><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Compare the output circuits that drive a pin high or low.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">开漏输出</a><a href="#sec-2" data-anchor="sec-2">推挽输出</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">开漏输出<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><img data-no-lazy="" width="467" height="374" src="/media/open-drain-push-pull-gpio-outputs/open_drain_led.png" alt="开漏输出驱动 LED" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>普通推挽输出则同时使用 PMOS 和 NMOS：</p>
+<ul>
+<li>PMOS 导通，主动输出高电平；</li>
+<li>NMOS 导通，主动输出低电平。</li>
+</ul>
+<p><strong>但在开漏模式下，PMOS输出管被禁止，只允许 NMOS工作:</strong></p>
+<ul>
+<li>输出 <code>0</code>：NMOS 导通，引脚被连接到 GND，输出低电平。</li>
+<li>输出 <code>1</code>：NMOS 关闭，引脚进入高阻态；此时并不是主动输出高电平，而是依靠内部或外部上拉电阻把引脚拉高。</li>
+</ul>
+<p><em><strong>开漏输出的应用--I2C</strong></em></p>
+<p><img data-no-lazy="" width="906" height="509" src="/media/open-drain-push-pull-gpio-outputs/i2c_pullup_circuit.png" alt="I2C 总线与上拉电阻连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>
+<p>为什么要配置成开漏输出?</p>
+<ul>
+<li>推挽输出（Push-Pull）存在的问题:当多个设备挂在同一总线上时，若设备 A 输出高（连 VCC），设备 B 输出低（连 GND），会造成 VCC 与 GND 直通，导致<strong>短路烧毁</strong>。因此多设备共享总线<strong>禁用</strong>推挽。</li>
+<li>开漏输出（Open-Drain）的功能特点
+<ul>
+<li><strong>输出低电平（0）：</strong> 开关导通，引脚连 GND（强拉低）。</li>
+<li><strong>输出高电平（1）：</strong> 开关断开，引脚呈<strong>高阻态</strong>（悬空），自身无法输出高电平。</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>I2C上拉电阻</p>
+<ul>
+<li>上拉电阻过低
+<ul>
+<li>拉低电流过大:NMOS需要吸收更大的电流，GPIO 或 I²C 器件功耗增加。</li>
+<li>低电平可能拉不下去:电流过大时，器件输出的低电平电压 会升高，可能无法被识别为低电平。</li>
+</ul>
+</li>
+<li>上拉电阻过大:
+<ul>
+<li>上升沿变慢</li>
+<li>高电平建立不及时</li>
+</ul>
+</li>
+<li>常用经验值</li>
+</ul>
+<p><img data-no-lazy="" width="552" height="149" src="/media/open-drain-push-pull-gpio-outputs/i2c_pullup_values.png" alt="I2C 速率与上拉电阻参考值" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>“线与”（Wired-AND）逻辑</p>
+<ul>
+<li>“开漏 + 外加上拉” 的硬件结构天然形成“线与”逻辑</li>
+<li><code>总线电平 = 设备A AND 设备B AND ...</code></li>
+</ul>
+</li>
+</ul>
+</blockquote>
+<h2 id="sec-2">推挽输出<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><img data-no-lazy="" width="977" height="761" src="/media/open-drain-push-pull-gpio-outputs/push_pull_output.png" alt="推挽输出电路" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li><strong>输出高电平（推）：</strong> 内部输出 1 时，上方 PMOS 管导通，电流从 VCC 被强行“<strong>推</strong>“向外部引脚。</li>
+<li><strong>输出低电平（挽）：</strong> 内部输出 0 时，下方 NMOS 管导通，外部电流通过引脚被强行“<strong>挽</strong>”（拉）入 GND。</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/gpio-input-impedance-pull-resistors/" class="link">GPIO input impedance and pull resistors <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/floating-gpio-inputs-leakage-current/" class="link">Floating GPIO inputs and leakage current <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">开漏输出</a><a href="#sec-2" data-anchor="sec-2">推挽输出</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

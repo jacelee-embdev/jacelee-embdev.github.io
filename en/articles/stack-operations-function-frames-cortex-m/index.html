@@ -1,0 +1,152 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stack operations and function frames on Cortex-M · Jace Lee</title><meta name="description" content="Follow PUSH and POP through leaf and non-leaf functions."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Stack operations and function frames on Cortex-M · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stack-operations-function-frames-cortex-m/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stack-operations-function-frames-cortex-m/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stack-operations-function-frames-cortex-m/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/stack-operations-function-frames-cortex-m/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Stack operations and function frames on Cortex-M</h1>
+      <div class="tags"><a href="/en/articles/?tag=Cortex-M">Cortex-M</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Follow PUSH and POP through leaf and non-leaf functions.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Cortex-M 的满递减栈</a><a href="#sec-2" data-anchor="sec-2">PUSH / POP 的本质</a><a href="#sec-3" data-anchor="sec-3">叶子函数与非叶子函数</a><a href="#sec-4" data-anchor="sec-4">函数序言与返场</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">Cortex-M 的满递减栈<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>Cortex-M 使用：<strong>Full-Descending Stack（满递减栈）</strong>,需要分别理解“满”和“减”。</p>
+<ol>
+<li>Full：满栈
+<ul>
+<li>SP 指向<strong>当前已经保存数据的栈顶位置</strong>。</li>
+</ul>
+</li>
+<li>Descending：递减栈
+<ul>
+<li>压栈时：SP 向低地址方向移动</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-2">PUSH / POP 的本质<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>满递减栈下：</p>
+<ol>
+<li>PUSH:
+<ul>
+<li>PUSH {r4-r7, lr} 等价于： STMDB sp!, {r4-r7, lr}
+<ul>
+<li>含义：先减 SP，再写数据。</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>POP
+<ul>
+<li>POP {r4-r7, pc} 等价于：LDMIA sp!, {r4-r7, pc}
+<ul>
+<li>含义：先读取数据，再增加 SP。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">叶子函数与非叶子函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>叶子函数（Leaf Function）</p>
+<blockquote>
+<p>内部<strong>不再调用其他函数</strong>。如：</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> <span class="hljs-title function_">add</span><span class="hljs-params">(<span class="hljs-type">int</span> a, <span class="hljs-type">int</span> b)</span>
+{
+    <span class="hljs-keyword">return</span> a + b;
+}
+</code></pre>
+<p>常见特点：</p>
+<ul>
+<li>不需要再次执行 <code>BL</code>；</li>
+<li>通常不必专门保存 LR；</li>
+<li>不一定需要建立完整栈帧。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>非叶子函数（Non-Leaf Function）</p>
+<blockquote>
+<p>内部还会调用其他函数。如：</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">funcA</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    funcB();
+}
+</code></pre>
+<p>由于执行：<strong>BL funcB</strong>会再次修改 LR，因此非叶子函数通常需要在调用其他函数前保存自己的返回地址 LR。如：</p>
+<pre><code class="language-asm"><span class="hljs-keyword">PUSH</span> {<span class="hljs-built_in">r4</span>-<span class="hljs-built_in">r7</span>, <span class="hljs-built_in">lr</span>}
+<span class="hljs-symbol">...</span>
+<span class="hljs-keyword">BL</span> funcB
+<span class="hljs-symbol">...</span>
+<span class="hljs-keyword">POP</span> {<span class="hljs-built_in">r4</span>-<span class="hljs-built_in">r7</span>, <span class="hljs-built_in">pc</span>}
+
+如果使用了 <span class="hljs-built_in">R4</span>～<span class="hljs-built_in">R11</span> 等 Callee-saved 寄存器，也需要相应保存和恢复。
+</code></pre>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-4">函数序言与返场<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>核心目的就是保证：<strong>被调用函数执行完后，Caller 原来的运行环境能够继续正常使用。</strong></p>
+<ol>
+<li>
+<p>序言（Prologue）</p>
+<blockquote>
+<ul>
+<li>
+<p>函数刚进入时，用来<strong>建立栈帧和保存现场</strong>。</p>
+</li>
+<li>
+<p>典型操作：</p>
+<pre><code class="language-asm"><span class="hljs-keyword">PUSH</span> {<span class="hljs-built_in">r4</span>-<span class="hljs-built_in">r7</span>, <span class="hljs-built_in">lr</span>}
+<span class="hljs-keyword">SUB</span>  <span class="hljs-built_in">sp</span>, <span class="hljs-built_in">sp</span>, <span class="hljs-symbol">#N</span>
+</code></pre>
+</li>
+</ul>
+<p>可能还会建立帧指针，例如：</p>
+<pre><code class="language-asm"><span class="hljs-keyword">PUSH</span> {<span class="hljs-built_in">r7</span>, <span class="hljs-built_in">lr</span>}
+<span class="hljs-keyword">ADD</span>  <span class="hljs-built_in">r7</span>, <span class="hljs-built_in">sp</span>, <span class="hljs-number">#0</span>
+</code></pre>
+<p>序言主要完成：</p>
+<ul>
+<li>保存需要保护的寄存器；</li>
+<li>保存 LR；</li>
+<li>为局部变量分配栈空间；</li>
+<li>满足栈对齐要求；</li>
+<li>必要时建立 Frame Pointer。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>返场 / 尾声（Epilogue）</p>
+<blockquote>
+<ul>
+<li>
+<p>函数返回前完成<strong>栈帧销毁和现场恢复</strong>。</p>
+</li>
+<li>
+<p>如：</p>
+<pre><code class="language-asm"><span class="hljs-keyword">ADD</span> <span class="hljs-built_in">sp</span>, <span class="hljs-built_in">sp</span>, <span class="hljs-symbol">#N</span>
+<span class="hljs-keyword">POP</span> {<span class="hljs-built_in">r4</span>-<span class="hljs-built_in">r7</span>, <span class="hljs-built_in">pc</span>}
+</code></pre>
+</li>
+</ul>
+<p>或者：</p>
+<pre><code class="language-asm"><span class="hljs-keyword">POP</span> {<span class="hljs-built_in">r4</span>-<span class="hljs-built_in">r7</span>, <span class="hljs-built_in">lr</span>}
+<span class="hljs-keyword">BX</span>  <span class="hljs-built_in">lr</span> <span class="hljs-comment">//跳转到 LR 保存的返回地址</span>
+</code></pre>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/arm-calling-conventions-register-preservation/" class="link">Arm calling conventions and register preservation <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/function-calls-branches-argument-passing/" class="link">Function calls, branches and argument passing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Cortex-M 的满递减栈</a><a href="#sec-2" data-anchor="sec-2">PUSH / POP 的本质</a><a href="#sec-3" data-anchor="sec-3">叶子函数与非叶子函数</a><a href="#sec-4" data-anchor="sec-4">函数序言与返场</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

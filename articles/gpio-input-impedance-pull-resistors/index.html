@@ -1,0 +1,59 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPIO 输入阻抗与上下拉 · Jace Lee</title><meta name="description" content="为什么输入引脚接近高阻？上拉和下拉电阻怎样确定默认电平？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="GPIO 输入阻抗与上下拉 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/gpio-input-impedance-pull-resistors/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/gpio-input-impedance-pull-resistors/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/gpio-input-impedance-pull-resistors/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/gpio-input-impedance-pull-resistors/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>GPIO 输入阻抗与上下拉</h1>
+      <div class="tags"><a href="/articles/?tag=GPIO">GPIO</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">GPIO 输入模式下的高阻抗</a><a href="#sec-2" data-anchor="sec-2">GPIO 输入模式的上下拉</a></details>
+      <div class="reading"><h2 id="sec-1">GPIO 输入模式下的高阻抗<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>GPIO 配置为输入模式时，输入电路主要检测引脚电压，只吸取极小的电流，因此对外呈现出很大的阻抗，这就是<strong>高阻抗</strong>。</li>
+<li><strong>高阻抗是输入模式的电气特性；浮空输入是高阻抗引脚没有确定电压来源时所处的状态。</strong></li>
+</ul>
+</blockquote>
+<h2 id="sec-2">GPIO 输入模式的上下拉<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li><em>为什么要启用上下拉?</em></li>
+</ul>
+<p>若引脚处于浮空悬空状态，则会像天线般感应噪声，导致内部 CMOS 电路因电平不稳而进入半导通状态，进而引发异常功耗。</p>
+<ul>
+<li>
+<p><em>在哪里启用?</em></p>
+<ul>
+<li>启用内部上下拉电阻:<strong>通过寄存器配置</strong></li>
+<li>也可外接上下拉电阻</li>
+</ul>
+<pre><code class="language-text">                                 VCC
+                                  │
+                           内部上拉电阻
+                                  │
+                           上拉控制开关(MOS管)
+                                  │
+外部引脚 ─────────●──────── 输入检测电路
+                                  │
+                           下拉控制开关
+                                  │
+                            内部下拉电阻(MOS管)
+                                  │
+                                 GND
+                                 
+程序修改寄存器后，实际上就是改变内部 MOS 开关的导通状态，从而决定内部电阻是否连接到 VCC 或 GND。
+</code></pre>
+</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/eight-gpio-operating-modes/" class="link">GPIO 的八种工作模式 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/open-drain-push-pull-gpio-outputs/" class="link">GPIO 开漏与推挽输出 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">GPIO 输入模式下的高阻抗</a><a href="#sec-2" data-anchor="sec-2">GPIO 输入模式的上下拉</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

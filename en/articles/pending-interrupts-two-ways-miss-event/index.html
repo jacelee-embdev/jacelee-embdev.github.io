@@ -1,0 +1,124 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pending interrupts and two ways to miss an event · Jace Lee</title><meta name="description" content="Follow repeated pulses while an interrupt is pending or being serviced."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Pending interrupts and two ways to miss an event · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/pending-interrupts-two-ways-miss-event/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/pending-interrupts-two-ways-miss-event/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/pending-interrupts-two-ways-miss-event/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/pending-interrupts-two-ways-miss-event/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Pending interrupts and two ways to miss an event</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Follow repeated pulses while an interrupt is pending or being serviced.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">中断请求 | 中断悬起 | 中断处理 | 中断延迟</a><a href="#sec-2" data-anchor="sec-2">持续中断的中断处理</a><a href="#sec-3" data-anchor="sec-3">产生多次脉冲的中断处理(脉冲位于中断悬起中)</a><a href="#sec-4" data-anchor="sec-4">产生多次脉冲的中断处理(脉冲位于中断悬起之外)</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">中断请求 | 中断悬起 | 中断处理 | 中断延迟<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><img data-no-lazy="" width="2420" height="1893" src="/media/pending-interrupts-two-ways-miss-event/interrupt_pending.png.webp" data-original="/media/pending-interrupts-two-ways-miss-event/interrupt_pending.png" alt="中断挂起时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>
+<p><strong>中断请求</strong>:外设满足中断条件后，向 NVIC 发出一个中断请求。如，串口接收到一定数量的数据后，就会产生中断请求。这个请求信号可能只维持很短时间。</p>
+</li>
+<li>
+<p><strong>中断悬起</strong>:NVIC 收到中断请求后，会将对应的 Pending 位设置为 1，表示这个中断已经<strong>悬起</strong>。悬起的作用是记录这次中断：即使外设的中断请求信号随后消失，NVIC 仍然记得有一次中断等待处理。</p>
+</li>
+<li>
+<p><strong>中断处理</strong>:NVIC 将悬起的中断转换为内部异常并通知 CPU。</p>
+<pre><code class="language-text">线程模式 → 发现中断悬起 → 切换到 Handler 模式 → 清除中断悬起状态 → 进入中断服务函数 ISR → 线程模式
+</code></pre>
+</li>
+<li>
+<p><strong>中断延迟</strong>:从外设发出中断请求，到 CPU 响应中断并进入中断服务函数之间的时间。</p>
+<ul>
+<li>影响中断延迟的因素主要包括：
+<ul>
+<li>CPU 从线程模式切换到 Handler 模式需要时间。</li>
+<li>如果处理器处于临界区并屏蔽了中断，中断只能等待，延迟会变长。</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</blockquote>
+<h2 id="sec-2">持续中断的中断处理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p>持续中断是指外设的中断请求一直保持有效。例如，GPIO 设置为<strong>低电平触发</strong>后，按键一直按住，GPIO 就会持续处于低电平，中断请求也会一直存在。</p>
+</li>
+<li>
+<p>第一次处理中断：<strong>正常处理</strong></p>
+</li>
+<li>
+<p>虽然 NVIC 的悬起状态已经自动清除，但外部的中断请求仍然保持有效。</p>
+<p>当中断服务函数执行完毕、CPU 准备退出时，如果外部请求仍然存在，NVIC 就会再次将该中断设置为悬起，CPU 随后再次执行中断服务函数。</p>
+</li>
+<li>
+<p><strong>中断咬尾</strong>:CPU 准备退出当前中断时，如果发现又有中断处于悬起状态，就不必完整返回线程模式，而是直接继续处理待处理的中断。这种连续处理中断的机制叫作：<strong>中断咬尾（Tail-chaining）</strong>.</p>
+<p>它可以减少退出中断后又立即进入中断所产生的额外开销。</p>
+<p><img data-no-lazy="" width="2376" height="1872" src="/media/pending-interrupts-two-ways-miss-event/interrupt_loss_timing.png.webp" data-original="/media/pending-interrupts-two-ways-miss-event/interrupt_loss_timing.png" alt="中断请求与挂起标志时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">产生多次脉冲的中断处理(脉冲位于中断悬起中)<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>丢中断情况一(面试易考)</p>
+<blockquote>
+<ol>
+<li>
+<p>产生多次中断脉冲</p>
+<p>外设在 CPU 响应中断之前，连续产生了多次中断请求。</p>
+<p>例如，DMA 连续产生多次传输完成事件，并向 NVIC 发送多个中断脉冲。</p>
+</li>
+<li>
+<p>NVIC 只能记录一次悬起</p>
+<p>第一次中断脉冲到来时，NVIC 将对应的 Pending 位置为 1。</p>
+<p>第一次脉冲 → Pending = 1</p>
+<p>第二次脉冲 → Pending 仍然为 1</p>
+<p>第三次脉冲 → Pending 仍然为 1</p>
+<p>Pending 位只是一个状态位，<strong>不能记录中断发生了几次，也不会进行累加计数</strong>。</p>
+</li>
+<li>
+<p>CPU 只处理中断一次</p>
+<p>NVIC 只记录一次悬起,因此，虽然外设产生了多次中断脉冲，CPU 最终只执行一次 ISR。</p>
+</li>
+<li>
+<p>丢中断</p>
+<p>第一次中断已经处于悬起状态时，后续到来的中断脉冲无法再次置位，也不会被计数。</p>
+<p>这些没有被单独记录和处理的中断，就属于<strong>丢中断</strong>。</p>
+<p><img data-no-lazy="" width="2619" height="1602" src="/media/pending-interrupts-two-ways-miss-event/repeated_interrupts.png.webp" data-original="/media/pending-interrupts-two-ways-miss-event/repeated_interrupts.png" alt="多次中断请求合并时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-4">产生多次脉冲的中断处理(脉冲位于中断悬起之外)<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>丢中断情况二(面试易考)</p>
+<blockquote>
+<ol>
+<li>
+<p>第二次脉冲可以再次悬起</p>
+<p>第一次中断脉冲到来后，NVIC 将中断置为 Pending。</p>
+<p>CPU 接受中断时，Pending 状态被硬件清除，中断转为 Active，并开始执行 ISR。</p>
+<p>如果这时又产生一个新的中断脉冲，NVIC 可以再次将该中断置为 Pending。</p>
+</li>
+<li>
+<p>中断咬尾</p>
+<p>第二次中断响应时，可能出现中断咬尾现象。</p>
+</li>
+<li>
+<p>仍然可能丢中断</p>
+<p>虽然 NVIC 已经记录了第二次悬起，但如果两次中断共用同一个外设标志位，仍可能丢失事件。如：</p>
+<ol>
+<li>第二次脉冲将外设标志位置为 1。</li>
+<li>第一次 ISR 随后执行清除标志位的操作。</li>
+<li>第二次事件的标志也被一起清除。</li>
+<li>CPU 再次进入 ISR 时，可能已经找不到有效标志。</li>
+</ol>
+<p><strong>NVIC 可以记录第二次中断悬起，但外设标志位仍可能因为清除时序不当而丢失。</strong></p>
+</li>
+</ol>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/register-mapping-works/" class="link">How register mapping works <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/cortex-m4f-registers-exception-stacking/" class="link">Cortex-M4F registers and exception stacking <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">中断请求 | 中断悬起 | 中断处理 | 中断延迟</a><a href="#sec-2" data-anchor="sec-2">持续中断的中断处理</a><a href="#sec-3" data-anchor="sec-3">产生多次脉冲的中断处理(脉冲位于中断悬起中)</a><a href="#sec-4" data-anchor="sec-4">产生多次脉冲的中断处理(脉冲位于中断悬起之外)</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

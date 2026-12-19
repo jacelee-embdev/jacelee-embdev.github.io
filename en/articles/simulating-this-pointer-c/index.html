@@ -1,0 +1,94 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Simulating a this pointer in C · Jace Lee</title><meta name="description" content="Pass an object explicitly to functions that operate on its state."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Simulating a this pointer in C · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/simulating-this-pointer-c/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/simulating-this-pointer-c/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/simulating-this-pointer-c/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/simulating-this-pointer-c/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Simulating a this pointer in C</h1>
+      <div class="tags"><a href="/en/articles/?tag=C">C</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Pass an object explicitly to functions that operate on its state.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">this指针的模拟实现</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">this指针的模拟实现<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>在 C++、Java 等面向对象语言中，可以通过 <code>this</code> 引用当前对象。C 语言没有自动提供的 <code>this</code> 指针，因此需要显式定义并传递 <code>self</code> 指针，使函数能够访问当前对象的属性和方法。</p>
+<ol>
+<li>
+<p>Self 指针的定义与使用</p>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">led_drv_status_t</span> <span class="hljs-title function_">led_controler</span><span class="hljs-params">(
+    <span class="hljs-type">bsp_led_drv_t</span> * <span class="hljs-type">const</span> self,
+    <span class="hljs-type">led_drv_attr_t</span> * <span class="hljs-type">const</span> attr)</span>
+{
+    <span class="hljs-comment">// 通过 self 访问当前对象的属性</span>
+    self-&gt;attr.blink_times = attr-&gt;blink_times;
+    self-&gt;attr.cycle_time_ms = attr-&gt;cycle_time_ms;
+
+    <span class="hljs-comment">// 调用其他函数时继续传递 self</span>
+    <span class="hljs-keyword">return</span> led_blink(self);
+}
+</code></pre>
+<p>关键要点：</p>
+<ul>
+<li><code>self</code> 指向当前对象实例，成员方法通常将其作为第一个参数，以明确操作的是哪个对象。</li>
+<li><code>bsp_led_drv_t * const self</code> 中的 <code>const</code> 修饰指针本身，表示不能修改 <code>self</code> 保存的地址，但允许修改其指向对象的成员。</li>
+<li>C 语言不会自动传递 <code>self</code>，因此调用成员方法时也需要显式传入当前对象地址。</li>
+</ul>
+</li>
+<li>
+<p>对象实例化——模拟构造函数</p>
+<p>C 语言没有 C++ 式的构造函数，但可以通过初始化函数模拟对象的构造过程，完成参数检查、接口绑定和属性初始化等操作。</p>
+<p>对象初始化流程:以 LED 驱动的 <code>bsp_led_drv_inst()</code> 初始化函数为例：</p>
+<ol>
+<li>参数验证： 检查对象指针及外部接口指针是否有效，体现防御性编程思想，提高代码的健壮性。</li>
+<li>状态检查： 通过 <code>is_inited</code> 判断对象是否已经初始化，防止重复初始化。</li>
+<li>依赖注入： 将外部传入的硬件操作接口 <code>ops</code> 和时间服务接口 <code>time_base</code> 绑定到当前对象，实现硬件与业务逻辑的解耦。</li>
+<li>成员方法绑定： 将函数指针 <code>pf_led_controler</code> 绑定到具体实现函数 <code>led_controler</code>。</li>
+<li>属性初始化： 设置闪烁次数、周期时间等默认值，将 <code>is_inited</code> 设为 <code>true</code>，最后返回 <code>LED_DRV_OK</code> 表示初始化成功。</li>
+</ol>
+<pre><code class="language-c"><span class="hljs-comment">// 模拟构造函数：初始化 LED 驱动对象</span>
+<span class="hljs-type">led_drv_status_t</span> <span class="hljs-title function_">bsp_led_drv_inst</span><span class="hljs-params">(
+    <span class="hljs-type">bsp_led_drv_t</span>  * <span class="hljs-type">const</span> self,
+    <span class="hljs-type">led_drv_ops_t</span>  * <span class="hljs-type">const</span> ops,
+    <span class="hljs-type">led_drv_time_t</span> * <span class="hljs-type">const</span> time_base)</span>
+{
+    <span class="hljs-comment">// 1. 参数验证：防止传入无效指针</span>
+    assert(<span class="hljs-literal">NULL</span> != self &amp;&amp;
+           <span class="hljs-literal">NULL</span> != ops &amp;&amp;
+           <span class="hljs-literal">NULL</span> != time_base);
+
+    <span class="hljs-comment">// 2. 状态检查：防止重复初始化</span>
+    <span class="hljs-keyword">if</span> (<span class="hljs-literal">true</span> == self-&gt;attr.is_inited) 
+    {
+        <span class="hljs-keyword">return</span> LED_DRV_ERR_RESOURCE;
+    }
+
+    <span class="hljs-comment">// 3. 依赖注入：绑定外部接口</span>
+    self-&gt;p_ops = ops;
+    self-&gt;p_time_base = time_base;
+
+    <span class="hljs-comment">// 4. 成员方法绑定</span>
+    self-&gt;pf_led_controler = led_controler;
+
+    <span class="hljs-comment">// 5. 属性初始化：设置默认值</span>
+    self-&gt;attr.blink_times = <span class="hljs-number">0</span>;
+    self-&gt;attr.cycle_time_ms = <span class="hljs-number">0</span>;
+    self-&gt;attr.is_inited = <span class="hljs-literal">true</span>;
+
+    <span class="hljs-keyword">return</span> LED_DRV_OK;
+}
+</code></pre>
+</li>
+<li>
+<p>依赖注入的作用</p>
+<p><strong>依赖注入（Dependency Injection）</strong> 是指将对象依赖的具体功能实现从外部传入，并在初始化过程中完成绑定，而不是在驱动内部硬编码。</p>
+<p>这样，不同硬件平台可以注入不同的 GPIO 等底层实现，而不必修改 LED 驱动的核心逻辑；测试时也可以注入模拟函数（Mock），在不依赖真实硬件的情况下验证程序行为。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/function-pointers-inside-structures/" class="link">Function pointers inside structures <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/designing-uart-device-class-c/" class="link">Designing a UART device class in C <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">this指针的模拟实现</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

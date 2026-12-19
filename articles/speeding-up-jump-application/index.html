@@ -1,0 +1,143 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>应用快速跳转与启动速度优化 · Jace Lee</title><meta name="description" content="从复位行为、共享变量和分散加载排查应用启动耗时。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="应用快速跳转与启动速度优化 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/speeding-up-jump-application/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/speeding-up-jump-application/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/speeding-up-jump-application/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/speeding-up-jump-application/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>应用快速跳转与启动速度优化</h1>
+      <div class="tags"><a href="/articles/?tag=%E6%8E%A7%E5%88%B6%E6%B5%81">控制流</a><a href="/articles/?tag=OTA">OTA</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">参考资料</a><a href="#sec-2" data-anchor="sec-2">复位（Reset）</a><a href="#sec-3" data-anchor="sec-3">共享变量（Shared Variable）</a><a href="#sec-4" data-anchor="sec-4">分散加载（Scatter Loading）</a><a href="#sec-5" data-anchor="sec-5">优化启动速度</a><a href="#sec-6" data-anchor="sec-6">工程源码</a></details>
+      <div class="reading"><h2 id="sec-1">参考资料<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li><a href="https://forum.anfulai.cn/forum.php?mod=viewthread&amp;tid=109595" target="_blank" rel="noopener noreferrer">解决BOOT跳转APP失败问题</a></li>
+</ul>
+</blockquote>
+<h2 id="sec-2">复位（Reset）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>复位：让单片机重新进入初始运行状态，CPU 重新从 Reset_Handler 开始执行程序。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>概念</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>软复位</td>
+<td>通过软件指令触发硬件复位</td>
+<td>NVIC_SystemReset()</td>
+</tr>
+<tr>
+<td>硬复位</td>
+<td>通过外部硬件信号触发复位</td>
+<td>按下 RESET 按键</td>
+</tr>
+</tbody>
+</table>
+<p>注意：</p>
+<ul>
+<li>软复位并非简单地修改 PC 指针，而是触发系统复位。</li>
+<li>硬复位不等于断电；断电后重新上电属于上电复位。</li>
+<li>两者通常都能让相关外设恢复默认状态，但 RAM 数据不一定被清除。</li>
+</ul>
+<h2 id="sec-3">共享变量（Shared Variable）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>概念： Bootloader 和 App 共同访问 RAM 中同一个固定地址的变量，实现数据共享。</p>
+</li>
+<li>
+<p>实现原理：</p>
+<ol>
+<li>在 RAM 中指定一块固定的内存区域。</li>
+<li>Bootloader 和 App 使用相同地址访问变量。</li>
+<li>将该区域设置为 <code>NO_INIT</code>，避免程序启动时清除数据。</li>
+<li>软复位后，共享变量的数据得以保留，供重新启动的程序读取。</li>
+</ol>
+</li>
+<li>
+<p>示例：</p>
+<p>Bootloader 判断无需进行固件升级、准备跳转 App 时，先将共享变量设置为 <code>0x55AA55AA</code>，再执行软复位。复位后，Bootloader 检测到该标志，便跳过自身不必要的外设初始化，直接跳转 App。</p>
+</li>
+</ol>
+<h2 id="sec-4">分散加载（Scatter Loading）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>概念： 通过分散加载文件（<code>.sct</code>），指定程序的代码、数据等内容在 Flash 和 RAM 中的存储位置及加载方式。</p>
+</li>
+<li>
+<p>主要作用：</p>
+<ol>
+<li>分配代码区（RO）、读写数据区（RW）、零初始化数据区（ZI）。</li>
+<li>指定各区域的内存地址和大小。</li>
+<li>创建特殊内存区域，例如 <code>NO_INIT</code>。</li>
+</ol>
+</li>
+<li>
+<p>与共享变量的关系：</p>
+<p>通过修改分散加载文件，划分一块 <code>NO_INIT</code> 内存区域，再将共享变量放入其中。</p>
+<p>这样程序启动时不会自动初始化该区域，软复位后便可以保留共享变量的值。</p>
+</li>
+</ol>
+<h2 id="sec-5">优化启动速度<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>核心原理： 结合软复位、共享变量和分散加载，让 Bootloader 跳过不必要的外设初始化，直接跳转 App，提高启动速度。</p>
+</li>
+<li>
+<p>实现流程：</p>
+<ol>
+<li>共享变量： Bootloader 将跳转标志设置为 <code>0x55AA55AA</code>。</li>
+<li>分散加载： 通过 <code>NO_INIT</code> 区域，确保共享变量在软复位后不被初始化清除。</li>
+<li>软复位： 使相关外设恢复默认状态，同时保留共享变量的值。</li>
+<li>快速跳转： Bootloader 重新启动后，检测到跳转标志，清除标志并跳过不必要的外设初始化，直接跳转 App。</li>
+</ol>
+</li>
+<li>
+<p>主要优势：</p>
+<ul>
+<li>提高启动速度： 减少 Bootloader 不必要的初始化操作。</li>
+<li>避免外设干扰： 防止 Bootloader 遗留的外设状态影响 App。</li>
+<li>简化跳转流程： 无需手动逐一复位外设。</li>
+</ul>
+<p><img data-no-lazy="" width="3840" height="2160" src="/media/speeding-up-jump-application/fast_app_jump.png.webp" data-original="/media/speeding-up-jump-application/fast_app_jump.png" alt="应用快速跳转与首次启动验证流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>源文件:<a href="/media/speeding-up-jump-application/fast_app_jump.drawio" download="">应用快速跳转与首次启动验证流程（draw.io 源文件）</a></li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-6">工程源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/ota-early-jump/">Bootloader 快速启动</a></h3><p class="minor">共享跳转请求与复位后快速启动。</p></div><div class="targets link"><a href="/labs/ota-early-jump/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/048_Bootloader_Early_APP_Jump" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>工程源码:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/048_Bootloader_Early_APP_Jump" target="_blank" rel="noopener noreferrer">OTA性能优化_优化启动速度</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/048_Bootloader_Early_APP_Jump" target="_blank" rel="noopener noreferrer">048_Bootloader_Early_APP_Jump</a></td>
+<td>共享跳转请求与复位后快速启动</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/048_Bootloader_Early_APP_Jump/03_Firmware/01_Bootloader/Core/Src/main.c#L41" title="Bootloader / g_app_jump_request" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/048_Bootloader_Early_APP_Jump/03_Firmware/01_Bootloader/Tasks/Bootloader/bootloader.c#L120" title="Bootloader / bootloader_jump_to_app" target="_blank" rel="noopener noreferrer">bootloader.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/watchdog-protection-first-firmware-boot/" class="link">看门狗与新固件首次启动保护 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/crc-checks-ota-update/" class="link">CRC 在 OTA 升级中的应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">参考资料</a><a href="#sec-2" data-anchor="sec-2">复位（Reset）</a><a href="#sec-3" data-anchor="sec-3">共享变量（Shared Variable）</a><a href="#sec-4" data-anchor="sec-4">分散加载（Scatter Loading）</a><a href="#sec-5" data-anchor="sec-5">优化启动速度</a><a href="#sec-6" data-anchor="sec-6">工程源码</a><b>实验工程</b><a href="/labs/ota-early-jump/">Bootloader 快速启动</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

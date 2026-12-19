@@ -1,0 +1,355 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C 源文件的排版与注释 · Jace Lee</title><meta name="description" content="规范 C 源文件各区段、函数体和注释的排版。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="C 源文件的排版与注释 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/formatting-comments-c-source-files/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/formatting-comments-c-source-files/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/formatting-comments-c-source-files/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/formatting-comments-c-source-files/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>C 源文件的排版与注释</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E7%BC%96%E7%A0%81%E8%A7%84%E8%8C%83">编码规范</a><span class="minor">约 10 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">代码与注释的排版规范</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">整体规范</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">局部规范</a></details>
+      <div class="reading"><h2 id="sec-1">代码与注释的排版规范<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">整体规范<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><strong>代码排版</strong></p>
+<ol>
+<li>
+<p>每级缩进 4 个空格，1 Tab = 4 Spaces。</p>
+</li>
+<li>
+<p>整行不超过 80 列，代码、注释都算在内；放不下就换行，别靠挤掉必要空格来凑。</p>
+<p><strong>注释排版</strong></p>
+<p>文件头上下边框，以及 Includes、Defines、Declaring 等一级分界线，严格占满 80 列；分区首尾使用同名横线。</p>
+<p>结构体内部、函数大步骤等局部分组用二级分界线，统一 60 列；函数子步骤需要再分时，用 40 列的三级分界线。列数包含缩进、空格和注释定界符，标题居中；左右不能完全平分时，只差一个星号。</p>
+<p>代码里的注释统一用英文。成员说明和类型结束说明各有各的排法，按下面来。</p>
+</li>
+</ol>
+<h3 id="sec-1-2">局部规范<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>按文件从头到尾整理，每一部分先讲代码排版，再讲注释排版。短示例只展示相关片段，完整 <code>.c</code> 仍要带上文件头、实际依赖和分区横线；<code>.c</code> 本身不套头文件保护宏。</p>
+<h4 id="sec-1-2-1">文件头注释<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p><strong>注释排版</strong></p>
+<p>沿用现有模板：版权与许可、文件名、依赖、作者、功能简介、使用方法与处理流程、版本、注意事项都保留，内容按实际模块填写。</p>
+<p>正文左侧的 <code> *</code> 对齐，上下边框按一级分界线处理。下面用本节的演示接口填写模板，不必把示例内容原样搬进每个模块。</p>
+<pre><code class="language-c"><span class="hljs-comment">/*******************************************************************************
+ * Copyright (C) 2026 JesMicro.
+ *
+ * All Rights Reserved.
+ *
+ * @file bsp_led_driver.c
+ *
+ * @par dependencies
+ * - bsp_led_driver.h
+ * - stddef.h
+ * - debug.h
+ *
+ * @author Jace | Development Dept. | JesMicro
+ *
+ * @brief Implements LED driver initialization and control.
+ *
+ * Processing flow:
+ *
+ * Validate input parameters and driver state.
+ * Bind the interfaces and initialize the driver.
+ * Check operation results and roll back on failure.
+ * Use conditional compilation to control debug output.
+ *
+ * @version v1.0 2026-11-01
+ *
+ * @note 1 tab == 4 spaces! Callback tables must outlive the driver.
+ *
+ ******************************************************************************/</span>
+</code></pre>
+<h4 id="sec-1-2-2">#include 包含部分<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p><strong>代码排版</strong></p>
+<ul>
+<li>第一条 <code>#include</code> 必须是本 <code>.c</code> 对应的 <code>.h</code>，单独成组；其余再按 C 标准库 → 芯片 SDK / HAL → 中间件 → 用户自定义代码排列，有依赖时先满足依赖。</li>
+<li>同层连续写，层与层之间空一行。只包含实际依赖的头文件。</li>
+</ul>
+<p><strong>注释排版</strong></p>
+<ul>
+<li>
+<p>自己模块的头文件注明 <code>Module header</code>；其余每层只在第一条 <code>#include</code> 右侧写一次说明，同层后续行不用重复。</p>
+</li>
+<li>
+<p>各层说明的 <code>/*</code>、正文起点、<code>*/</code> 分别对齐，左右边界都要齐。</p>
+</li>
+<li>
+<p>右端尽量收在第 80 列；空间不够时按组调整，或把长说明换行，整行仍不超过 80 列。</p>
+<pre><code class="language-c"><span class="hljs-comment">/********************************** Includes **********************************/</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"led_task.h"</span>              <span class="hljs-comment">/* Module header                           */</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdint.h&gt;</span>                <span class="hljs-comment">/* C standard library                      */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stddef.h&gt;</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"stm32f4xx_hal.h"</span>         <span class="hljs-comment">/* MCU SDK / HAL                           */</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"FreeRTOS.h"</span>              <span class="hljs-comment">/* Middleware                              */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"task.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"queue.h"</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"bsp_led_driver.h"</span>        <span class="hljs-comment">/* User modules                            */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"bsp_led_handler.h"</span></span>
+
+<span class="hljs-comment">/********************************** Includes **********************************/</span>
+</code></pre>
+</li>
+</ul>
+<h4 id="sec-1-2-3">宏定义（#define）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p><strong>代码排版</strong></p>
+<p>同一组宏的名称、值或表达式分列对齐。短宏可以适当加大列间距，不必全挤在左边；只调空格，不改含义。</p>
+<p><strong>注释排版</strong></p>
+<ul>
+<li>
+<p>普通宏的说明放右侧，用 <code>/* ... */</code>。</p>
+</li>
+<li>
+<p>同组的注释开头、正文起点和结尾分别对齐，右端尽量到第 80 列。</p>
+</li>
+<li>
+<p>注释区或正文可以按组整体右移，避免短说明贴在左边、末尾拖一长段空白；不要逐行随意挪位置。</p>
+</li>
+<li>
+<p><code>#endif</code> 后的说明仍紧凑写，不参与右对齐。</p>
+<pre><code class="language-c"><span class="hljs-comment">/********************************** Defines ***********************************/</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> LED_INITIALIZED      (<span class="hljs-number">1U</span>)  <span class="hljs-comment">/*     The object is initialized.          */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> LED_UNINITIALIZED    (<span class="hljs-number">0U</span>)  <span class="hljs-comment">/*     The object is not initialized.      */</span></span>
+
+<span class="hljs-comment">/********************************** Defines ***********************************/</span>
+</code></pre>
+</li>
+</ul>
+<h4 id="sec-1-2-4">枚举、结构体与联合体<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p><strong>代码排版</strong></p>
+<ul>
+<li>文件级定义的左、右花括号都从第 1 列开始，换行写，不能错开。</li>
+<li>内部成员统一缩进 4 个空格。</li>
+<li>有赋值时，<code>=</code> 同列、数值右对齐、逗号同列；没有赋值的成员按类型、名称分列，分号对齐。</li>
+<li>函数指针成员分成三列：返回类型左对齐，<code>(*name)</code> 的右边界对齐，参数列表从同一列开始。函数指针与参数列表之间留一个空格。</li>
+</ul>
+<p><strong>注释排版</strong></p>
+<ul>
+<li>元素或成员的说明写在行末，同组 <code>/*</code>、正文起点和 <code>*/</code> 分别对齐，最右端收在第 80 列。</li>
+<li>不同组的注释起点不强求相同；能对齐就尽量对齐，右边统一收齐。</li>
+<li>内部分组横线用二级分界线，宽度包含前导的 4 个空格。</li>
+<li>类型整体的简短说明放在 <code>} type_t;</code>、<code>};</code> 或单行类型别名的结尾，用紧凑的 <code>/* ... */</code>，不参与右对齐；前面不用再写一遍概括性说明。</li>
+</ul>
+<p>类型的排法沿用 <code>.h</code> 规范。下面仍用 <code>bsp_led_driver.h</code> 的类型区举例，需包含 <code>&lt;stdint.h&gt;</code> 和 <code>"device_status.h"</code>；操作状态使用 2.3 的 <code>device_status_t</code>。只在 <code>.c</code> 内部使用的类型，也按这个格式排，不必搬到 <code>.h</code> 对外公开。</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">enum</span> <span class="hljs-title">led_blink_mode</span>
+{</span>
+    LED_BLINK_1_3         =    <span class="hljs-number">0</span>,  <span class="hljs-comment">/* On for one quarter of the cycle.        */</span>
+    LED_BLINK_1_2         =    <span class="hljs-number">1</span>,  <span class="hljs-comment">/* On for one third of the cycle.          */</span>
+    LED_BLINK_1_1         =    <span class="hljs-number">2</span>,  <span class="hljs-comment">/* On for one half of the cycle.           */</span>
+    LED_BLINK_UNSPECIFIED = <span class="hljs-number">0xFF</span>,  <span class="hljs-comment">/* Blink ratio not specified.              */</span>
+} <span class="hljs-type">led_blink_mode_t</span>;  <span class="hljs-comment">/* LED on/off duration ratio */</span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">led_ops</span>
+{</span>
+    <span class="hljs-type">device_status_t</span>     (*pf_led_on) (<span class="hljs-type">void</span>);  <span class="hljs-comment">/* Turn on the LED.             */</span>
+    <span class="hljs-type">device_status_t</span>    (*pf_led_off) (<span class="hljs-type">void</span>);  <span class="hljs-comment">/* Turn off the LED.            */</span>
+    <span class="hljs-type">device_status_t</span> (*pf_led_toggle) (<span class="hljs-type">void</span>);  <span class="hljs-comment">/* Toggle the LED.              */</span>
+} <span class="hljs-type">led_ops_t</span>;  <span class="hljs-comment">/* LED operation callbacks */</span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">time_base</span>
+{</span>
+    <span class="hljs-type">uint32_t</span> (*pf_get_timestamp) (<span class="hljs-type">void</span>);  <span class="hljs-comment">/* Read the millisecond count.      */</span>
+} <span class="hljs-type">time_base_t</span>;  <span class="hljs-comment">/* Millisecond time base */</span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-title function_">device_status_t</span> <span class="hljs-params">(*<span class="hljs-type">pf_delay_ms_t</span>)</span> <span class="hljs-params">(<span class="hljs-type">uint32_t</span> delay_ms)</span>;  <span class="hljs-comment">/* Delay in ms */</span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">union</span> <span class="hljs-title">led_storage</span>
+{</span>
+    <span class="hljs-type">uint32_t</span>       raw;  <span class="hljs-comment">/* Raw 32-bit value.                                 */</span>
+    <span class="hljs-type">uint8_t</span>  bytes[<span class="hljs-number">4U</span>];  <span class="hljs-comment">/* Four bytes of shared storage.                     */</span>
+} <span class="hljs-type">led_storage_t</span>;  <span class="hljs-comment">/* Shared storage */</span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">bsp_led_driver</span>
+{</span>
+    <span class="hljs-comment">/******************* Internal State *******************/</span>
+    <span class="hljs-type">uint8_t</span> is_inited;  <span class="hljs-comment">/* Initialization flag.                               */</span>
+
+    <span class="hljs-comment">/****************** Blink Parameters ******************/</span>
+    <span class="hljs-type">uint32_t</span>         one_iteration_time_ms;  <span class="hljs-comment">/* Cycle duration in ms.         */</span>
+    <span class="hljs-type">uint32_t</span>                   blink_times;  <span class="hljs-comment">/* Number of blinks.             */</span>
+    <span class="hljs-type">led_blink_mode_t</span>        led_blink_mode;  <span class="hljs-comment">/* On/off duration ratio.        */</span>
+
+    <span class="hljs-comment">/********************* Interfaces *********************/</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">led_ops_t</span>   *p_led_ops_inst;  <span class="hljs-comment">/* Hardware callbacks.                */</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">time_base_t</span>    *p_time_base;  <span class="hljs-comment">/* Millisecond time base.             */</span>
+    <span class="hljs-type">pf_delay_ms_t</span>         pf_delay_ms;  <span class="hljs-comment">/* Delay callback in ms.              */</span>
+} <span class="hljs-type">bsp_led_driver_t</span>;  <span class="hljs-comment">/* Caller-owned LED driver */</span>
+</code></pre>
+<h4 id="sec-1-2-5">变量定义、初始化与赋值<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p><strong>代码排版</strong></p>
+<p>同一作用域、同一组变量按列排，别拿整个文件里最长的名字硬套所有地方；类型和修饰符的含义不变，只调空格。</p>
+<ol>
+<li>
+<p><strong>仅定义、不初始化：</strong> 类型左对齐，变量名右边界和分号同列。下面演示文件级静态变量；普通局部变量仍按 2.3 先赋初值。</p>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">uint8_t</span>    sg_led_level;
+<span class="hljs-type">static</span> <span class="hljs-type">uint32_t</span> sg_blink_times;
+</code></pre>
+</li>
+<li>
+<p><strong>定义并初始化：</strong> 类型左对齐，变量名左对齐，<code>=</code> 同列；初值右对齐，分号同列。下面是函数内片段：</p>
+<pre><code class="language-c">    <span class="hljs-type">uint8_t</span>  led_level   =   <span class="hljs-number">1U</span>;
+    <span class="hljs-type">uint32_t</span> blink_times =  <span class="hljs-number">10U</span>;
+    <span class="hljs-type">uint32_t</span> cycle_ms    = <span class="hljs-number">100U</span>;
+</code></pre>
+</li>
+<li>
+<p><strong>赋值或更新值：</strong> 变量名或成员表达式左对齐，<code>=</code> 同列，右侧的值右对齐，分号同列。<code>+=</code>、<code>-=</code> 等复合赋值也让等号落在同列。</p>
+<pre><code class="language-c">    led_level    =             <span class="hljs-number">0U</span>;
+    blink_times +=             <span class="hljs-number">1U</span>;
+    cycle_ms     = LED_ON_TIME_MS;
+</code></pre>
+<p>同组排不进 80 列，就缩小分组或把长表达式换行，别为了对齐把一行拉得过长。</p>
+<p><strong>注释排版</strong></p>
+<p>有说明再写注释，不用给每个变量都补一句。行末说明按同组对齐，空间够时右端尽量到第 80 列；放不下就移到变量上方，保持短小。</p>
+</li>
+</ol>
+<h4 id="sec-1-2-6">函数声明与定义<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p><strong>代码排版</strong></p>
+<ul>
+<li>声明和定义的参数都沿用 <code>.h</code> 的排法：放得下就写一行，参数过长再换行；换行后，每个参数单独一行。</li>
+<li>类型左对齐、参数名右对齐，行尾逗号同列；<code>*</code>、<code>const</code> 等也按列对齐，只调空格，不改变修饰关系。</li>
+<li>多行参数的逗号放在第 80 列，最后一个参数不带逗号，名称右边界与前面的参数一致。声明结束的 <code>);</code>、定义参数结束的 <code>)</code> 单独一行，右端收在第 80 列；定义的 <code>{</code> 另起一行，从第 1 列开始。</li>
+</ul>
+<p><strong>注释排版</strong></p>
+<p>沿用当前的 Doxygen 格式，放在声明或定义前；字段和说明方式保持现状，不另外加新要求。下面保留对应 <code>.h</code> 中的原型作为多行排版示例，<code>.c</code> 定义时参数保持一致，函数体示例见 3.2.7。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief Instantiate a caller-owned LED driver and bind its interfaces.
+ *
+ * Processing steps:
+ * 1. Check pointers, initialization state and required callbacks.
+ * 2. Bind the interfaces and reset blink parameters.
+ * 3. Mark the object initialized after all checks pass.
+ *
+ * @param[in,out] p_self      : Zeroed object with pf_delay_ms already bound.
+ * @param[in]     p_led_ops   : Persistent LED operation callbacks.
+ * @param[in]     p_time_base : Persistent millisecond time-base interface.
+ *
+ * @return device_status_t : Instantiation result.
+ * @retval DEVICE_OK        The object is ready.
+ * @retval DEVICE_PARAMETER A required pointer or callback is NULL.
+ * @retval DEVICE_RESOURCE  The object is already initialized.
+ *
+ * @note On/off, timestamp and delay callbacks are required; toggle is optional.
+ *       The caller supplies the object memory; this function allocates none.
+ *       Invalid arguments leave the object unchanged.
+ *       Initialize the hardware first. Keep the interface tables valid while
+ *       the driver is in use; the driver reads them without modifying them.
+ */</span>
+<span class="hljs-type">device_status_t</span> <span class="hljs-title function_">LEDDriver_Instantiate</span><span class="hljs-params">(
+                                    <span class="hljs-type">bsp_led_driver_t</span>  * <span class="hljs-type">const</span>            p_self,
+                                    <span class="hljs-type">const</span> <span class="hljs-type">led_ops_t</span>   * <span class="hljs-type">const</span>         p_led_ops,
+                                    <span class="hljs-type">const</span> <span class="hljs-type">time_base_t</span> * <span class="hljs-type">const</span>       p_time_base
+                                                                              )</span>;
+</code></pre>
+<h4 id="sec-1-2-7">函数内部与流程控制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p><strong>代码排版</strong></p>
+<ul>
+<li>函数体、条件、循环和独立代码块的 <code>{</code>、<code>}</code> 都另起一行，同一层级在同一列垂直对齐。</li>
+<li>每深入一个代码块，就比上一层多缩进 4 个空格；退出代码块时退回原来的列，别让缩进忽深忽浅。</li>
+<li>变量定义和赋值继续按 3.2.5 分组对齐。函数里的 <code>#if</code>、<code>#ifdef</code>、<code>#endif</code> 从第 1 列开始，里面的业务代码保留当前块的缩进。</li>
+</ul>
+<p><strong>注释排版</strong></p>
+<ul>
+<li>步骤分界线独占一行，上方空一行，与上一段代码或步骤分开；下方不空行，直接接对应代码。相邻的二级、三级分界线之间仍空一行，区分层级。</li>
+<li>大步骤用二级分界线，60 列，写成 <code>1. Check arguments</code>、<code>2. Create queues</code> 这样的“编号 + 短标题”。</li>
+<li>大步骤里确实还要细分时，用 40 列的三级分界线，编号跟着上一级走，如 <code>2.1</code>、<code>2.2</code>。不用给每个 <code>if</code> 都加横线。</li>
+<li>分界线跟当前代码层级一起缩进，60 / 40 列都包含前导空格。标题放不下，就缩短标题或改成普通短注释，别越过幅宽。</li>
+<li>其他关键逻辑用简短英文说明，通常放在对应代码上方；短说明也可以放行末，不要求凑满第 80 列。</li>
+<li>需要说明的地方可以多写几处，每处讲清“这步做什么”或“为什么这样做”就够了,不需要长篇大论。需要写注释的地方可以多一点，但语言要简洁凝练，不要像最开始在函数定义时那样长篇大论；参数、返回值、完整流程留在函数外的 Doxygen 注释里，内部不用再讲一遍。</li>
+</ul>
+<p>下面节选自 <code>device.c</code>：<code>device.h</code> 提供 <code>device_status_t</code>，队列接口来自 FreeRTOS，日志来自 <code>debug.h</code>。对象先清零，在交给其他任务之前创建资源；正常销毁时先停止使用，再删除两个队列并清空对象句柄。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"device.h"</span>                <span class="hljs-comment">/* Module header                           */</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stddef.h&gt;</span>                <span class="hljs-comment">/* C standard library                      */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdint.h&gt;</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"FreeRTOS.h"</span>              <span class="hljs-comment">/* Middleware                              */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"queue.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"debug.h"</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">ifndef</span> DEVICE_DEBUG_ENABLE</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> DEVICE_DEBUG_ENABLE (<span class="hljs-number">1U</span>)   <span class="hljs-comment">/* Enable debug output.                    */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span>  <span class="hljs-comment">/* DEVICE_DEBUG_ENABLE */</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> DEVICE_QUEUE_DEPTH (<span class="hljs-number">8U</span>)    <span class="hljs-comment">/* Queue item count.                       */</span></span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">device_resources</span>
+{</span>
+    QueueHandle_t p_command_queue;  <span class="hljs-comment">/* Command queue handle.                  */</span>
+    QueueHandle_t   p_event_queue;  <span class="hljs-comment">/* Event queue handle.                    */</span>
+} <span class="hljs-type">device_resources_t</span>;  <span class="hljs-comment">/* Owned queue resources */</span>
+
+<span class="hljs-comment">/**
+ * @brief Create both queues and transfer ownership to the object.
+ * @param[in,out] p_self : Valid, zeroed object with no active users.
+ * @return device_status_t : Resource creation result.
+ * @retval DEVICE_OK        Both queues are owned by the object.
+ * @retval DEVICE_PARAMETER The object pointer is NULL.
+ * @retval DEVICE_RESOURCE  The object already owns a queue.
+ * @retval DEVICE_NOMEMORY  Queue creation failed; new resources released.
+ * @note Call before publishing the object to other tasks.
+ */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">device_status_t</span> <span class="hljs-title function_">Device_CreateResources</span><span class="hljs-params">(<span class="hljs-type">device_resources_t</span> * <span class="hljs-type">const</span> p_self)</span>
+{
+    QueueHandle_t p_command_queue = <span class="hljs-literal">NULL</span>;
+    QueueHandle_t p_event_queue   = <span class="hljs-literal">NULL</span>;
+
+    <span class="hljs-comment">/***************** 1. Check arguments *****************/</span>
+    <span class="hljs-keyword">if</span> (<span class="hljs-literal">NULL</span> == p_self)
+    {
+<span class="hljs-meta">#<span class="hljs-keyword">if</span> DEVICE_DEBUG_ENABLE</span>
+        log_d(<span class="hljs-string">"Invalid resource object."</span>);
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span>  <span class="hljs-comment">/* DEVICE_DEBUG_ENABLE */</span></span>
+        <span class="hljs-keyword">return</span> DEVICE_PARAMETER;
+    }
+
+    <span class="hljs-keyword">if</span> ((<span class="hljs-literal">NULL</span> != p_self-&gt;p_command_queue) ||
+        (<span class="hljs-literal">NULL</span> != p_self-&gt;p_event_queue))
+    {
+        <span class="hljs-keyword">return</span> DEVICE_RESOURCE;
+    }
+
+    <span class="hljs-comment">/****************** 2. Create queues ******************/</span>
+
+    <span class="hljs-comment">/******* 2.1 Command queue ********/</span>
+    p_command_queue = xQueueCreate(DEVICE_QUEUE_DEPTH, <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">uint32_t</span>));
+    <span class="hljs-keyword">if</span> (<span class="hljs-literal">NULL</span> == p_command_queue)
+    {
+        <span class="hljs-keyword">return</span> DEVICE_NOMEMORY;
+    }
+
+    <span class="hljs-comment">/******** 2.2 Event queue *********/</span>
+    p_event_queue = xQueueCreate(DEVICE_QUEUE_DEPTH, <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">uint32_t</span>));
+    <span class="hljs-keyword">if</span> (<span class="hljs-literal">NULL</span> == p_event_queue)
+    {
+        <span class="hljs-comment">/* Release the queue created in step 2.1. */</span>
+        vQueueDelete(p_command_queue);
+        p_command_queue = <span class="hljs-literal">NULL</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">if</span> DEVICE_DEBUG_ENABLE</span>
+        log_d(<span class="hljs-string">"Event queue creation failed."</span>);
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span>  <span class="hljs-comment">/* DEVICE_DEBUG_ENABLE */</span></span>
+        <span class="hljs-keyword">return</span> DEVICE_NOMEMORY;
+    }
+
+    <span class="hljs-comment">/**************** 3. Commit ownership *****************/</span>
+    <span class="hljs-comment">/* Publish handles only after both queues exist. */</span>
+    p_self-&gt;p_command_queue = p_command_queue;
+    p_self-&gt;p_event_queue   =   p_event_queue;
+
+    <span class="hljs-keyword">return</span> DEVICE_OK;
+}
+</code></pre>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/declarations-interfaces-c-source-files/" class="link">C 源文件的声明与接口使用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/naming-identifiers-c-headers/" class="link">C 头文件的标识符命名 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">代码与注释的排版规范</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">整体规范</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">局部规范</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

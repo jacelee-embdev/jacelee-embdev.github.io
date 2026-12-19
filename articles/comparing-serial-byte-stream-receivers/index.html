@@ -1,0 +1,107 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>串口字节流接收架构对比 · Jace Lee</title><meta name="description" content="对照资源占用表，选择适合不同负载的串口接收方案。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="串口字节流接收架构对比 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/comparing-serial-byte-stream-receivers/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/comparing-serial-byte-stream-receivers/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/comparing-serial-byte-stream-receivers/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/comparing-serial-byte-stream-receivers/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>串口字节流接收架构对比</h1>
+      <div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1">架构设计</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      
+      <div class="reading"><p><img data-no-lazy="" width="3770" height="2032" src="/media/comparing-serial-byte-stream-receivers/serial_architecture.png.webp" data-original="/media/comparing-serial-byte-stream-receivers/serial_architecture.png" alt="串口字节流接收架构对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><strong>串口架构（不涉及硬件流控）对比</strong></p>
+<p>不同串口资源配置会产生不同特性，从而适配不同应用场景</p>
+<table>
+<thead>
+<tr>
+<th>串口架构名称</th>
+<th>使用DMA</th>
+<th>使用环形缓冲区</th>
+<th>使用AB缓冲</th>
+<th>使用单字节中断</th>
+<th>DMA硬件双Buffer</th>
+<th>使用空闲帧中断</th>
+<th>性能特点</th>
+<th>应用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>串口单字节中断</td>
+<td>否</td>
+<td>否</td>
+<td>否</td>
+<td>是</td>
+<td>否</td>
+<td>否</td>
+<td>全程CPU参与，每次中断产生则CPU搬运数据</td>
+<td>普通应用，一般串口来的数据在栈中存储。；快速进出的中断打乱了CPU的时间片。；对串口相速度要求较高的场景。（比如遥控车，机械手臂，一个字节可能就是一个命令）</td>
+</tr>
+<tr>
+<td>串口单字节中断+DMA</td>
+<td>是</td>
+<td>否</td>
+<td>否</td>
+<td>是</td>
+<td>否</td>
+<td>否</td>
+<td>CPU仅仅负责在对应的内存上读取数据并处理，和处理中断回调中的代码。CPU和DMA基本实现了并行。但是CPU和DMA不能同时访问同一块内存，因此，CPU在处理串口数据时，DMA需要停下。</td>
+<td>想要初步减轻CPU负担的场景。；快速进出的中断打乱了CPU的时间片。；CPU在处理串口数据时需要暂停DMA。；对串口相速度要求较高的场景。（比如遥控车，机械手臂，一个字节可能就是一个命令）</td>
+</tr>
+<tr>
+<td>串口单字节中断+DMA+环形缓冲区</td>
+<td>是</td>
+<td>是</td>
+<td>否</td>
+<td>是</td>
+<td>否</td>
+<td>否</td>
+<td>CPU仅仅负责在对应的内存上读取数据并处理，和处理中断回调中的代码。CPU和DMA基本实现了并行。CPU在处理CPU数据时，不需要暂停DMA。</td>
+<td>想要CPU和DMA基本并行的场景，CPU在处理串口数据时，DMA串口接收不暂停的场景。；快速进出的中断打乱了CPU的时间片。；对串口相速度要求较高的场景。（比如遥控车，机械手臂，一个字节可能就是一个命令）</td>
+</tr>
+<tr>
+<td>串口空闲中断+DMA+AB缓冲</td>
+<td>是</td>
+<td>否</td>
+<td>是</td>
+<td>否</td>
+<td>否</td>
+<td>是（DMA半段Half中断）</td>
+<td>CPU的时间片较为连续，通常为多个字节后才会触发一次中断。；如果不进行特殊设置（空闲任务Polling）的方式，那么串口数据只有在接收一定字符后才会开始响应。</td>
+<td>对串口的响应速度要求并不高，单次收发串口数据较多和较快的情况。</td>
+</tr>
+<tr>
+<td>串口空闲中断+DMA+环形缓冲区</td>
+<td>是</td>
+<td>是</td>
+<td>否</td>
+<td>否</td>
+<td>否</td>
+<td>是（DMA完整传输中断）</td>
+<td>CPU的时间片较为连续，通常为多个字节后才会触发一次中断。；环形缓冲区中的每个会比较大，同时数据消费速度需要较快，否则缓冲区来不及缓冲新的数据。</td>
+<td></td>
+</tr>
+<tr>
+<td>串口空闲中断+DMA+DMA硬件双Buffer</td>
+<td>是</td>
+<td>否</td>
+<td>是</td>
+<td>否</td>
+<td>是</td>
+<td>是</td>
+<td>DMA在Buffer存满时会自动切换DMA硬件所绑定的双Buffer。</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/comparing-serial-byte-stream-receivers/serial_architecture.xlsx" download="">串口架构对比表（Excel）</a></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/application-responses-serial-data-handling/" class="link">串口业务应答与数据安全 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/three-architectures-serial-data-parsing/" class="link">串口数据解析的三种协作架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

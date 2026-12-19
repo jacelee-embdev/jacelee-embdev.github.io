@@ -1,0 +1,153 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reading, writing and wiring the AT24C02 · Jace Lee</title><meta name="description" content="Compare byte and page writes, read modes and MCU connections."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Reading, writing and wiring the AT24C02 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/reading-writing-wiring-at24c02/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/reading-writing-wiring-at24c02/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/reading-writing-wiring-at24c02/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/reading-writing-wiring-at24c02/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
+      <h1>Reading, writing and wiring the AT24C02</h1>
+      <div class="tags"><a href="/en/articles/?tag=AT24C02">AT24C02</a><a href="/en/articles/?tag=EEPROM">EEPROM</a><span class="minor">4 min read</span></div>
+      
+      <div class="note fallback"><p>Compare byte and page writes, read modes and MCU connections.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">读写操作</a><a href="#sec-2" data-anchor="sec-2">写入：字节写、页写和完成等待</a><a href="#sec-3" data-anchor="sec-3">读取：当前地址读、随机读和顺序读</a><a href="#sec-4" data-anchor="sec-4">与 MCU 连接</a><a href="#sec-5" data-anchor="sec-5">与 W25Q64JV 的区别</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">读写操作<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>芯片内部由串行控制逻辑、器件地址比较器、存储地址计数器、行列译码和 EEPROM 阵列等部分协作完成访问。器件地址比较器判断请求是否发给自己，存储地址计数器记录要访问的字节位置。</p>
+<p>下面用 <code>S</code> 表示起始条件，<code>Sr</code> 表示重复起始条件，<code>P</code> 表示停止条件。<code>ACK</code> 是接收方在第 9 个时钟给出的应答；<code>NACK</code> 表示不应答。</p>
+<h2 id="sec-2">写入：字节写、页写和完成等待<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>字节写</strong>向指定存储地址写入 1 Byte：</p>
+<p>S → 器件地址+W → ACK → 字地址 → ACK → 数据 → ACK → P</p>
+<p>地址和数据由 MCU 发送，三个 ACK 由 EEPROM 返回。<strong>最后的停止条件 P 才启动内部写周期；数据后的 ACK 表示已接收数据，不代表已完成保存。</strong> 写周期内器件不应答，完成后才恢复应答。</p>
+</li>
+<li>
+<p><strong>页写</strong>沿用字节写的开始过程，在字地址后连续发送多个数据字节，EEPROM 对每个字节分别应答，最后由 MCU 发送停止条件。一次有效页写的数据必须位于同一个 8 Byte 页内。</p>
+<p>页写时，存储地址的低 3 位自动递增，高位保持不变；到达页尾后，地址会回到<strong>本页开头</strong>。例如，从 <code>0x06</code> 开始连续发送 3 Byte，落点是：0x06 → 0x07 → 0x00</p>
+<p>若希望写入 <code>0x06、0x07、0x08</code>，应先写前两个字节，等待完成，再从 <code>0x08</code> 发起下一次写操作。所以，跨页写入需要由驱动拆分。</p>
+<p>写入后的完成判断通常采用 <strong>ACK 轮询</strong>：发送起始条件和写方向器件地址，忙时收到 NACK，恢复 ACK 后可以继续操作。这与 W25Q64JV 读取状态寄存器的 <code>BUSY</code> 位不同。</p>
+</li>
+</ol>
+<h2 id="sec-3">读取：当前地址读、随机读和顺序读<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>方式</strong></th>
+<th><strong>作用</strong></th>
+<th><strong>关键过程</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>当前地址读</td>
+<td>从内部地址计数器当前指向的位置读一个字节</td>
+<td>发送器件地址+R，不重新发送字地址</td>
+</tr>
+<tr>
+<td>随机读</td>
+<td>从明确指定的字地址读取</td>
+<td>先设置字地址,再通过重复起始条件切到读方向</td>
+</tr>
+<tr>
+<td>顺序读</td>
+<td>从某个起点连续读取多个字节</td>
+<td>MCU对中间数据答ACK,最后一字节答NACK</td>
+</tr>
+</tbody>
+</table>
+<p><strong>随机读中的“随机”指可以指定任意有效地址。</strong> 它的单字节读取流程是：</p>
+<p>S → 器件地址+W → ACK → 字地址 → ACK  → Sr → 器件地址+R → ACK → 数据 → NACK → P</p>
+<p>前半段只是设置内部地址计数器，没有发送待写数据，也没有启动 EEPROM 的内部写周期。随后 MCU 用 <code>Sr</code> 切换到读方向，读取的就是<strong>指定地址处的数据</strong>。</p>
+<p>读取数据时，EEPROM 是发送方，MCU 是接收方，因此数据后的 ACK/NACK 由 <strong>MCU</strong> 给出：要继续读就 ACK，最后一个字节用 NACK 结束，再发送停止条件。</p>
+<p>顺序读可以跨越 8 Byte 页边界；从 <code>0xFF</code> 再继续读取时，地址会回到 <code>0x00</code>。<strong>页边界限制针对一次页写，不限制顺序读取。</strong></p>
+<h2 id="sec-4">与 MCU 连接<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>MCU 可通过硬件 I²C 或软件 I²C 与 AT24C02 连接。</p>
+<table>
+<thead>
+<tr>
+<th><strong>MCU／电源</strong></th>
+<th><strong>AT24C02 模块</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>硬件 I²C 的 SCL 引脚，或用于软件 I²C 的普通 GPIO</td>
+<td><code>SCL</code></td>
+</tr>
+<tr>
+<td>硬件 I²C 的 SDA 引脚，或用于软件 I²C 的普通 GPIO</td>
+<td><code>SDA</code></td>
+</tr>
+<tr>
+<td><code>3.3 V</code></td>
+<td><code>VCC</code></td>
+</tr>
+<tr>
+<td><code>GND</code></td>
+<td><code>GND</code></td>
+</tr>
+</tbody>
+</table>
+<p>已经配置好地址引脚、WP 和上拉电阻的模块，可通过 SCL、SDA、VCC、GND 四根线与 MCU 连接。</p>
+<p>若直接连接裸芯片，还要设置 A0、A1、A2 和 WP：例如，三个地址脚接地选择 <code>0x50</code>，WP 接地允许正常读写。</p>
+<p>SDA 和 SCL 均应有上拉电阻，采用 3.3 V 供电时可上拉到 3.3 V；模块已有合适的上拉时应结合现有电路配置。上拉电阻的一种典型取值是 <code>10 kΩ</code>，<em>实际阻值还与总线电容和通信速度有关</em>。</p>
+<h2 id="sec-5">与 W25Q64JV 的区别<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>两者都属于外部非易失性存储器，但访问协议和数据更新方式不同。</p>
+<table>
+<thead>
+<tr>
+<th><strong>对比项</strong></th>
+<th><strong>AT24C02</strong></th>
+<th><strong>W25Q64JV</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存储类型</td>
+<td>EEPROM</td>
+<td>NOR Flash</td>
+</tr>
+<tr>
+<td>容量</td>
+<td><code>2 Kbit = 256 Byte</code></td>
+<td><code>64 Mbit = 8 MiB</code></td>
+</tr>
+<tr>
+<td>通信接口</td>
+<td>I²C</td>
+<td>SPI / Dual SPI / Quad SPI</td>
+</tr>
+<tr>
+<td>选择芯片</td>
+<td>I²C 器件地址，A2/A1/A0 决定地址位</td>
+<td><code>/CS</code> 片选</td>
+</tr>
+<tr>
+<td>存储地址</td>
+<td>1 个地址字节，<code>0x00 ~ 0xFF</code></td>
+<td>通常发送 3 个地址字节,主存储区为 <code>0x000000 ~ 0x7FFFFF</code></td>
+</tr>
+<tr>
+<td>页大小</td>
+<td><code>8 Byte</code></td>
+<td><code>256 Byte</code></td>
+</tr>
+<tr>
+<td>数据更新</td>
+<td>可以按字节更新，芯片内部处理擦写</td>
+<td>编程与擦除分开；将已写成 0 的位恢复为 1 需要擦除，最小扇区为 <code>4 KiB</code></td>
+</tr>
+<tr>
+<td>完成判断</td>
+<td>写入后进行 ACK 轮询</td>
+<td>读取状态寄存器的 <code>BUSY</code> 位</td>
+</tr>
+</tbody>
+</table>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/at24c02-pins-storage-addressing/" class="link">AT24C02 pins, storage and addressing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/adding-at24c02-application/" class="link">Adding the AT24C02 to the application <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">读写操作</a><a href="#sec-2" data-anchor="sec-2">写入：字节写、页写和完成等待</a><a href="#sec-3" data-anchor="sec-3">读取：当前地址读、随机读和顺序读</a><a href="#sec-4" data-anchor="sec-4">与 MCU 连接</a><a href="#sec-5" data-anchor="sec-5">与 W25Q64JV 的区别</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

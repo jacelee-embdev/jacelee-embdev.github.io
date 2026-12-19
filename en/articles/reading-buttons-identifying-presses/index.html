@@ -1,0 +1,90 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reading buttons and identifying presses · Jace Lee</title><meta name="description" content="Distinguish short and long presses from the input signal."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Reading buttons and identifying presses · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/reading-buttons-identifying-presses/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/reading-buttons-identifying-presses/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/reading-buttons-identifying-presses/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/reading-buttons-identifying-presses/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Reading buttons and identifying presses</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Distinguish short and long presses from the input signal.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">按键的划分</a><a href="#sec-2" data-anchor="sec-2">按键如何实现按键的长短按？</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">按键的划分<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>按键类型</th>
+<th>类型说明</th>
+<th>典型应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单键单击或短击</td>
+<td>快速按下某个按键，然后立即释放</td>
+<td>最基本的按键操作，大多数人机交互场景都会使用</td>
+</tr>
+<tr>
+<td>单键单次长按</td>
+<td>按住按键一段时间，达到设定时间后再释放</td>
+<td>按键复用；复位、关机等重要功能，防止误操作</td>
+</tr>
+<tr>
+<td>单键连按</td>
+<td>按住按键不放,系统按照固定时间间隔连续响应</td>
+<td>参数连续调节，如数值连加、连减</td>
+</tr>
+<tr>
+<td>单键双击或多击</td>
+<td>在规定时间内连续单击两次或多次</td>
+<td>按键复用；触发某些特殊功能</td>
+</tr>
+<tr>
+<td>双键或多键同时按下</td>
+<td>同时按下两个或多个按键，可在识别后释放</td>
+<td>按键复用；触发组合功能或特殊功能</td>
+</tr>
+<tr>
+<td>无按键操作</td>
+<td>在规定时间内没有检测到任何按键操作</td>
+<td>设置模式自动退出；自动进入待机或休眠模式</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-2">按键如何实现按键的长短按？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>计时器计时法</li>
+</ul>
+<p>当检测到按键按下时，启动一个定时器计时；按键松开后，停止定时器计时。处理两者时间差 Δt，依据该 Δt 进行长短按判断。</p>
+<ul>
+<li>状态机法
+<ul>
+<li>使用状态机的思想，将按键状态分为按下、保持、释放三种状态。</li>
+<li>在主循环中不断检测按键状态，并根据当前状态和历史状态进行转换。</li>
+<li>当按键按下，状态进入保持状态，且持续时间超过设定阈值时，判断为长按，否则为短按。</li>
+</ul>
+</li>
+<li>轮询检测法</li>
+</ul>
+<p>定期检查按键是否被按下，通过软件延时的方法来判断按键的长短按。</p>
+<p><strong>这种方法通常会阻塞程序运行，因此需要优化以提高效率。</strong></p>
+<ul>
+<li>中断服务法</li>
+</ul>
+<p>利用硬件中断来检测按键按下和释放事件，在中断服务程序中启动定时器，并在按键释放时停止定时器。处理两者的时间差 Δt，依据该 Δt 进行长短按判断。</p>
+<ul>
+<li>组合按键检测法</li>
+</ul>
+<p>对于需要同时实现短按、长按以及双击等复杂功能的项目，可以使用状态机结合软件定时器的方法。</p>
+<p>短按和长按分别对应不同的状态，双击则是在短时间内多次按下同一个按键。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/timer-operation-counter-registers/" class="link">Timer operation and counter registers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mcu-interrupt-vector-table/" class="link">The MCU interrupt vector table <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">按键的划分</a><a href="#sec-2" data-anchor="sec-2">按键如何实现按键的长短按？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

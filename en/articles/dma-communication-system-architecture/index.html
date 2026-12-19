@@ -1,0 +1,100 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DMA communication and system architecture · Jace Lee</title><meta name="description" content="Introduce a second bus master and trace its role in data movement."><meta name="referrer" content="no-referrer"><meta property="og:title" content="DMA communication and system architecture · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/dma-communication-system-architecture/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/dma-communication-system-architecture/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/dma-communication-system-architecture/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/dma-communication-system-architecture/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>DMA communication and system architecture</h1>
+      <div class="tags"><a href="/en/articles/?tag=DMA">DMA</a><span class="minor">5 min read</span></div>
+      
+      <div class="note fallback"><p>Introduce a second bus master and trace its role in data movement.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">DMA 引入背景：为什么需要 DMA？</a><a href="#sec-2" data-anchor="sec-2">DMA 的产生：引入独立的数据搬运 Master</a><a href="#sec-3" data-anchor="sec-3">DMA 基本工作模式</a><a href="#sec-4" data-anchor="sec-4">DMA 提升系统性能的方式</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">DMA 引入背景：为什么需要 DMA？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>DMA（Direct Memory Access，直接存储器访问）是一种专门用于数据搬运的硬件机制，其核心作用是让数据传输过程脱离 CPU，减少 CPU 在大量重复数据移动上的消耗，使 CPU 能够专注于真正需要计算能力的数据处理任务。</p>
+<p>在 MCU 系统中，整体架构主要由 <strong>CPU 内核、总线、存储器以及外设</strong>组成。CPU 内核通过高速总线连接系统资源，而 ADC、UART 等低速外设通常通过 <strong>APB 总线</strong>连接，再经过 <strong>AHB-APB 转接桥</strong>与高速 AHB 总线通信，实现不同速度设备之间的数据交互。</p>
+<p>以 ADC 采集数据为例，ADC 完成一次转换后，会将转换结果存储到自身的 <strong>DR（Data Register）寄存器</strong>中。假设 ADC 产生数据 <code>0x123</code>，传统方式下需要 CPU 响应 ADC 数据产生事件，然后通过总线读取 DR 寄存器中的数据，并最终保存到 SRAM 中。这个过程中 CPU 需要执行数据读取和写入操作：</p>
+<ul>
+<li><strong>LDR（Load）</strong>：将外设寄存器中的数据加载到 CPU 内部寄存器；</li>
+<li><strong>STR（Store）</strong>：将 CPU 寄存器中的数据存储到 SRAM。</li>
+</ul>
+<p>因此，看似简单的数据复制过程，实际上需要 CPU 完成多次总线访问和指令执行，占用了 CPU 的执行周期。</p>
+<p>问题在于，CPU 最核心的资源是 <strong>ALU（算术逻辑单元）和 FPU（浮点运算单元）</strong>，用于执行数学计算、逻辑判断以及复杂数据处理。而 LDR、STR 这类操作主要属于数据搬运，并不能充分发挥 CPU 的计算能力。当 CPU 长时间负责搬运数据时，相当于浪费了最宝贵的计算资源。</p>
+</blockquote>
+<h2 id="sec-2">DMA 的产生：引入独立的数据搬运 Master<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>外设为什么不能直接完成数据搬运?</p>
+<blockquote>
+<p>在 MCU 总线结构中，设备通常分为 <strong>Master（主机）</strong> 和 <strong>Slave（从机）</strong>：</p>
+<ul>
+<li>Master 具有控制总线的能力，可以主动发起数据传输；</li>
+<li>Slave 只能响应访问请求，本身无法主动控制总线。</li>
+</ul>
+<p>CPU 连接到总线 Master 端，因此可以主动控制数据读写；而 ADC、UART、SRAM 等设备属于 Slave，无法自行完成数据传输。</p>
+<p>因此，芯片设计人员需要增加一种新的硬件模块：</p>
+<ul>
+<li>不需要像 CPU 一样复杂；</li>
+<li>不负责计算；</li>
+<li>只负责数据移动；</li>
+<li>能够作为总线 Master 主动控制数据传输。</li>
+</ul>
+<p>这个模块就是 <strong>DMA 控制器</strong>。DMA 的本质是一个专门进行数据搬运的硬件模块，它只负责按照预设规则完成数据移动，例如外设到内存、内存到外设或者内存之间的数据复制，从而将 CPU 从重复的数据搬运工作中释放出来。</p>
+</blockquote>
+<h2 id="sec-3">DMA 基本工作模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>DMA 根据数据传输方向主要分为三种工作模式：</p>
+<ol>
+<li><strong>外设 → 内存</strong>：用于外设数据采集场景。例如 ADC 完成转换后，数据存储在 DR 寄存器中，DMA 自动读取外设寄存器的数据，并写入 SRAM。该方式常用于 ADC 连续采样、UART 接收等需要大量数据输入的场景。</li>
+<li><strong>内存 → 外设</strong>：用于向外设持续发送数据。例如提前在 SRAM 中准备好一组数据，DMA 按照设定顺序将数据写入 GPIO 控制寄存器，使 GPIO 自动产生指定输出波形。该方式可以减少 CPU 对外设控制过程的参与，实现自动化输出。</li>
+<li><strong>内存 → 内存</strong>：用于不同存储区域之间的数据搬运。例如将 RAM 某个地址的数据复制到另一个 RAM 地址，主要用于数据复制、缓存搬运等场景。</li>
+</ol>
+</blockquote>
+<h2 id="sec-4">DMA 提升系统性能的方式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>DMA 实现多外设并发，提高系统吞吐</p>
+<blockquote>
+<p>在没有 DMA 的情况下，如果 ADC 和 UART 同时产生数据，CPU 必须依次处理中断和数据读取过程。例如 CPU 正在处理 ADC 数据时，UART 又产生新的数据请求，CPU 可能需要切换处理 UART，而 ADC 仍在连续转换。如果 ADC 数据没有及时读取，DR 寄存器中的旧数据可能被新数据覆盖，导致数据丢失，系统吞吐能力受到限制。</p>
+<p>引入 DMA 后，可以让不同 DMA 通道分别负责不同外设的数据传输。例如：</p>
+<ul>
+<li>DMA1 负责 ADC 数据搬运；</li>
+<li>DMA2 负责 UART 数据搬运。</li>
+</ul>
+<p>多个 DMA 可以同时工作，外设数据能够独立传输，CPU 不需要参与每一次数据移动。当 DMA 完成数据搬运后，再通过中断通知 CPU 进行后续处理。</p>
+</blockquote>
+</li>
+<li>
+<p>DMA 驱动外设，实现自动波形输出</p>
+<blockquote>
+<p>DMA 不仅可以完成数据采集，也可以控制外设输出。</p>
+<p>例如，可以提前在 SRAM 中存储一组控制数据：<code>0100101010</code></p>
+<p>配置 DMA 按照固定时间间隔，将这些数据依次写入 GPIO 控制寄存器：</p>
+<ul>
+<li>写入 <code>0</code> 时，GPIO 输出低电平；</li>
+<li>写入 <code>1</code> 时，GPIO 输出高电平。</li>
+</ul>
+<p>通过这种方式，DMA 可以自动驱动 GPIO 产生指定波形，而 CPU 只需要提前准备数据即可，不需要持续参与 GPIO 翻转控制。</p>
+<p>因此，DMA 可以用于模拟部分通信时序、生成特定波形等高级应用。</p>
+</blockquote>
+</li>
+<li>
+<p>DMA 降低系统功耗</p>
+<blockquote>
+<p>DMA 还可以用于低功耗系统设计。</p>
+<ul>
+<li>传统方式下：外设产生数据 → CPU 唤醒 → CPU 搬运数据 → CPU 处理。这种方式要求 CPU 长时间保持工作状态。</li>
+<li>采用 DMA 后：外设产生数据 → 触发 DMA Request → DMA 自动搬运数据 → DMA 完成后通知 CPU。</li>
+</ul>
+<p>在数据搬运过程中，CPU 可以保持休眠状态，例如进入 Sleep 或 Stop 模式。当 DMA 完成一定数量的数据传输后，再唤醒 CPU 进行集中处理。</p>
+<p>由于减少了 CPU 活跃时间，可以显著降低系统功耗，这也是嵌入式低功耗设计中 DMA 的重要应用方向。</p>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/use-dma-data-transfers/" class="link">Why use DMA for data transfers? <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/dma-bus-matrix/" class="link">The DMA bus matrix <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">DMA 引入背景：为什么需要 DMA？</a><a href="#sec-2" data-anchor="sec-2">DMA 的产生：引入独立的数据搬运 Master</a><a href="#sec-3" data-anchor="sec-3">DMA 基本工作模式</a><a href="#sec-4" data-anchor="sec-4">DMA 提升系统性能的方式</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

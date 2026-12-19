@@ -1,0 +1,44 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Asynchronous hardware I²C and interrupt synchronization Q&amp;A · Jace Lee</title><meta name="description" content="Follow a transfer-complete event and compare ways to signal a waiting task."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Asynchronous hardware I²C and interrupt synchronization Q&amp;A · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/asynchronous-hardware-i2c-interrupt-synchronization-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/asynchronous-hardware-i2c-interrupt-synchronization-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/asynchronous-hardware-i2c-interrupt-synchronization-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/asynchronous-hardware-i2c-interrupt-synchronization-q/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>Asynchronous hardware I²C and interrupt synchronization Q&amp;A</h1>
+      <div class="tags"><a href="/en/articles/?tag=I%C2%B2C">I²C</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Follow a transfer-complete event and compare ways to signal a waiting task.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">硬件 IIC 相较于软件 IIC 是如何实现异步的？</a><a href="#sec-2" data-anchor="sec-2">IIC 的传输完成中断是如何被 CPU 作为异常处理的？信号在内核中是如何传递的？</a><a href="#sec-3" data-anchor="sec-3">一定要用信号量来做中断和线程之间的同步吗？如果不是，那应该如何做？这样做的优势是什么？</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">硬件 IIC 相较于软件 IIC 是如何实现异步的？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>硬件 IIC 相较于软件 IIC，能够实现异步操作的根本原因在于<strong>将通信时序的控制权从 CPU 转移到了独立的硬件外设，实现了 CPU 执行流与 IIC 通信过程的解耦。</strong></p>
+<p>软件 IIC 通过 CPU 执行指令，直接控制 GPIO 引脚的高低电平，模拟 IIC 通信时序，因此传统的软件 IIC 实现需要 CPU 持续参与整个通信过程。</p>
+<p>而硬件 IIC 内部具有独立的硬件状态机、时序控制电路、数据寄存器和移位寄存器。CPU 只需要配置相应的寄存器、启动通信，硬件外设便能够自主完成相应的通信时序控制。</p>
+<p>同时，配合 DMA 进行数据搬运，通过中断或状态标志位通知 CPU 通信结果，从而实现异步通信操作。</p>
+<p>软件 IIC 与硬件 IIC 的执行过程 对比</p>
+<p><img data-no-lazy="" width="739" height="332" src="/media/asynchronous-hardware-i2c-interrupt-synchronization-q/software_i2c.png" alt="软件 I2C 的 CPU 占用" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="763" height="508" src="/media/asynchronous-hardware-i2c-interrupt-synchronization-q/hardware_i2c_dma.png" alt="硬件 I2C 与 DMA 并行传输" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+<h2 id="sec-2">IIC 的传输完成中断是如何被 CPU 作为异常处理的？信号在内核中是如何传递的？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>以 ARM Cortex-M3、Cortex-M4 为例，当硬件 IIC 完成数据传输后，外设内部的硬件状态机会置位相应的中断状态标志位。如果使能了相应的中断，IIC 外设便会通过芯片内部的硬件中断信号线，向 NVIC 发送中断请求（IRQ）。</p>
+<p>NVIC 接收到中断请求后，将对应的中断设置为挂起状态，并进行中断优先级仲裁。如果满足异常响应条件，CPU 就会打断当前的指令执行流，自动保存部分上下文，根据中断向量表获取对应的中断服务程序入口地址，随后跳转执行中断服务程序（ISR）。</p>
+<p>中断处理完成后，CPU 通过异常返回机制恢复上下文，继续执行原来的程序（如果没有发生任务切换）。</p>
+<p><img data-no-lazy="" width="746" height="926" src="/media/asynchronous-hardware-i2c-interrupt-synchronization-q/interrupt_controller.png" alt="中断控制器与 CPU 响应路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+<h2 id="sec-3">一定要用信号量来做中断和线程之间的同步吗？如果不是，那应该如何做？这样做的优势是什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>不一定。信号量只是实现中断与线程之间同步的一种手段。同步的本质是<strong>事件状态的传递，而不是必须依赖操作系统提供的同步机制。</strong></p>
+<p>除了信号量，还可以通过共享状态标志位（Flag）、任务通知（Task Notification）、事件组（Event Group）等方式实现中断与线程之间的同步。</p>
+<p>在嵌入式驱动设计中，如果对事件的即时响应要求不高，可以采用状态标志位的方式。中断服务函数只负责修改标志位，由上层线程在自身的调度周期内主动检查标志位，并进行相应的数据处理。</p>
+<p>这种设计能够减少中断处理开销，避免不必要的任务切换，同时降低驱动层与操作系统之间的耦合度。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/i2c-read-write-timing-q/" class="link">I²C read and write timing Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/software-i2c-bus-timing-q/" class="link">Software I²C and bus timing Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">硬件 IIC 相较于软件 IIC 是如何实现异步的？</a><a href="#sec-2" data-anchor="sec-2">IIC 的传输完成中断是如何被 CPU 作为异常处理的？信号在内核中是如何传递的？</a><a href="#sec-3" data-anchor="sec-3">一定要用信号量来做中断和线程之间的同步吗？如果不是，那应该如何做？这样做的优势是什么？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

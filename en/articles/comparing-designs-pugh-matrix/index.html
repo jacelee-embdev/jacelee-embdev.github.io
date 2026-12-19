@@ -1,0 +1,53 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Comparing designs with a Pugh matrix · Jace Lee</title><meta name="description" content="Evaluate alternative designs against a shared set of criteria."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Comparing designs with a Pugh matrix · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/comparing-designs-pugh-matrix/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/comparing-designs-pugh-matrix/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/comparing-designs-pugh-matrix/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/comparing-designs-pugh-matrix/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
+      <h1>Comparing designs with a Pugh matrix</h1>
+      <div class="tags"><a href="/en/articles/?tag=Tools%20%26%20process">Tools &amp; process</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Evaluate alternative designs against a shared set of criteria.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">需求约束:Pugh 工具</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">需求约束:Pugh 工具<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>Pugh（Pugh Matrix）：Pugh Concept Selection，Pugh 概念选择矩阵，也叫 Pugh 矩阵，用于方案比较与决策。</p>
+<ol>
+<li>
+<p>阶段目标</p>
+<blockquote>
+<p>进一步分析客户的本质需求，提取产品必须满足、必须避免以及相互影响的约束条件。</p>
+</blockquote>
+</li>
+<li>
+<p>阶段执行:使用 Pugh 矩阵筛选方案</p>
+<blockquote>
+<p>将多个候选方案与基准方案进行对比：</p>
+<ul>
+<li><code>+</code>：优于基准方案；</li>
+<li><code>S</code>：与基准方案相同；</li>
+<li><code>-</code>：差于基准方案。</li>
+</ul>
+<p>统计各方案的评价结果，初步筛选出综合表现较好的方案。</p>
+<p><img data-no-lazy="" width="1672" height="941" src="/media/comparing-designs-pugh-matrix/pugh_matrix.png" alt="Pugh 方案评估矩阵" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</blockquote>
+</li>
+<li>
+<p>阶段产出</p>
+<blockquote>
+<ul>
+<li>Pugh 方案评价矩阵；</li>
+<li>候选方案对比结果；</li>
+<li>优选方案确定。</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mapping-product-functions/" class="link">Mapping product functions <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/evaluating-design-risk-dfmea/" class="link">Evaluating design risk with DFMEA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">需求约束:Pugh 工具</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

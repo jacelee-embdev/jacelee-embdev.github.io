@@ -1,0 +1,455 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LTDC 与 DMA2D · Jace Lee</title><meta name="description" content="显示控制器和图形加速器如何分工，才能将画面送到液晶屏？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="LTDC 与 DMA2D · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/ltdc-dma2d/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ltdc-dma2d/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ltdc-dma2d/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/ltdc-dma2d/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
+      <h1>LTDC 与 DMA2D</h1>
+      <div class="tags"><a href="/articles/?tag=STM32H757">STM32H757</a><a href="/articles/?tag=%E9%A9%B1%E5%8A%A8%E8%AE%BE%E8%AE%A1">驱动设计</a><span class="minor">约 7 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">LTDC（LCD-TFT 显示控制器）</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">LTDC 的基础认识</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">LTDC 的组成结构</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">RGB 显示接口</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">LTDC 的工作原理</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">LTDC 的核心功能</a><a href="#sec-2" data-anchor="sec-2">DMA2D（二维图像加速器）</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">DMA2D 的基础认识</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">DMA2D 的组成结构</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">DMA2D 的工作原理</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">DMA2D 的工作模式</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">DMA2D 与普通 DMA 的区别</a><a href="#sec-3" data-anchor="sec-3">LTDC 与 DMA2D 的协同工作</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">显示系统的基础概念</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">Framebuffer（帧缓冲区）</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">显示系统的整体架构</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">完整的图像显示流程</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">显示系统的关键机制</a></details>
+      <div class="reading"><h2 id="sec-1">LTDC（LCD-TFT 显示控制器）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">LTDC 的基础认识<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>LTDC（LCD-TFT Display Controller）是 STM32 内部集成的显示控制器，用于驱动 TFT-LCD 等显示屏。</p>
+<p>显示屏需要按照固定的时序持续接收像素数据。如果由 CPU 直接完成这项工作，将占用大量处理器资源。因此，STM32 集成了 LTDC，由硬件独立完成显示扫描和时序控制。</p>
+<p>其本质是一个<strong>具有自主内存读取能力的显示控制外设</strong>，负责将内存中的图像转换为显示屏所需的像素数据和时序信号。</p>
+<h3 id="sec-1-2">LTDC 的组成结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>内部模块</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>内存读取单元</td>
+<td>从帧缓冲区读取像素数据</td>
+</tr>
+<tr>
+<td>FIFO</td>
+<td>临时缓存像素数据，保证连续输出</td>
+</tr>
+<tr>
+<td>Layer 1 / Layer 2</td>
+<td>两个可独立配置的显示图层</td>
+</tr>
+<tr>
+<td>PFC（像素格式转换单元）</td>
+<td>解析和转换不同格式的像素数据</td>
+</tr>
+<tr>
+<td>Blender（混合单元）</td>
+<td>完成图层叠加与透明度混合</td>
+</tr>
+<tr>
+<td>时序控制单元</td>
+<td>产生显示屏所需的时钟与同步信号</td>
+</tr>
+<tr>
+<td>RGB 输出单元</td>
+<td>向显示屏输出并行像素数据</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="758" height="265" src="/media/ltdc-dma2d/ltdc_layer_blending.png" alt="LTDC 双图层像素转换、混合与输出" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-3">RGB 显示接口<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>RGB 是一种并行显示接口，通过多根数据线同时传输像素的红、绿、蓝颜色分量，并配合时序信号完成显示。</p>
+<table>
+<thead>
+<tr>
+<th>信号类别</th>
+<th>信号名称</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据信号</td>
+<td>R、G、B</td>
+<td>传输像素颜色数据</td>
+</tr>
+<tr>
+<td>时序信号</td>
+<td>PCLK</td>
+<td>像素时钟，确定像素采样节拍</td>
+</tr>
+<tr>
+<td>时序信号</td>
+<td>HSYNC</td>
+<td>行同步，建立行扫描边界</td>
+</tr>
+<tr>
+<td>时序信号</td>
+<td>VSYNC</td>
+<td>垂直同步，建立帧扫描边界</td>
+</tr>
+<tr>
+<td>时序信号</td>
+<td>DE</td>
+<td>数据使能，标识有效像素区间</td>
+</tr>
+<tr>
+<td>附属信号</td>
+<td>BL、RESET 等</td>
+<td>背光控制、屏幕复位等</td>
+</tr>
+</tbody>
+</table>
+<p>常见的 RGB 并行接口位宽有 16 bit、18 bit 和 24 bit。</p>
+<p>需要区分：</p>
+<ul>
+<li>LTDC 是 MCU 内部的显示控制器。</li>
+<li>RGB 是对外传输像素数据的显示接口。</li>
+<li>背光、复位、触摸通信等通常由其他外设或 GPIO 控制，不属于 LTDC 本身。</li>
+</ul>
+<h3 id="sec-1-4">LTDC 的工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>LTDC 按照从左到右、从上到下的顺序，将图像像素逐行输出，完成一帧后重复扫描。</p>
+<p>显示时序分为水平方向和垂直方向：</p>
+<table>
+<thead>
+<tr>
+<th>水平时序</th>
+<th>垂直时序</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HSW</td>
+<td>VSW</td>
+<td>同步脉冲宽度</td>
+</tr>
+<tr>
+<td>HBP</td>
+<td>VBP</td>
+<td>后沿消隐区</td>
+</tr>
+<tr>
+<td>Active Width</td>
+<td>Active Height</td>
+<td>有效显示区域</td>
+</tr>
+<tr>
+<td>HFP</td>
+<td>VFP</td>
+<td>前沿消隐区</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="740" height="313" src="/media/ltdc-dma2d/rgb_scan_timing.png" alt="RGB 显示有效区域与行场同步时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>像素时钟、分辨率和刷新率之间的关系：</p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mtext>total</mtext></msub><mo>=</mo><mi>H</mi><mi>S</mi><mi>W</mi><mo>+</mo><mi>H</mi><mi>B</mi><mi>P</mi><mo>+</mo><msub><mi>H</mi><mtext>active</mtext></msub><mo>+</mo><mi>H</mi><mi>F</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">H_{\text{total}}=HSW+HBP+H_{\text{active}}+HFP</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0813em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">total</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0813em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">active</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span></eq></p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>total</mtext></msub><mo>=</mo><mi>V</mi><mi>S</mi><mi>W</mi><mo>+</mo><mi>V</mi><mi>B</mi><mi>P</mi><mo>+</mo><msub><mi>V</mi><mtext>active</mtext></msub><mo>+</mo><mi>V</mi><mi>F</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">V_{\text{total}}=VSW+VBP+V_{\text{active}}+VFP</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">total</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">active</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span></eq></p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mtext>PCLK</mtext></msub><mo>=</mo><msub><mi>H</mi><mtext>total</mtext></msub><mo>×</mo><msub><mi>V</mi><mtext>total</mtext></msub><mo>×</mo><mi>F</mi><mi>P</mi><mi>S</mi></mrow><annotation encoding="application/x-tex">f_{\text{PCLK}}=H_{\text{total}}\times V_{\text{total}}\times FPS</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">PCLK</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.0813em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">total</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">total</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span></eq></p>
+<p>因此，像素时钟不仅取决于分辨率和刷新率，还需要考虑消隐区。</p>
+<h3 id="sec-1-5">LTDC 的核心功能<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>自动扫描</td>
+<td>无需 CPU 逐个发送像素，硬件持续刷新</td>
+</tr>
+<tr>
+<td>像素格式转换</td>
+<td>支持读取 RGB565、RGB888、ARGB8888 等格式</td>
+</tr>
+<tr>
+<td>双图层显示</td>
+<td>两个图层可独立设置显示位置和大小</td>
+</tr>
+<tr>
+<td>Alpha Blending</td>
+<td>根据透明度对两个图层进行混合</td>
+</tr>
+<tr>
+<td>Color Keying</td>
+<td>将指定颜色对应的像素设为透明</td>
+</tr>
+</tbody>
+</table>
+<p>LTDC 的图层混合发生在显示输出过程中，通常不会修改原始帧缓冲区中的图像数据。</p>
+<h2 id="sec-2">DMA2D（二维图像加速器）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-2-1">DMA2D 的基础认识<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>DMA2D（Chrom-ART Accelerator）是 STM32 内部集成的二维图像硬件加速器，也可以理解为专门面向图像处理的 DMA。</p>
+<p>传统的图像填充、复制、颜色格式转换和透明度混合需要 CPU 进行大量像素运算。DMA2D 将这些操作交给硬件完成，从而降低 CPU 负载。</p>
+<p>DMA2D 主要负责处理内存中的像素数据，本身不负责产生显示时序。</p>
+<h3 id="sec-2-2">DMA2D 的组成结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>内部模块</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FG（Foreground）</td>
+<td>前景图像输入通道</td>
+</tr>
+<tr>
+<td>BG（Background）</td>
+<td>背景图像输入通道</td>
+</tr>
+<tr>
+<td>FIFO</td>
+<td>临时缓存像素数据</td>
+</tr>
+<tr>
+<td>PFC</td>
+<td>输入、输出像素格式转换</td>
+</tr>
+<tr>
+<td>Blender</td>
+<td>前景与背景图像混合</td>
+</tr>
+<tr>
+<td>输出单元</td>
+<td>将处理后的像素写入目标内存</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="754" height="258" src="/media/ltdc-dma2d/dma_graphics_pipeline.png" alt="DMA2D 前景、背景混合与像素格式转换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-2-3">DMA2D 的工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>CPU 指定源地址、目标地址、图像区域大小及处理方式，启动 DMA2D，由硬件自主完成图像处理并写回内存。</p>
+<p>与普通 DMA 不同，DMA2D 能够直接操作二维矩形区域，而不局限于连续的线性数据。</p>
+<p><img data-no-lazy="" width="763" height="229" src="/media/ltdc-dma2d/rectangle_copy.png" alt="DMA2D 按行搬运矩形图像区域" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>通过设置 Width、Height 和 Offset（行偏移），DMA2D 可以逐行处理指定矩形区域，并在一行处理完成后自动跳转至下一行。</p>
+<h3 id="sec-2-4">DMA2D 的工作模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>工作模式</th>
+<th>功能</th>
+<th>典型用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R2M</td>
+<td>Register to Memory</td>
+<td>清屏、纯色填充</td>
+</tr>
+<tr>
+<td>M2M</td>
+<td>Memory to Memory</td>
+<td>图像复制</td>
+</tr>
+<tr>
+<td>M2M_PFC</td>
+<td>搬运并转换像素格式</td>
+<td>RGB888 转 RGB565</td>
+</tr>
+<tr>
+<td>M2M_BLEND</td>
+<td>搬运并混合两幅图像</td>
+<td>透明图像、UI 叠加</td>
+</tr>
+<tr>
+<td>M2M_BLEND_FG</td>
+<td>固定前景颜色混合</td>
+<td>特定颜色的混合绘制</td>
+</tr>
+<tr>
+<td>M2M_BLEND_BG</td>
+<td>固定背景颜色混合</td>
+<td>特定背景的混合绘制</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sec-2-5">DMA2D 与普通 DMA 的区别<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>普通 DMA</th>
+<th>DMA2D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>技术定位</td>
+<td>通用数据搬运</td>
+<td>二维图像处理</td>
+</tr>
+<tr>
+<td>处理对象</td>
+<td>通用数据</td>
+<td>像素数据</td>
+</tr>
+<tr>
+<td>数据组织</td>
+<td>主要为线性数据</td>
+<td>二维矩形区域</td>
+</tr>
+<tr>
+<td>像素格式转换</td>
+<td>不支持专用转换</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>图像混合</td>
+<td>不支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>典型用途</td>
+<td>UART、SPI、ADC 等数据传输</td>
+<td>图像填充、复制、GUI 加速</td>
+</tr>
+</tbody>
+</table>
+<p>DMA2D 并不是普通 DMA 的替代品，而是面向图像处理的专用硬件加速器。</p>
+<h2 id="sec-3">LTDC 与 DMA2D 的协同工作<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-3-1">显示系统的基础概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>含义</th>
+<th>DMA2D</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pixel（像素）</td>
+<td>构成图像的基本单位</td>
+<td>二维图像处理</td>
+</tr>
+<tr>
+<td>Resolution（分辨率）</td>
+<td>水平像素数 × 垂直像素数</td>
+<td>像素数据</td>
+</tr>
+<tr>
+<td>Frame（帧）</td>
+<td>一幅完整的图像</td>
+<td>二维矩形区域</td>
+</tr>
+<tr>
+<td>Refresh Rate（刷新率）</td>
+<td>屏幕每秒刷新的次数</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>Color Depth（色深）</td>
+<td>表示像素颜色所使用的位数</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>Alpha</td>
+<td>表示像素的不透明程度</td>
+<td>图像填充、复制、GUI 加速</td>
+</tr>
+</tbody>
+</table>
+<p>常见像素格式：</p>
+<p><img data-no-lazy="" width="760" height="336" src="/media/ltdc-dma2d/pixel_format_channels.png" alt="三种像素格式的颜色通道与位宽分配" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-3-2">Framebuffer（帧缓冲区）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>Framebuffer 是内存中用于存放待显示图像像素数据的一块区域，并不是一种独立的硬件外设。</p>
+<p>它可以位于 MCU 内部 SRAM，也可以位于外部 SDRAM 中。对于较高分辨率的显示屏，通常采用容量更大的 SDRAM。</p>
+<p>帧缓冲区容量计算公式（紧密排列、无额外行填充）：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mi>i</mi><mi>z</mi><mi>e</mi><mo>=</mo><mi>W</mi><mo>×</mo><mi>H</mi><mo>×</mo><mfrac><mrow><mi>B</mi><mi>P</mi><mi>P</mi></mrow><mn>8</mn></mfrac></mrow><annotation encoding="application/x-tex">Size=W\times H\times \frac{BPP}{8}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mord mathnormal">i</span><span class="mord mathnormal" style="margin-right:0.044em;">z</span><span class="mord mathnormal">e</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2173em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8723em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">8</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></eq></p>
+<p>例如，800 × 480 分辨率的屏幕：</p>
+<table>
+<thead>
+<tr>
+<th>像素格式</th>
+<th>单帧缓冲区容量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RGB565</td>
+<td>750 KiB</td>
+</tr>
+<tr>
+<td>RGB888</td>
+<td>1125 KiB</td>
+</tr>
+<tr>
+<td>ARGB8888</td>
+<td>1500 KiB</td>
+</tr>
+</tbody>
+</table>
+<p>这也是嵌入式图形显示系统通常需要外部 SDRAM 的原因之一。</p>
+<h3 id="sec-3-3">显示系统的整体架构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="743" height="390" src="/media/ltdc-dma2d/display_memory_bus.png" alt="处理器、DMA2D、LTDC 与外部帧缓冲区的连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>在显示系统中的职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td>执行应用程序、控制显示内容</td>
+</tr>
+<tr>
+<td>DMA2D</td>
+<td>加速图像绘制与处理</td>
+</tr>
+<tr>
+<td>FMC</td>
+<td>管理外部 SDRAM 的访问</td>
+</tr>
+<tr>
+<td>SDRAM</td>
+<td>提供图像存储空间</td>
+</tr>
+<tr>
+<td>Framebuffer</td>
+<td>保存待显示的像素数据</td>
+</tr>
+<tr>
+<td>LTDC</td>
+<td>读取像素并产生显示信号</td>
+</tr>
+<tr>
+<td>LCD</td>
+<td>将像素数据转换为可见画面</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sec-3-4">完整的图像显示流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="765" height="132" src="/media/ltdc-dma2d/display_render_flow.png" alt="从界面绘制到液晶屏显示的完整路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>PU 根据应用需求生成绘制任务，DMA2D 加速其中的图像处理操作，将结果写入帧缓冲区；LTDC 持续读取帧缓冲区，按照显示时序将像素输出到 LCD。</p>
+<p>DMA2D 通常按需启动，而 LTDC 在正常显示期间持续运行。即使画面内容没有变化，LTDC 仍然需要不断刷新 RGB 显示屏。</p>
+<h3 id="sec-3-5">显示系统的关键机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><strong>单缓冲与双缓冲</strong></p>
+<p>单缓冲是指 DMA2D（或 CPU）和 LTDC 共用同一个帧缓冲区。如果图像正在被修改，同时 LTDC 正在读取，就可能出现画面撕裂。</p>
+<p>双缓冲则使用两个独立的帧缓冲区，一个负责显示，一个负责绘制，并在合适的帧边界交换两者的角色。</p>
+<p><img data-no-lazy="" width="760" height="305" src="/media/ltdc-dma2d/front_buffer_a.png" alt="显示缓冲区 A 时向缓冲区 B 绘制" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="754" height="293" src="/media/ltdc-dma2d/front_buffer_b.png" alt="显示缓冲区 B 时向缓冲区 A 绘制" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>内存带宽</strong></p>
+<p>LTDC 持续读取图像，DMA2D 和 CPU 也可能同时访问内存，因此显示系统需要足够的内存带宽。</p>
+<p>例如，800 × 480、RGB565、60 FPS 的显示系统，仅 LTDC 读取有效像素所需的平均数据带宽就约为 46.08 MB/s，尚未计入其他内存访问开销。</p>
+</li>
+<li>
+<p><strong>Cache 一致性</strong></p>
+<p>STM32H757 的 Cortex-M7 具有 DCache，而 LTDC、DMA2D 直接访问内存，不会自动与 CPU 的 DCache 保持一致。</p>
+<p>因此需要根据数据访问方向进行 Cache Clean、Invalidate，或者通过 MPU 将相关缓冲区配置为适当的非缓存区域。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/touchscreen-driver-development/" class="link">触摸屏驱动开发 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/getting-started-lvgl/" class="link">LVGL基础了解 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">LTDC（LCD-TFT 显示控制器）</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">LTDC 的基础认识</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">LTDC 的组成结构</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">RGB 显示接口</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">LTDC 的工作原理</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">LTDC 的核心功能</a><a href="#sec-2" data-anchor="sec-2">DMA2D（二维图像加速器）</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">DMA2D 的基础认识</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">DMA2D 的组成结构</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">DMA2D 的工作原理</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">DMA2D 的工作模式</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">DMA2D 与普通 DMA 的区别</a><a href="#sec-3" data-anchor="sec-3">LTDC 与 DMA2D 的协同工作</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">显示系统的基础概念</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">Framebuffer（帧缓冲区）</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">显示系统的整体架构</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">完整的图像显示流程</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">显示系统的关键机制</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

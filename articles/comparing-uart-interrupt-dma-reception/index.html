@@ -1,0 +1,128 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>串口中断接收与 DMA 接收对比 · Jace Lee</title><meta name="description" content="同样一帧串口数据，两种接收方式各需要 CPU 做哪些工作？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="串口中断接收与 DMA 接收对比 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/comparing-uart-interrupt-dma-reception/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/comparing-uart-interrupt-dma-reception/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/comparing-uart-interrupt-dma-reception/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/comparing-uart-interrupt-dma-reception/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>串口中断接收与 DMA 接收对比</h1>
+      <div class="tags"><a href="/articles/?tag=DMA">DMA</a><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">UART 传输</a><a href="#sec-2" data-anchor="sec-2">DMA 传输</a><a href="#sec-3" data-anchor="sec-3">实验对比</a></details>
+      <div class="reading"><h2 id="sec-1">UART 传输<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>详细流程</p>
+<blockquote>
+<ol>
+<li>当串口外设未接收到任何数据时，CPU 会执行主循环中的业务逻辑。</li>
+<li>当串口接收到第一个字节的数据，硬件会自动完成起始位、数据位、停止位的采样，并将这一字节数据放入 DR 寄存器，同时完成 RXNE 的硬件置位。</li>
+<li>USART 向 NVIC 发出中断请求，CPU 保存当前程序运行现场，然后进入 USARTx_IRQHandler。读取相应串口 DR 寄存器的值，将它存到 SRAM 的缓冲区中，最后由硬件自动清除 RXNE,CPU返回之前被串口中断打断的业务逻辑.</li>
+<li>串口每接收到一个字节的数据，都会完成二三两步。直到接收完成指定字节长度的数据后，会触发进入  HAL_UART_RxCpltCallback() 中断回调。
+<ol>
+<li>在回调函数中，我们一般会做设置有新数据的标志位，或通知相关线程，以及重新启动下一次接收(<code>HAL_UART_Receive_IT()</code> 是一次性、固定长度的接收任务。)。</li>
+</ol>
+</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>性能分析</p>
+<blockquote>
+<p>在这种模式下，CPU需要手动处理每个字节的数据搬运工作。相比于CPU执行指令的速度，CPU访存和数据搬运耗时较长，并且在CPU搬运数据时，并没有充分发挥其 ALU、FPU 等计算能力。</p>
+<p>总结为：CPU 耗时高，未发挥其计算能力。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-2">DMA 传输<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>基本说明</p>
+<blockquote>
+<p>调用 HAL_UART_Receive_DMA</p>
+<p>串口被配置为 DMA 模式接收。在 DMA 模式下，每当串口接收到一个字节数据后，DMA 会自动将收到的字节数据从串口接收寄存器搬运到指定缓冲区，无需 CPU 干预。</p>
+<p>相比于中断模式的串口接收，CPU 不需要在每次接收到数据时进入中断服务程序去处理数据搬运工作，而是专注于执行主循环中的业务逻辑。只有当接收到的指定量数据后，CPU 才会进入 HAL_UART_RxCpltCallback 回调函数处理接收到的完整数据包。</p>
+<p>整个过程分工明确，物尽其用：DMA 做它擅长的数据搬运工作，CPU 发挥其运算优势。</p>
+</blockquote>
+</li>
+<li>
+<p>详细过程</p>
+<blockquote>
+<ol>
+<li>CPU 正在执行主循环中的业务逻辑</li>
+<li>串口接收到一个字节的数据，硬件自动将串口的 RXNE 标志位置位。</li>
+<li>检测到该标志位置位后，DMA 将串口 DR 寄存器中的一字节数据搬到指定的 SRAM 缓冲区，整个过程无需 CPU 干预。</li>
+<li>所有字节传输完成后，触发串口接收完成中断，并进入 HAL_UART_RxCpltCallback 回调函数，处理接收到的完整数据包。</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>性能分析</p>
+<blockquote>
+<p>相比于中断模式，CPU 不需要处理每个字节的接收、搬运任务。DMA 完成了数据搬运，避免 CPU 在每个字节的接收和搬运过程中产生停顿，从而能更高效地执行其他一部分的业务逻辑。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-3">实验对比<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>追踪项目</th>
+<th>无接收</th>
+<th>IT 接收</th>
+<th>DMA 接收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主循环耗时</td>
+<td>710.4 µs</td>
+<td>721.85 µs</td>
+<td>710.25 µs</td>
+</tr>
+<tr>
+<td>1 个接收 IRQ 耗时</td>
+<td>0 µs</td>
+<td>1.15 µs(前31个)+2.4us(第32个)</td>
+<td>完成 4.65 µs；半传输 1.5 µs</td>
+</tr>
+<tr>
+<td>1 个完成 Callback 耗时</td>
+<td>0 µs</td>
+<td>0.75 µs</td>
+<td>2.45 µs</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<ul>
+<li>分析:IT 使主循环增加 11.45 µs（1.61%）；DMA 与基准只差 0.15 µs，可视为波动。每组 32 Byte 的 IT IRQ 总开销约为 <code>31 × 1.15 + 2.4 = 38.05 µs</code>，DMA 的半传输与完成 IRQ 合计约为 <code>1.5 + 4.65 = 6.15 µs</code>，<em>减少约 83.8%</em>。DMA Callback 虽然更长，但每组只执行一次，因此总体 CPU 开销仍明显低于 IT。第 32 个 IT IRQ 和 DMA 完成 IRQ 已包含各自的 Callback，不能重复相加。</li>
+<li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/017_UART_Interrupt_DMA_RX_Comparison" target="_blank" rel="noopener noreferrer">工程源码</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/017_UART_Interrupt_DMA_RX_Comparison" target="_blank" rel="noopener noreferrer">017_UART_Interrupt_DMA_RX_Comparison</a></td>
+<td>对比 UART 中断与 DMA 接收路径</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/017_UART_Interrupt_DMA_RX_Comparison/Core/Src/usart.c#L62" title="HAL_UART_Receive_IT" target="_blank" rel="noopener noreferrer">usart.c L62</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/017_UART_Interrupt_DMA_RX_Comparison/Core/Src/usart.c#L64" title="HAL_UART_Receive_DMA" target="_blank" rel="noopener noreferrer">usart.c L64</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/uart-interrupt-vs-dma/">UART 中断与 DMA 接收对比</a></h3><p class="minor">对比 UART 中断与 DMA 接收路径。</p></div><div class="targets link"><a href="/labs/uart-interrupt-vs-dma/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/017_UART_Interrupt_DMA_RX_Comparison" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/moving-received-uart-bytes-into-sram-dma/" class="link">用 DMA 将 UART 接收数据写入 SRAM <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/uart-driver-layers/" class="link">串口驱动分层设计 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">UART 传输</a><a href="#sec-2" data-anchor="sec-2">DMA 传输</a><a href="#sec-3" data-anchor="sec-3">实验对比</a><b>实验工程</b><a href="/labs/uart-interrupt-vs-dma/">UART 中断与 DMA 接收对比</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

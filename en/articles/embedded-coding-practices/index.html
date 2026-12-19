@@ -1,0 +1,116 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Embedded coding practices · Jace Lee</title><meta name="description" content="Review conventions for using language features in firmware."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Embedded coding practices · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/embedded-coding-practices/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/embedded-coding-practices/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/embedded-coding-practices/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/embedded-coding-practices/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Embedded coding practices</h1>
+      <div class="tags"><a href="/en/articles/?tag=C">C</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Review conventions for using language features in firmware.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">代码使用规范</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">代码使用规范<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>局部变量赋值</p>
+<blockquote>
+<pre><code class="language-c"><span class="hljs-type">uint8_t</span> byte_1th=<span class="hljs-number">0</span>;
+<span class="hljs-comment">//任何时候定义局部变量一定要赋初值！！！！</span>
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>使用测试相等</p>
+<blockquote>
+<p>必须把常数放在 "==" 左边,不得放右边.</p>
+<pre><code class="language-c"><span class="hljs-keyword">if</span>( <span class="hljs-number">0</span> == g_inited)
+{
+    <span class="hljs-keyword">return</span> AHT21_ERRORRESOURCE;
+}
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>指针使用</p>
+<blockquote>
+<p>任何指针使用前,必须判断其是否为空指针</p>
+<pre><code class="language-c">p_handler_instance = <span class="hljs-literal">NULL</span>;
+p_handler_instance = p_input_arg;
+
+<span class="hljs-keyword">if</span>(<span class="hljs-literal">NULL</span> == p_handler_instance)
+{
+    log_e(<span class="hljs-string">"p_handler_instance is NULL"</span>);
+    <span class="hljs-keyword">return</span> AHT21_ERRORPARAMETER;
+}
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>函数返回值</p>
+<p><strong>① 枚举返回值</strong></p>
+<p>对于重要接口、返回状态较多，或者调用方需要频繁区分具体状态的函数，优先定义返回状态枚举。</p>
+<p>枚举中，<strong>负值表示异常，非负值表示正常状态</strong>。调用方需要区分具体状态时，应使用枚举常量进行判断。</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">enum</span>
+{</span>
+    DEVICE_OK            = <span class="hljs-number">0</span>,  <span class="hljs-comment">/* 操作完成 */</span>
+    DEVICE_PENDING       = <span class="hljs-number">1</span>,  <span class="hljs-comment">/* 正在处理 */</span>
+    DEVICE_ERROR_PARAM   = <span class="hljs-number">-1</span>, <span class="hljs-comment">/* 参数错误 */</span>
+    DEVICE_ERROR_TIMEOUT = <span class="hljs-number">-2</span>  <span class="hljs-comment">/* 操作超时 */</span>
+} <span class="hljs-type">device_status_t</span>;
+</code></pre>
+</li>
+</ol>
+<p>注意：非负值表示正常状态，不一定表示操作已经完成，例如 <code>DEVICE_PENDING</code> 表示仍在处理中。</p>
+<p><strong>② 普通状态返回值</strong></p>
+<p>未使用枚举的普通状态接口，默认使用 <code>int</code>：<strong>0 表示成功，负值表示各类错误</strong>，不使用正值表示成功或失败。错误码含义应在函数注释中说明。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 写入设备数据。
+ * @retval 0 写入成功。
+ * @retval -1 参数无效。
+ * @retval -2 通信失败。
+ */</span>
+<span class="hljs-type">int</span> <span class="hljs-title function_">Device_Write</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">uint8_t</span> *p_data, <span class="hljs-type">uint16_t</span> size)</span>;
+</code></pre>
+<p>调用时使用有符号变量接收，并明确判断：</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> result = <span class="hljs-number">0</span>;
+
+result = Device_Write(p_data, size);
+<span class="hljs-keyword">if</span> (<span class="hljs-number">0</span> != result)
+{
+    <span class="hljs-comment">/* 根据错误码处理异常。 */</span>
+}
+</code></pre>
+<p><strong>③ 数据返回值及接口同步</strong></p>
+<p>返回文件长度、处理数量等数据的接口，可以保留正常数据返回值，使用负值表示错误；返回字节、CRC、状态标志等实际数据的接口，按其数据含义使用。</p>
+<p>第三方库接口保持原有约定。</p>
+<ol>
+<li>
+<p>函数调用</p>
+<blockquote>
+<p>任何函数调用,必须判断其返回值</p>
+<pre><code class="language-c"><span class="hljs-type">int8_t</span> ret = <span class="hljs-number">0</span>;
+
+ret = OS_QUEUE_CREATE(<span class="hljs-number">10</span>, <span class="hljs-keyword">sizeof</span>(xxx), &amp;(xxx));
+
+log_d(<span class="hljs-string">"OS_QUEUE_CREATE ret=%d\r\n"</span>, ret);
+
+<span class="hljs-keyword">if</span>(ret)                         <span class="hljs-comment">//判断返回值</span>
+{
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> AHT21_HANDLER_DEBUG</span>
+    log_e(<span class="hljs-string">"error:create queue fail!"</span>);
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+    <span class="hljs-keyword">return</span> AHT21_ERRORRESOURCE;
+}
+</code></pre>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/naming-identifiers-embedded-software/" class="link">Naming identifiers in embedded software <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/naming-identifiers-c-source-files/" class="link">Naming identifiers in C source files <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">代码使用规范</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

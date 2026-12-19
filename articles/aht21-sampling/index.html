@@ -1,0 +1,81 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AHT21 初始化、采样与电源管理 · Jace Lee</title><meta name="description" content="跟踪传感器从初始化到一次温湿度采样和关断的过程。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="AHT21 初始化、采样与电源管理 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/aht21-sampling/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/aht21-sampling/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/aht21-sampling/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/aht21-sampling/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
+      <h1>AHT21 初始化、采样与电源管理</h1>
+      <div class="tags"><a href="/articles/?tag=AHT21">AHT21</a><a href="/articles/?tag=%E9%A9%B1%E5%8A%A8%E8%AE%BE%E8%AE%A1">驱动设计</a><span class="minor">约 2 分钟</span></div>
+      <div class="tags series-links">相关专题 <a href="/topics/aht21/#entry-aht21-sampling" class="link" data-series="aht21">AHT21 驱动设计</a></div>
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">AHT21_Instantiate｜构造驱动对象</a><a href="#sec-2" data-anchor="sec-2">AHT21_Init｜初始化</a><a href="#sec-3" data-anchor="sec-3">AHT21_Deinit｜反初始化</a><a href="#sec-4" data-anchor="sec-4">AHT21_ReadStatus｜读取原始状态</a><a href="#sec-5" data-anchor="sec-5">AHT21_ReadTemperatureHumidity｜读取温湿度</a><a href="#sec-6" data-anchor="sec-6">AHT21_Sleep｜休眠</a><a href="#sec-7" data-anchor="sec-7">AHT21_Wakeup｜唤醒</a><a href="#sec-8" data-anchor="sec-8">工程源码</a></details>
+      <div class="reading"><h2 id="sec-1"><code>AHT21_Instantiate</code>｜构造驱动对象<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<pre><code class="language-c"><span class="hljs-type">aht21_status_t</span> <span class="hljs-title function_">AHT21_Instantiate</span><span class="hljs-params">(
+                                        <span class="hljs-type">const</span> <span class="hljs-type">aht21_iic_interface_t</span> *<span class="hljs-type">const</span> p_iic_interface,
+                                        <span class="hljs-type">bsp_aht21_driver_t</span> *<span class="hljs-type">const</span> p_self,
+                                        <span class="hljs-type">const</span> <span class="hljs-type">aht21_timebase_interface_t</span> *<span class="hljs-type">const</span> p_timebase,
+                                        <span class="hljs-type">const</span> <span class="hljs-type">aht21_rtos_delay_interface_t</span> *<span class="hljs-type">const</span> p_rtos_delay)</span>;
+</code></pre>
+<p>签名按头文件默认开启 <code>OS_SUPPORTING</code> 的配置列出。函数检查平台参数，填充临时对象 <code>driver</code>，再执行 <code>AHT21_Init(&amp;driver)</code>。初始化成功后才执行 <code>*p_self = driver</code>，把构造好的对象交给调用者。</p>
+<h2 id="sec-2"><code>AHT21_Init</code>｜初始化<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">aht21_status_t</span> <span class="hljs-title function_">AHT21_Init</span><span class="hljs-params">(<span class="hljs-type">bsp_aht21_driver_t</span> *<span class="hljs-type">const</span> p_self)</span>;
+</code></pre>
+<p>通过 <code>p_self</code> 取得 I²C 接口并初始化总线，等待 300 ms，再调用 <code>AHT21_CheckPowerOnStatus</code>。检查通过后设置初始化标志并返回 <code>AHT21_OK</code>。</p>
+<h2 id="sec-3"><code>AHT21_Deinit</code>｜反初始化<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">aht21_status_t</span> <span class="hljs-title function_">AHT21_Deinit</span><span class="hljs-params">(<span class="hljs-type">bsp_aht21_driver_t</span> *<span class="hljs-type">const</span> p_self)</span>;
+</code></pre>
+<p>预留用于释放 I²C 总线和清除初始化标志。当前传入有效对象时返回 <code>AHT21_ERROR_RESOURCE</code>。</p>
+<h2 id="sec-4"><code>AHT21_ReadStatus</code>｜读取原始状态<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">aht21_status_t</span> <span class="hljs-title function_">AHT21_ReadStatus</span><span class="hljs-params">(
+                                                                <span class="hljs-type">const</span> <span class="hljs-type">bsp_aht21_driver_t</span> *<span class="hljs-type">const</span> p_self,
+                                                                <span class="hljs-type">uint8_t</span> *<span class="hljs-type">const</span> p_status)</span>;
+</code></pre>
+<p>通过对象绑定的 I²C 接口读取 1 字节状态，成功后写入 <code>p_status</code>。上电检查和测量时的忙位轮询都调用它。</p>
+<h2 id="sec-5"><code>AHT21_ReadTemperatureHumidity</code>｜读取温湿度<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">aht21_status_t</span> <span class="hljs-title function_">AHT21_ReadTemperatureHumidity</span><span class="hljs-params">(
+                                                                                        <span class="hljs-type">bsp_aht21_driver_t</span> *<span class="hljs-type">const</span> p_self,
+                                                                                        <span class="hljs-type">float</span> *<span class="hljs-type">const</span> p_temperature_c,
+                                                                                        <span class="hljs-type">float</span> *<span class="hljs-type">const</span> p_relative_humidity_pct)</span>;
+</code></pre>
+<p>发送 <code>0xAC 0x33 0x00</code> 触发测量 → 等待 80 ms 后轮询忙位 → 读取 7 字节并校验 CRC。成功时通过两个输出参数分别写入温度（°C）和相对湿度（%RH）。</p>
+<h2 id="sec-6"><code>AHT21_Sleep</code>｜休眠<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">aht21_status_t</span> <span class="hljs-title function_">AHT21_Sleep</span><span class="hljs-params">(<span class="hljs-type">bsp_aht21_driver_t</span> *<span class="hljs-type">const</span> p_self)</span>;
+</code></pre>
+<p>预留用于让传感器进入休眠。当前检查对象和初始化状态，检查通过后仍返回 <code>AHT21_ERROR_RESOURCE</code>。</p>
+<h2 id="sec-7"><code>AHT21_Wakeup</code>｜唤醒<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">aht21_status_t</span> <span class="hljs-title function_">AHT21_Wakeup</span><span class="hljs-params">(<span class="hljs-type">bsp_aht21_driver_t</span> *<span class="hljs-type">const</span> p_self)</span>;
+</code></pre>
+<p>预留用于唤醒传感器。当前检查对象和初始化状态，检查通过后仍返回 <code>AHT21_ERROR_RESOURCE</code>。</p>
+<h2 id="sec-8">工程源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/aht21-driver-freertos/">AHT21 驱动与 FreeRTOS 测试</a></h3><p class="minor">从对象绑定到初始化，验证采样与电源管理。</p></div><div class="targets link"><a href="/labs/aht21-driver-freertos/">关联笔记 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/063_AHT21_Driver_FreeRTOS_Test" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>工程源码: <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/063_AHT21_Driver_FreeRTOS_Test" target="_blank" rel="noopener noreferrer">aht21_driver.c编写</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/063_AHT21_Driver_FreeRTOS_Test/Z02_BSP/AHT21/sw_bsp_aht21_driver/Src/sw_bsp_aht21_driver.c#L807" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_driver.c</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/063_AHT21_Driver_FreeRTOS_Test" target="_blank" rel="noopener noreferrer">063_AHT21_Driver_FreeRTOS_Test</a></td>
+<td>AHT21 驱动实现及 FreeRTOS 采集测试</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/063_AHT21_Driver_FreeRTOS_Test/Z02_BSP/AHT21/sw_bsp_aht21_driver/Src/sw_bsp_aht21_driver.c#L807" title="AHT21_Instantiate" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_driver.c L807</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/063_AHT21_Driver_FreeRTOS_Test/Z02_BSP/AHT21/sw_bsp_aht21_driver/Src/sw_bsp_aht21_driver.c#L308" title="AHT21_Init" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_driver.c L308</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/063_AHT21_Driver_FreeRTOS_Test/Z02_BSP/AHT21/sw_bsp_aht21_driver/Src/sw_bsp_aht21_driver.c#L433" title="AHT21_ReadTemperatureHumidity" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_driver.c L433</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div class="note series" data-topic="aht21" hidden><a href="/topics/aht21/#entry-aht21-sampling" class="link">AHT21 驱动设计　·　5 / 7</a>
+   <div class="neighbors"><a href="/articles/aht21-object-binding/?topic=aht21"><small>上一篇</small><span>AHT21 驱动私有函数与对象绑定</span></a><a href="/articles/aht21-handler/?topic=aht21"><small>下一篇</small><span>AHT21 管理层的职责与分层</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/aht21-object-binding/" class="link">AHT21 驱动私有函数与对象绑定 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/driver-interfaces-i2c-pull-ups-q/" class="link">驱动接口设计与 I2C 上拉知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">AHT21_Instantiate｜构造驱动对象</a><a href="#sec-2" data-anchor="sec-2">AHT21_Init｜初始化</a><a href="#sec-3" data-anchor="sec-3">AHT21_Deinit｜反初始化</a><a href="#sec-4" data-anchor="sec-4">AHT21_ReadStatus｜读取原始状态</a><a href="#sec-5" data-anchor="sec-5">AHT21_ReadTemperatureHumidity｜读取温湿度</a><a href="#sec-6" data-anchor="sec-6">AHT21_Sleep｜休眠</a><a href="#sec-7" data-anchor="sec-7">AHT21_Wakeup｜唤醒</a><a href="#sec-8" data-anchor="sec-8">工程源码</a><b>实验工程</b><a href="/labs/aht21-driver-freertos/">AHT21 驱动与 FreeRTOS 测试</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

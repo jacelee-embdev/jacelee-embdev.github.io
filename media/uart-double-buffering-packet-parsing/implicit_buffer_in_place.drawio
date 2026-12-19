@@ -1,0 +1,244 @@
+<mxfile host="Electron" agent="Codex">
+  <diagram id="implicit-double-buffer-inplace-v1" name="架构图">
+    <mxGraphModel dx="2040" dy="1187" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=29;fontStyle=1;fontColor=#1D1D1F;" value="隐式双 Buffer · 原地解包" vertex="1">
+          <mxGeometry height="42" width="1169" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=14;fontColor=#6E6E73;" value="操作沿纵向执行，操作产生的数据或状态单独列在右侧；跨分区只传递事件与消息" vertex="1">
+          <mxGeometry height="26" width="515" x="320" y="64" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-op" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=12;fontColor=#3A3A3C;" value="操作" vertex="1">
+          <mxGeometry height="28" width="58" x="881" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-output" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=#007AFF;fillColor=#F0F7FF;fontFamily=Helvetica Neue;fontSize=12;fontColor=#007AFF;" value="产出" vertex="1">
+          <mxGeometry height="28" width="58" x="946" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="legend-notify" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=#FF3B30;fillColor=#FFF3F2;fontFamily=Helvetica Neue;fontSize=12;fontColor=#D70015;dashed=1;dashPattern=6 4;" value="跨分区交接" vertex="1">
+          <mxGeometry height="28" width="112" x="1011" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-hw" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FAFAFA;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="682" width="260" x="25" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-isr" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FAFAFA;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="682" width="270" x="285" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-front" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;strokeColor=#D6E8FF;fillColor=#F7FAFF;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="682" width="310" x="555" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="lane-back" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FAFAFA;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="682" width="279" x="865" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="head-hw" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=17;fontStyle=1;fontColor=#1D1D1F;" value="硬件 / DMA" vertex="1">
+          <mxGeometry height="34" width="220" x="45" y="121" as="geometry" />
+        </mxCell>
+        <mxCell id="head-isr" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=17;fontStyle=1;fontColor=#1D1D1F;" value="中断服务函数" vertex="1">
+          <mxGeometry height="34" width="230" x="305" y="121" as="geometry" />
+        </mxCell>
+        <mxCell id="head-front" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=17;fontStyle=1;fontColor=#1D1D1F;" value="前端线程 · 接收与缓冲" vertex="1">
+          <mxGeometry height="34" width="270" x="575" y="121" as="geometry" />
+        </mxCell>
+        <mxCell id="head-back" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=17;fontStyle=1;fontColor=#1D1D1F;" value="后端线程 · 解包与业务" vertex="1">
+          <mxGeometry height="34" width="249" x="880" y="121" as="geometry" />
+        </mxCell>
+        <mxCell id="rule" parent="1" style="shape=line;strokeColor=#D2D2D7;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="1" width="1090" x="39" y="164" as="geometry" />
+        </mxCell>
+        <mxCell id="hw-source" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#EAF4FF;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#007AFF;" value="外部串口设备&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#6E6E73&quot;&gt;异步、不定长字节流&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="150" x="44" y="191" as="geometry" />
+        </mxCell>
+        <mxCell id="hw-op1" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="① UART RX / FIFO&lt;br&gt;接收字节" vertex="1">
+          <mxGeometry height="66" width="154" x="42" y="276" as="geometry" />
+        </mxCell>
+        <mxCell id="hw-out1" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#007AFF;fillColor=#F0F7FF;strokeWidth=1.3;fontFamily=Helvetica Neue;fontSize=11;fontColor=#007AFF;" value="FIFO&lt;br&gt;字节" vertex="1">
+          <mxGeometry height="44" width="58" x="212" y="287" as="geometry" />
+        </mxCell>
+        <mxCell id="hw-op2" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="② 循环 DMA 搬运至&lt;br&gt;连续接收 Buffer" vertex="1">
+          <mxGeometry height="66" width="154" x="42" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="hw-out2" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#34C759;fillColor=#F0FFF4;strokeWidth=1.3;fontFamily=Helvetica Neue;fontSize=10;fontStyle=1;fontColor=#248A3D;" value="连续 Buffer&lt;br&gt;前半 / 后半&lt;br&gt;&lt;font style=&quot;font-size:9px;color:#6E6E73&quot;&gt;循环写入&lt;/font&gt;" vertex="1">
+          <mxGeometry height="74" width="67" x="207" y="401" as="geometry" />
+        </mxCell>
+        <mxCell id="hw-op3" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="③ 检测半满 / 全满&lt;br&gt;或串口空闲" vertex="1">
+          <mxGeometry height="66" width="154" x="42" y="540" as="geometry" />
+        </mxCell>
+        <mxCell id="hw-out3" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#FF9F0A;fillColor=#FFF8EB;strokeWidth=1.3;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#A05A00;" value="IRQ&lt;br&gt;事件" vertex="1">
+          <mxGeometry height="44" width="58" x="212" y="551" as="geometry" />
+        </mxCell>
+        <mxCell id="hw-note" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica Neue;fontSize=11;fontColor=#6E6E73;" value="循环 DMA 配置完成后由硬件自动运行" vertex="1">
+          <mxGeometry height="36" width="212" x="49" y="694" as="geometry" />
+        </mxCell>
+        <mxCell id="isr-op1" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="① 响应 IRQ&lt;br&gt;进入 ISR，清硬件标志" vertex="1">
+          <mxGeometry height="66" width="158" x="301" y="215" as="geometry" />
+        </mxCell>
+        <mxCell id="isr-out1" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#007AFF;fillColor=#F0F7FF;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=10;fontColor=#007AFF;" value="本次&lt;br&gt;中断状态" vertex="1">
+          <mxGeometry height="44" width="63" x="476" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="isr-op2" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="② 确认本轮&lt;br&gt;完成的半区" vertex="1">
+          <mxGeometry height="66" width="158" x="301" y="340" as="geometry" />
+        </mxCell>
+        <mxCell id="isr-out2" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#007AFF;fillColor=#F0F7FF;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=10;fontColor=#007AFF;" value="完成区域&lt;br&gt;起点 + 长度" vertex="1">
+          <mxGeometry height="44" width="70" x="472" y="351" as="geometry" />
+        </mxCell>
+        <mxCell id="isr-op3" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="③ 更新软件接收边界&lt;br&gt;DMA 自动进入另一半区" vertex="1">
+          <mxGeometry height="70" width="158" x="301" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="isr-out3" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#34C759;fillColor=#F0FFF4;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=10;fontColor=#248A3D;" value="当前写入区&lt;br&gt;例如后半区" vertex="1">
+          <mxGeometry height="44" width="70" x="472" y="478" as="geometry" />
+        </mxCell>
+        <mxCell id="isr-op4" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="④ 投递接收消息&lt;br&gt;通知前端线程" vertex="1">
+          <mxGeometry height="66" width="158" x="301" y="590" as="geometry" />
+        </mxCell>
+        <mxCell id="isr-out4" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#FF3B30;fillColor=#FFF3F2;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=10;fontColor=#D70015;" value="接收消息" vertex="1">
+          <mxGeometry height="44" width="63" x="476" y="601" as="geometry" />
+        </mxCell>
+        <mxCell id="isr-note" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#FFF2F1;fontFamily=Helvetica Neue;fontSize=11;fontColor=#D70015;" value="DMA 自动切换半区，ISR 无需手动换 Buffer" vertex="1">
+          <mxGeometry height="36" width="228" x="306" y="694" as="geometry" />
+        </mxCell>
+        <mxCell id="front-op1" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="① 收到通知&lt;br&gt;取出接收消息" vertex="1">
+          <mxGeometry height="70" width="174" x="574" y="242" as="geometry" />
+        </mxCell>
+        <mxCell id="front-out1" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#007AFF;fillColor=#F0F7FF;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=10;fontColor=#007AFF;" value="完成区域&lt;br&gt;起点 + 长度" vertex="1">
+          <mxGeometry height="44" width="78" x="766" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="front-op2" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="② 转交完成半区信息&lt;br&gt;不复制接收数据" vertex="1">
+          <mxGeometry height="76" width="174" x="574" y="408" as="geometry" />
+        </mxCell>
+        <mxCell id="front-out2" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#34C759;fillColor=#F0FFF4;strokeWidth=1.3;fontFamily=Helvetica Neue;fontSize=10;fontColor=#248A3D;" value="原接收半区&lt;br&gt;&lt;b&gt;起点 + 有效长度&lt;/b&gt;" vertex="1">
+          <mxGeometry height="58" width="100" x="752" y="417" as="geometry" />
+        </mxCell>
+        <mxCell id="front-reuse" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#FFF8EB;fontFamily=Helvetica Neue;fontSize=10;fontColor=#A05A00;" value="仅在 DMA 回绕前有效" vertex="1">
+          <mxGeometry height="34" width="104" x="748" y="485" as="geometry" />
+        </mxCell>
+        <mxCell id="front-op3" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="③ 发布半区描述符&lt;br&gt;通知后端线程" vertex="1">
+          <mxGeometry height="70" width="174" x="574" y="574" as="geometry" />
+        </mxCell>
+        <mxCell id="front-out3" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#FF3B30;fillColor=#FFF3F2;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=10;fontColor=#D70015;" value="半区消息" vertex="1">
+          <mxGeometry height="44" width="78" x="766" y="587" as="geometry" />
+        </mxCell>
+        <mxCell id="front-note" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#EAF4FF;fontFamily=Helvetica Neue;fontSize=11;fontColor=#007AFF;" value="并行：后端原地解包前半区时，DMA 已在后半区继续接收" vertex="1">
+          <mxGeometry height="36" width="262" x="579" y="694" as="geometry" />
+        </mxCell>
+        <mxCell id="back-op1" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="① 收到通知&lt;br&gt;取得已完成半区" vertex="1">
+          <mxGeometry height="70" width="164" x="883" y="242" as="geometry" />
+        </mxCell>
+        <mxCell id="back-out1" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#34C759;fillColor=#F0FFF4;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=10;fontColor=#248A3D;" value="完成半区&lt;br&gt;+ 有效长度" vertex="1">
+          <mxGeometry height="50" width="74" x="1055" y="252" as="geometry" />
+        </mxCell>
+        <mxCell id="back-op2" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="② 在接收半区中解包&lt;br&gt;&lt;font style=&quot;font-size:10px;color:#6E6E73&quot;&gt;找边界 · 校验 · 提取字段&lt;/font&gt;" vertex="1">
+          <mxGeometry height="76" width="164" x="883" y="408" as="geometry" />
+        </mxCell>
+        <mxCell id="back-out2" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#5856D6;fillColor=#F5F3FF;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=10;fontColor=#5856D6;" value="协议帧&lt;br&gt;字段" vertex="1">
+          <mxGeometry height="44" width="65" x="1062" y="424" as="geometry" />
+        </mxCell>
+        <mxCell id="back-op3" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#1D1D1F;" value="③ 业务处理 / APP" vertex="1">
+          <mxGeometry height="70" width="164" x="883" y="574" as="geometry" />
+        </mxCell>
+        <mxCell id="back-out3" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#007AFF;fillColor=#F0F7FF;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=10;fontColor=#007AFF;" value="处理结果" vertex="1">
+          <mxGeometry height="44" width="65" x="1062" y="587" as="geometry" />
+        </mxCell>
+        <mxCell id="back-note" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#FFF2F1;fontFamily=Helvetica Neue;fontSize=11;fontColor=#D70015;" value="必须在 DMA 回绕到该半区前完成解包" vertex="1">
+          <mxGeometry height="36" width="224" x="893" y="694" as="geometry" />
+        </mxCell>
+        <mxCell id="e-source-op1" edge="1" parent="1" source="hw-source" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="hw-op1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hw-12" edge="1" parent="1" source="hw-op1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="hw-op2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hw-23" edge="1" parent="1" source="hw-op2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="hw-op3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hw-o1" edge="1" parent="1" source="hw-op1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#007AFF;endArrow=block;endFill=1;" target="hw-out1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hw-o2" edge="1" parent="1" source="hw-op2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#007AFF;endArrow=block;endFill=1;" target="hw-out2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-hw-o3" edge="1" parent="1" source="hw-op3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#007AFF;endArrow=block;endFill=1;" target="hw-out3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-isr-12" edge="1" parent="1" source="isr-op1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="isr-op2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-isr-23" edge="1" parent="1" source="isr-op2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="isr-op3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-isr-34" edge="1" parent="1" source="isr-op3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="isr-op4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-isr-o1" edge="1" parent="1" source="isr-op1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#007AFF;endArrow=block;endFill=1;" target="isr-out1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-isr-o2" edge="1" parent="1" source="isr-op2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#007AFF;endArrow=block;endFill=1;" target="isr-out2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-isr-o3" edge="1" parent="1" source="isr-op3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#34C759;endArrow=block;endFill=1;" target="isr-out3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-isr-o4" edge="1" parent="1" source="isr-op4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#FF3B30;endArrow=block;endFill=1;dashed=1;dashPattern=6 4;" target="isr-out4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-front-12" edge="1" parent="1" source="front-op1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="front-op2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-front-23" edge="1" parent="1" source="front-op2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="front-op3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-front-o1" edge="1" parent="1" source="front-op1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#007AFF;endArrow=block;endFill=1;" target="front-out1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-front-o2" edge="1" parent="1" source="front-op2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#34C759;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="front-out2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-front-reuse" edge="1" parent="1" source="front-out2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.5;strokeColor=#FF9F0A;endArrow=block;endFill=1;dashed=1;dashPattern=5 4;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="front-reuse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-front-o3" edge="1" parent="1" source="front-op3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#FF3B30;endArrow=block;endFill=1;dashed=1;dashPattern=6 4;" target="front-out3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-back-12" edge="1" parent="1" source="back-op1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="back-op2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-back-23" edge="1" parent="1" source="back-op2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;endArrow=block;endFill=1;" target="back-op3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-back-o1" edge="1" parent="1" source="back-op1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#34C759;endArrow=block;endFill=1;" target="back-out1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-back-o2" edge="1" parent="1" source="back-op2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#5856D6;endArrow=block;endFill=1;" target="back-out2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-back-o3" edge="1" parent="1" source="back-op3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#007AFF;endArrow=block;endFill=1;" target="back-out3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="handoff-hw-isr" edge="1" parent="1" source="hw-out3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#FF3B30;fontFamily=Helvetica Neue;fontSize=10;fontColor=#D70015;endArrow=block;endFill=1;dashed=1;dashPattern=7 5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="isr-op1" value="IRQ">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="294" y="573" />
+              <mxPoint x="294" y="248" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="handoff-isr-front" edge="1" parent="1" source="isr-out4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#FF3B30;fontFamily=Helvetica Neue;fontSize=10;fontColor=#D70015;endArrow=block;endFill=1;dashed=1;dashPattern=7 5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="front-op1" value="接收消息">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="564" y="623" />
+              <mxPoint x="564" y="277" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="handoff-front-back" edge="1" parent="1" source="front-out3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#FF3B30;fontFamily=Helvetica Neue;fontSize=10;fontColor=#D70015;endArrow=block;endFill=1;dashed=1;dashPattern=7 5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="back-op1" value="半区消息">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="874" y="609" />
+              <mxPoint x="874" y="277" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

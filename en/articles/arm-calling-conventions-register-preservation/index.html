@@ -1,0 +1,116 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arm calling conventions and register preservation · Jace Lee</title><meta name="description" content="Use AAPCS rules to distinguish caller and callee responsibilities."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Arm calling conventions and register preservation · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/arm-calling-conventions-register-preservation/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/arm-calling-conventions-register-preservation/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/arm-calling-conventions-register-preservation/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/arm-calling-conventions-register-preservation/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Arm calling conventions and register preservation</h1>
+      <div class="tags"><a href="/en/articles/?tag=Arm">Arm</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Use AAPCS rules to distinguish caller and callee responsibilities.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">ABI</a><a href="#sec-2" data-anchor="sec-2">AAPCS</a><a href="#sec-3" data-anchor="sec-3">Caller 与 Callee</a><a href="#sec-4" data-anchor="sec-4">寄存器保存约定</a><a href="#sec-5" data-anchor="sec-5">栈对齐</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">ABI<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>ABI（Application Binary Interface，应用二进制接口）规定二进制层面的交互规则，包括：</p>
+<ul>
+<li>参数如何传递；</li>
+<li>返回值放在哪里；</li>
+<li>哪些寄存器由谁保存；</li>
+<li>栈如何使用和对齐；</li>
+<li>函数之间如何完成调用与返回。</li>
+</ul>
+<p>可以理解为：<strong>不同目标代码之间能够正确配合的一套二进制层面约定。</strong></p>
+</blockquote>
+<h2 id="sec-2">AAPCS<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>AAPCS（ARM Architecture Procedure Call Standard）是 ARM 架构下的函数调用标准。</p>
+<ul>
+<li>参数传递
+<ul>
+<li>前 4 个参数：<strong>R0～R3</strong></li>
+<li>第 5 个及后续参数：<strong>通过栈传递</strong>
+<ul>
+<li>被调用函数进入后，可通过基于 SP 的 <code>LDR</code> 等指令读取栈中参数。</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>返回值
+<ul>
+<li>整数、指针等：通常通过 <strong>R0</strong> 返回。</li>
+<li>启用 FPU 时，浮点返回值可通过浮点寄存器传递，例如 <strong>S0</strong>。</li>
+</ul>
+</li>
+</ul>
+</blockquote>
+<h2 id="sec-3">Caller 与 Callee<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li><strong>Caller（调用者）</strong>：发起函数调用的一方。</li>
+<li><strong>Callee（被调用者）</strong>：被调用执行的一方。</li>
+</ul>
+<p>这个身份是相对的：main() → funcA() → funcB()</p>
+<p>对于 <code>main → funcA</code>：</p>
+<ul>
+<li>main：Caller</li>
+<li>funcA：Callee</li>
+</ul>
+<p>而对于 <code>funcA → funcB</code>：</p>
+<ul>
+<li>funcA 又变成 Caller</li>
+<li>funcB 是 Callee</li>
+</ul>
+<p>因此一个函数可以同时具有 Caller 和 Callee 两种身份</p>
+</blockquote>
+<h2 id="sec-4">寄存器保存约定<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>调用者保存（Caller-saved）</p>
+<blockquote>
+<p>主要包括：R0～R3, R12, LR（调用关系中需要特别关注）,如果 Caller 在函数调用之后还需要这些寄存器中原来的值，就需要<strong>在调用前自行保存，调用后自行恢复</strong>。</p>
+</blockquote>
+</li>
+<li>
+<p>被调用者保存（Callee-saved）</p>
+<blockquote>
+<ul>
+<li>主要包括：R4～R11, 使用 FPU 时还可能涉及：S16～S31</li>
+<li>原则：Callee 如果要修改这些寄存器，就应先保存，在返回 Caller 前恢复。</li>
+</ul>
+<p>因此常能在函数序言和返场中看到：</p>
+<pre><code class="language-asm"><span class="hljs-keyword">PUSH</span> {...}
+<span class="hljs-symbol">...</span>
+<span class="hljs-keyword">POP</span>  {...}
+</code></pre>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-5">栈对齐<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>
+<p>函数调用过程中需要关注 <strong>8 字节对齐</strong>：SP % 8 == 0</p>
+<ul>
+<li>SP 始终至少保持 4 字节对齐；在符合 AAPCS 的函数调用边界（public interface）上，需要保持 8 字节对齐。函数内部可以暂时不是 8 字节对齐，但在进行下一次函数调用前要恢复到 8 字节对齐。</li>
+</ul>
+</li>
+<li>
+<p>编译器通常会结合：</p>
+<pre><code class="language-asm"><span class="hljs-keyword">PUSH</span>
+<span class="hljs-keyword">SUB</span> <span class="hljs-built_in">SP</span>, <span class="hljs-built_in">SP</span>, <span class="hljs-symbol">#N</span>
+<span class="hljs-keyword">ADD</span> <span class="hljs-built_in">SP</span>, <span class="hljs-built_in">SP</span>, <span class="hljs-symbol">#N</span>
+<span class="hljs-keyword">POP</span>
+</code></pre>
+</li>
+</ul>
+<p>来保证函数调用过程中的栈空间和对齐要求。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stack-operations-function-frames-cortex-m/" class="link">Stack operations and function frames on Cortex-M <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/function-calls-branches-argument-passing/" class="link">Function calls, branches and argument passing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">ABI</a><a href="#sec-2" data-anchor="sec-2">AAPCS</a><a href="#sec-3" data-anchor="sec-3">Caller 与 Callee</a><a href="#sec-4" data-anchor="sec-4">寄存器保存约定</a><a href="#sec-5" data-anchor="sec-5">栈对齐</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

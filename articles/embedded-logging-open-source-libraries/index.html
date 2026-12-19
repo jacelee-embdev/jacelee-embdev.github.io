@@ -1,0 +1,55 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>嵌入式日志与常用开源组件 · Jace Lee</title><meta name="description" content="根据要记录的事件和输出方式，认识常见的嵌入式日志组件。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="嵌入式日志与常用开源组件 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/embedded-logging-open-source-libraries/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/embedded-logging-open-source-libraries/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/embedded-logging-open-source-libraries/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/embedded-logging-open-source-libraries/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>嵌入式日志与常用开源组件</h1>
+      <div class="tags"><a href="/articles/?tag=%E6%97%A5%E5%BF%97">日志</a><a href="/articles/?tag=%E6%95%85%E9%9A%9C%E5%AE%9A%E4%BD%8D">故障定位</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">什么是 log ?</a><a href="#sec-2" data-anchor="sec-2">log 的重要性</a><a href="#sec-3" data-anchor="sec-3">log 的意义?</a><a href="#sec-4" data-anchor="sec-4">嵌入式单片机的log</a><a href="#sec-5" data-anchor="sec-5">常见开源 log 组件</a></details>
+      <div class="reading"><h2 id="sec-1">什么是 log ?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>日志（Log）是计算机系统、应用程序或服务在运行过程中生成的记录性信息，详细记录了系统的各种活动、事件和状态。这些记录包含了<strong>时间戳、事件描述、源信息、用户或进程信息以及错误码</strong>等信息，方便我们了解整个系统的运行状态。</p>
+<p>日志不仅是为了记录，更重要的是为了后续的分析和使用。这些信息通常会被输出到不同的介质中，如文件、控制台、显示屏等，以便进行显示和保存。在软件调试、维护过程中，日志成为了问题追溯、性能分析、系统监控、故障预警等功能的重要参考依据。可以说，日志的使用几乎贯穿了软件生命周期的始终，至少在 80% 的时间里都发挥着不可替代的作用。</p>
+<p>对于开发和运维来说，合理利用和管理日志信息是提高软件质量和系统稳定性的重要手段。</p>
+</blockquote>
+<h2 id="sec-2">log 的重要性<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>对于操作系统而言，由于其软件的复杂度非常大，单步调试在一些场景下并不适合，所以日志组件在操作系统上几乎都是标配。完善的日志系统也能让操作系统的调试事半功倍。当然这并不意味着只有在操作系统上才会使用日志，裸机开发一样会使用日志，尤其是软件开发上规模以后，加入日志配合调试是必不可少的。</p>
+<p>日志最常见简单的形式就是在一些代码执行的关键处通过 <code>printf</code> 打印一些信息。</p>
+</blockquote>
+<h2 id="sec-3">log 的意义?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>志在软件开发和系统管理中具有重要意义，主要体现在以下几个方面：</p>
+<ol>
+<li><strong>调试与排错</strong>：日志可以提供详细的线索来帮助开发者定位问题。例如，记录函数的调用顺序、参数的值、变量的变化等信息，有助于发现错误或异常行为的源头。</li>
+<li><strong>监控与性能分析</strong>：日志可以用于监控程序的运行状态，记录程序启动、停止时间以及关键组件的运行状态。性能分析方面，日志可以记录各个操作的耗时，帮助找出性能瓶颈。</li>
+<li><strong>审计与安全</strong>：日志可以记录用户的操作，确保用户的操作符合规定，并且在出现安全问题时，作为追溯的依据。例如，记录用户的登录时间、操作类型、操作金额等信息。</li>
+<li><strong>业务流程记录与分析</strong>：日志有助于记录业务流程的执行情况，分析日志中的业务数据，可以挖掘用户行为模式，为推荐系统提供数据支持，或者调整商品展示策略以提高销售转化率。</li>
+</ol>
+</blockquote>
+<h2 id="sec-4">嵌入式单片机的log<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>在嵌入式单片机系统中，日志的记录同样重要，尤其是在资源受限的环境下。以下是嵌入式单片机日志记录的一些特点和方法：</p>
+<ol>
+<li><strong>日志系统架构设计</strong>：单片机日志系统通常包含日志索引、断电日志存储区、日志存储区以及相应的管理接口。日志索引用于记录日志在存储介质中的位置信息，断电日志存储区用于记录系统断电前的重要信息，日志存储区是日志信息的主体存储区域。</li>
+<li><strong>存储介质的选择</strong>：单片机的日志存储介质有多种选择，包括内部Flash、外部Flash、EEPROM等。考虑到存储容量、读写速度、成本等因素，外部SPI Flash因其高性价比和灵活性成为常用的选择。</li>
+<li><strong>日志格式设计</strong>：日志格式的设计应简洁明了，便于解析和阅读。通常包括时间戳、日志级别、代码位置、日志内容等基本信息。时间戳用于记录日志生成的时间，日志级别用于区分日志信息的重要性。</li>
+<li><strong>开源日志库的使用</strong>：在嵌入式单片机开发中，有一些开源日志库可供选择，如easylog和uLog。这些日志库提供了不同的功能和特性，如日志级别设置、多输出支持、低资源开销等，有助于简化日志记录的实现。</li>
+</ol>
+</blockquote>
+<h2 id="sec-5">常见开源 log 组件<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p><a href="https://github.com/armink/EasyLogger" target="_blank" rel="noopener noreferrer">EasyLogger（推荐）</a> · <a href="https://github.com/rdpoor/ulog" target="_blank" rel="noopener noreferrer">ulog（推荐）</a> · <a href="https://github.com/rxi/log.c/tree/master/src" target="_blank" rel="noopener noreferrer">rxi_log</a> · <a href="https://github.com/Iyengar111/NanoLog" target="_blank" rel="noopener noreferrer">NanoLog</a> · <a href="https://github.com/HardySimpson/zlog" target="_blank" rel="noopener noreferrer">Zlog</a></p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/segger-rtt-works/" class="link">SEGGER RTT 工作原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/porting-segger-rtt/" class="link">SEGGER RTT 移植步骤 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">什么是 log ?</a><a href="#sec-2" data-anchor="sec-2">log 的重要性</a><a href="#sec-3" data-anchor="sec-3">log 的意义?</a><a href="#sec-4" data-anchor="sec-4">嵌入式单片机的log</a><a href="#sec-5" data-anchor="sec-5">常见开源 log 组件</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

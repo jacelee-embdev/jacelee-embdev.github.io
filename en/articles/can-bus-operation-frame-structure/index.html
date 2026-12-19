@@ -1,0 +1,743 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAN bus operation and frame structure · Jace Lee</title><meta name="description" content="Explore the physical bus, message format and mechanisms for reliable transmission."><meta name="referrer" content="no-referrer"><meta property="og:title" content="CAN bus operation and frame structure · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/can-bus-operation-frame-structure/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/can-bus-operation-frame-structure/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/can-bus-operation-frame-structure/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/can-bus-operation-frame-structure/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>CAN bus operation and frame structure</h1>
+      <div class="tags"><a href="/en/articles/?tag=CAN">CAN</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">9 min read</span></div>
+      
+      <div class="note fallback"><p>Explore the physical bus, message format and mechanisms for reliable transmission.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">产生背景与发展脉络</a><a href="#sec-2" data-anchor="sec-2">CAN 基础认识</a><a href="#sec-3" data-anchor="sec-3">CAN 硬件组成与总线结构</a><a href="#sec-4" data-anchor="sec-4">CAN 通信原理</a><a href="#sec-5" data-anchor="sec-5">CAN 报文结构</a><a href="#sec-6" data-anchor="sec-6">CAN 可靠性保障机制</a><a href="#sec-7" data-anchor="sec-7">STM32 中的 CAN 外设</a><a href="#sec-8" data-anchor="sec-8">CAN 工程实践</a><a href="#sec-9" data-anchor="sec-9">实验：双核 CAN 通信</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">产生背景与发展脉络<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>产生背景</strong></p>
+<p>早期汽车内部的发动机、制动系统、仪表盘等电子控制单元（ECU）采用点对点连接。随着控制单元数量增加，出现了布线复杂、成本高、扩展困难以及多设备协同控制等问题。</p>
+<p>德国 Bosch（博世）公司为解决这些问题开发了 CAN，使多个控制单元能够共享同一条总线，实现可靠的分布式通信。</p>
+</li>
+<li>
+<p><strong>发展脉络</strong></p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>发展事件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1986 年</td>
+<td>Bosch 正式发布 CAN</td>
+</tr>
+<tr>
+<td>1991 年</td>
+<td>发布 CAN 2.0 规范</td>
+</tr>
+<tr>
+<td>1993 年</td>
+<td>CAN 成为 ISO 11898 国际标准</td>
+</tr>
+<tr>
+<td>2012 年</td>
+<td>正式推出 CAN FD，提高数据容量与传输速率</td>
+</tr>
+<tr>
+<td>2018 年起</td>
+<td>开始研发第三代 CAN 协议 CAN XL</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>三代 CAN 协议对比</strong></p>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>Classical CAN</th>
+<th>CAN FD</th>
+<th>CAN XL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单帧最大数据量</td>
+<td>8 Byte</td>
+<td>64 Byte</td>
+<td>2048 Byte</td>
+</tr>
+<tr>
+<td>传输速率</td>
+<td>最高 1 Mbit/s</td>
+<td>数据阶段可提速</td>
+<td>进一步提高</td>
+</tr>
+<tr>
+<td>技术定位</td>
+<td>基础控制通信</td>
+<td>高效率控制通信</td>
+<td>大容量数据通信</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-2">CAN 基础认识<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是 CAN?</strong></p>
+<p>CAN（Controller Area Network，控制器局域网）是一种支持多节点、多主通信的串行总线协议，主要应用于汽车电子、工业控制、机器人等分布式控制系统。</p>
+</li>
+<li>
+<p><strong>通信特点</strong></p>
+<table>
+<thead>
+<tr>
+<th>特点</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>多主通信</td>
+<td>任意节点均可主动发起通信</td>
+</tr>
+<tr>
+<td>广播通信</td>
+<td>所有节点均可监听总线报文</td>
+</tr>
+<tr>
+<td>半双工通信</td>
+<td>同一时刻总线上传输一条报文</td>
+</tr>
+<tr>
+<td>无独立时钟线</td>
+<td>各节点依靠位同步机制保持同步</td>
+</tr>
+<tr>
+<td>差分传输</td>
+<td>具有较强的抗共模干扰能力</td>
+</tr>
+<tr>
+<td>优先级仲裁</td>
+<td>多节点竞争总线时，高优先级报文优先发送</td>
+</tr>
+<tr>
+<td>高可靠性</td>
+<td>具备错误检测、自动重传和故障隔离机制</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>协议分层</strong></p>
+<p>CAN 标准主要规定物理层与数据链路层，不规定具体的业务数据含义。</p>
+<p><img data-no-lazy="" width="1121" height="365" src="/media/can-bus-operation-frame-structure/can_protocol_layers.png" alt="CAN 应用层、数据链路层与物理层的分工" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>CAN 与其他通信方式的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>UART</th>
+<th>RS-485</th>
+<th>CAN</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>技术定位</td>
+<td>串行通信接口</td>
+<td>物理层标准</td>
+<td>总线通信协议</td>
+</tr>
+<tr>
+<td>典型信号线</td>
+<td>TX、RX</td>
+<td>A、B</td>
+<td>CAN_H、CAN_L</td>
+</tr>
+<tr>
+<td>信号形式</td>
+<td>单端</td>
+<td>差分</td>
+<td>差分</td>
+</tr>
+<tr>
+<td>多节点通信</td>
+<td>通常不支持</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>硬件总线仲裁</td>
+<td>无</td>
+<td>无</td>
+<td>有</td>
+</tr>
+<tr>
+<td>硬件错误处理</td>
+<td>基础</td>
+<td>未规定</td>
+<td>完善</td>
+</tr>
+</tbody>
+</table>
+<p>CAN 相较于 RS-485，不仅规定了电气信号的传输方式，还规定了报文格式、总线仲裁以及错误处理等机制。</p>
+</li>
+</ol>
+<h2 id="sec-3">CAN 硬件组成与总线结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>CAN 节点的组成</strong></p>
+<p>一个典型的 CAN 节点由 MCU、CAN 控制器和 CAN 收发器组成。</p>
+<p><img data-no-lazy="" width="1155" height="558" src="/media/can-bus-operation-frame-structure/can_bus_topology.png" alt="控制器、收发器及双端终端电阻的连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>组成部分</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCU</td>
+<td>执行业务逻辑，提供和处理通信数据</td>
+</tr>
+<tr>
+<td>CAN Controller</td>
+<td>完成组帧、仲裁、过滤、校验等协议操作</td>
+</tr>
+<tr>
+<td>CAN Transceiver</td>
+<td>实现数字逻辑信号与差分信号之间的转换</td>
+</tr>
+<tr>
+<td>CAN_H / CAN_L</td>
+<td>传输差分信号</td>
+</tr>
+<tr>
+<td>终端电阻</td>
+<td>实现阻抗匹配，抑制信号反射</td>
+</tr>
+</tbody>
+</table>
+<p>STM32 通常已经集成 CAN 控制器，但仍需要外部 CAN 收发器才能接入实际总线。</p>
+</li>
+<li>
+<p><strong>总线拓扑与终端电阻</strong></p>
+<p>高速 CAN 通常采用线型总线拓扑，各节点并联接入总线，主干两端分别连接一个 120 Ω 终端电阻，而不是每个节点都连接终端电阻。</p>
+<p>两端终端电阻并联后的等效阻值为 60 Ω。</p>
+</li>
+</ol>
+<h2 id="sec-4">CAN 通信原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>差分信号传输</strong></p>
+<p>CAN_H 和 CAN_L 并不是分别负责发送和接收，而是两根线共同表示一个逻辑信号。</p>
+<p>接收端通过判断两根信号线的电压差识别逻辑状态：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">f</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">A</mi><mi mathvariant="normal">N</mi><mi mathvariant="normal">_</mi><mi mathvariant="normal">H</mi></mrow></msub><mo>−</mo><msub><mi>V</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">A</mi><mi mathvariant="normal">N</mi><mi mathvariant="normal">_</mi><mi mathvariant="normal">L</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{\mathrm{diff}}=V_{\mathrm{CAN\_H}}-V_{\mathrm{CAN\_L}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight" style="margin-right:0.0778em;">diff</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0503em;vertical-align:-0.367em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">CAN_H</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.367em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0503em;vertical-align:-0.367em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">CAN_L</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.367em;"><span></span></span></span></span></span></span></span></span></span></eq></p>
+<p>采用双绞线时，外部干扰通常会同时影响两根线，而两者之间的电压差变化较小，从而提高抗干扰能力。</p>
+</li>
+<li>
+<p><strong>显性电平与隐性电平</strong></p>
+<p>以下为典型高速 CAN 电平：</p>
+<table>
+<thead>
+<tr>
+<th>状态</th>
+<th>逻辑值</th>
+<th>CAN_H</th>
+<th>CAN_L</th>
+<th>差分电压</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>显性（Dominant）</td>
+<td>0</td>
+<td>3.5 V</td>
+<td>1.5 V</td>
+<td>2 V</td>
+</tr>
+<tr>
+<td>隐性（Recessive）</td>
+<td>1</td>
+<td>2.5 V</td>
+<td>2.5 V</td>
+<td>0 V</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="1153" height="465" src="/media/can-bus-operation-frame-structure/can_voltage_waveforms.png" alt="CAN 高低电平与差分电压波形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>核心规则：<strong>显性 0 可以覆盖隐性 1。</strong></p>
+<p>只要有一个节点发送显性位，总线就呈现显性状态；只有所有节点均释放总线时，总线才呈现隐性状态。这是 CAN 实现非破坏性仲裁的物理基础。</p>
+</li>
+<li>
+<p><strong>广播通信与报文 ID</strong></p>
+<p>CAN 采用面向报文的广播通信机制，而不是传统的设备地址寻址机制。</p>
+<p>发送节点将带有 ID 的报文发送至总线，所有节点均可监听，再根据自身的验收过滤器决定是否接收该报文。</p>
+<p>ID 主要具有两个作用：标识报文及其用途、决定报文的仲裁优先级。<strong>ID 本身并不是设备的唯一地址。</strong></p>
+</li>
+<li>
+<p><strong>非破坏性按位仲裁</strong></p>
+<p>当多个节点同时发起通信时，各节点一边发送数据，一边监听总线实际状态。</p>
+<p><img data-no-lazy="" width="1114" height="433" src="/media/can-bus-operation-frame-structure/bitwise_arbitration.png" alt="两个节点按位仲裁时的总线电平" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>仲裁失败的节点转为接收状态，等待总线空闲后再次竞争；获胜节点的报文不受破坏，因此称为非破坏性仲裁。</p>
+<p>对于相同帧格式的报文，<strong>ID 数值越小，优先级越高。</strong> 已经赢得仲裁并正在发送的报文，不会被后来出现的高优先级报文抢占。</p>
+</li>
+<li>
+<p><strong>位时序与波特率</strong></p>
+<p>CAN 没有独立的时钟信号线，各节点使用自身时钟，并通过总线信号边沿进行同步。</p>
+<p>一个 Bit Time（位时间）由若干个 TQ（Time Quantum，时间量子）组成。</p>
+<p><img data-no-lazy="" width="1107" height="294" src="/media/can-bus-operation-frame-structure/bit_timing_segments.png" alt="CAN 位时间的分段及采样点" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SyncSeg</td>
+<td>同步段，固定为 1 TQ</td>
+</tr>
+<tr>
+<td>PropSeg</td>
+<td>补偿信号传播延迟</td>
+</tr>
+<tr>
+<td>PhaseSeg1 / 2</td>
+<td>补偿节点之间的时钟相位偏差</td>
+</tr>
+<tr>
+<td>Sample Point</td>
+<td>读取总线逻辑状态的位置</td>
+</tr>
+<tr>
+<td>SJW</td>
+<td>单次重同步允许调整的最大时间量</td>
+</tr>
+</tbody>
+</table>
+<p>波特率计算公式：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><menclose notation="box"><mstyle scriptlevel="0" displaystyle="false"><mstyle scriptlevel="0" displaystyle="false"><mstyle scriptlevel="0" displaystyle="true"><mrow><mi>B</mi><mi>a</mi><mi>u</mi><mi>d</mi><mi>R</mi><mi>a</mi><mi>t</mi><mi>e</mi><mo>=</mo><mfrac><msub><mi>f</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">A</mi><mi mathvariant="normal">N</mi></mrow></msub><mrow><mi>P</mi><mi>r</mi><mi>e</mi><mi>s</mi><mi>c</mi><mi>a</mi><mi>l</mi><mi>e</mi><mi>r</mi><mo>×</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mi>T</mi><mi>i</mi><mi>m</mi><mi>e</mi><mi>S</mi><mi>e</mi><mi>g</mi><mn>1</mn><mo>+</mo><mi>T</mi><mi>i</mi><mi>m</mi><mi>e</mi><mi>S</mi><mi>e</mi><mi>g</mi><mn>2</mn><mo stretchy="false">)</mo></mrow></mfrac></mrow></mstyle></mstyle></mstyle></menclose></mrow><annotation encoding="application/x-tex">\boxed{BaudRate=\frac{f_{\mathrm{CAN}}}{Prescaler\times(1+TimeSeg1+TimeSeg2)}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.9874em;vertical-align:-1.276em;"></span><span class="mord"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.7114em;"><span style="top:-4.9874em;"><span class="pstrut" style="height:4.9874em;"></span><span class="boxpad"><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mord mathnormal">a</span><span class="mord mathnormal">u</span><span class="mord mathnormal">d</span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mord mathnormal">a</span><span class="mord mathnormal">t</span><span class="mord mathnormal">e</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mord mathnormal">esc</span><span class="mord mathnormal">a</span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal" style="margin-right:0.0278em;">er</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mord mathnormal">im</span><span class="mord mathnormal">e</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mord mathnormal">e</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mord mathnormal">im</span><span class="mord mathnormal">e</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mord mathnormal">e</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mord">2</span><span class="mclose">)</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">CAN</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.936em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span><span style="top:-3.7114em;"><span class="pstrut" style="height:4.9874em;"></span><span class="stretchy fbox" style="height:2.9874em;border-style:solid;border-width:0.04em;"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.276em;"><span></span></span></span></span></span></span></span></span></eq></p>
+<p>同一总线上的节点必须采用一致的标称波特率，并配置合理的采样点。通常传输速率越高，允许的通信距离越短。</p>
+</li>
+</ol>
+<h2 id="sec-5">CAN 报文结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>四种帧类型</strong></p>
+<p>经典 CAN 定义了四种帧。</p>
+<table>
+<thead>
+<tr>
+<th>帧类型</th>
+<th>英文名称</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据帧</td>
+<td>Data Frame</td>
+<td>传输实际数据</td>
+</tr>
+<tr>
+<td>远程帧</td>
+<td>Remote Frame</td>
+<td>请求其他节点发送指定 ID 的数据帧</td>
+</tr>
+<tr>
+<td>错误帧</td>
+<td>Error Frame</td>
+<td>通知总线发生通信错误</td>
+</tr>
+<tr>
+<td>过载帧</td>
+<td>Overload Frame</td>
+<td>在特定情况下延长帧间隔</td>
+</tr>
+</tbody>
+</table>
+<p>其中，数据帧是实际开发中最主要的通信对象。CAN FD 不支持远程帧。</p>
+</li>
+<li>
+<p><strong>标准帧与扩展帧</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>标准帧</th>
+<th>扩展帧</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ID 长度</td>
+<td>11 bit</td>
+<td>29 bit</td>
+</tr>
+<tr>
+<td>IDE</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>ID 范围</td>
+<td>0x000～0x7FF</td>
+<td>0x00000000～0x1FFFFFFF</td>
+</tr>
+<tr>
+<td>经典 CAN 最大数据量</td>
+<td>8 Byte</td>
+<td>8 Byte</td>
+</tr>
+</tbody>
+</table>
+<p>标准帧和扩展帧的核心区别是标识符长度，而不是数据容量。</p>
+</li>
+<li>
+<p><strong>数据帧结构</strong></p>
+<p><img data-no-lazy="" width="1125" height="370" src="/media/can-bus-operation-frame-structure/standard_data_frame.png" alt="经典 CAN 标准数据帧的字段及长度" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SOF</td>
+<td>帧起始，同时用于硬同步</td>
+</tr>
+<tr>
+<td>ID</td>
+<td>报文标识及优先级仲裁</td>
+</tr>
+<tr>
+<td>RTR</td>
+<td>区分数据帧与远程帧</td>
+</tr>
+<tr>
+<td>IDE</td>
+<td>区分标准帧与扩展帧</td>
+</tr>
+<tr>
+<td>DLC</td>
+<td>数据长度代码</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>实际传输的数据</td>
+</tr>
+<tr>
+<td>CRC</td>
+<td>循环冗余校验</td>
+</tr>
+<tr>
+<td>ACK</td>
+<td>接收确认</td>
+</tr>
+<tr>
+<td>EOF</td>
+<td>帧结束</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>位填充机制（Bit Stuffing）</strong></p>
+<p>经典 CAN 在需要进行位填充的字段中，每连续出现 5 个相同逻辑位，发送端便自动插入一个相反的逻辑位，接收端自动将其去除。</p>
+<p><img data-no-lazy="" width="1141" height="277" src="/media/can-bus-operation-frame-structure/bit_stuffing.png" alt="连续相同比特后的填充位" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>位填充的主要目的是增加信号边沿，使接收端能够进行重同步，避免长时间没有电平变化导致同步偏差。</p>
+</li>
+</ol>
+<h2 id="sec-6">CAN 可靠性保障机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>ACK 应答机制</strong></p>
+<p>发送节点在 ACK Slot 发送隐性位（1），正确接收并校验报文的正常接收节点则发送显性位（0）。</p>
+<p>发送节点检测到显性位，即表示至少有一个其他节点正确接收了该报文。</p>
+<p>需要注意，ACK 只能确认链路层的接收情况，不能保证指定设备已经处理了该业务数据。</p>
+</li>
+<li>
+<p><strong>错误检测机制</strong></p>
+<p>CAN 控制器能够自动检测以下五类错误：</p>
+<table>
+<thead>
+<tr>
+<th>错误类型</th>
+<th>触发条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bit Error</td>
+<td>发送位与实际总线状态不符，且不属于协议规定的例外</td>
+</tr>
+<tr>
+<td>Stuff Error</td>
+<td>位填充规则被破坏</td>
+</tr>
+<tr>
+<td>CRC Error</td>
+<td>CRC 校验失败</td>
+</tr>
+<tr>
+<td>Form Error</td>
+<td>固定格式字段不符合规定</td>
+</tr>
+<tr>
+<td>ACK Error</td>
+<td>未收到有效应答</td>
+</tr>
+</tbody>
+</table>
+<p>制器检测到错误后，按照协议进行错误通知和处理；发送失败的报文可自动重新发送。</p>
+</li>
+<li>
+<p><strong>错误计数与故障隔离</strong></p>
+<p>CAN 控制器内部维护两个错误计数器：</p>
+<p>TEC（Transmit Error Counter）：发送错误计数器。</p>
+<p>REC（Receive Error Counter）：接收错误计数器。</p>
+<p>根据错误计数值，节点划分为三种状态：</p>
+<p><img data-no-lazy="" width="1146" height="319" src="/media/can-bus-operation-frame-structure/error_state_transitions.png" alt="CAN 主动错误、被动错误与总线关闭状态转换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>其设计目的是防止单个故障节点持续干扰整条总线，实现故障隔离。</p>
+</li>
+</ol>
+<h2 id="sec-7">STM32 中的 CAN 外设<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>bxCAN 与 FDCAN</strong></p>
+<p>STM32 内部主要存在两类 CAN 控制器。</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>bxCAN</th>
+<th>FDCAN</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>支持协议</td>
+<td>Classical CAN</td>
+<td>Classical CAN、CAN FD</td>
+</tr>
+<tr>
+<td>报文存储</td>
+<td>邮箱、FIFO</td>
+<td>Message RAM</td>
+</tr>
+<tr>
+<td>数据容量</td>
+<td>最大 8 Byte</td>
+<td>最大 64 Byte</td>
+</tr>
+<tr>
+<td>位速率配置</td>
+<td>一套位时序</td>
+<td>标称位时序与数据位时序</td>
+</tr>
+<tr>
+<td>典型芯片</td>
+<td>STM32F103、F407</td>
+<td>STM32H757 等</td>
+</tr>
+</tbody>
+</table>
+<p>STM32H757XIH6 使用的是 FDCAN 外设。</p>
+</li>
+<li>
+<p><strong>FDCAN 内部结构</strong></p>
+<p><img data-no-lazy="" width="1140" height="474" src="/media/can-bus-operation-frame-structure/fdcan_architecture.png" alt="FDCAN 消息存储区、过滤器与协议核心" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>组成部分</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tx FIFO / Buffer</td>
+<td>存储待发送的报文</td>
+</tr>
+<tr>
+<td>Rx FIFO / Buffer</td>
+<td>存储已接收的报文</td>
+</tr>
+<tr>
+<td>Filter</td>
+<td>根据 ID 对接收报文进行硬件筛选</td>
+</tr>
+<tr>
+<td>Message RAM</td>
+<td>为报文、过滤器等提供存储空间</td>
+</tr>
+<tr>
+<td>协议引擎</td>
+<td>自动执行 CAN 协议的核心机制</td>
+</tr>
+<tr>
+<td>中断系统</td>
+<td>通知 CPU 处理收发事件和异常事件</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>常用工作模式</strong></p>
+<ul>
+<li>Normal Mode：正常通信模式，用于实际总线通信。</li>
+<li>Loopback Mode：回环测试模式，用于测试控制器自身的收发功能。</li>
+<li>Bus Monitoring Mode：总线监听模式，只监听总线，不主动发送报文或 ACK。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-8">CAN 工程实践<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>双单片机通信方案</strong></p>
+<p><img data-no-lazy="" width="1161" height="231" src="/media/can-bus-operation-frame-structure/dual_controller_wiring.png" alt="双控制器通过收发器进行 CAN 通信" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>普通非隔离收发器还应建立合适的公共地参考。</p>
+</li>
+<li>
+<p><strong>STM32CubeMX 主要配置项</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>配置项</strong></th>
+<th><strong>配置内容</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frame Format</td>
+<td>Classical CAN / CAN FD</td>
+</tr>
+<tr>
+<td>Mode</td>
+<td>工作模式</td>
+</tr>
+<tr>
+<td>Nominal Bit Timing</td>
+<td>标称波特率与采样点</td>
+</tr>
+<tr>
+<td>Data Bit Timing</td>
+<td>CAN FD 数据阶段时序</td>
+</tr>
+<tr>
+<td>Auto Retransmission</td>
+<td>自动重传</td>
+</tr>
+<tr>
+<td>Filter</td>
+<td>接收过滤器</td>
+</tr>
+<tr>
+<td>Message RAM</td>
+<td>收发缓冲区分配</td>
+</tr>
+<tr>
+<td>NVIC</td>
+<td>中断配置</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/can-bus-operation-frame-structure/fdcan_configuration.png" target="_blank" rel="noopener">查看原图《FDCAN 配置项及其主要内容》</a></p>
+</li>
+<li>
+<p><strong>HAL 库常用接口</strong></p>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HAL_FDCAN_ConfigFilter()</code></td>
+<td>配置接收过滤器</td>
+</tr>
+<tr>
+<td><code>HAL_FDCAN_ConfigGlobalFilter()</code></td>
+<td>配置全局过滤规则</td>
+</tr>
+<tr>
+<td><code>HAL_FDCAN_Start()</code></td>
+<td>启动 FDCAN</td>
+</tr>
+<tr>
+<td><code>HAL_FDCAN_ActivateNotification()</code></td>
+<td>启用事件通知</td>
+</tr>
+<tr>
+<td><code>HAL_FDCAN_AddMessageToTxFifoQ()</code></td>
+<td>发送报文</td>
+</tr>
+<tr>
+<td><code>HAL_FDCAN_GetRxMessage()</code></td>
+<td>读取接收报文</td>
+</tr>
+<tr>
+<td><code>HAL_FDCAN_RxFifo0Callback()</code></td>
+<td>接收 FIFO0 事件回调</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>CAN 上层协议</strong></p>
+<p>CAN 本身只解决报文如何传输的问题，具体的数据含义和业务交互规则由上层协议定义。</p>
+<table>
+<thead>
+<tr>
+<th>协议</th>
+<th>主要应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CANopen</td>
+<td>工业自动化、电机控制</td>
+</tr>
+<tr>
+<td>SAE J1939</td>
+<td>商用车辆、工程机械</td>
+</tr>
+<tr>
+<td>UDS</td>
+<td>汽车诊断，可通过 CAN 等网络承载</td>
+</tr>
+<tr>
+<td>自定义协议</td>
+<td>通用嵌入式设备之间的通信</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-9">实验：双核 CAN 通信<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/fdcan-request-reply/">Dual-core CAN request and reply</a></h3><p class="minor">Exchange classic CAN messages between two controllers.</p></div><div class="targets link"><a href="/en/labs/fdcan-request-reply/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/026_FDCAN1_FDCAN2_Classic_CAN_Request_Reply" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-9-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在 STM32H757 的 CM7 和 CM4 上分别使用 FDCAN1 和 FDCAN2，通过经典 CAN 总线实现请求与应答，理解 CAN 标准帧的收发过程、标识符过滤机制及数据校验方法。</p>
+<h3 id="sec-9-2">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/026_FDCAN1_FDCAN2_Classic_CAN_Request_Reply" target="_blank" rel="noopener noreferrer">026_FDCAN1_FDCAN2_Classic_CAN_Request_Reply</a></p>
+<p>CM7 通过 FDCAN1 每秒发送一次请求，CM4 通过 FDCAN2 接收并校验数据，随后原样回传 8 字节载荷。CM7 比对应答数据，双核共用 USART1 输出收发日志及校验结果。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/rs-485-max485-transceiver/" class="link">RS-485 and the MAX485 transceiver <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ethernet-fundamentals/" class="link">Ethernet fundamentals <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">产生背景与发展脉络</a><a href="#sec-2" data-anchor="sec-2">CAN 基础认识</a><a href="#sec-3" data-anchor="sec-3">CAN 硬件组成与总线结构</a><a href="#sec-4" data-anchor="sec-4">CAN 通信原理</a><a href="#sec-5" data-anchor="sec-5">CAN 报文结构</a><a href="#sec-6" data-anchor="sec-6">CAN 可靠性保障机制</a><a href="#sec-7" data-anchor="sec-7">STM32 中的 CAN 外设</a><a href="#sec-8" data-anchor="sec-8">CAN 工程实践</a><a href="#sec-9" data-anchor="sec-9">实验：双核 CAN 通信</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a><b>Labs</b><a href="/en/labs/fdcan-request-reply/">Dual-core CAN request and reply</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

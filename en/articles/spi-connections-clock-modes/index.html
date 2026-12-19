@@ -1,0 +1,187 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SPI connections and clock modes · Jace Lee</title><meta name="description" content="Relate the four SPI modes to clock polarity and sample edges."><meta name="referrer" content="no-referrer"><meta property="og:title" content="SPI connections and clock modes · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/spi-connections-clock-modes/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/spi-connections-clock-modes/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/spi-connections-clock-modes/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/spi-connections-clock-modes/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>SPI connections and clock modes</h1>
+      <div class="tags"><a href="/en/articles/?tag=SPI">SPI</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Relate the four SPI modes to clock polarity and sample edges.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">SPI 基础概念</a><a href="#sec-2" data-anchor="sec-2">SPI 通信引脚及硬件连接</a><a href="#sec-3" data-anchor="sec-3">SPI 通信过程</a><a href="#sec-4" data-anchor="sec-4">SPI 时序及四种工作模式</a><a href="#sec-5" data-anchor="sec-5">SPI 通信注意事项</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">SPI 基础概念<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>SPI（Serial Peripheral Interface），即串行外设接口，是一种<strong>同步、串行、全双工</strong>的通信协议，主要用于 MCU 与外部器件之间的高速通信。</p>
+<p>常见应用：Flash、传感器、显示屏、ADC、DAC 等。</p>
+<h2 id="sec-2">SPI 通信引脚及硬件连接<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>四根通信线</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>引脚</strong></th>
+<th><strong>英文全称</strong></th>
+<th><strong>作用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SCK / SCLK</td>
+<td>Serial Clock</td>
+<td>串行时钟线</td>
+</tr>
+<tr>
+<td>MOSI</td>
+<td>Master Out Slave In</td>
+<td>主机发送、从机接收</td>
+</tr>
+<tr>
+<td>MISO</td>
+<td>Master In Slave Out</td>
+<td>从机发送、主机接收</td>
+</tr>
+<tr>
+<td>CS / NSS</td>
+<td>Chip Select</td>
+<td>片选信号，通常低电平有效</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/spi-connections-clock-modes/spi_pin_functions.png" target="_blank" rel="noopener">查看原图《SPI 四根信号线及其功能》</a></p>
+<p><img data-no-lazy="" width="761" height="447" src="/media/spi-connections-clock-modes/spi_single_slave.png" alt="SPI 主机与单个从机的信号方向" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>多从机连接</strong></p>
+<p>多个从机共用 SCLK、MOSI、MISO，每个从机拥有独立的 CS 片选线。</p>
+<p><img data-no-lazy="" width="739" height="562" src="/media/spi-connections-clock-modes/spi_multiple_slaves.png" alt="SPI 主机通过独立片选连接多个从机" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>从机数量越多，需要占用的 GPIO 越多。未被选中的从机应使 MISO 处于<strong>高阻态</strong>，避免总线冲突。</p>
+</li>
+</ol>
+<h2 id="sec-3">SPI 通信过程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="799" height="537" src="/media/spi-connections-clock-modes/spi_exchange_flow.png" alt="SPI 全双工数据交换流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><strong>为什么 SPI 是全双工通信？</strong></p>
+<p>因为 SPI 拥有 MOSI 和 MISO 两条独立的数据线。在每个时钟周期内，主机和从机可以同时发送和接收一位数据。</p>
+<h2 id="sec-4">SPI 时序及四种工作模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>时钟边沿</strong></p>
+<ul>
+<li>上升沿：时钟信号由低电平变为高电平。</li>
+<li>下降沿：时钟信号由高电平变为低电平。</li>
+</ul>
+<p>SPI 通常利用一个边沿切换数据，利用另一个边沿采样数据，从而保证采样时数据处于稳定状态。</p>
+</li>
+<li>
+<p><strong>CPOL 与 CPHA</strong></p>
+<p>SPI 的通信时序由两个参数决定。</p>
+<p><strong>CPOL（Clock Polarity）：时钟极性</strong></p>
+<p>决定 SCLK 在空闲状态下的电平。</p>
+<ul>
+<li>CPOL = 0：空闲时为低电平。</li>
+<li>CPOL = 1：空闲时为高电平。</li>
+</ul>
+<p><strong>CPHA（Clock Phase）：时钟相位</strong></p>
+<p>决定在哪一个时钟边沿采样数据。</p>
+<ul>
+<li>CPHA = 0：在第一个时钟边沿采样。</li>
+<li>CPHA = 1：在第二个时钟边沿采样。</li>
+</ul>
+</li>
+<li>
+<p><strong>四种工作模式</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>工作模式</strong></th>
+<th><strong>CPOL</strong></th>
+<th><strong>CPHA</strong></th>
+<th><strong>空闲电平</strong></th>
+<th><strong>采样边沿</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mode 0</td>
+<td>0</td>
+<td>0</td>
+<td>低</td>
+<td>上升沿</td>
+</tr>
+<tr>
+<td>Mode 1</td>
+<td>0</td>
+<td>1</td>
+<td>低</td>
+<td>下降沿</td>
+</tr>
+<tr>
+<td>Mode 2</td>
+<td>1</td>
+<td>0</td>
+<td>高</td>
+<td>下降沿</td>
+</tr>
+<tr>
+<td>Mode 3</td>
+<td>1</td>
+<td>1</td>
+<td>高</td>
+<td>上升沿</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/spi-connections-clock-modes/spi_clock_modes.png" target="_blank" rel="noopener">查看原图《SPI 四种模式的极性、相位和采样边沿》</a></p>
+<p><img data-no-lazy="" width="757" height="534" src="/media/spi-connections-clock-modes/spi_sampling_edges.png" alt="SPI 四种时钟模式的采样与移位时刻" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><strong>理解的关键：</strong></p>
+<ul>
+<li>CPOL 决定时钟从什么电平开始。</li>
+<li>CPHA 决定在哪一个边沿采样数据。</li>
+</ul>
+<p>主机和从机的 SPI 工作模式必须匹配，具体配置以从机芯片手册为准。</p>
+</li>
+</ol>
+<h2 id="sec-5">SPI 通信注意事项<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>注意事项</strong></th>
+<th><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>共地</td>
+<td>主从设备必须具有相同的电平参考基准</td>
+</tr>
+<tr>
+<td>电平匹配</td>
+<td>不同电压等级的设备必要时进行电平转换</td>
+</tr>
+<tr>
+<td>片选控制</td>
+<td>正确控制 CS，避免多个从机同时响应</td>
+</tr>
+<tr>
+<td>模式匹配</td>
+<td>主从设备的 CPOL、CPHA 配置一致</td>
+</tr>
+<tr>
+<td>时钟频率</td>
+<td>不得超过从机支持的最大通信频率</td>
+</tr>
+<tr>
+<td>信号质量</td>
+<td>避免线路过长、时钟边沿失真</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/spi-connections-clock-modes/spi_wiring_checklist.png" target="_blank" rel="noopener">查看原图《SPI 接线、时钟和片选注意事项》</a></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/quad-spi/" class="link">Quad SPI <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/i2c-wiring-addressing-timing/" class="link">I²C wiring, addressing and timing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">SPI 基础概念</a><a href="#sec-2" data-anchor="sec-2">SPI 通信引脚及硬件连接</a><a href="#sec-3" data-anchor="sec-3">SPI 通信过程</a><a href="#sec-4" data-anchor="sec-4">SPI 时序及四种工作模式</a><a href="#sec-5" data-anchor="sec-5">SPI 通信注意事项</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

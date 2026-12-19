@@ -1,0 +1,496 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MPU · Jace Lee</title><meta name="description" content="通过区域划分、访问权限和存储属性，了解 MPU 怎样控制内存访问。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="MPU · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/memory-protection-unit-mpu/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/memory-protection-unit-mpu/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/memory-protection-unit-mpu/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/memory-protection-unit-mpu/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>MPU</h1>
+      <div class="tags"><a href="/articles/?tag=MPU">MPU</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 8 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">MPU 的基本概念</a><a href="#sec-2" data-anchor="sec-2">MPU 的区域管理机制</a><a href="#sec-3" data-anchor="sec-3">内存访问权限</a><a href="#sec-4" data-anchor="sec-4">内存类型与内存属性</a><a href="#sec-5" data-anchor="sec-5">Cache 写入策略</a><a href="#sec-6" data-anchor="sec-6">MPU 与 STM32H7 内存布局的关系</a></details>
+      <div class="reading"><h2 id="sec-1">MPU 的基本概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>MPU（Memory Protection Unit，内存保护单元）是 Cortex-M 内核中的硬件功能单元，用于对不同地址区域设置<strong>访问权限和内存属性</strong>。</p>
+<p>MPU 不负责分配内存，也不改变芯片的物理内存布局，而是规定 CPU 应当如何访问这些内存区域。</p>
+<p>其主要作用包括：</p>
+<ul>
+<li><strong>访问保护：</strong> 防止程序非法读取、写入或执行某些内存区域。</li>
+<li><strong>内存属性管理：</strong> 设置不同区域的 Cache、Buffer、Shareable 等属性。</li>
+<li><strong>任务隔离：</strong> 在 RTOS 中限制不同任务的内存访问范围。</li>
+<li><strong>访问行为控制：</strong> 规范普通存储器、外设寄存器等不同区域的访问行为。</li>
+</ul>
+<p><img data-no-lazy="" width="1153" height="871" src="/media/memory-protection-unit-mpu/mpu_access_check.png" alt="MPU 对内核访存请求的权限检查流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>当 CPU 发起访问时，MPU 根据目标地址匹配相应的区域配置，检查访问权限，并确定内存属性。若访问违反权限规定，则产生 MemManage Fault；若该异常未使能，则可能升级为 HardFault。</p>
+<p><strong>MPU 与 MMU 的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>对比项</strong></th>
+<th><strong>MPU</strong></th>
+<th><strong>MMU</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全称</td>
+<td>Memory Protection Unit</td>
+<td>Memory Management Unit</td>
+</tr>
+<tr>
+<td>中文</td>
+<td>内存保护单元</td>
+<td>内存管理单元</td>
+</tr>
+<tr>
+<td>访问权限保护</td>
+<td>支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>虚拟地址转换</td>
+<td>不支持</td>
+<td>支持</td>
+</tr>
+<tr>
+<td>内存管理方式</td>
+<td>基于区域</td>
+<td>通常基于页表</td>
+</tr>
+<tr>
+<td>典型应用</td>
+<td>MCU、RTOS</td>
+<td>Linux、通用操作系统</td>
+</tr>
+</tbody>
+</table>
+<p>MPU 更适合资源有限、强调实时性的微控制器。</p>
+<h2 id="sec-2">MPU 的区域管理机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>Region（内存区域）</strong></p>
+<p>MPU 采用区域式管理方式，将指定的地址范围定义为一个 Region，并为每个 Region 设置独立的权限和属性。</p>
+<p>STM32H757 的两个内核分别拥有各自的 MPU：</p>
+<table>
+<thead>
+<tr>
+<th><strong>内核</strong></th>
+<th><strong>MPU 区域数量</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cortex-M7</td>
+<td>16</td>
+</tr>
+<tr>
+<td>Cortex-M4</td>
+<td>8</td>
+</tr>
+</tbody>
+</table>
+<p>每个 Region 主要包含以下配置：</p>
+<table>
+<thead>
+<tr>
+<th><strong>配置项</strong></th>
+<th><strong>含义</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Region Number</td>
+<td>区域编号</td>
+</tr>
+<tr>
+<td>Base Address</td>
+<td>区域起始地址</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>区域大小</td>
+</tr>
+<tr>
+<td>Access Permission</td>
+<td>访问权限</td>
+</tr>
+<tr>
+<td>Execute Never</td>
+<td>是否禁止执行指令</td>
+</tr>
+<tr>
+<td>Subregion Disable</td>
+<td>子区域禁用</td>
+</tr>
+<tr>
+<td>TEX、S、C、B</td>
+<td>内存类型及访问属性</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>区域大小与地址对齐</strong></p>
+<p>MPU 区域大小必须为 2 的整数次幂，范围为 32 B 至 4 GB，且<strong>起始地址必须按照区域大小对齐</strong>。</p>
+<p>例如，将 AXI SRAM 配置为一个独立的 MPU Region：</p>
+<table>
+<thead>
+<tr>
+<th><strong>参数</strong></th>
+<th><strong>配置值</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base Address</td>
+<td>0x24000000</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>512 KB</td>
+</tr>
+<tr>
+<td>地址范围</td>
+<td>0x24000000 ~ 0x2407FFFF</td>
+</tr>
+</tbody>
+</table>
+<p>MPU Region 是逻辑上的地址管理区域，并不一定与芯片物理内存分区完全对应。一块 SRAM 可以划分为多个 Region，一个 Region 也可以覆盖多个物理区域。</p>
+</li>
+<li>
+<p><strong>区域重叠与优先级</strong></p>
+<p>MPU 允许不同 Region 的地址范围发生重叠。当某个地址同时匹配多个 Region 时，<strong>编号较大的 Region 优先级更高</strong>。</p>
+<p>这种机制可以先对较大的内存范围统一配置，再对局部区域设置特殊属性。</p>
+<p><img data-no-lazy="" width="1153" height="597" src="/media/memory-protection-unit-mpu/overlapping_regions.png" alt="重叠区域中高优先级配置覆盖原属性" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>Subregion（子区域）</strong></p>
+<p>当 Region 的大小达到 256 B 或以上时，可以进一步划分为 8 个等大的子区域，通过 SRD（Subregion Disable）独立禁用其中的部分区域。</p>
+<p><img data-no-lazy="" width="1148" height="365" src="/media/memory-protection-unit-mpu/subregion_mask.png" alt="MPU 子区域启用与禁用示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>子区域禁用后，该范围不再匹配当前 Region，而是由其他匹配区域或背景访问规则决定，并不意味着该范围一定禁止访问。</p>
+</li>
+</ol>
+<h2 id="sec-3">内存访问权限<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>AP（Access Permission）</strong></p>
+<p>AP 用于设置特权模式（Privileged）与非特权模式（Unprivileged）下的读写权限。</p>
+<table>
+<thead>
+<tr>
+<th><strong>权限配置</strong></th>
+<th><strong>特权模式</strong></th>
+<th><strong>非特权模式</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No Access</td>
+<td>禁止访问</td>
+<td>禁止访问</td>
+</tr>
+<tr>
+<td>Privileged RW</td>
+<td>读写</td>
+<td>禁止访问</td>
+</tr>
+<tr>
+<td>Privileged RW / User RO</td>
+<td>读写</td>
+<td>只读</td>
+</tr>
+<tr>
+<td>Full Access</td>
+<td>读写</td>
+<td>读写</td>
+</tr>
+<tr>
+<td>Privileged RO</td>
+<td>只读</td>
+<td>禁止访问</td>
+</tr>
+<tr>
+<td>Read Only</td>
+<td>只读</td>
+<td>只读</td>
+</tr>
+</tbody>
+</table>
+<p>在普通裸机开发中，程序通常运行于特权模式。而在具有 MPU 支持的 RTOS 中，可以让普通任务运行于非特权模式，从而实现任务间的内存保护。</p>
+</li>
+<li>
+<p><strong>XN（Execute Never）</strong></p>
+<p>XN 用于控制 CPU 是否允许从指定区域取指并执行代码。</p>
+<ul>
+<li><code>XN = 0</code>：不禁止指令执行。</li>
+<li><code>XN = 1</code>：禁止指令执行。</li>
+</ul>
+<p>例如，Flash 和用于存放代码的 ITCM 可以允许执行，而纯数据缓冲区和外设寄存器区域通常应禁止执行。</p>
+<p><strong>AP 控制数据读写权限，XN 控制指令执行权限。</strong> 两者是不同的保护机制。</p>
+</li>
+</ol>
+<h2 id="sec-4">内存类型与内存属性<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>三种内存类型</strong></p>
+<p>Cortex-M7、M4 的 MPU 将内存类型划分为 Normal、Device 和 Strongly Ordered 三类。</p>
+<table>
+<thead>
+<tr>
+<th><strong>内存类型</strong></th>
+<th><strong>中文</strong></th>
+<th><strong>访问特点</strong></th>
+<th><strong>典型用途</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Normal Memory</td>
+<td>普通内存</td>
+<td>支持一定程度的访问优化，可配置缓存策略</td>
+<td>Flash、SRAM、SDRAM</td>
+</tr>
+<tr>
+<td>Device Memory</td>
+<td>设备内存</td>
+<td>限制访问重排序、禁止推测性数据访问</td>
+<td>外设寄存器</td>
+</tr>
+<tr>
+<td>Strongly Ordered</td>
+<td>强顺序内存</td>
+<td>对访问顺序和完成具有严格约束</td>
+<td>特殊设备访问场景</td>
+</tr>
+</tbody>
+</table>
+<p>为什么需要区分内存类型？</p>
+<p>普通 RAM 的读取通常不会产生额外的硬件行为，因此可以采用缓存、预取等机制提高性能。但是外设寄存器的读写可能直接触发硬件动作，例如读取 FIFO、清除状态标志位。</p>
+<p>如果将外设寄存器当作普通可缓存内存访问，就可能产生错误的硬件行为。因此，不同内存区域需要采用不同的访问规则。</p>
+</li>
+<li>
+<p><strong>TEX、S、C、B 属性</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>属性</strong></th>
+<th><strong>全称</strong></th>
+<th><strong>主要作用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TEX</td>
+<td>Type Extension</td>
+<td>内存类型扩展</td>
+</tr>
+<tr>
+<td>S</td>
+<td>Shareable</td>
+<td>是否属于可共享内存区域</td>
+</tr>
+<tr>
+<td>C</td>
+<td>Cacheable</td>
+<td>参与确定缓存属性</td>
+</tr>
+<tr>
+<td>B</td>
+<td>Bufferable</td>
+<td>参与确定写缓冲及缓存策略</td>
+</tr>
+</tbody>
+</table>
+<p>需要注意，<strong>TEX、C、B 是组合编码关系</strong>，共同决定内存类型和缓存策略，不能完全将它们理解为彼此独立的功能开关。常见配置组合如下：</p>
+<table>
+<thead>
+<tr>
+<th><strong>TEX</strong></th>
+<th><strong>C</strong></th>
+<th><strong>B</strong></th>
+<th><strong>内存属性</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+<td>Strongly Ordered</td>
+</tr>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>1</td>
+<td>Device</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>0</td>
+<td>Normal，Write Through</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+<td>Normal，Write Back，无 Write Allocate</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>Normal，Non-cacheable</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>Normal，Write Back，Write Allocate</td>
+</tr>
+<tr>
+<td>10</td>
+<td>0</td>
+<td>0</td>
+<td>Non-shareable Device</td>
+</tr>
+</tbody>
+</table>
+<p>以上是常见编码组合，完整配置规则可以查阅 ST AN4838，无需全部记忆。</p>
+</li>
+<li>
+<p><strong>Cacheable（可缓存）</strong></p>
+<p>用于确定普通内存区域是否允许采用 Cache 机制。</p>
+<p>可缓存区域主要用于提高 CPU 访问性能，不可缓存区域常用于 DMA 缓冲区等需要避免缓存一致性问题的场景。</p>
+<p>MPU 负责指定区域的缓存属性，Cache 控制单元负责具体的缓存行为。</p>
+<p><img data-no-lazy="" width="1149" height="637" src="/media/memory-protection-unit-mpu/cacheable_memory_paths.png" alt="可缓存与不可缓存区域的访存路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>Bufferable（可缓冲）</strong></p>
+<p>写缓冲机制允许 CPU 在一定条件下将待写入的数据暂存在 Write Buffer 中，而不必一直等待目标存储器完成写入，从而提高执行效率。</p>
+<p>需要注意，Write Buffer 与 Cache 并不是同一个东西。</p>
+<ul>
+<li>Cache 主要用于减少重复访问存储器的开销。</li>
+<li>Write Buffer 主要用于减少 CPU 等待写操作完成的时间。</li>
+</ul>
+</li>
+<li>
+<p><strong>Shareable（可共享）</strong></p>
+<p>用于描述该内存区域的共享属性，涉及不同访问主体之间的内存访问顺序与一致性要求。</p>
+<p>在 STM32H7 中，常见的共享访问主体包括 Cortex-M7、Cortex-M4 和 DMA。</p>
+<p>需要注意的是，<strong>Shareable 不代表硬件自动实现双核或 DMA 的 Cache 一致性</strong>，也不能代替 HSEM、内存屏障等同步机制。Cortex-M7 对共享属性还有特定的缓存行为，需要结合其内核规则理解。</p>
+</li>
+</ol>
+<h2 id="sec-5">Cache 写入策略<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>MPU 可以通过内存属性指定不同区域采用的缓存策略。</p>
+<ol>
+<li>
+<p><strong>Write Through 与 Write Back</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>对比项</strong></th>
+<th><strong>Write Through</strong></th>
+<th><strong>Write Back</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>中文名称</td>
+<td>直写</td>
+<td>回写</td>
+</tr>
+<tr>
+<td>写入行为</td>
+<td>更新 Cache，同时将写入传递至存储器系统</td>
+<td>可先更新 Cache，之后再回写存储器</td>
+</tr>
+<tr>
+<td>写入性能</td>
+<td>相对较低</td>
+<td>相对较高</td>
+</tr>
+<tr>
+<td>实际内存的数据</td>
+<td>更新较及时</td>
+<td>可能滞后于 Cache</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/memory-protection-unit-mpu/cache_write_policy_table.png" target="_blank" rel="noopener">查看原图《直写与回写的写入行为对照》</a></p>
+<p><img data-no-lazy="" width="1103" height="612" src="/media/memory-protection-unit-mpu/cache_write_paths.png" alt="直写与回写更新 SRAM 的路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>Write Back 可以降低对总线和实际存储器的访问次数，但也更容易产生 CPU 与 DMA 之间的缓存一致性问题。</p>
+</li>
+<li>
+<p><strong>Write Allocate 与 No Write Allocate</strong></p>
+<p>这两种策略描述的是发生写缓存未命中（Write Miss）时的处理方式。</p>
+<ul>
+<li><strong>Write Allocate：</strong> 将对应的 Cache Line 分配到 Cache 中，再进行写入。</li>
+<li><strong>No Write Allocate：</strong> 不为此次未命中的写操作分配 Cache Line，而是将写入传递至下一级存储系统。</li>
+</ul>
+</li>
+</ol>
+<p>Write Through / Write Back 关注的是数据如何写入实际内存，而 Write Allocate / No Write Allocate 关注的是写入未命中时是否分配缓存。</p>
+<h2 id="sec-6">MPU 与 STM32H7 内存布局的关系<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>内存区域</strong></th>
+<th><strong>常见 MPU 配置思路</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash</td>
+<td>允许执行、只读、可缓存</td>
+</tr>
+<tr>
+<td>ITCM</td>
+<td>允许执行、存放关键代码</td>
+</tr>
+<tr>
+<td>DTCM</td>
+<td>读写、存放关键数据</td>
+</tr>
+<tr>
+<td>AXI SRAM</td>
+<td>Normal，根据用途配置 Cache</td>
+</tr>
+<tr>
+<td>SRAM1/2/3</td>
+<td>Normal，根据 DMA 或双核共享需求配置</td>
+</tr>
+<tr>
+<td>SRAM4</td>
+<td>根据 BDMA、共享数据等用途配置</td>
+</tr>
+<tr>
+<td>Backup SRAM</td>
+<td>读写，通常禁止执行</td>
+</tr>
+<tr>
+<td>外设寄存器</td>
+<td>Device、禁止执行</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/memory-protection-unit-mpu/memory_attribute_guide.png" target="_blank" rel="noopener">查看原图《各存储区域的 MPU 属性建议》</a></p>
+<p>其中，ITCM 和 DTCM 比较特殊，它们直接连接 Cortex-M7 的 TCM 接口，其内存访问行为不依赖普通的 Cache 机制。无论 MPU 如何设置相关缓存属性，TCM 均表现为不可缓存的普通内存，但仍可受到 MPU 的访问权限保护。</p>
+<p><strong>MPU、Cache、DMA 三者之间的关系</strong></p>
+<p><img data-no-lazy="" width="1133" height="877" src="/media/memory-protection-unit-mpu/mpu_cache_dma_access.png" alt="MPU、数据缓存与 DMA 的访存关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>当 Cortex-M7 使用 D-Cache，而 DMA 直接访问 SRAM 时，两者可能看到不同版本的数据。</p>
+<p>例如 CPU 修改了发送缓冲区，但修改后的数据仍然保留在 D-Cache 中，此时 DMA 从 SRAM 读取的可能还是旧数据。</p>
+<p>常见的解决方式有两种：</p>
+<ul>
+<li><strong>通过 MPU 将 DMA 缓冲区配置为不可缓存区域。</strong></li>
+<li>保持缓存功能，通过软件执行 D-Cache Clean、Invalidate 等操作维护数据一致性。</li>
+</ul>
+<p>第一种方式实现相对简单，第二种方式可以更好地利用 Cache 的性能。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32h757-memory/" class="link">内存布局 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/testing-mpu-read-write-protection/" class="link">实验：MPU读写保护测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">MPU 的基本概念</a><a href="#sec-2" data-anchor="sec-2">MPU 的区域管理机制</a><a href="#sec-3" data-anchor="sec-3">内存访问权限</a><a href="#sec-4" data-anchor="sec-4">内存类型与内存属性</a><a href="#sec-5" data-anchor="sec-5">Cache 写入策略</a><a href="#sec-6" data-anchor="sec-6">MPU 与 STM32H7 内存布局的关系</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,96 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>用结构体封装数据 · Jace Lee</title><meta name="description" content="把同一设备的状态集中放进结构体，明确每个成员的作用。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="用结构体封装数据 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/encapsulating-data-c-structures/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/encapsulating-data-c-structures/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/encapsulating-data-c-structures/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/encapsulating-data-c-structures/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>用结构体封装数据</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E5%AF%B9%E8%B1%A1%E5%B0%81%E8%A3%85">对象封装</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">结构体封装数据的基本方法</a></details>
+      <div class="reading"><h2 id="sec-1">结构体封装数据的基本方法<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>核心思想</p>
+<p>C 语言本身是面向过程的，但可以借助结构体、函数指针和对象指针，模拟面向对象的部分特性。</p>
+<ul>
+<li>封装：通过结构体将对象的属性和操作接口组织在一起。</li>
+<li>多态：通过函数指针，为同一个接口绑定不同的函数实现。</li>
+<li>实例化：基于同一种结构体类型创建多个对象，各自维护独立的属性和状态。</li>
+</ul>
+<p>核心区别：面向过程侧重于函数及执行流程，而面向对象侧重于将数据（属性）与操作（行为）组织为一个整体。</p>
+</li>
+<li>
+<p>结构体封装</p>
+<p>C 语言可以通过 <code>struct</code> 模拟类的数据组织方式，将属性、硬件接口以及操作方法统一封装。以 LED 驱动为例：</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">bsp_led_drv</span> {</span>
+    <span class="hljs-type">led_drv_attr_t</span> attr;          <span class="hljs-comment">// 属性</span>
+    <span class="hljs-type">led_drv_ops_t</span> *p_ops;         <span class="hljs-comment">// 硬件操作接口</span>
+    <span class="hljs-type">led_drv_time_t</span> *p_time_base;  <span class="hljs-comment">// 时间服务接口</span>
+
+    <span class="hljs-comment">// 成员方法</span>
+    <span class="hljs-type">led_drv_status_t</span> (*pf_led_controler)(
+        <span class="hljs-keyword">struct</span> bsp_led_drv *self,
+        <span class="hljs-type">led_drv_attr_t</span> *attr
+    );
+} <span class="hljs-type">bsp_led_drv_t</span>;
+</code></pre>
+<p>其中：</p>
+<ul>
+<li><code>attr</code>：存储 LED 的闪烁次数、周期、占空比等属性。</li>
+<li><code>p_ops</code>：指向硬件操作接口，提供 LED 开关等操作。</li>
+<li><code>p_time_base</code>：指向时间服务接口，提供延时等功能。</li>
+<li><code>pf_led_controler</code>：函数指针，作为 LED 对象的控制方法。</li>
+</ul>
+<p>注意： C 语言的结构体并不是真正的类，只是借助结构体与函数指针模拟面向对象的组织方式。</p>
+</li>
+<li>
+<p>函数指针与接口解耦</p>
+<p>函数指针可以使上层逻辑不依赖具体的底层函数，实现接口与具体实现的分离。</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> {</span>
+    <span class="hljs-type">void</span> (*pf_led_on)(<span class="hljs-type">void</span>);
+    <span class="hljs-type">void</span> (*pf_led_off)(<span class="hljs-type">void</span>);
+} <span class="hljs-type">led_drv_ops_t</span>;
+</code></pre>
+<p>通过向函数指针绑定不同平台的具体实现，同一套驱动逻辑便可以适配不同硬件。例如：</p>
+<pre><code class="language-c">self-&gt;p_ops-&gt;pf_led_on();
+self-&gt;p_ops-&gt;pf_led_off();
+</code></pre>
+<p>调用时只需访问统一接口，而不必关心底层使用的是 HAL 库、标准库还是其他驱动库。不同平台只需提供符合接口签名的实现或适配函数。</p>
+<p>这体现了两个重要思想：</p>
+<ul>
+<li>接口抽象：上层只依赖统一的函数接口。</li>
+<li>多态与解耦：相同接口可以对应不同实现，减少驱动逻辑与硬件平台之间的耦合。</li>
+</ul>
+</li>
+<li>
+<p>Self 指针与对象实例</p>
+<p><code>self</code> 是指向当前对象的结构体指针，作用类似于 C++ 中的 <code>this</code> 指针，但在 C 语言中需要显式传递。</p>
+<p>例如：</p>
+<pre><code class="language-c">led1.pf_led_controler(&amp;led1, &amp;config);
+</code></pre>
+<p>这里的 <code>&amp;led1</code> 就是当前对象的地址，在函数内部通过 <code>self</code> 访问对象成员：</p>
+<pre><code class="language-c">self-&gt;attr.blink_times = attr-&gt;blink_times;
+self-&gt;p_ops-&gt;pf_led_on();
+</code></pre>
+<p>由于不同对象传入的 <code>self</code> 不同，同一套函数逻辑便可以操作不同实例的数据。</p>
+<p>实例化与初始化： C 语言可以通过定义结构体变量创建对象，再通过初始化函数完成属性设置、接口注入、成员方法绑定及状态标记，模拟面向对象中的构造过程。</p>
+<p>多个 LED 对象可以共享控制逻辑，但分别保存自己的闪烁周期、次数及硬件接口配置。</p>
+</li>
+<li>
+<p>面向对象思想在 LED 驱动架构中的应用</p>
+<p>采用三层架构组织 LED 驱动：</p>
+<p><img data-no-lazy="" width="1191" height="705" src="/media/encapsulating-data-c-structures/driver_layers.png" alt="管理层、驱动层与硬件抽象层" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>这种分层设计将实例管理、业务逻辑和硬件操作分离。当硬件平台发生变化时，只要底层适配接口保持一致，上层 Driver 和 Handler 逻辑通常无需修改。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/object-oriented-programming-c/" class="link">C 语言面向对象编程概念 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/getting-started-function-pointers/" class="link">函数指针的基础用法 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">结构体封装数据的基本方法</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

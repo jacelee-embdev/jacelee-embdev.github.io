@@ -1,0 +1,55 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ICP, ISP and IAP programming methods · Jace Lee</title><meta name="description" content="Compare ways of getting a firmware image onto an MCU."><meta name="referrer" content="no-referrer"><meta property="og:title" content="ICP, ISP and IAP programming methods · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/icp-isp-iap-programming-methods/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/icp-isp-iap-programming-methods/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/icp-isp-iap-programming-methods/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/icp-isp-iap-programming-methods/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>ICP, ISP and IAP programming methods</h1>
+      <div class="tags"><a href="/en/articles/?tag=IAP">IAP</a><a href="/en/articles/?tag=Bootloader">Bootloader</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Compare ways of getting a firmware image onto an MCU.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      
+      <div class="reading" lang="zh-CN"><table>
+<thead>
+<tr>
+<th><strong>方式</strong></th>
+<th><strong>全称</strong></th>
+<th><strong>核心特点</strong></th>
+<th><strong>STM32 中的典型形式</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ICP</strong></td>
+<td>In-Circuit Programming</td>
+<td>芯片已焊接在目标电路板上，通过外部编程/调试手段进行编程，通常不运行用户应用</td>
+<td>ST-LINK 通过 SWD / JTAG 对 Flash 编程</td>
+</tr>
+<tr>
+<td><strong>ISP</strong></td>
+<td>In-System Programming</td>
+<td>芯片处于目标系统中，通过系统提供的编程机制完成固件下载</td>
+<td>可理解为通过 MCU 的系统级编程机制进行更新；STM32 的 System Bootloader 属于典型系统编程路径</td>
+</tr>
+<tr>
+<td><strong>IAP</strong></td>
+<td>In-Application Programming</td>
+<td>由用户侧固件实现 Flash 擦写，使设备能够在产品中更新自身程序</td>
+<td>用户自定义 Bootloader / Updater 接收固件并更新 App</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>ICP：在电路编程</li>
+<li>ISP：在系统编程</li>
+<li>IAP：应用内编程</li>
+</ul>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/partitioning-flash-bootloader-application/" class="link">Partitioning flash for a bootloader and application <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/bootloader-handoff-flash-operations-q/" class="link">Bootloader handoff and flash operations Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,86 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Task switches and interrupt context switches · Jace Lee</title><meta name="description" content="Compare switching between tasks with entering and returning from an interrupt."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Task switches and interrupt context switches · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/task-switches-interrupt-context-switches/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/task-switches-interrupt-context-switches/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/task-switches-interrupt-context-switches/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/task-switches-interrupt-context-switches/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>Task switches and interrupt context switches</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Compare switching between tasks with entering and returning from an interrupt.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">第六.一阶段：任务运行切换</a><a href="#sec-2" data-anchor="sec-2">第六.二阶段：Task 与 Interrupt 的切换</a><a href="#sec-3" data-anchor="sec-3">End</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">第六.一阶段：任务运行切换<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>执行 1：任务正常运行，并触发任务切换</p>
+<p>FreeRTOS 正常运行时，当前 Task 处于 <strong>Thread Mode</strong>，使用 <strong>PSP</strong> 指向自己的 Task Stack。系统可以因为 <strong>SysTick 中断</strong>，或者任务主动调用 <code>vTaskDelay()</code>、<code>taskYIELD()</code> 等 API 产生调度需求，随后 FreeRTOS 将 <strong>PendSV 异常置为挂起</strong>，等待执行任务切换。</p>
+</li>
+<li>
+<p>执行 2：PendSV 保存当前任务的上下文</p>
+<p>PendSV 触发后，硬件先自动把当前任务的 <code>xPSR、PC、LR、R12、R3、R2、R1、R0</code> 压入当前任务自己的 <strong>PSP 栈</strong>；随后 CPU 进入 <strong>Handler Mode</strong>，PendSV Handler 本身使用 <strong>MSP</strong>。接着软件再把 <code>R4~R11</code> 等剩余上下文压入当前任务栈，并把当前 <strong>PSP 保存到该任务的 TCB</strong> 中。</p>
+</li>
+<li>
+<p>执行 3：选择并恢复下一个任务</p>
+<p><code>PendSV_Handler</code> 调用 <code>vTaskSwitchContext()</code>，从就绪任务中选择下一个要运行的 Task。随后从新任务的 TCB 中取出它上次保存的栈顶指针并装入 <strong>PSP</strong>，再从该任务栈中恢复之前保存的软件上下文。</p>
+</li>
+<li>
+<p>执行 4：异常返回，新任务继续运行</p>
+<p>PendSV 最后执行异常返回，硬件自动从新任务的 PSP 栈中恢复剩余寄存器，并将 CPU 从 <strong>Handler Mode</strong> 切回 <strong>Thread Mode</strong>。PC 恢复后，新任务从上次被切换出去的位置继续执行，至此一次完整的任务切换结束。</p>
+</li>
+</ol>
+<h2 id="sec-2">第六.二阶段：Task 与 Interrupt 的切换<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>执行 1：Task 正常运行</p>
+<p>FreeRTOS 正常运行时，当前 Task 处于 <strong>Thread Mode</strong>，使用 <strong>PSP</strong> 指向自己的 Task Stack。</p>
+</li>
+<li>
+<p>执行 2：中断到来并保存现场</p>
+<p>当中断发生时，Cortex-M 会先自动把当前 Task 的部分寄存器现场保存到该 Task 自己的 <strong>PSP 栈</strong>中，主要包括 <code>R0~R3、R12、LR、PC、xPSR</code>。</p>
+<p><code>R4~R11</code> 不会由硬件自动压栈；普通中断并不需要像任务切换那样把它们全部保存成 Task 的完整上下文，如果 ISR 实际使用了这些寄存器，则通常由编译器在中断函数入口/出口按需保存和恢复。</p>
+<p>保存完成后，CPU 从 <strong>Thread Mode</strong> 进入 <strong>Handler Mode</strong>，并开始执行对应的中断处理函数。</p>
+</li>
+<li>
+<p>执行 3：使用 MSP 处理中断</p>
+<p>硬件现场保存完成后，CPU 从 <strong>Thread Mode</strong> 进入 <strong>Handler Mode</strong>，中断处理函数开始使用 <strong>MSP</strong>。因此，如果 ISR 需要额外保存 <code>R4~R11</code> 等寄存器，这些保存通常发生在 <strong>MSP 栈</strong>上。</p>
+</li>
+<li>
+<p>执行 4：中断返回并恢复 Task</p>
+<p>中断处理完成后，ISR 先恢复自己额外保存的寄存器，随后 CPU 执行异常返回，并由硬件从原 Task 的 PSP 栈中恢复先前自动保存的 <code>R0~R3、R12、LR、PC、xPSR</code>。最后 CPU 从 <strong>Handler Mode</strong> 回到 <strong>Thread Mode</strong>，重新使用 PSP，并从被中断的位置继续运行原来的 Task。</p>
+</li>
+</ol>
+<h2 id="sec-3">End<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<pre><code class="language-text">上电复位
+  ↓
+硬件复位初始化：复位寄存器值、外设恢复默认状态（如关闭外设时钟）
+  ↓
+执行BootROM（厂商芯片流片时固化的一段代码）
+  ├──→ 初始化基础时钟（如切换到HSI内部时钟）
+  ├──→ 初始化必要外设（如Flash控制器、调试串口）
+  ├──→ 检测启动模式（通过BOOT引脚或选项字节）
+  │    ├──→ 从内部Flash（0x08000000）启动：直接跳转至用户程序起始地址
+  │    ├──→ 从系统存储器（System Memory）启动：执行厂商Bootloader（如STM32的USB DFU）
+  │    └──→ 从RAM启动（0x20000000）
+  ↓
+从内部Flash启动：加载用户Bootloader（若有）
+  ├──→ 从内部Flash/外部存储介质读取用户Bootloader到RAM或直接执行
+  ├──→ 用户Bootloader执行：
+  │    ├──→ 高级时钟配置（如PLL倍频到主频）
+  │    ├──→ 外设深度初始化（如以太网、文件系统）
+  │    ├──→ 固件更新检测（OTA、USB/UART通信）
+  │    └──→ 跳转至应用程序复位向量（即main()的上级入口）
+  ↓
+执行应用程序的启动代码（startup_xxx.s）
+  ├──→ 初始化C语言环境（如复制.data段、清零.bss段）
+  ├──→ 调用库初始化（如ARM的__main）
+  └──→ 最终跳转至main()函数
+</code></pre>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-startup-first-task/" class="link">FreeRTOS startup and the first task <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mutexes-double-buffering-q/" class="link">Mutexes and double buffering Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">第六.一阶段：任务运行切换</a><a href="#sec-2" data-anchor="sec-2">第六.二阶段：Task 与 Interrupt 的切换</a><a href="#sec-3" data-anchor="sec-3">End</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

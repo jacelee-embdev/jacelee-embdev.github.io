@@ -1,0 +1,174 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Configuring EXTI and NVIC on STM32 · Jace Lee</title><meta name="description" content="Route a GPIO signal through the external interrupt logic to a handler."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Configuring EXTI and NVIC on STM32 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/configuring-exti-nvic-stm32/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/configuring-exti-nvic-stm32/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/configuring-exti-nvic-stm32/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/configuring-exti-nvic-stm32/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Configuring EXTI and NVIC on STM32</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Route a GPIO signal through the external interrupt logic to a handler.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">中断信号的基本路径</a><a href="#sec-2" data-anchor="sec-2">EXTI 与 NVIC 的区别</a><a href="#sec-3" data-anchor="sec-3">GPIO 与 EXTI 的映射</a><a href="#sec-4" data-anchor="sec-4">EXTI 的主要寄存器</a><a href="#sec-5" data-anchor="sec-5">NVIC 与中断服务函数</a><a href="#sec-6" data-anchor="sec-6">NMI 与普通中断</a><a href="#sec-7" data-anchor="sec-7">PA0 按键中断的配置顺序</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">中断信号的基本路径<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>以 PA0 按键中断为例：</p>
+<p>按键 → PA0 → EXTI0 → NVIC → CPU → EXTI0_IRQHandler</p>
+<ul>
+<li>PA0 配置为上拉输入，松开时为高电平。</li>
+<li>按键接地，按下后 PA0 由高变低，<strong>产生下降沿</strong>。</li>
+<li>EXTI <strong>检测下降沿</strong>并<strong>产生中断请求</strong>。</li>
+<li>NVIC 接收请求，判断使能状态和优先级。</li>
+<li>CPU 根据向量表进入 <code>EXTI0_IRQHandler()</code></li>
+</ul>
+</blockquote>
+<h2 id="sec-2">EXTI 与 NVIC 的区别<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><strong>EXTI 负责产生和整理中断请求；</strong></p>
+<p><strong>NVIC 负责管理和分发中断请求。</strong></p>
+<p>GPIO 中断一般需要经过 EXTI，但不是所有外设都经过 EXTI。例如 SPI 等外设可以直接向 NVIC 发出中断请求。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>EXTI</th>
+<th>NVIC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全称</td>
+<td>外部中断/事件控制器</td>
+<td>嵌套向量中断控制器</td>
+</tr>
+<tr>
+<td>所属</td>
+<td>STM32 外设模块</td>
+<td>ARM Cortex-M 内核</td>
+</tr>
+<tr>
+<td>主要作用</td>
+<td>检测边沿、屏蔽线路、记录挂起状态</td>
+<td>使能中断、管理优先级、通知 CPU</td>
+</tr>
+<tr>
+<td>处理对象</td>
+<td>GPIO 和部分内部外设信号</td>
+<td>MCU 的全部可屏蔽中断</td>
+</tr>
+<tr>
+<td>是否执行 ISR</td>
+<td>否</td>
+<td>决定 CPU 是否进入 ISR</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-3">GPIO 与 EXTI 的映射<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p>GPIO 的引脚编号决定对应的 EXTI 线路：</p>
+<p>PA0、PB0、PC0…… → EXTI0</p>
+<p>PA1、PB1、PC1…… → EXTI1</p>
+</li>
+<li>
+<p>同一条 EXTI 线路一次只能选择一个 GPIO 端口。例如 EXTI0 可以选择 PA0 或 PB0，但不能同时连接两者。</p>
+</li>
+<li>
+<p>具体选择由 <code>SYSCFG_EXTICR</code> 寄存器完成：</p>
+<p>EXTI0[3:0] = 0000 → PA0</p>
+<p>EXTI0[3:0] = 0001 → PB0</p>
+</li>
+<li>
+<p>STM32F411 使用 EXTI0～EXTI22，共 23 条事件线路；其中 EXTI0～EXTI15 用于 GPIO。23 条 EXTI 线并不等于 23 个独立的 NVIC 中断，因为部分线路共用一个 IRQ。</p>
+<p>EXTI5～EXTI9   → EXTI9_5_IRQHandler</p>
+<p>EXTI10～EXTI15 → EXTI15_10_IRQHandler</p>
+<p>共用 ISR 时，需要读取挂起寄存器，判断具体是哪条线路触发。</p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-4">EXTI 的主要寄存器<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p><strong>IMR：中断屏蔽寄存器</strong></p>
+<ul>
+<li>对应位为 <code>0</code>：屏蔽该线路；</li>
+<li>对应位为 <code>1</code>：允许该线路向 NVIC 发送中断请求。</li>
+</ul>
+</li>
+<li>
+<p><strong>RTSR：上升沿触发寄存器</strong></p>
+<p>对应位置 <code>1</code>，表示检测低电平到高电平。</p>
+</li>
+<li>
+<p><strong>FTSR：下降沿触发寄存器</strong></p>
+<p>对应位置 <code>1</code>，表示检测高电平到低电平。</p>
+</li>
+<li>
+<p><strong>PR：挂起寄存器</strong></p>
+<p>检测到设定的边沿后，对应位自动置 <code>1</code>。ISR 处理完成后，必须向该位<strong>写入 1 清除</strong>，而不是写入 0。</p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-5">NVIC 与中断服务函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p>NVIC 主要需要完成：</p>
+<ul>
+<li>使能对应 IRQ；</li>
+<li>设置中断优先级。</li>
+</ul>
+</li>
+<li>
+<p>中断服务函数名称必须与启动文件和向量表保持一致，例如：</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">EXTI0_IRQHandler</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-keyword">if</span> (EXTI-&gt;PR &amp; (<span class="hljs-number">1U</span> &lt;&lt; <span class="hljs-number">0</span>))
+    {
+        <span class="hljs-comment">/* 简短处理中断事件 */</span>
+
+        EXTI-&gt;PR = (<span class="hljs-number">1U</span> &lt;&lt; <span class="hljs-number">0</span>);  <span class="hljs-comment">// 写 1 清除挂起位</span>
+    }
+}
+</code></pre>
+</li>
+<li>
+<p>ISR 应遵循“快进快出”的原则，不宜执行长时间阻塞、复杂计算或大量输出。</p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-6">NMI 与普通中断<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>NMI 是 <strong>不可屏蔽中断</strong>，属于 Cortex-M 内核异常。它的优先级固定，不能像普通外设中断一样通过 NVIC 的使能位屏蔽。</li>
+<li>GPIO等属于普通外设中断； NMI 属于特殊的系统异常；<strong>NMI 不经过普通的 GPIO→EXTI 配置流程</strong>。</li>
+</ol>
+</blockquote>
+<h2 id="sec-7">PA0 按键中断的配置顺序<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<pre><code class="language-text">配置 PA0 为上拉输入
+        ↓
+SYSCFG 将 PA0 映射到 EXTI0
+        ↓
+FTSR0 = 1，选择下降沿
+        ↓
+IMR0 = 1，开放 EXTI0
+        ↓
+NVIC 使能 EXTI0 IRQ 并设置优先级
+        ↓
+实现 EXTI0_IRQHandler
+        ↓
+处理完成后清除 PR0
+</code></pre>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mcu-interrupt-vector-table/" class="link">The MCU interrupt vector table <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/interrupts-exceptions-vector-tables/" class="link">Interrupts, exceptions and vector tables <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">中断信号的基本路径</a><a href="#sec-2" data-anchor="sec-2">EXTI 与 NVIC 的区别</a><a href="#sec-3" data-anchor="sec-3">GPIO 与 EXTI 的映射</a><a href="#sec-4" data-anchor="sec-4">EXTI 的主要寄存器</a><a href="#sec-5" data-anchor="sec-5">NVIC 与中断服务函数</a><a href="#sec-6" data-anchor="sec-6">NMI 与普通中断</a><a href="#sec-7" data-anchor="sec-7">PA0 按键中断的配置顺序</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

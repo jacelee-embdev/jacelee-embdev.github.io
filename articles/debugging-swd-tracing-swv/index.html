@@ -1,0 +1,134 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SWD 调试与 SWV 跟踪 · Jace Lee</title><meta name="description" content="区分 SWD 调试通道与 SWV 实时跟踪的用途。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="SWD 调试与 SWV 跟踪 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/debugging-swd-tracing-swv/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/debugging-swd-tracing-swv/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/debugging-swd-tracing-swv/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/debugging-swd-tracing-swv/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>SWD 调试与 SWV 跟踪</h1>
+      <div class="tags"><a href="/articles/?tag=SWD">SWD</a><a href="/articles/?tag=SWV">SWV</a><a href="/articles/?tag=%E8%B0%83%E8%AF%95%E5%99%A8">调试器</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">什么是SWD?</a><a href="#sec-2" data-anchor="sec-2">什么是SWV？</a></details>
+      <div class="reading"><p><img data-no-lazy="" width="2560" height="2560" src="/media/debugging-swd-tracing-swv/swd_swv.jpg.webp" data-original="/media/debugging-swd-tracing-swv/swd_swv.jpg" alt="SWD 调试与 SWV 跟踪" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><a href="/media/debugging-swd-tracing-swv/swd_swv.json" download="">SWD 调试与 SWV 跟踪（画板源文件，JSON）</a></p>
+<p><strong>SWD 是基础调试通道，SWV 是在 SWD 基础上增加 SWO 跟踪输出功能。</strong></p>
+<h2 id="sec-1">什么是SWD?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>SWD 功能</p>
+<blockquote>
+<ul>
+<li>
+<p>向 MCU 的 Flash 下载程序；</p>
+</li>
+<li>
+<p>设置断点、单步运行、暂停和继续程序；</p>
+</li>
+<li>
+<p>查看或修改寄存器、变量和内存；</p>
+</li>
+<li>
+<p>复位 MCU，并在复位状态下重新连接；</p>
+</li>
+<li>
+<p>通过 SWO 输出实时调试信息。</p>
+<pre><code class="language-text">电脑调试软件 → ST-Link / J-Link → SWD → MCU
+</code></pre>
+</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>SWD 引脚</p>
+<p>核心两线：<strong>SWCLK：提供时钟｜SWDIO：双向传输数据</strong></p>
+<table>
+<thead>
+<tr>
+<th>信号</th>
+<th>含义</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWCLK</td>
+<td>Serial Wire Clock</td>
+<td>SWD 调试通信时钟</td>
+</tr>
+<tr>
+<td>SWDIO</td>
+<td>Serial Wire Data I/O</td>
+<td>调试器与目标 MCU 之间双向传输数据</td>
+</tr>
+<tr>
+<td>SWO</td>
+<td>Serial Wire Output</td>
+<td>MCU 输出实时调试信息，可选</td>
+</tr>
+<tr>
+<td>nRESET</td>
+<td>System Reset</td>
+<td>复位整个目标 MCU，建议连接</td>
+</tr>
+<tr>
+<td>VTref</td>
+<td>Target Voltage Reference</td>
+<td>检测目标板电压，确定通信电平</td>
+</tr>
+<tr>
+<td>VCC</td>
+<td>Supply Voltage</td>
+<td>可选电源引脚，具体取决于调试器型号</td>
+</tr>
+<tr>
+<td>GND</td>
+<td>Ground</td>
+<td>调试器与目标板的公共地</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-2">什么是SWV？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>SWV 功能</p>
+<p>SWV 是 ARM Cortex-M 提供的<strong>实时跟踪与观察功能</strong>。它可以在程序运行时，将软件日志、CPU 运行状态、中断事件等信息发送到调试器中查看。</p>
+</li>
+<li>
+<p>SWV 主要组成</p>
+<blockquote>
+<ul>
+<li>
+<p><strong>SWD</strong>（Serial Wire Debug）</p>
+<p>串行调试协议，用于下载程序、设置断点、读写寄存器和配置 SWV。使用 <code>SWCLK</code> 和 <code>SWDIO</code> 两根线。</p>
+</li>
+<li>
+<p><strong>SWO</strong>（Serial Wire Output）</p>
+<p>单向数据输出引脚，负责将跟踪信息从芯片发送到 J-Link、ST-Link 等调试器。</p>
+</li>
+<li>
+<p><strong>ITM</strong>（Instrumentation Trace Macrocell）</p>
+<p>内核硬件模块，主要接收程序主动产生的软件日志，例如 <code>printf</code>，并汇聚部分跟踪信息。</p>
+</li>
+<li>
+<p><strong>DWT</strong>（Data Watchpoint and Trace）</p>
+<p>内核硬件模块，用于监测 CPU 周期、中断、内存地址访问等硬件运行信息。</p>
+</li>
+<li>
+<p><strong>TPIU</strong>（Trace Port Interface Unit）</p>
+<p>内核硬件模块，负责对跟踪数据进行格式化，并通过 SWO 引脚输出。</p>
+</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/common-keil-debugger-windows/" class="link">Keil 常用调试窗口 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/call-stack-fault-exceptions/" class="link">调用栈与 Fault 异常类型 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">什么是SWD?</a><a href="#sec-2" data-anchor="sec-2">什么是SWV？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

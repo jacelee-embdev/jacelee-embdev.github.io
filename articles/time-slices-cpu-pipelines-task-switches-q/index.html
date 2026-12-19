@@ -1,0 +1,105 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>时间片、CPU 流水线与任务切换知识问答 · Jace Lee</title><meta name="description" content="讨论 FreeRTOS 切换任务时的时间分配和执行现场保存。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="时间片、CPU 流水线与任务切换知识问答 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/time-slices-cpu-pipelines-task-switches-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/time-slices-cpu-pipelines-task-switches-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/time-slices-cpu-pipelines-task-switches-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/time-slices-cpu-pipelines-task-switches-q/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
+      <h1>时间片、CPU 流水线与任务切换知识问答</h1>
+      <div class="tags"><a href="/articles/?tag=%E4%BB%BB%E5%8A%A1%E8%B0%83%E5%BA%A6">任务调度</a><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">什么是时间片切割?</a><a href="#sec-2" data-anchor="sec-2">为什么在FreeRTOS中要少用中断?</a><a href="#sec-3" data-anchor="sec-3">什么是CPU流水线?</a><a href="#sec-4" data-anchor="sec-4">FreeRTOS切换任务时,如何保存线程上下文?</a></details>
+      <div class="reading"><h2 id="sec-1">什么是时间片切割?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>时间片切割是指操作系统将 CPU 的运行时间划分为若干个时间片，通过任务调度机制，将 CPU 的使用权分配给不同的任务，使多个任务能够在单核 CPU 上交替运行，从而实现宏观上的并发执行。</p>
+<ol>
+<li>在嵌入式实时操作系统中，CPU 当前任务的连续执行过程可能因为以下三种情况被打断：</li>
+</ol>
+<ul>
+<li><strong>时间片轮转：</strong> 当前任务的时间片耗尽，调度器切换至其他同优先级的就绪任务。</li>
+<li><strong>任务抢占：</strong> 更高优先级的任务进入就绪态，抢占当前任务的 CPU 使用权。</li>
+<li><strong>硬件中断：</strong> CPU 暂停当前任务，转而执行中断服务程序。</li>
+</ul>
+<ol>
+<li>时间片被频繁切割有什么影响？</li>
+</ol>
+<ul>
+<li>增加上下文切换等系统开销。</li>
+<li>影响任务执行的连续性。</li>
+</ul>
+</blockquote>
+<h2 id="sec-2">为什么在FreeRTOS中要少用中断?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>FreeRTOS 是一个基于任务优先级和调度机制运行的实时操作系统，而硬件中断具有异步性和不确定性，其响应不受普通任务调度机制的控制。</p>
+<p>当中断发生时，CPU 会暂停当前正在执行的任务，转而执行中断服务程序（ISR），从而打断原有的任务执行流。</p>
+<ol>
+<li>频繁使用中断会带来以下几个问题：</li>
+</ol>
+<ul>
+<li><strong>破坏任务执行的连续性：</strong> 频繁切割 CPU 的执行时间。</li>
+<li><strong>增加系统开销：</strong> 中断的进入和退出涉及现场的保存与恢复。</li>
+<li><strong>降低系统的时间确定性：</strong> 中断发生的时刻和频率不一定可预测，影响任务的响应时间和执行时间。</li>
+<li><strong>增加系统设计的复杂度：</strong> 需要额外考虑中断嵌套、资源竞争、数据同步以及重入问题。</li>
+</ul>
+<ol>
+<li>
+<p>如何改善？</p>
+<p>在嵌入式驱动设计中，应尽可能利用 DMA、硬件 FIFO、双 Buffer 等机制，减少 CPU 对外设的直接干预。</p>
+<p>对于必须使用的中断，应遵循中断处理最小化原则，将复杂的业务逻辑交给操作系统进行调度。</p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">什么是CPU流水线?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>CPU 流水线是一种提高 CPU 指令执行效率的技术，其核心思想是将一条指令的执行过程划分为多个阶段，使不同指令的不同阶段能够在同一个时钟周期内并行执行，从而提高 CPU 的指令吞吐率。</p>
+<p>以 ARM Cortex-M3、Cortex-M4 的三级流水线为例，指令的执行可以划分为三个阶段：</p>
+<ul>
+<li><strong>IF（Instruction Fetch）：</strong> 取指，将指令从存储器中取出。</li>
+<li><strong>ID（Instruction Decode）：</strong> 译码，解析指令的含义及操作对象。</li>
+<li><strong>EX（Execute）：</strong> 执行，完成指令所要求的操作。</li>
+</ul>
+<ol>
+<li>
+<p><strong>流水线是如何提高 CPU 执行效率的？</strong></p>
+<p><img data-no-lazy="" width="752" height="456" src="/media/time-slices-cpu-pipelines-task-switches-q/sequential_execution.png" alt="指令顺序执行时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="768" height="494" src="/media/time-slices-cpu-pipelines-task-switches-q/pipeline_execution.png" alt="三级流水线执行时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>为什么中断会影响 CPU 流水线？</strong></p>
+<p>当 CPU 响应中断时，需要改变原有的指令执行流，跳转至中断服务程序（ISR）。</p>
+<p>这个过程可能导致原本已经取指、译码但尚未执行的指令被丢弃，即<strong>流水线清空（Pipeline Flush）</strong>，随后重新填充流水线，从而产生额外的时间开销。</p>
+<p>这也是在 FreeRTOS 驱动设计中，应尽量减少不必要中断的原因之一。</p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-4">FreeRTOS切换任务时,如何保存线程上下文?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>以 ARM Cortex-M3、Cortex-M4 为例，FreeRTOS 通过 <strong>PendSV 异常实现任务上下文的切换，通过任务独立的栈空间保存上下文</strong>。</p>
+<p>整个过程由硬件和软件共同完成，包括以下四个步骤：</p>
+<ul>
+<li>
+<p>硬件自动将部分 CPU 寄存器压入当前任务栈。</p>
+</li>
+<li>
+<p>软件通过汇编指令将剩余寄存器压栈，并将栈顶指针保存到当前任务的 TCB 中。</p>
+</li>
+<li>
+<p>调度器选择下一个需要运行的任务，并获取该任务的栈顶指针。</p>
+</li>
+<li>
+<p>软件和硬件分别恢复下一个任务的寄存器状态，继续执行该任务。</p>
+<p><img data-no-lazy="" width="759" height="843" src="/media/time-slices-cpu-pipelines-task-switches-q/context_switch.png" alt="CPU 上下文切换流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ul>
+<p><strong>为什么使用 PendSV 进行任务切换？</strong></p>
+<p>在 FreeRTOS 中，PendSV 通常被设置为最低的异常优先级，使任务切换可以推迟到其他高优先级中断处理完成后再执行，避免任务切换干扰其他中断的正常处理。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/task-switches-interrupt-context-switches/" class="link">任务切换与中断上下文切换 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/freertos-startup-first-task/" class="link">FreeRTOS 启动与首个任务运行 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">什么是时间片切割?</a><a href="#sec-2" data-anchor="sec-2">为什么在FreeRTOS中要少用中断?</a><a href="#sec-3" data-anchor="sec-3">什么是CPU流水线?</a><a href="#sec-4" data-anchor="sec-4">FreeRTOS切换任务时,如何保存线程上下文?</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

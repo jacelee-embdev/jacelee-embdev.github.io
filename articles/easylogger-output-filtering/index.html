@@ -1,0 +1,118 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EasyLogger 日志输出与过滤 · Jace Lee</title><meta name="description" content="对比原始输出和格式化输出，保留当前需要排查的日志。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="EasyLogger 日志输出与过滤 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/easylogger-output-filtering/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/easylogger-output-filtering/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/easylogger-output-filtering/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/easylogger-output-filtering/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>EasyLogger 日志输出与过滤</h1>
+      <div class="tags"><a href="/articles/?tag=EasyLogger">EasyLogger</a><a href="/articles/?tag=%E6%97%A5%E5%BF%97">日志</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">RAW 格式输出</a><a href="#sec-2" data-anchor="sec-2">日志等级与过滤</a><a href="#sec-3" data-anchor="sec-3">标签与关键词动态过滤</a><a href="#sec-4" data-anchor="sec-4">插件化扩展</a></details>
+      <div class="reading"><h2 id="sec-1">RAW 格式输出<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>RAW 介绍</p>
+<blockquote>
+<p>RAW 格式表示：<strong>未经复杂处理或格式化的原始日志输出方式。</strong></p>
+<p>特点：不包含时间戳、日志等级、PID/TID、其他附加信息。如：</p>
+<p>普通格式:</p>
+<pre><code class="language-text">[2024-10-25]
+[INFO]
+Starting application
+</code></pre>
+<p>RAW:</p>
+<pre><code class="language-text">Starting application
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>使用场景</p>
+<blockquote>
+<p>适合： 极简日志需求、  对格式要求低的场景、 追求更低开销的环境。</p>
+<p>优势： 输出简单、 性能开销低、  无需额外解析。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-2">日志等级与过滤<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>EasyLog 支持不同等级日志。等级定义：</p>
+<table>
+<thead>
+<tr>
+<th>标识</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>Assert（断言）</td>
+</tr>
+<tr>
+<td>E</td>
+<td>Error（错误）</td>
+</tr>
+<tr>
+<td>W</td>
+<td>Warning（警告）</td>
+</tr>
+<tr>
+<td>I</td>
+<td>Info（信息）</td>
+</tr>
+<tr>
+<td>D</td>
+<td>Debug（调试）</td>
+</tr>
+<tr>
+<td>V</td>
+<td>Verbose（详细）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>日志等级作用：控制输出内容、减少无效日志、方便调试定位问题。</p>
+</blockquote>
+<h2 id="sec-3">标签与关键词动态过滤<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>EasyLog 支持更加细粒度的过滤方式：</p>
+<ol>
+<li>
+<p>标签过滤</p>
+<blockquote>
+<p>通过 Tag 对日志分类。</p>
+<p>例如：main | network | driver,只查看指定模块日志。</p>
+</blockquote>
+</li>
+<li>
+<p>关键词过滤</p>
+<blockquote>
+<p>根据关键字筛选日志。</p>
+<p>例如：只查看error | timeout | failed 相关信息。提高调试效率。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-4">插件化扩展<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>EasyLog 具有较强扩展能力。通过插件方式增加功能。</p>
+<p>例如：</p>
+<ul>
+<li>File 输出插件；</li>
+<li>Flash 输出插件；</li>
+<li>自定义输出接口。</li>
+</ul>
+<p>扩展方式：</p>
+<ul>
+<li>EasyLog 提供接口；</li>
+<li>用户实现对应函数；</li>
+<li>接入新的输出方式。</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/easylogger-architecture-features/" class="link">EasyLogger 架构与特性 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/guide-easylogger-source-tree/" class="link">EasyLogger 文件结构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">RAW 格式输出</a><a href="#sec-2" data-anchor="sec-2">日志等级与过滤</a><a href="#sec-3" data-anchor="sec-3">标签与关键词动态过滤</a><a href="#sec-4" data-anchor="sec-4">插件化扩展</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

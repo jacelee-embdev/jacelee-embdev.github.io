@@ -1,0 +1,85 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>并联比较型 ADC · Jace Lee</title><meta name="description" content="从比较器的排列看转换速度与硬件数量之间的关系。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="并联比较型 ADC · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/flash-adc-works/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/flash-adc-works/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/flash-adc-works/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/flash-adc-works/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>并联比较型 ADC</h1>
+      <div class="tags"><a href="/articles/?tag=ADC">ADC</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">并联比较型 ADC 的基本结构</a><a href="#sec-2" data-anchor="sec-2">量化过程</a><a href="#sec-3" data-anchor="sec-3">分辨率与硬件规模</a><a href="#sec-4" data-anchor="sec-4">并联比较型 ADC 的特点</a></details>
+      <div class="reading"><p>并联比较型 ADC（Flash ADC）是 ADC 的一种实现方式，其主要特点是结构直观、转换速度快。</p>
+<h2 id="sec-1">并联比较型 ADC 的基本结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>并联比较型 ADC 主要由<strong>电阻分压网络、比较器阵列、锁存器和编码器</strong>组成：</p>
+<p><strong>模拟输入 Vin → 电阻分压 → 比较器阵列 → 锁存 → 编码 → 二进制数字量</strong></p>
+<ul>
+<li><strong>电阻分压网络</strong>：将参考电压划分成多个不同的电压等级，为各个比较器提供参考电压 <code>Vr</code>。</li>
+<li><strong>比较器阵列</strong>：输入电压 <code>Vin</code> 同时送入所有比较器，与不同的参考电压进行比较；当 <code>Vin &gt; Vr</code> 时输出 <code>1</code>，当 <code>Vin &lt; Vr</code> 时输出 <code>0</code>。</li>
+<li><strong>锁存器</strong>：保存某一采样时刻的比较器输出，使后续输入电压发生变化时，本次采样结果仍保持稳定。</li>
+<li><strong>编码器</strong>：将比较器产生的一组 <code>0/1</code> 状态转换成最终的二进制数字量。</li>
+</ul>
+<h2 id="sec-2">量化过程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>以 <code>0~8 V</code> 为例，将整个电压范围划分成 8 份，则每份对应 <code>1 V</code>，8 个量化等级可以使用 <strong>3 位二进制数</strong>表示。</p>
+<p>当输入电压为 <code>2.1 V</code> 时，输入电压高于 <code>1 V</code>、<code>2 V</code> 两个参考电压，因此对应比较器输出 <code>1</code>；从 <code>3 V</code> 开始，输入电压低于参考电压，对应比较器输出 <code>0</code>。比较器的输出反映的是输入电压处于哪个电压范围，经过锁存和编码后才能形成最终的二进制结果。</p>
+<h2 id="sec-3">分辨率与硬件规模<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>ADC 将输入范围划分得越细，每一个数字量对应的电压范围越小，能够区分的模拟电压变化也越细。</p>
+<p>例如：</p>
+<table>
+<thead>
+<tr>
+<th>划分数量</th>
+<th>输出位数</th>
+<th>电压范围</th>
+<th>每份电压</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8 份</td>
+<td>3 bit</td>
+<td>0~8 V</td>
+<td>1 V</td>
+</tr>
+<tr>
+<td>1024 份</td>
+<td>10 bit</td>
+<td>0~8 V</td>
+<td>约 0.0078 V</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>并联比较型 ADC 提高分辨率的代价是需要大量增加比较器和锁存单元。若划分为 8 个等级，需要 7 个比较器；若划分为 1024 个等级，则需要 1023 个比较器，因此位数提高后电路规模会迅速增大。</p>
+</li>
+<li>
+<p>一般可记为：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mtext>&nbsp;位并联比较型&nbsp;ADC&nbsp;需要&nbsp;</mtext><msup><mn>2</mn><mi>N</mi></msup><mo>−</mo><mn>1</mn><mtext>&nbsp;个比较器</mtext></mrow><annotation encoding="application/x-tex">N\text{ 位并联比较型 ADC 需要 }2^N-1\text{ 个比较器}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9247em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mord text"><span class="mord">&nbsp;</span><span class="mord cjk_fallback">位并联比较型</span><span class="mord">&nbsp;ADC&nbsp;</span><span class="mord cjk_fallback">需要</span><span class="mord">&nbsp;</span></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">1</span><span class="mord text"><span class="mord">&nbsp;</span><span class="mord cjk_fallback">个比较器</span></span></span></span></span></eq></p>
+</li>
+</ol>
+<h2 id="sec-4">并联比较型 ADC 的特点<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>并联比较型 ADC 最大的优势是<strong>转换速度快</strong>。所有比较器并联连接，输入电压可以同时与多个参考电压进行比较，不需要逐级完成判断，因此能够快速得到转换结果。</p>
+</li>
+<li>
+<p>它的主要缺点是<strong>硬件资源消耗大</strong>。随着 ADC 位数提高，需要的比较器数量呈指数增长，电路规模也随之快速增加。</p>
+</li>
+<li>
+<p>因此，并联比较型 ADC 的核心特点可以概括为：</p>
+<blockquote>
+<p>利用大量并行比较器同时完成电压判断，再经过锁存和编码得到数字量，本质上是以较大的硬件规模换取较高的转换速度。</p>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/analog-signals-digital-signals-adcs/" class="link">模拟信号、数字信号与 ADC <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/successive-approximation-adcs/" class="link">逐次逼近型 ADC <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">并联比较型 ADC 的基本结构</a><a href="#sec-2" data-anchor="sec-2">量化过程</a><a href="#sec-3" data-anchor="sec-3">分辨率与硬件规模</a><a href="#sec-4" data-anchor="sec-4">并联比较型 ADC 的特点</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

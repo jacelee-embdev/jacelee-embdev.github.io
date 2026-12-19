@@ -1,0 +1,127 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>关于我 · Jace Lee</title><meta name="description" content="Jace Lee 的嵌入式开发笔记，涵盖 MCU、FreeRTOS、固件升级、驱动设计与工程调试。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="关于我 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/about/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/about/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/about/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="index" data-page-layout="about"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/" class="on" aria-current="page">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/about/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page about"><img data-no-lazy="" width="126" height="126" src="/about/avatar.png" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><div class="reading"><h1>你好，我是 Jace Lee</h1>
+<p><strong>嵌入式软件工程师 · MCU 与 FreeRTOS 方向</strong></p>
+<p>我在湖南科技大学读电子信息科学与技术专业，预计 2028 年 6 月毕业。目前正在寻找 <strong>MCU 方向的嵌入式软件开发实习机会</strong>。</p>
+<p>我第一次接触嵌入式，是做一辆循迹小车。看着小车沿着线跑起来，我特别有成就感。自己写的几行代码，真的能让眼前的东西动起来。直到现在，这依然是我喜欢嵌入式的原因。</p>
+<p>欢迎交流：C、MCU、FreeRTOS、Linux、Arm 架构（Cortex-M3/M4）、嵌入式开发、嵌入式英语、嵌入式哲学与艺术。</p>
+<blockquote>
+<p>在不完美中执行，在执行中修正，在修正中进化。</p>
+</blockquote>
+<h2>个人简历</h2>
+<p>简历稍后会更新在这里，敬请期待。</p>
+<h2>最近在学什么</h2>
+<p>我正在研究 STM32H757 的异构双核架构和 OTA 固件升级方案。两个内核各自运行一份固件时，升级顺序该怎么安排？如果只有一份固件更新成功，系统又该如何恢复？</p>
+<p>平时写代码，我喜欢先想清楚两件事：上层需要什么功能？哪些细节应该留给底层驱动？比如做 OTA 升级时，我希望升级流程只管把固件写到指定位置，至于 Flash 怎么擦除、一次能写多少字节，就交给存储驱动处理。</p>
+<p>下一步，我打算从零开始学 Linux，再深入驱动开发。我想从 MCU 软件的<strong>分层与解耦</strong>练起，逐步学会设计整个嵌入式系统。比如，拿到一份产品需求，我能判断哪些任务适合交给 MCU，哪些适合放在 Linux 上，以及两边该怎样协作。</p>
+<p>我的职业目标是成为一名<strong>嵌入式软件架构师或解决方案架构师</strong>。</p>
+<p>我还有个更远的目标：亲手设计一颗 MCU，送去流片。</p>
+<h2>我怎么写代码</h2>
+<p><strong>底层原理要弄透。</strong> 比如，Bootloader 跳转到应用程序前，为什么要先屏蔽中断？有个很短的时间窗口，栈指针已经指向应用程序的栈，处理器却还在执行 Bootloader 的代码。如果这时来了中断，现场会保存到哪个栈里？能把这个过程讲清楚，我才觉得自己真正理解了这几行代码。</p>
+<p><strong>代码要让人读得懂。</strong> 我给自己写了一套<a target="_blank" rel="noopener noreferrer" href="https://github.com/jacelee-embdev/my-ai-skills/tree/main/001_embedded-code-style">嵌入式 C 代码规范</a>。拿控制 LED 闪烁的接口来说，看到参数名 <code>cycle_time_ms</code> 就知道周期以毫秒为单位。还有个容易忽略的细节：函数返回成功，表示闪烁请求已经入队，还是灯已经闪完了？我希望读头文件的人就能找到答案。</p>
+<p><strong>我喜欢用换芯片来检验分层。</strong> 还是拿 LED 来说，假设设备正常运行时指示灯慢闪，发生故障时快闪。换一颗 MCU，哪怕引脚变了，点亮 LED 所需的电平也反了，我希望只改底层驱动，上层决定什么时候快闪、什么时候慢闪的代码一行都不用动。</p>
+<p><strong>我喜欢用 AI 辅助编程。</strong> 对于 AI 写的代码，我也会问自己：它为什么能工作？什么情况下会出错？如果出了问题，我能从哪里开始查？这些都想明白了，我才会把它用进工程。</p>
+<h2>技术栈</h2>
+<table>
+<thead>
+<tr>
+<th>方向</th>
+<th>技术与工具</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>编程语言</td>
+<td>C</td>
+</tr>
+<tr>
+<td>硬件平台</td>
+<td>STM32F1、STM32F4、STM32H7 系列</td>
+</tr>
+<tr>
+<td>处理器内核</td>
+<td>Arm Cortex-M3、Cortex-M4</td>
+</tr>
+<tr>
+<td>实时操作系统</td>
+<td>FreeRTOS</td>
+</tr>
+<tr>
+<td>通信接口与总线</td>
+<td>UART / USART、SPI、I²C</td>
+</tr>
+<tr>
+<td>通信与文件传输协议</td>
+<td>YMODEM</td>
+</tr>
+<tr>
+<td>固件升级</td>
+<td>Bootloader、Flash 分区、OTA 升级与 CRC 校验</td>
+</tr>
+<tr>
+<td>开发与设计</td>
+<td>Keil MDK、STM32CubeMX、VS Code、draw.io、Beyond Compare</td>
+</tr>
+<tr>
+<td>调试与跟踪</td>
+<td>J-Link、RTT Viewer、SystemView、Ozone</td>
+</tr>
+</tbody>
+</table>
+<h2>我的学习经历</h2>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>学习与实践</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2024 年 9 月</td>
+<td>进入湖南科技大学，学习电子信息科学与技术</td>
+</tr>
+<tr>
+<td>2025 年 4 月至 7 月</td>
+<td>学习 C 语言</td>
+</tr>
+<tr>
+<td>2025 年 9 月至 12 月</td>
+<td>开始学习 MCU，动手做 STM32 外设实验</td>
+</tr>
+<tr>
+<td>2026 年 1 月至 3 月</td>
+<td>学习 FreeRTOS，练习任务调度、通信与同步</td>
+</tr>
+<tr>
+<td>2026 年 3 月至 10 月</td>
+<td>集中学习 MCU 调试与软件架构，实践串口驱动设计和固件升级</td>
+</tr>
+</tbody>
+</table>
+<h2>为什么写这个博客</h2>
+<p>调通一个程序之后，我最想记下来的，往往是自己怎么找到问题的。</p>
+<p>我把遇到的问题、排查过程和实验工程放在一起，方便以后的自己回头查阅，也方便你对照源码，在自己的开发板上验证。</p>
+<p>至于我是个什么样的人，我很难给自己下个定义。你可以读几篇博客，翻翻我的 <a target="_blank" rel="noopener noreferrer" href="https://github.com/jacelee-embdev">GitHub 仓库</a>，看看我怎么写代码、怎么解决问题，再说说你眼中的我。</p>
+<h2>工作台之外</h2>
+<p>离开电脑和开发板，我喜欢骑自行车、打乒乓球。</p>
+<h2>联系我</h2>
+<blockquote>
+<p>质疑我，理解我，成为我，超越我，联系我。</p>
+</blockquote>
+<p>如果你的团队正在招 MCU 方向的实习生，欢迎<a target="_blank" rel="noopener noreferrer" href="https://www.feishu.cn/invitation/page/add_contact/?token=ea6n748d-ae1f-4026-8b11-be387b677dcf">加我飞书</a>。</p>
+<p>我也很想认识同样喜欢嵌入式的朋友。如果你在自己的板子上跑出了和我不同的结果，欢迎来找我聊聊，咱们可以一起看看原因。</p>
+<ul>
+<li>问题反馈与 Bug 提交：<a href="mailto:jacelee.embdev@gmail.com">jacelee.embdev@gmail.com</a></li>
+</ul>
+<p>你也可以在这些平台找到我：</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://github.com/jacelee-embdev">GitHub</a> · <a target="_blank" rel="noopener noreferrer" href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0">Bilibili</a> · <a target="_blank" rel="noopener noreferrer" href="https://v.douyin.com/mlpZXS97iU4/">抖音</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed">小红书</a></p>
+</div></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

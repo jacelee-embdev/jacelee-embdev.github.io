@@ -1,0 +1,562 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart door access controller · Jace Lee</title><meta name="description" content="Trace an access request through the hardware, state machine and FreeRTOS code."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Smart door access controller · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/smart-door-access-controller/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/smart-door-access-controller/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/smart-door-access-controller/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/smart-door-access-controller/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
+      <h1>Smart door access controller</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">8 min read</span></div>
+      
+      <div class="note fallback"><p>Trace an access request through the hardware, state machine and FreeRTOS code.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#s15-1" data-anchor="s15-1">15.1　硬件清单</a><a href="#s15-2" data-anchor="s15-2">15.2　功能目标</a><a href="#s15-3" data-anchor="s15-3">15.3　系统框图</a><a href="#s15-4" data-anchor="s15-4">15.4　状态转换图</a><a href="#s15-5" data-anchor="s15-5">15.5　软件架构图</a><a href="#s15-6" data-anchor="s15-6">15.6　核心源码</a><a href="#s15-7" data-anchor="s15-7">15.7　调试记录</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">现象描述</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">尝试与分析</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">最终解决方案</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">经验总结</a></details>
+      <div class="reading" lang="zh-CN">
+<h2 id="s15-1">15.1　硬件清单<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ul>
+<li>
+<p>STM32F103C8T6核心板</p>
+</li>
+<li>
+<p>矩阵键盘</p>
+</li>
+<li>
+<p>OLED 屏幕</p>
+</li>
+<li>
+<p>蜂鸣器</p>
+</li>
+<li>
+<p>W25Q128</p>
+</li>
+<li>
+<p>继电器</p>
+</li>
+</ul>
+
+<h2 id="s15-2">15.2　功能目标<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>矩阵键盘输入密码，正确则开锁，错误则提示，三次错误蜂鸣器响3秒；</p>
+</li>
+<li>
+<p>按下#号确认输入，按下*号修改密码；</p>
+</li>
+<li>
+<p>密码保存在 W25Q128 里；</p>
+</li>
+<li>
+<p>OLED 屏幕显示信息。</p>
+</li>
+</ol>
+
+<h2 id="s15-3">15.3　系统框图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="1941" height="1781" src="/media/smart-door-access-controller/access_control_block_diagram.png.webp" data-original="/media/smart-door-access-controller/access_control_block_diagram.png" alt="智能门禁系统框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s15-4">15.4　状态转换图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="3735" height="1237" src="/media/smart-door-access-controller/access_control_state_transitions.png.webp" data-original="/media/smart-door-access-controller/access_control_state_transitions.png" alt="智能门禁状态转换图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s15-5">15.5　软件架构图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="4166" height="7961" src="/media/smart-door-access-controller/access_control_software_architecture.png.webp" data-original="/media/smart-door-access-controller/access_control_software_architecture.png" alt="智能门禁软件架构图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s15-6">15.6　核心源码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　2</summary><div class="row"><div><h3><a href="/en/labs/access-control-v1/">Access control V1</a></h3><p class="minor">Use matrix keypad input to control the lock and alarm.</p></div><div class="targets link"><a href="/en/labs/access-control-v1/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/033_Access_Control_V1" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/access-control-v2/">Access control V2</a></h3><p class="minor">Handle keypad and automatic locking events through messages.</p></div><div class="targets link"><a href="/en/labs/access-control-v2/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<p>以下代码对应工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2" target="_blank" rel="noopener noreferrer">034</a>（V2）的 <code>app_sys_orchestrator.c</code>。工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/033_Access_Control_V1" target="_blank" rel="noopener noreferrer">033</a>（V1）保留作版本对照。文末列出了两个版本的源码入口。</p>
+<pre><code class="language-c"><span class="hljs-comment">// app_sys_orchestrator.c</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"app_sys_orchestrator.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"FreeRTOS.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"task.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"queue.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"semphr.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"event_groups.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"timers.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"led.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"beep.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"keyboard.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"oled.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"password.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"relay_lock.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"w25q128.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"uart1.h"</span></span>
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [配置参数区] 模块内部使用的宏定义与枚举                                            */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-comment">// 系统级消息载体</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> {</span>
+    <span class="hljs-type">uint8_t</span> cmd;
+    <span class="hljs-type">uint8_t</span> data;
+} <span class="hljs-type">system_msg_t</span>;
+
+<span class="hljs-comment">// 门禁业务逻辑状态机</span>
+<span class="hljs-class"><span class="hljs-keyword">enum</span> {</span>
+    PWD_MODE_INPUT  = <span class="hljs-number">0</span>,
+    PWD_MODE_MODIFY = <span class="hljs-number">1</span>,
+    PWD_MODE_SET    = <span class="hljs-number">2</span>
+};
+
+<span class="hljs-comment">// 触发源指令</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_KEY_INPUT                   <span class="hljs-number">0x01</span></span>
+
+<span class="hljs-comment">// UI 渲染指令集</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_OLED_SHOW_SET_PWD           <span class="hljs-number">0x01</span>    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_OLED_SHOW_INPUT             <span class="hljs-number">0x02</span>    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_OLED_SHOW_RIGHT             <span class="hljs-number">0x03</span>    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_OLED_SHOW_WRONG             <span class="hljs-number">0x04</span>    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_OLED_SHOW_INPUT_NEW         <span class="hljs-number">0x05</span>    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_OLED_SHOW_INPUT_OLD         <span class="hljs-number">0x06</span>    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_OLED_SHOW_SUCCESS           <span class="hljs-number">0x07</span>    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_OLED_SHOW_CHAR              <span class="hljs-number">0x08</span>    </span>
+
+<span class="hljs-comment">// 系统级事件标志位 (跨任务状态同步)</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> SYS_EVT_PWD_CORRECT                 (<span class="hljs-number">1</span> &lt;&lt; <span class="hljs-number">0</span>)    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> SYS_EVT_PWD_WRONG                   (<span class="hljs-number">1</span> &lt;&lt; <span class="hljs-number">1</span>)    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> SYS_EVT_PWD_ALARM                   (<span class="hljs-number">1</span> &lt;&lt; <span class="hljs-number">2</span>)    </span>
+
+<span class="hljs-comment">// 听觉反馈指令集</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_BEEP_SHORT                  <span class="hljs-number">0x01</span>    </span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_BEEP_LONG                   <span class="hljs-number">0x02</span>    </span>
+
+<span class="hljs-comment">// 物理执行器指令集</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_LOCK_OPEN                   <span class="hljs-number">0x01</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> MSG_CMD_LOCK_CLOSE                  <span class="hljs-number">0x02</span></span>
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [私有资源与句柄] 模块内部使用的 OS 资源句柄与全局变量                              */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-type">static</span> TaskHandle_t         keyboard_task_handle        = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 硬件输入层：键盘扫描任务</span>
+<span class="hljs-type">static</span> TaskHandle_t         password_task_handle        = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 核心逻辑层：密码处理与状态机任务</span>
+<span class="hljs-type">static</span> TaskHandle_t         display_task_handle         = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 渲染展示层：屏幕刷新任务</span>
+<span class="hljs-type">static</span> TaskHandle_t         monitor_task_handle         = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 异常监控层：事件总线监听任务</span>
+<span class="hljs-type">static</span> TaskHandle_t         beep_task_handle            = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 异步反馈层：蜂鸣器控制任务</span>
+<span class="hljs-type">static</span> TaskHandle_t         relay_lock_task_handle      = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 物理执行层：继电器门锁控制任务</span>
+
+<span class="hljs-type">static</span> QueueHandle_t        password_queue              = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 传递按键事件的队列</span>
+<span class="hljs-type">static</span> QueueHandle_t        display_queue               = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 传递 UI 刷新指令的队列</span>
+<span class="hljs-type">static</span> QueueHandle_t        beep_queue                  = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 传递发声指令的队列</span>
+<span class="hljs-type">static</span> QueueHandle_t        relay_lock_queue            = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 传递开闭锁指令的队列</span>
+
+<span class="hljs-type">static</span> TimerHandle_t        auto_lock_timer             = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 开门后自动落锁的软件定时器</span>
+<span class="hljs-type">static</span> SemaphoreHandle_t    w25q128_mutex               = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// SPI Flash 底层防冲突互斥锁</span>
+<span class="hljs-type">static</span> EventGroupHandle_t   system_event_group          = <span class="hljs-literal">NULL</span>;     <span class="hljs-comment">// 全局安防事件总线</span>
+
+<span class="hljs-type">static</span> <span class="hljs-type">uint8_t</span>              pwd_input_index             = <span class="hljs-number">0</span>;        <span class="hljs-comment">// 内存态：当前密码输入位偏移量</span>
+<span class="hljs-type">static</span> <span class="hljs-type">uint8_t</span>              pwd_error_attempts          = <span class="hljs-number">0</span>;        <span class="hljs-comment">// 内存态：连续鉴权失败计数器</span>
+<span class="hljs-type">static</span> <span class="hljs-type">uint8_t</span>              door_unlocked_status        = TRUE;     <span class="hljs-comment">// 物理态：门锁当前开闭情况</span>
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [底层驱动层] 队列通信与基础数据收发                                                */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-comment">// 统一下发系统级消息至指定队列，隔离 FreeRTOS 原生 API</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sys_send_msg_to_queue</span><span class="hljs-params">(QueueHandle_t queue, <span class="hljs-type">uint8_t</span> cmd, <span class="hljs-type">uint8_t</span> data)</span>
+{
+    <span class="hljs-type">system_msg_t</span> recv_msg;
+    
+    recv_msg.cmd = cmd;
+    recv_msg.data = data;
+    
+    xQueueSend(queue, &amp;recv_msg, portMAX_DELAY);
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [系统回调层] 硬件中断或软件定时器回调                                              */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-comment">// 自动落锁守护回调 (由 FreeRTOS Daemon 定时器服务执行)</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">sys_auto_lock_timer_cb</span><span class="hljs-params">(TimerHandle_t xTimer)</span>
+{
+    <span class="hljs-keyword">if</span> (door_unlocked_status == TRUE)
+    {
+        sys_send_msg_to_queue(relay_lock_queue, MSG_CMD_LOCK_CLOSE, <span class="hljs-number">0</span>);
+        sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_INPUT, <span class="hljs-number">0</span>);
+        door_unlocked_status = FALSE;
+    }
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [任务主体区] RTOS 业务流转实现                                                     */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-comment">// 硬件输入层：高频轮询物理矩阵键盘状态，并将有效键值压入处理队列</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sys_keyboard_scan_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">uint8_t</span> key_val;
+
+    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>)
+    {
+        key_val = keyboard_get_value();
+        
+        <span class="hljs-keyword">if</span> (key_val != <span class="hljs-number">0</span>)
+        {
+            debug_printf(<span class="hljs-string">"You pressed:%c\r\n"</span>, key_val);
+            sys_send_msg_to_queue(password_queue, MSG_CMD_KEY_INPUT, key_val);
+        }
+        vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">20</span>));
+    }
+}
+
+<span class="hljs-comment">// 核心逻辑层：统筹鉴权比对、模式跳转与安防策略</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sys_password_process_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">system_msg_t</span> recv_msg;
+    <span class="hljs-type">uint8_t</span> password_mode = PWD_MODE_INPUT;
+    <span class="hljs-type">uint8_t</span> read_pwd_buffer[<span class="hljs-number">10</span>] = {<span class="hljs-number">0</span>}; 
+
+    <span class="hljs-comment">/* 阶段 1: [启动状态探测] 
+     * 读取非易失存储器，判断系统处于“出厂未初始化”还是“正常服务”状态
+     */</span>
+    <span class="hljs-keyword">if</span> (xSemaphoreTake(w25q128_mutex, portMAX_DELAY) == pdTRUE)
+    {
+        w25q128_read_data(<span class="hljs-number">0x000000</span>, read_pwd_buffer, <span class="hljs-number">10</span>);
+        xSemaphoreGive(w25q128_mutex);
+        debug_printf(<span class="hljs-string">"Examine password:%s\r\n"</span>, read_pwd_buffer);
+    }
+    
+    <span class="hljs-keyword">if</span> (read_pwd_buffer[<span class="hljs-number">0</span>] == <span class="hljs-string">'0'</span> || read_pwd_buffer[<span class="hljs-number">0</span>] == <span class="hljs-number">0xFF</span>)
+    {
+        sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_SET_PWD, <span class="hljs-number">0</span>);
+        password_mode = PWD_MODE_SET;
+    }
+    <span class="hljs-keyword">else</span>
+    {
+        sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_INPUT, <span class="hljs-number">0</span>);
+    }
+    
+    <span class="hljs-comment">/* 阶段 2: [事件驱动主循环] 
+     * 阻塞接收输入信号，执行鉴权与状态机流转
+     */</span>
+    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-keyword">if</span> (xQueueReceive(password_queue, &amp;recv_msg, portMAX_DELAY) == pdPASS)
+        {
+            <span class="hljs-keyword">if</span> (recv_msg.cmd == MSG_CMD_KEY_INPUT)
+            {
+                <span class="hljs-comment">// 分支 A：触发修改密码流程 (*)</span>
+                <span class="hljs-keyword">if</span> (recv_msg.data == START_KEY)
+                {
+                    password_mode = PWD_MODE_MODIFY;
+                    sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_INPUT_OLD, <span class="hljs-number">0</span>);
+                    password_input_clear();
+                }
+                <span class="hljs-comment">// 分支 B：提交确认请求 (#)</span>
+                <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (recv_msg.data == POUND_KEY)
+                {
+                    <span class="hljs-comment">// 情境 B-1: 新密码设定落盘</span>
+                    <span class="hljs-keyword">if</span> (password_mode == PWD_MODE_SET)
+                    {
+                        <span class="hljs-keyword">if</span> (xSemaphoreTake(w25q128_mutex, portMAX_DELAY) == pdTRUE)
+                        {
+                            password_save();
+                            xSemaphoreGive(w25q128_mutex);
+                            
+                            sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_SUCCESS, <span class="hljs-number">0</span>);
+                            sys_send_msg_to_queue(beep_queue, MSG_CMD_BEEP_SHORT, <span class="hljs-number">0</span>);
+                            vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">1000</span>));
+                            
+                            password_mode = PWD_MODE_INPUT;
+                            sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_INPUT, <span class="hljs-number">0</span>);
+                        }
+                    }
+                    <span class="hljs-comment">// 情境 B-2: 密码鉴权对比 (常态/修改态)</span>
+                    <span class="hljs-keyword">else</span>
+                    {
+                        <span class="hljs-type">uint8_t</span> compare_result = FALSE;
+                        <span class="hljs-keyword">if</span> (xSemaphoreTake(w25q128_mutex, portMAX_DELAY) == pdTRUE)
+                        {
+                            compare_result = password_compare();
+                            xSemaphoreGive(w25q128_mutex);
+                        }
+                        
+                        <span class="hljs-comment">// 子情境：常规开门鉴权</span>
+                        <span class="hljs-keyword">if</span> (password_mode == PWD_MODE_INPUT)
+                        {
+                            <span class="hljs-keyword">if</span> (compare_result == TRUE)
+                            {
+                                xEventGroupSetBits(system_event_group, SYS_EVT_PWD_CORRECT);
+                                pwd_error_attempts = <span class="hljs-number">0</span>;
+                                
+                                sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_RIGHT, <span class="hljs-number">0</span>);
+                                sys_send_msg_to_queue(beep_queue, MSG_CMD_BEEP_SHORT, <span class="hljs-number">0</span>);
+                                sys_send_msg_to_queue(relay_lock_queue, MSG_CMD_LOCK_OPEN, <span class="hljs-number">0</span>);
+                                
+                                door_unlocked_status = TRUE;
+                                xTimerStart(auto_lock_timer, <span class="hljs-number">0</span>);
+                            }
+                            <span class="hljs-keyword">else</span>
+                            {
+                                xEventGroupSetBits(system_event_group, SYS_EVT_PWD_WRONG);
+                                sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_WRONG, <span class="hljs-number">0</span>);
+                                
+                                pwd_error_attempts++;
+                                <span class="hljs-keyword">if</span> (pwd_error_attempts &gt;= <span class="hljs-number">3</span>)
+                                {
+                                    xEventGroupSetBits(system_event_group, SYS_EVT_PWD_ALARM);
+                                    sys_send_msg_to_queue(beep_queue, MSG_CMD_BEEP_LONG, <span class="hljs-number">0</span>);
+                                    pwd_error_attempts = <span class="hljs-number">0</span>;
+                                    vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">3000</span>));
+                                }
+                                <span class="hljs-keyword">else</span>
+                                {
+                                    vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">1000</span>));
+                                }
+                                
+                                sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_INPUT, <span class="hljs-number">0</span>);
+                            }
+                        }
+                        <span class="hljs-comment">// 子情境：修改旧密码的前置鉴权</span>
+                        <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (password_mode == PWD_MODE_MODIFY)
+                        {
+                            <span class="hljs-keyword">if</span> (compare_result == TRUE)
+                            {
+                                sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_INPUT_NEW, <span class="hljs-number">0</span>);
+                                password_mode = PWD_MODE_SET;
+                            }
+                            <span class="hljs-keyword">else</span>
+                            {
+                                sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_WRONG, <span class="hljs-number">0</span>);
+                                sys_send_msg_to_queue(beep_queue, MSG_CMD_BEEP_SHORT, <span class="hljs-number">0</span>);
+                                password_mode = PWD_MODE_INPUT;
+                                vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">1000</span>));
+                                sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_INPUT, <span class="hljs-number">0</span>);
+                            }
+                        }
+                    }
+                    
+                    <span class="hljs-comment">// 清理本地输入缓存状态，迎接下一次交互</span>
+                    password_input_clear();
+                    pwd_input_index = <span class="hljs-number">0</span>;
+                }
+                <span class="hljs-comment">// 分支 C：录入常规数字符号</span>
+                <span class="hljs-keyword">else</span>
+                {
+                    <span class="hljs-keyword">if</span> (pwd_input_index &lt; <span class="hljs-number">10</span>)
+                    {
+                        password_set_input(recv_msg.data);
+                        pwd_input_index++;
+                        sys_send_msg_to_queue(display_queue, MSG_CMD_OLED_SHOW_CHAR, recv_msg.data);
+                    }
+                }
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">10</span>));
+    }
+}
+
+<span class="hljs-comment">// 渲染展示层：统一代理 OLED 绘制权，防止多任务并发导致显存总线冲突</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sys_oled_display_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">system_msg_t</span> recv_msg;
+    
+    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-keyword">if</span> (xQueueReceive(display_queue, &amp;recv_msg, portMAX_DELAY) == pdPASS)
+        {
+            <span class="hljs-keyword">switch</span> (recv_msg.cmd)
+            {
+                <span class="hljs-keyword">case</span> MSG_CMD_OLED_SHOW_SET_PWD:     oled_show_set();                                        <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MSG_CMD_OLED_SHOW_INPUT:       oled_show_input();                                      <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MSG_CMD_OLED_SHOW_RIGHT:       oled_show_right();                                      <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MSG_CMD_OLED_SHOW_WRONG:       oled_show_wrong();                                      <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MSG_CMD_OLED_SHOW_INPUT_NEW:   oled_show_new();                                        <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MSG_CMD_OLED_SHOW_INPUT_OLD:   oled_show_old();                                        <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MSG_CMD_OLED_SHOW_SUCCESS:     oled_show_changed();                                    <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MSG_CMD_OLED_SHOW_CHAR:        oled_show_char(<span class="hljs-number">20</span> + (pwd_input_index - <span class="hljs-number">1</span>) * <span class="hljs-number">10</span>, <span class="hljs-number">4</span>, recv_msg.data, <span class="hljs-number">16</span>); <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">default</span>:                                                                                    <span class="hljs-keyword">break</span>;
+            }
+        }
+    }
+}
+
+<span class="hljs-comment">// 异常监控层：监听全局安防事件总线，用于后续扩展日志记录或远程报警</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sys_event_monitor_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    EventBits_t event_bits;
+
+    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>)
+    {
+        event_bits = xEventGroupWaitBits(
+            system_event_group,
+            SYS_EVT_PWD_CORRECT | SYS_EVT_PWD_WRONG | SYS_EVT_PWD_ALARM,
+            pdTRUE,
+            pdFALSE,
+            portMAX_DELAY
+        );
+        
+        <span class="hljs-keyword">if</span> (event_bits &amp; SYS_EVT_PWD_CORRECT)
+        {
+            debug_printf(<span class="hljs-string">"Password verification is correct!\r\n"</span>);
+        }
+        
+        <span class="hljs-keyword">if</span> (event_bits &amp; SYS_EVT_PWD_WRONG)
+        {
+            debug_printf(<span class="hljs-string">"Password verification failed!\r\n"</span>);
+        }
+        
+        <span class="hljs-keyword">if</span> (event_bits &amp; SYS_EVT_PWD_ALARM)
+        {
+            debug_printf(<span class="hljs-string">"Warning: Too many input errors!\r\n"</span>);
+        }
+    }
+}
+
+<span class="hljs-comment">// 异步反馈层：剥离包含阻塞延时的蜂鸣器操作，保障核心状态机的实时响应</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sys_beep_alert_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">system_msg_t</span> recv_msg;
+    
+    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-keyword">if</span> (xQueueReceive(beep_queue, &amp;recv_msg, portMAX_DELAY) == pdPASS)
+        {
+            <span class="hljs-keyword">switch</span> (recv_msg.cmd)
+            {
+                <span class="hljs-keyword">case</span> MSG_CMD_BEEP_SHORT:
+                    beep_on();
+                    vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">300</span>));
+                    beep_off();
+                    debug_printf(<span class="hljs-string">"Beep short sing!"</span>);
+                    <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MSG_CMD_BEEP_LONG:
+                    beep_on();
+                    vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">2000</span>));
+                    beep_off();
+                    debug_printf(<span class="hljs-string">"Beep long sing!"</span>);
+                    <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">default</span>:
+                    <span class="hljs-keyword">break</span>;
+            }
+        }
+    }
+}
+
+<span class="hljs-comment">// 物理执行层：隔离慢速或涉及高功率的机械继电器操作</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sys_relay_lock_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">system_msg_t</span> recv_msg;
+    
+    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-keyword">if</span> (xQueueReceive(relay_lock_queue, &amp;recv_msg, portMAX_DELAY) == pdPASS)
+        {
+            <span class="hljs-keyword">switch</span> (recv_msg.cmd)
+            {
+                <span class="hljs-keyword">case</span> MSG_CMD_LOCK_OPEN:
+                    relay_lock_on();
+                    debug_printf(<span class="hljs-string">"Open lock successfully!"</span>);
+                    <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MSG_CMD_LOCK_CLOSE:
+                    relay_lock_off();
+                    debug_printf(<span class="hljs-string">"Close lock successfully!"</span>); 
+                    <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">default</span>:
+                    <span class="hljs-keyword">break</span>;
+            }
+        }
+    }
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [应用接口区] 资源孵化与生命周期起点                                                */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-type">void</span> <span class="hljs-title function_">app_sys_orchestrator_init</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    password_queue      = xQueueCreate(<span class="hljs-number">10</span>, <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">system_msg_t</span>));
+    display_queue       = xQueueCreate(<span class="hljs-number">10</span>, <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">system_msg_t</span>));
+    beep_queue          = xQueueCreate(<span class="hljs-number">10</span>, <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">system_msg_t</span>));
+    relay_lock_queue    = xQueueCreate(<span class="hljs-number">10</span>, <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">system_msg_t</span>));
+    
+    w25q128_mutex       = xSemaphoreCreateMutex();
+    system_event_group  = xEventGroupCreate();
+    
+    auto_lock_timer     = xTimerCreate(
+                            <span class="hljs-string">"auto_lock"</span>,
+                            pdMS_TO_TICKS(<span class="hljs-number">3000</span>),
+                            pdFALSE,
+                            <span class="hljs-literal">NULL</span>,
+                            sys_auto_lock_timer_cb
+                          );
+    
+    xTaskCreate(sys_keyboard_scan_task,     <span class="hljs-string">"kb_scan_tsk"</span>,      <span class="hljs-number">128</span>, <span class="hljs-literal">NULL</span>, <span class="hljs-number">1</span>, &amp;keyboard_task_handle);
+    xTaskCreate(sys_password_process_task,  <span class="hljs-string">"pwd_proc_tsk"</span>,     <span class="hljs-number">256</span>, <span class="hljs-literal">NULL</span>, <span class="hljs-number">1</span>, &amp;password_task_handle);
+    xTaskCreate(sys_oled_display_task,      <span class="hljs-string">"oled_disp_tsk"</span>,    <span class="hljs-number">128</span>, <span class="hljs-literal">NULL</span>, <span class="hljs-number">1</span>, &amp;display_task_handle);
+    xTaskCreate(sys_event_monitor_task,     <span class="hljs-string">"evt_mon_tsk"</span>,      <span class="hljs-number">128</span>, <span class="hljs-literal">NULL</span>, <span class="hljs-number">1</span>, &amp;monitor_task_handle);
+    xTaskCreate(sys_beep_alert_task,        <span class="hljs-string">"beep_alrt_tsk"</span>,    <span class="hljs-number">128</span>, <span class="hljs-literal">NULL</span>, <span class="hljs-number">1</span>, &amp;beep_task_handle);
+    xTaskCreate(sys_relay_lock_task,        <span class="hljs-string">"relay_lk_tsk"</span>,     <span class="hljs-number">128</span>, <span class="hljs-literal">NULL</span>, <span class="hljs-number">1</span>, &amp;relay_lock_task_handle);
+}
+</code></pre>
+
+<h2 id="s15-7">15.7　调试记录<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><strong>日期：</strong> 2026-03-22</p>
+<p><strong>涉及模块：</strong> <code>uart1.h/c</code>、<code>keyboard.c</code>、<code>app_sys_orchestrator.c</code></p>
+<p><strong>错误类型：</strong> <code>L6218E: Undefined symbol</code> &amp; Header Pollution (头文件污染)</p>
+<h3 id="sec-7-1">现象描述<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>原方案在 <code>uart1.h</code> 中通过宏定义 <code>debug_printf(...)</code> 封装临界区保护。在其他模块调用该宏时，链接器报错提示无法识别 <code>taskENTER_CRITICAL</code> 等内核符号。</p>
+<h3 id="sec-7-2">尝试与分析<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><strong>尝试：</strong> 在 <code>uart1.h</code> 中包含 <code>FreeRTOS.h</code> 和 <code>task.h</code>。</p>
+<p><strong>结果：</strong> 引发 300+ 编译错误。</p>
+<p><strong>分析：</strong> FreeRTOS 头文件对<strong>包含顺序</strong>极其敏感且极易产生定义冲突。将其直接置于 <code>.h</code> 中会导致严重的“头文件污染”，破坏其他模块的编译环境。</p>
+<h3 id="sec-7-3">最终解决方案<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>采用 <strong>“函数封装 + 逻辑隐藏”</strong>，实现模块化解耦：</p>
+<ul>
+<li><strong>声明 (<code>uart1.h</code>)：</strong> 仅保留 C 标准库 <code>stdio.h</code> 和函数声明，彻底移除 FreeRTOS 依赖。</li>
+</ul>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">debug_printf</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">char</span> *format, ...)</span>;
+</code></pre>
+<ul>
+<li><strong>实现 (<code>uart1.c</code>)：</strong> 将 FreeRTOS 头文件和临界区逻辑限制在源文件内部。利用 <code>&lt;stdarg.h&gt;</code> 和 <code>vprintf</code> 处理变长参数。</li>
+</ul>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">debug_printf</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">char</span> *format, ...)</span> {
+    va_list args;
+    va_start(args, format);
+    taskENTER_CRITICAL(); <span class="hljs-comment">// 临界区逻辑仅在 .c 内部可见vprintf(format, args);</span>
+    taskEXIT_CRITICAL();
+    va_end(args);
+}
+</code></pre>
+<h3 id="sec-7-4">经验总结<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><strong>接口解耦：</strong> 头文件（<code>.h</code>）应保持洁净，只放必要的函数声明。</p>
+</li>
+<li>
+<p><strong>避免宏依赖：</strong> 涉及复杂底层逻辑（如 RTOS 锁）时，优先选择函数封装而非宏定义，以隔离依赖链</p>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/033_Access_Control_V1" target="_blank" rel="noopener noreferrer">033_Access_Control_V1</a></td>
+<td>V1 对照版，矩阵键盘输入密码，校验结果驱动门锁与报警</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/033_Access_Control_V1/Users/main.c#L15" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/033_Access_Control_V1/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L143" title="password_task" target="_blank" rel="noopener noreferrer">app_sys_orchestrator.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/033_Access_Control_V1/Drivers/BSP/keyboard/keyboard.c#L72" title="keyboard_get_value" target="_blank" rel="noopener noreferrer">keyboard.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/033_Access_Control_V1/Drivers/BSP/password/password.c#L74" title="password_compare" target="_blank" rel="noopener noreferrer">password.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/033_Access_Control_V1/Drivers/BSP/relay_lock/relay_lock.c#L25" title="relay_lock_on" target="_blank" rel="noopener noreferrer">relay_lock.c</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2" target="_blank" rel="noopener noreferrer">034_Access_Control_V2</a></td>
+<td>V2 正文版，按消息处理密码和自动落锁，串口打印封装见调试记录</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2/Users/main.c#L15" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L140" title="sys_password_process_task" target="_blank" rel="noopener noreferrer">app_sys_orchestrator.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L106" title="sys_auto_lock_timer_cb" target="_blank" rel="noopener noreferrer">sys_auto_lock_timer_cb</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2/Drivers/BSP/keyboard/keyboard.c#L104" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">keyboard.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2/Drivers/BSP/password/password.c#L32" title="password_save" target="_blank" rel="noopener noreferrer">password.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2/Drivers/BSP/w25q128/w25q128.c#L113" title="w25q128_read_data" target="_blank" rel="noopener noreferrer">w25q128.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/034_Access_Control_V2/Drivers/SYSTEM/uart1/uart1.c#L110" title="debug_printf" target="_blank" rel="noopener noreferrer">uart1.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/pedestrian-flow-control-system/" class="link">Pedestrian flow control system <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/smart-desk-lamp/" class="link">Smart desk lamp <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#s15-1" data-anchor="s15-1">15.1　硬件清单</a><a href="#s15-2" data-anchor="s15-2">15.2　功能目标</a><a href="#s15-3" data-anchor="s15-3">15.3　系统框图</a><a href="#s15-4" data-anchor="s15-4">15.4　状态转换图</a><a href="#s15-5" data-anchor="s15-5">15.5　软件架构图</a><a href="#s15-6" data-anchor="s15-6">15.6　核心源码</a><a href="#s15-7" data-anchor="s15-7">15.7　调试记录</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">现象描述</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">尝试与分析</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">最终解决方案</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">经验总结</a><b>Labs</b><a href="/en/labs/access-control-v1/">Access control V1</a><a href="/en/labs/access-control-v2/">Access control V2</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

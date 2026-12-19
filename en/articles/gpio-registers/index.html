@@ -1,0 +1,150 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inside STM32 GPIO pins and registers · Jace Lee</title><meta name="description" content="Connect a pin’s internal circuitry to its operating modes, registers and library calls."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Inside STM32 GPIO pins and registers · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/gpio-registers/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/gpio-registers/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/gpio-registers/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/gpio-registers/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Inside STM32 GPIO pins and registers</h1>
+      <div class="tags"><a href="/en/articles/?tag=GPIO">GPIO</a><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Connect a pin’s internal circuitry to its operating modes, registers and library calls.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">什么是 GPIO？</a><a href="#sec-2" data-anchor="sec-2">GPIO 内部结构</a><a href="#sec-3" data-anchor="sec-3">GPIO 工作模式</a><a href="#sec-4" data-anchor="sec-4">GPIO 寄存器介绍</a><a href="#sec-5" data-anchor="sec-5">GPIO 库函数介绍</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">什么是 GPIO？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>GPIO:通用输入输出端口</p>
+<ol>
+<li>
+<p>作用:用于读取外部信号或向外部设备发送信号</p>
+<ol>
+<li>部分芯片还支持配置中断源、模拟输入等功能</li>
+</ol>
+</li>
+</ol>
+</li>
+<li>
+<p>引脚电平:0V-3.3V,部分支持5V</p>
+</li>
+</ol>
+<h2 id="sec-2">GPIO 内部结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>I/O端口位的基本结构</p>
+<p><img data-no-lazy="" width="1074" height="633" src="/media/gpio-registers/gpio_pin_structure.png" alt="GPIO 引脚的输入、输出与复用电路" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>此处TTL肖特基触发器的作用:(给输入的波)整形</p>
+</li>
+</ol>
+<h2 id="sec-3">GPIO 工作模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th style="text-align:center">模式名称</th>
+<th style="text-align:center">类型</th>
+<th style="text-align:left">模式介绍</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:center">浮空输入</td>
+<td style="text-align:center">数字输入</td>
+<td style="text-align:left">浮空输入状态下，IO 的电平状态是不确定的，完全由外部输入决定。如果该引脚悬空，读取该端口的电平是不确定的。</td>
+</tr>
+<tr>
+<td style="text-align:center">上拉输入</td>
+<td style="text-align:center">数字输入</td>
+<td style="text-align:left">IO 口在无输入的情况下，保持高电平。</td>
+</tr>
+<tr>
+<td style="text-align:center">下拉输入</td>
+<td style="text-align:center">数字输入</td>
+<td style="text-align:left">IO 口在无输入的情况下，保持低电平。</td>
+</tr>
+<tr>
+<td style="text-align:center">模拟输入</td>
+<td style="text-align:center">模拟输入</td>
+<td style="text-align:left">输入信号不经施密特触发器直接接入，输入信号为模拟量而非数字量，其余输入方式输入数字量。</td>
+</tr>
+<tr>
+<td style="text-align:center">开漏输出</td>
+<td style="text-align:center">数字输出</td>
+<td style="text-align:left">只能输出低电平。</td>
+</tr>
+<tr>
+<td style="text-align:center">推挽输出</td>
+<td style="text-align:center">数字输出</td>
+<td style="text-align:left">可以输出高、低电平。</td>
+</tr>
+<tr>
+<td style="text-align:center">复用开漏输出</td>
+<td style="text-align:center">数字输出</td>
+<td style="text-align:left">GPIO 引脚的功能被绑定到特定外设（如 USART、SPI、I2C 等）。</td>
+</tr>
+<tr>
+<td style="text-align:center">复用推挽输出</td>
+<td style="text-align:center">数字输出</td>
+<td style="text-align:left">GPIO 引脚的功能被绑定到特定外设（如 USART、SPI、I2C 等）。</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-4">GPIO 寄存器介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>寄存器是程序与硬件沟通的桥梁</p>
+</li>
+<li>
+<p>GPIO寄存器的分类</p>
+</li>
+</ol>
+<h2 id="sec-5">GPIO 库函数介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>概览</p>
+<p><img data-no-lazy="" width="888" height="276" src="/media/gpio-registers/gpio_hal_functions.png" alt="GPIO 的 HAL 库函数列表" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>细览(不含 函数参数)</p>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/01_LED" target="_blank" rel="noopener noreferrer">01_LED</a></td>
+<td>翻转 LED，观察 GPIO 输出</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/01_LED/Users/main.c#L5" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/01_LED/Drivers/BSP/led/led.c#L5" title="LedInit" target="_blank" rel="noopener noreferrer">led.c</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/02_LED_Chaser" target="_blank" rel="noopener noreferrer">02_LED_Chaser</a></td>
+<td>控制多个 LED 交替点亮</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/02_LED_Chaser/Users/main.c#L5" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/02_LED_Chaser/Drivers/BSP/led/led.c#L27" title="Led1_ON" target="_blank" rel="noopener noreferrer">led.c</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/03_Buzzer" target="_blank" rel="noopener noreferrer">03_Buzzer</a></td>
+<td>用 GPIO 控制蜂鸣器</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/03_Buzzer/Users/main.c#L5" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/03_Buzzer/Drivers/BSP/BEEP/beep.c#L5" title="BeepInit" target="_blank" rel="noopener noreferrer">beep.c</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/04_Button" target="_blank" rel="noopener noreferrer">04_Button</a></td>
+<td>读取按键状态并控制 LED</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/04_Button/Users/main.c#L6" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/04_Button/Drivers/BSP/KEY/key.c#L22" title="KeyScan" target="_blank" rel="noopener noreferrer">key.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/04_Button/Drivers/BSP/LED/led.c#L5" title="LedInit" target="_blank" rel="noopener noreferrer">led.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　4</summary><div class="row"><div><h3><a href="/en/labs/gpio-led/">GPIO output</a></h3><p class="minor">Toggle the LED and observe the output pin.</p></div><div class="targets link"><a href="/en/labs/gpio-led/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/01_LED" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/led-chaser/">LED chaser</a></h3><p class="minor">Switch several LEDs on in sequence.</p></div><div class="targets link"><a href="/en/labs/led-chaser/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/02_LED_Chaser" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/gpio-buzzer/">GPIO buzzer</a></h3><p class="minor">Use a digital output to drive a buzzer.</p></div><div class="targets link"><a href="/en/labs/gpio-buzzer/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/03_Buzzer" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/button-led/">Buttons and LEDs</a></h3><p class="minor">Read a button and change the LED state.</p></div><div class="targets link"><a href="/en/labs/button-led/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/04_Button" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32-architecture-project-setup/" class="link">STM32 architecture and project setup <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32-interrupt-system/" class="link">The STM32 interrupt system <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">什么是 GPIO？</a><a href="#sec-2" data-anchor="sec-2">GPIO 内部结构</a><a href="#sec-3" data-anchor="sec-3">GPIO 工作模式</a><a href="#sec-4" data-anchor="sec-4">GPIO 寄存器介绍</a><a href="#sec-5" data-anchor="sec-5">GPIO 库函数介绍</a><b>Labs</b><a href="/en/labs/gpio-led/">GPIO output</a><a href="/en/labs/led-chaser/">LED chaser</a><a href="/en/labs/gpio-buzzer/">GPIO buzzer</a><a href="/en/labs/button-led/">Buttons and LEDs</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

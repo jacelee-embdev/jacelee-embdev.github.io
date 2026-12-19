@@ -1,0 +1,125 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YMODEM 异常处理与重传 · Jace Lee</title><meta name="description" content="一帧数据没有正常传到时，发送方和接收方怎样响应？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="YMODEM 异常处理与重传 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/ymodem-errors-retransmission/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ymodem-errors-retransmission/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ymodem-errors-retransmission/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/ymodem-errors-retransmission/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>YMODEM 异常处理与重传</h1>
+      <div class="tags"><a href="/articles/?tag=YMODEM">YMODEM</a><a href="/articles/?tag=%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE">通信协议</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">异常处理与可靠性机制</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">数据校验</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">包序号与重复包</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">超时与重传</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">CAN 与传输取消</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">错误计数</a></details>
+      <div class="reading"><h2 id="sec-1">异常处理与可靠性机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">数据校验<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>一个数据包至少经过三类检查：</p>
+<ol>
+<li>
+<p><strong>包序号反码检查</strong>：<code>SEQ ^ SEQ_COMP == 0xFF</code></p>
+</li>
+<li>
+<p><strong>CRC16 检查</strong>：验证完整 DATA 数据区</p>
+</li>
+<li>
+<p><strong>包序号检查</strong>：判断当前数据包是新包、重复包还是发生同步失步</p>
+<p>文件完成时还应依据 Block 0 中声明的 <code>filesize</code> 检查最终接收长度。</p>
+</li>
+</ol>
+<h3 id="sec-1-2">包序号与重复包<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>接收端可根据期望包序号 <code>expected</code> 判断当前数据包：</p>
+<table>
+<thead>
+<tr>
+<th><strong>收到的包序号</strong></th>
+<th><strong>含义</strong></th>
+<th><strong>处理</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>expected</td>
+<td>新数据包</td>
+<td>提交数据、发送 ACK、递增 expected</td>
+</tr>
+<tr>
+<td>expected - 1</td>
+<td>上一包重传</td>
+<td>不重复提交，只重新发送 ACK</td>
+</tr>
+<tr>
+<td>其他值</td>
+<td>包序号失步</td>
+<td>进入严重错误处理或取消传输</td>
+</tr>
+</tbody>
+</table>
+<p>上一包重传通常由 <strong>ACK 丢失</strong>导致。此时发送方没有收到 ACK，会再次发送相同数据包；接收方必须识别重复包，禁止重复写入文件，只重新回复 ACK。</p>
+<h3 id="sec-1-3">超时与重传<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th><strong>异常</strong></th>
+<th><strong>处理</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初始 C 丢失</td>
+<td>接收方等待超时后重新发送 C</td>
+</tr>
+<tr>
+<td>数据包损坏</td>
+<td>接收方丢弃当前帧并发送 NAK</td>
+</tr>
+<tr>
+<td>CRC / 包序号反码错误</td>
+<td>丢弃整帧并发送 NAK</td>
+</tr>
+<tr>
+<td>ACK 丢失</td>
+<td>发送方重发上一包；接收方只重新 ACK</td>
+</tr>
+<tr>
+<td>NAK 丢失</td>
+<td>发送方等待超时后重发当前包</td>
+</tr>
+<tr>
+<td>当前包等待超时</td>
+<td>原样重发当前包</td>
+</tr>
+<tr>
+<td>包序号严重失步</td>
+<td>取消传输或进入严重错误处理</td>
+</tr>
+</tbody>
+</table>
+<p>帧起始等待与帧内字节接收应采用不同超时。进入 SOH/STX 帧后发生帧内超时，应丢弃整个未完成帧并重新等待下一帧起始。</p>
+<h3 id="sec-1-4">CAN 与传输取消<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><code>CAN</code> 用于中止当前 YMODEM 会话。为降低单字节干扰造成误终止的风险，通常连续发送多个 CAN；接收端也通常在连续收到两个 CAN 后确认对端取消。</p>
+<p>以下情况通常应主动取消传输：</p>
+<ul>
+<li>文件信息非法；</li>
+<li>文件大小超过允许范围；</li>
+<li>包序号严重失步；</li>
+<li>Flash 擦写失败、越界或空间不足；</li>
+<li>连续错误达到重试上限；</li>
+<li>其他不可恢复错误。</li>
+</ul>
+<p>本地存储失败时不能继续回复 ACK，否则发送方会误认为数据已成功提交。</p>
+<h3 id="sec-1-5">错误计数<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>错误计数宜按阶段管理，至少区分：</p>
+<ul>
+<li>会话启动；</li>
+<li>数据包接收；</li>
+<li>EOT 握手；</li>
+<li>严重协议错误。</li>
+</ul>
+<p>成功提交新的有效数据包后，应清除对应的连续错误计数。连续错误超过规定上限后，通过 CAN 中止传输。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ymodem-file-transfer-sequence/" class="link">YMODEM 文件传输流程 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ymodem-frame-parsing-transfer-state-machines/" class="link">YMODEM 帧解析与收发状态机 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">异常处理与可靠性机制</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">数据校验</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">包序号与重复包</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">超时与重传</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">CAN 与传输取消</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">错误计数</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

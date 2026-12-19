@@ -1,0 +1,119 @@
+<mxfile host="app.diagrams.net" modified="2026-09-13T10:45:00.000Z" agent="Codex" version="24.7.17" type="device">
+  <diagram id="uart-lifecycle" name="串口通信生命周期">
+    <mxGraphModel dx="3840" dy="2160" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" math="0" shadow="0" background="#F5F5F7">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="bg" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F5F5F7;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="3840" height="2160" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="eyebrow" value="UART · RELIABLE COMMUNICATION SYSTEM" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=24;fontColor=#007AFF;fontStyle=1;letterSpacing=3;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="70" width="1800" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="title" value="串口通信完整生命周期" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=68;fontColor=#1D1D1F;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="115" width="2400" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="从协议组帧到业务执行：识别风险、设置护栏，让每一个字节可靠抵达" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=27;fontColor=#6E6E73;" vertex="1" parent="1">
+          <mxGeometry x="650" y="205" width="2500" height="52" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="arch" value="&lt;div style=&quot;text-align:left;&quot;&gt;&lt;div style=&quot;font-size:20px;color:#007AFF;font-weight:700;letter-spacing:1px;&quot;&gt;ARCHITECTURE · 架构前提&lt;/div&gt;&lt;div style=&quot;font-size:30px;color:#1D1D1F;font-weight:700;margin-top:7px;&quot;&gt;BSP 管接收，APP 管语义&lt;/div&gt;&lt;div style=&quot;margin-top:13px;font-size:21px;line-height:1.55;color:#3A3A3C;&quot;&gt;&lt;b&gt;BSP&lt;/b&gt;：面向通信对象，封装 UART 初始化、DMA、IDLE 与错误处理；统一接口，隔离 MCU / RTOS 差异。&lt;br&gt;&lt;b&gt;APP / Parser&lt;/b&gt;：只从 Buffer 取数据、按协议解析，不直接碰硬件。&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D9E8FF;strokeWidth=2;shadow=1;spacing=28;align=left;verticalAlign=middle;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="120" y="310" width="1760" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="archAccent" value="" style="rounded=1;arcSize=100;whiteSpace=wrap;html=1;fillColor=#007AFF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="120" y="310" width="14" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="security" value="&lt;div style=&quot;text-align:left;&quot;&gt;&lt;div style=&quot;font-size:20px;color:#AF52DE;font-weight:700;letter-spacing:1px;&quot;&gt;SECURITY · 数据安全&lt;/div&gt;&lt;div style=&quot;font-size:30px;color:#1D1D1F;font-weight:700;margin-top:7px;&quot;&gt;正确 ≠ 安全&lt;/div&gt;&lt;div style=&quot;margin-top:13px;font-size:21px;line-height:1.55;color:#3A3A3C;&quot;&gt;CRC 只能发现“传错”，不能阻止“窃听与伪造”。敏感 Payload 应按威胁模型加入&lt;b&gt;对称 / 非对称加密、随机数 / Salt 与身份认证&lt;/b&gt;。&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ECDCF6;strokeWidth=2;shadow=1;spacing=28;align=left;verticalAlign=middle;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1960" y="310" width="1760" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="securityAccent" value="" style="rounded=1;arcSize=100;whiteSpace=wrap;html=1;fillColor=#AF52DE;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1960" y="310" width="14" height="260" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="flowLabel" value="7-STAGE FLOW · 接收链路" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=23;fontColor=#86868B;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="610" width="900" height="36" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s1" value="&lt;div style=&quot;text-align:left;&quot;&gt;&lt;div style=&quot;font-size:22px;color:#007AFF;font-weight:700;&quot;&gt;01 · FRAME&lt;/div&gt;&lt;div style=&quot;font-size:31px;color:#1D1D1F;font-weight:700;margin-top:10px;line-height:1.2;&quot;&gt;数据产生与&lt;br&gt;协议组帧&lt;/div&gt;&lt;div style=&quot;margin-top:24px;font-size:19px;color:#86868B;font-weight:700;&quot;&gt;常见问题&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#3A3A3C;&quot;&gt;• 只靠 Tail，丢帧尾后持续失步&lt;br&gt;• Payload 内出现 Tail 字节被误判&lt;br&gt;• Checksum 抗碰撞能力弱&lt;/div&gt;&lt;div style=&quot;margin-top:22px;font-size:19px;color:#007AFF;font-weight:700;&quot;&gt;解决方案&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#1D1D1F;&quot;&gt;&lt;b&gt;Header | Length | Payload | CRC | Tail&lt;/b&gt;&lt;br&gt;长度先限界，再按理论位置验 Tail；高可靠场景采用 CRC16 / CRC32。&lt;/div&gt;&lt;div style=&quot;margin-top:24px;padding:12px 14px;background:#EAF3FF;border-radius:12px;font-size:18px;color:#005AC8;font-weight:700;&quot;&gt;先让帧“可判定”&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D6E8FF;strokeWidth=2;shadow=1;spacingTop=30;spacingLeft=28;spacingRight=28;spacingBottom=24;align=left;verticalAlign=top;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="120" y="680" width="460" height="860" as="geometry"/>
+        </mxCell>
+        <mxCell id="s1bar" value="" style="rounded=1;arcSize=100;whiteSpace=wrap;html=1;fillColor=#007AFF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="120" y="680" width="460" height="12" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s2" value="&lt;div style=&quot;text-align:left;&quot;&gt;&lt;div style=&quot;font-size:22px;color:#FF9F0A;font-weight:700;&quot;&gt;02 · LINK&lt;/div&gt;&lt;div style=&quot;font-size:31px;color:#1D1D1F;font-weight:700;margin-top:10px;line-height:1.2;&quot;&gt;物理链路&lt;br&gt;传输&lt;/div&gt;&lt;div style=&quot;margin-top:24px;font-size:19px;color:#86868B;font-weight:700;&quot;&gt;常见问题&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#3A3A3C;&quot;&gt;• 长线寄生参数与电磁干扰&lt;br&gt;• TTL 抗干扰弱、波特率过高&lt;br&gt;• 晶振误差 / 温漂 / 采样偏移&lt;/div&gt;&lt;div style=&quot;margin-top:22px;font-size:19px;color:#FF9F0A;font-weight:700;&quot;&gt;故障链&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#1D1D1F;&quot;&gt;波形畸变 → UART 采样错误 → Bit 翻转 → 数据错误&lt;/div&gt;&lt;div style=&quot;margin-top:22px;font-size:19px;line-height:1.5;color:#1D1D1F;&quot;&gt;远距离或强干扰环境：&lt;b&gt;TTL → RS-485&lt;/b&gt;，并合理降低波特率、改善布线与接地。&lt;/div&gt;&lt;div style=&quot;margin-top:24px;padding:12px 14px;background:#FFF4DD;border-radius:12px;font-size:18px;color:#A65F00;font-weight:700;&quot;&gt;先保证波形完整&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFE3B1;strokeWidth=2;shadow=1;spacingTop=30;spacingLeft=28;spacingRight=28;spacingBottom=24;align=left;verticalAlign=top;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="640" y="680" width="460" height="860" as="geometry"/>
+        </mxCell>
+        <mxCell id="s2bar" value="" style="rounded=1;arcSize=100;whiteSpace=wrap;html=1;fillColor=#FF9F0A;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="640" y="680" width="460" height="12" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s3" value="&lt;div style=&quot;text-align:left;&quot;&gt;&lt;div style=&quot;font-size:22px;color:#30B0C7;font-weight:700;&quot;&gt;03 · UART RX&lt;/div&gt;&lt;div style=&quot;font-size:31px;color:#1D1D1F;font-weight:700;margin-top:10px;line-height:1.2;&quot;&gt;UART 硬件&lt;br&gt;接收&lt;/div&gt;&lt;div style=&quot;margin-top:24px;font-size:19px;color:#86868B;font-weight:700;&quot;&gt;常见问题&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#3A3A3C;&quot;&gt;• 默认 FIFO 可能只有 1 Byte&lt;br&gt;• CPU 响应不及时导致 ORE&lt;br&gt;• 物理错误未被及时感知&lt;/div&gt;&lt;div style=&quot;margin-top:22px;font-size:19px;color:#30B0C7;font-weight:700;&quot;&gt;解决方案&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#1D1D1F;&quot;&gt;芯片支持时增大 RX FIFO；开启奇偶校验；统一处理 &lt;b&gt;FE / NE / ORE&lt;/b&gt; 等错误标志，并统计异常。&lt;/div&gt;&lt;div style=&quot;margin-top:24px;padding:12px 14px;background:#E6F8FB;border-radius:12px;font-size:18px;color:#177486;font-weight:700;&quot;&gt;错误要可见、可计数&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C8EDF2;strokeWidth=2;shadow=1;spacingTop=30;spacingLeft=28;spacingRight=28;spacingBottom=24;align=left;verticalAlign=top;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="680" width="460" height="860" as="geometry"/>
+        </mxCell>
+        <mxCell id="s3bar" value="" style="rounded=1;arcSize=100;whiteSpace=wrap;html=1;fillColor=#30B0C7;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="680" width="460" height="12" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s4" value="&lt;div style=&quot;text-align:left;&quot;&gt;&lt;div style=&quot;font-size:22px;color:#5856D6;font-weight:700;&quot;&gt;04 · DMA / IRQ&lt;/div&gt;&lt;div style=&quot;font-size:31px;color:#1D1D1F;font-weight:700;margin-top:10px;line-height:1.2;&quot;&gt;数据采集与&lt;br&gt;通知&lt;/div&gt;&lt;div style=&quot;margin-top:24px;font-size:19px;color:#86868B;font-weight:700;&quot;&gt;触发组合&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#3A3A3C;&quot;&gt;DMA Half · DMA Full · UART IDLE&lt;br&gt;例：32B Buffer&lt;br&gt;15B → IDLE｜17B → Half + IDLE&lt;br&gt;33B → Half + Full + IDLE&lt;/div&gt;&lt;div style=&quot;margin-top:20px;font-size:19px;color:#5856D6;font-weight:700;&quot;&gt;关键护栏&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.48;color:#1D1D1F;&quot;&gt;Normal 模式及时重启；Circular 防止覆盖；合理设置中断 / 任务优先级；用事件或消息队列通知后台处理。&lt;/div&gt;&lt;div style=&quot;margin-top:22px;padding:12px 14px;background:#EEEDFF;border-radius:12px;font-size:18px;color:#403EB0;font-weight:700;&quot;&gt;DMA 搬运，IDLE 切批次&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#DAD8FF;strokeWidth=2;shadow=1;spacingTop=30;spacingLeft=28;spacingRight=28;spacingBottom=24;align=left;verticalAlign=top;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="1680" y="680" width="460" height="860" as="geometry"/>
+        </mxCell>
+        <mxCell id="s4bar" value="" style="rounded=1;arcSize=100;whiteSpace=wrap;html=1;fillColor=#5856D6;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="1680" y="680" width="460" height="12" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s5" value="&lt;div style=&quot;text-align:left;&quot;&gt;&lt;div style=&quot;font-size:22px;color:#34C759;font-weight:700;&quot;&gt;05 · BUFFER&lt;/div&gt;&lt;div style=&quot;font-size:31px;color:#1D1D1F;font-weight:700;margin-top:10px;line-height:1.2;&quot;&gt;缓冲与&lt;br&gt;并发移交&lt;/div&gt;&lt;div style=&quot;margin-top:24px;font-size:19px;color:#86868B;font-weight:700;&quot;&gt;核心风险&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#3A3A3C;&quot;&gt;DMA 持续写，APP 同时读；APP 被抢占后，DMA 追上并覆盖尚未处理的数据。&lt;/div&gt;&lt;div style=&quot;margin-top:22px;font-size:19px;color:#34C759;font-weight:700;&quot;&gt;两类策略&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#1D1D1F;&quot;&gt;&lt;b&gt;Pattern / DEADBEEF&lt;/b&gt;：低成本判断写入与消费位置，但不能根治覆盖。&lt;br&gt;&lt;b&gt;弹性 Buffer&lt;/b&gt;：即将冲突时切换临时缓冲，处理完释放；也可用池化替代 malloc。&lt;/div&gt;&lt;div style=&quot;margin-top:24px;padding:12px 14px;background:#E9F9ED;border-radius:12px;font-size:18px;color:#1D7A36;font-weight:700;&quot;&gt;所有权必须清晰&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CDEFD5;strokeWidth=2;shadow=1;spacingTop=30;spacingLeft=28;spacingRight=28;spacingBottom=24;align=left;verticalAlign=top;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="2200" y="680" width="460" height="860" as="geometry"/>
+        </mxCell>
+        <mxCell id="s5bar" value="" style="rounded=1;arcSize=100;whiteSpace=wrap;html=1;fillColor=#34C759;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="2200" y="680" width="460" height="12" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s6" value="&lt;div style=&quot;text-align:left;&quot;&gt;&lt;div style=&quot;font-size:22px;color:#0A84FF;font-weight:700;&quot;&gt;06 · PARSER&lt;/div&gt;&lt;div style=&quot;font-size:31px;color:#1D1D1F;font-weight:700;margin-top:10px;line-height:1.2;&quot;&gt;协议解析、校验&lt;br&gt;与重同步&lt;/div&gt;&lt;div style=&quot;margin-top:22px;font-size:19px;color:#86868B;font-weight:700;&quot;&gt;状态机&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:18px;line-height:1.45;color:#3A3A3C;&quot;&gt;WAIT_HEADER → READ_LENGTH → READ_PAYLOAD → CHECK_CRC → CHECK_TAIL → PACKET_OK&lt;/div&gt;&lt;div style=&quot;margin-top:20px;font-size:19px;color:#0A84FF;font-weight:700;&quot;&gt;异常恢复&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.48;color:#1D1D1F;&quot;&gt;Length 越界立即复位；CRC 失败丢帧 / 请求重传；超时回到 Header；必要时 Watchdog 兜底。关键数据可冗余发送并加入包序号。&lt;/div&gt;&lt;div style=&quot;margin-top:22px;padding:12px 14px;background:#EAF4FF;border-radius:12px;font-size:18px;color:#0067C0;font-weight:700;&quot;&gt;失败后必须能重新对齐&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#CCE5FF;strokeWidth=2;shadow=1;spacingTop=30;spacingLeft=28;spacingRight=28;spacingBottom=24;align=left;verticalAlign=top;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="2720" y="680" width="460" height="860" as="geometry"/>
+        </mxCell>
+        <mxCell id="s6bar" value="" style="rounded=1;arcSize=100;whiteSpace=wrap;html=1;fillColor=#0A84FF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="2720" y="680" width="460" height="12" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="s7" value="&lt;div style=&quot;text-align:left;&quot;&gt;&lt;div style=&quot;font-size:22px;color:#FF453A;font-weight:700;&quot;&gt;07 · APP&lt;/div&gt;&lt;div style=&quot;font-size:31px;color:#1D1D1F;font-weight:700;margin-top:10px;line-height:1.2;&quot;&gt;业务校验、执行&lt;br&gt;与应答&lt;/div&gt;&lt;div style=&quot;margin-top:24px;font-size:19px;color:#86868B;font-weight:700;&quot;&gt;准入条件&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#3A3A3C;&quot;&gt;Header ✓　Length ✓&lt;br&gt;Payload 完整 ✓　CRC ✓　Tail ✓&lt;/div&gt;&lt;div style=&quot;margin-top:22px;font-size:19px;color:#FF453A;font-weight:700;&quot;&gt;业务护栏&lt;/div&gt;&lt;div style=&quot;margin-top:8px;font-size:19px;line-height:1.5;color:#1D1D1F;&quot;&gt;再校验命令范围、设备状态、权限与幂等性，确认后才驱动电机、IO 或工控设备，并返回明确 ACK / NACK。&lt;/div&gt;&lt;div style=&quot;margin-top:22px;font-size:18px;line-height:1.45;color:#C52E25;font-weight:700;&quot;&gt;1 Bit 错误不能变成一次危险动作&lt;/div&gt;&lt;div style=&quot;margin-top:22px;padding:12px 14px;background:#FFECEA;border-radius:12px;font-size:18px;color:#B42318;font-weight:700;&quot;&gt;验证通过，才能执行&lt;/div&gt;&lt;/div&gt;" style="rounded=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFD1CD;strokeWidth=2;shadow=1;spacingTop=30;spacingLeft=28;spacingRight=28;spacingBottom=24;align=left;verticalAlign=top;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="3240" y="680" width="460" height="860" as="geometry"/>
+        </mxCell>
+        <mxCell id="s7bar" value="" style="rounded=1;arcSize=100;whiteSpace=wrap;html=1;fillColor=#FF453A;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="3240" y="680" width="460" height="12" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e12" value="" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=5;endArrow=block;endFill=1;endSize=12;sourcePerimeterSpacing=8;targetPerimeterSpacing=8;" edge="1" parent="1" source="s1" target="s2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e23" value="" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=5;endArrow=block;endFill=1;endSize=12;sourcePerimeterSpacing=8;targetPerimeterSpacing=8;" edge="1" parent="1" source="s2" target="s3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e34" value="" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=5;endArrow=block;endFill=1;endSize=12;sourcePerimeterSpacing=8;targetPerimeterSpacing=8;" edge="1" parent="1" source="s3" target="s4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e45" value="" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=5;endArrow=block;endFill=1;endSize=12;sourcePerimeterSpacing=8;targetPerimeterSpacing=8;" edge="1" parent="1" source="s4" target="s5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e56" value="" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=5;endArrow=block;endFill=1;endSize=12;sourcePerimeterSpacing=8;targetPerimeterSpacing=8;" edge="1" parent="1" source="s5" target="s6">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e67" value="" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=5;endArrow=block;endFill=1;endSize=12;sourcePerimeterSpacing=8;targetPerimeterSpacing=8;" edge="1" parent="1" source="s6" target="s7">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="summary" value="&lt;div style=&quot;text-align:center;&quot;&gt;&lt;span style=&quot;font-size:21px;color:#007AFF;font-weight:700;letter-spacing:1px;&quot;&gt;SYSTEM PRINCIPLE&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:32px;color:#1D1D1F;font-weight:700;line-height:1.6;&quot;&gt;可靠链路 = 结构可判定 × 采集不中断 × 缓冲不覆盖 × 解析可恢复 × 业务强校验&lt;/span&gt;&lt;br&gt;&lt;span style=&quot;font-size:19px;color:#6E6E73;&quot;&gt;硬件提高信号质量，软件提供边界、校验、并发控制与恢复能力&lt;/span&gt;&lt;/div&gt;" style="rounded=1;arcSize=22;whiteSpace=wrap;html=1;fillColor=#FFFFFF;gradientColor=#F0F7FF;gradientDirection=east;strokeColor=#D6E8FF;strokeWidth=2;shadow=1;align=center;verticalAlign=middle;fontFamily=Helvetica;spacing=22;" vertex="1" parent="1">
+          <mxGeometry x="540" y="1660" width="2760" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="footerLeft" value="SERIAL COMMUNICATION · END-TO-END DESIGN" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=17;fontColor=#86868B;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="2080" width="900" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="footerRight" value="7 STAGES + ARCHITECTURE + SECURITY" style="text;html=1;align=right;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontFamily=Helvetica;fontSize=17;fontColor=#86868B;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="2820" y="2080" width="900" height="30" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,860 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>软件定时器 · Jace Lee</title><meta name="description" content="追踪定时器服务任务，比较单次触发与周期回调。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="软件定时器 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/software-timers/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/software-timers/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/software-timers/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/software-timers/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
+      <h1>软件定时器</h1>
+      <div class="tags"><a href="/articles/?tag=%E5%AE%9A%E6%97%B6%E5%99%A8">定时器</a><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">约 12 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#s11-1" data-anchor="s11-1">11.1　软件定时器介绍</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">硬件定时器与软件定时器的核心差异</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">软件定时器的优缺点</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">FreeRTOS 软件定时器的核心特点</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">软件定时器的配置流程与注意事项</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">软件定时器的状态与转换</a><a href="#sec-1-6" class="subheading" data-anchor="sec-1-6">单次定时器与周期定时器的对比</a><a href="#s11-2" data-anchor="s11-2">11.2　软件定时器常用 API</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">创建定时器</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">启动定时器</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">停止定时器</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">修改定时器周期</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">复位定时器</a><a href="#sec-2-6" class="subheading" data-anchor="sec-2-6">删除定时器（xTimerDelete）</a><a href="#sec-2-7" class="subheading" data-anchor="sec-2-7">查询定时器状态（xTimerIsTimerActive）</a><a href="#sec-2-8" class="subheading" data-anchor="sec-2-8">定时器其他常用 API</a><a href="#s11-3" data-anchor="s11-3">11.3　实战技巧与调试建议</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">回调函数设计原则</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">中断中操作定时器必须使用带 FromISR 后缀的 API</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">多定时器共享回调函数</a><a href="#s11-4" data-anchor="s11-4">11.4　定时器 API 实验</a></details>
+      <div class="reading">
+<h2 id="s11-1">11.1　软件定时器介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">硬件定时器与软件定时器的核心差异<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>硬件定时器和软件定时器的根本区别在于<strong>驱动来源</strong>与<strong>执行环境</strong>：</p>
+<ul>
+<li>
+<p><strong>驱动与运行机制</strong></p>
+<ul>
+<li>
+<p><strong>硬件定时器</strong>是单片机内部实实在在的硅片外设（例如芯片上的 TIMx 外设）。它有专属的寄存器、预分频器和计数器，只要配置好时钟，它就会独立于 CPU 自动运行。</p>
+</li>
+<li>
+<p><strong>软件定时器</strong>：FreeRTOS 内核用纯代码虚拟的功能。它本身不包含物理硬件，其运转完全依赖于操作系统的<strong>时钟节拍</strong>（通常由 SysTick 硬件定时器提供心跳）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>上下文与中断</strong></p>
+<ul>
+<li>
+<p><strong>硬件定时器</strong>：超时后直接触发硬件级中断，能瞬间<strong>打断当前代码</strong>的执行，强制进入中断服务函数（ISR）。</p>
+</li>
+<li>
+<p><strong>软件定时器</strong>：超时后，由系统专门的守护任务（Timer Daemon）来执行绑定的回调函数，它是在<strong>任务上下文</strong>中运行的，而不是中断上下文。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>数量与精度</strong></p>
+<ul>
+<li>
+<p><strong>硬件定时器</strong>：数量由芯片死死固定，但精度极高（微秒/纳秒级）。</p>
+</li>
+<li>
+<p><strong>软件定时器</strong>：数量理论上无上限（受限于可用 RAM），但精度受限于系统节拍频率 <code>configTICK_RATE_HZ</code>.如果系统节拍是 1ms，那么软件定时器的分辨率就是 1ms.</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-1-2">软件定时器的优缺点<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ul>
+<li>
+<p><strong>主要优势</strong></p>
+<ul>
+<li>
+<p><strong>节省硬件资源</strong>：将宝贵的物理定时器留给高频控制（如 PWM 或 PID 算法），而将普通的周期性延时交给软件处理。</p>
+</li>
+<li>
+<p><strong>高度灵活</strong>：代码中可以随时动态创建、启动和销毁。</p>
+</li>
+<li>
+<p><strong>逻辑分离</strong>：硬件中断中不能执行耗时操作，否则会导致系统崩溃；而软件定时器的回调函数运行在任务中，相对自由一些，降低了阻塞整个系统的风险</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>局限性</strong></p>
+<ul>
+<li>
+<p><strong>精度存在抖动</strong>：软件定时器的触发时间不仅受系统节拍限制，还会受到<em>任务调度</em>的影响。如果被更高优先级的任务抢占，执行时间会被推迟。</p>
+</li>
+<li>
+<p><strong>严禁阻塞</strong>：所有软件定时器共享同一个守护任务。如果在回调函数中调用了任何会引起阻塞的 API，将导致系统中所有软件定时器<strong>集体瘫痪</strong>.</p>
+</li>
+<li>
+<p><strong>增加系统开销</strong>：内核需要额外消耗 CPU 和内存来维护定时器列表与命令队列。</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-1-3">FreeRTOS 软件定时器的核心特点<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><strong>守护任务 （大管家模式）</strong> FreeRTOS 并没有给每个定时器配一个专属任务，而是采用了<strong>集中包办</strong>的策略，由自动创建的唯一的 <code>Timer Daemon Task</code> 统一处理所有定时器回调。</p>
+<ul>
+<li>
+<p><strong>配置参数</strong>：为防触发晚点，需将 <code>configTIMER_TASK_PRIORITY</code> 设为系统最高优先级，并通过 <code>configTIMER_TASK_STACK_DEPTH</code> 给足堆栈空间。</p>
+</li>
+<li>
+<p><strong>严禁阻塞</strong>：因为大家共用一个管家，回调函数里绝对不能死等或长延时，否则所有定时器都会<em>集体瘫痪</em>.</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>命令队列 （跑腿信使）</strong> 当你调用 <code>xTimerStart</code> 等 API 时，指令是先打包发进命令队列，由管家在后台按顺序处理，以此保证底层多任务并发操作时的线程安全。</p>
+<ul>
+<li><strong>容量与溢出</strong>：队列的“背包大小”由 <code>configTIMER_QUEUE_LENGTH</code> 决定。若瞬间发令太猛导致队列塞满，新命令可能会面临<em>阻塞或丢弃</em></li>
+</ul>
+</li>
+<li>
+<p><strong>极致轻量化</strong></p>
+<ul>
+<li>
+<p><strong>超低开销</strong>：每个定时器底层仅需约 40 字节内存（本质就是一个挂在列表上的控制块）</p>
+</li>
+<li>
+<p>它彻底省去了分配独立任务堆栈的巨大开销，对 <code>STM32</code> 这类内存寸土寸金的单片机来说非常友好</p>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="sec-1-4">软件定时器的配置流程与注意事项<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-1-4-1">配置流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<ol>
+<li>
+<p>在真枪实弹写业务任务之前，我们得先去系统的“配置文件”里把大环境搭好</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">define</span> configUSE_TIMERS <span class="hljs-number">1</span>                               <span class="hljs-comment">// 启用软件定时器</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> configTIMER_TASK_PRIORITY (configMAX_PRIORITIES - <span class="hljs-number">1</span>) <span class="hljs-comment">// 守护任务优先级</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> configTIMER_QUEUE_LENGTH <span class="hljs-number">10</span>                      <span class="hljs-comment">// 命令队列长度</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> configTIMER_TASK_STACK_DEPTH <span class="hljs-number">1024</span>                <span class="hljs-comment">// 守护任务堆栈大小 (单位：字)</span></span>
+</code></pre>
+<ul>
+<li>
+<p><code>configUSE_TIMERS</code>：<strong>总开关</strong>.必须设为 1，系统才会编译定时器功能</p>
+</li>
+<li>
+<p><code>configTIMER_TASK_PRIORITY</code>：<strong>最高级</strong>.给守护任务安排极高的优先级，确保它能随时抢占 CPU，防止定时器晚点</p>
+</li>
+<li>
+<p><code>configTIMER_QUEUE_LENGTH</code>：<strong>队列容量</strong>.决定了能同时缓存多少条跨任务的控制指令</p>
+</li>
+<li>
+<p><code>configTIMER_TASK_STACK_DEPTH</code>：守护任务的运行内存。注意单位是<em>字</em>（32 位单片机中 1024 意味着分配了 4096 字节）</p>
+</li>
+</ul>
+</li>
+<li>
+<p>实例化创建：</p>
+<p>底层配置搞定后，在应用代码里直接调用 <code>xTimerCreate</code> 即可。</p>
+<p>你只需要给它塞进三个核心要求：<em>时间周期</em>、工作模式（<em>单次或周期</em>）、以及超时后去执行哪个<em>回调函数</em>，一个独立的定时器就轻松“捏”出来了</p>
+</li>
+</ol>
+<h4 id="sec-1-4-2">注意事项<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<ol>
+<li>
+<p><strong>回调函数：短小精悍，学会甩锅</strong></p>
+<ul>
+<li>
+<p><strong>严禁阻塞</strong>：所有定时器都由同一个大管家（守护任务）执行。回调内绝不能出现死等或长延时，否则排在后面的定时器会<em>集体干瞪眼</em></p>
+</li>
+<li>
+<p><strong>委托机制</strong>：遇到耗时的脏活累活（如复杂运算），立刻通过队列或任务通知<strong>委托其他任务</strong>去干，让回调函数迅速跑完退出，把管家释放出来</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>中断内操作：认准专属通道</strong></p>
+<ul>
+<li>
+<p><strong>专属后缀</strong>：如果在硬件中断（ISR）里控制定时器，绝不能用普通 API，必须老老实实调用带有 <code>FromISR</code> 后缀的专属函数</p>
+</li>
+<li>
+<p><strong>触发切换</strong>：调用完中断专属 API 后，必须处理 <code>pxHigherPriorityTaskWoken</code> 这个标志位，以此通知系统及时安排<em>任务切换</em></p>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="sec-1-5">软件定时器的状态与转换<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-1-5-1">软件定时器的两种主要状态<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<ol>
+<li>
+<p><strong>休眠态 （Dormant）</strong></p>
+<ul>
+<li>
+<p><strong>含义</strong>：定时器已经被创建并分配了内存，但它目前没有在运行。</p>
+</li>
+<li>
+<p><strong>特点</strong>：在休眠态下，定时器不会记录时间，也不会触发其对应的回调函数</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>运行态 （Running）</strong></p>
+<ul>
+<li>
+<p><strong>含义</strong>：定时器已经被启动，正在按照设定的周期进行计时</p>
+</li>
+<li>
+<p><strong>特点</strong>：当定时器的计时时间到达设定的周期（Timeout）时，它会触发并执行创建时绑定的回调函数</p>
+</li>
+</ul>
+</li>
+</ol>
+<h4 id="sec-1-5-2">状态转换条件<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>为了方便记忆，你可以按照动作的流向来梳理：</p>
+<ul>
+<li>
+<p><strong>无 ➔ 休眠态</strong></p>
+<ul>
+<li><strong>创建</strong> （<code>xTimerCreate</code> / <code>xTimerCreateStatic</code>）：定时器诞生后的默认状态</li>
+</ul>
+</li>
+<li>
+<p><strong>休眠态 ➔ 运行态</strong></p>
+</li>
+</ul>
+<p><strong>下达计时指令</strong></p>
+<ul>
+<li>
+<p><code>xTimerStart()</code> / <code>xTimerStartFromISR()</code>：启动定时器</p>
+</li>
+<li>
+<p><code>xTimerReset()</code> / <code>xTimerResetFromISR()</code>：复位定时器（如果定时器没启动，复位也会启动它）</p>
+</li>
+<li>
+<p><code>xTimerChangePeriod()</code> / <code>xTimerChangePeriodFromISR()</code>：更改定时器周期（同时会启动定时器）</p>
+</li>
+<li>
+<p><strong>运行态 ➔ 休眠态</strong></p>
+<ul>
+<li>
+<p><strong>主动停止</strong> （<code>xTimerStop</code>或 <code>xTimerStopFromISR()</code> ）</p>
+</li>
+<li>
+<p><strong>自然结束</strong>：<strong>单次定时器</strong>（One-shot） 超时并执行完一次回调</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>运行态 ➔ 运行态 （保持）</strong></p>
+<ul>
+<li>
+<p><strong>自动重载</strong>：<strong>周期定时器</strong>（Auto-reload） 超时执行回调后，自动重新计时</p>
+</li>
+<li>
+<p><strong>主动刷新</strong>：运行中再次调用启动或复位 （<code>xTimerStart</code> / <code>xTimerReset</code>）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>任意状态 ➔ 销毁</strong></p>
+<ul>
+<li><strong>删除</strong> （<code>xTimerDelete</code>）：释放内存，定时器彻底消失</li>
+</ul>
+</li>
+</ul>
+<p><img data-no-lazy="" width="1257" height="832" src="/media/software-timers/software_timer_state_transitions.png" alt="软件定时器状态转换图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>单次与周期的最大区别</li>
+</ul>
+<p><strong>单次定时器</strong>：运行态 → 超时触发回调 →<strong>自动休眠</strong></p>
+<p><strong>周期定时器</strong>：运行态 → 超时触发回调 → <strong>继续运行</strong></p>
+<h3 id="sec-1-6">单次定时器与周期定时器的对比<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>单次定时器就像是你的<strong>闹钟</strong>：闹铃响过一次之后，如果你不去重新设定，它就不会再响了</p>
+<p>周期定时器更像是<strong>节拍器</strong>：只要你不叫它停，它就会按照固定的节奏一直响下去</p>
+<p><img data-no-lazy="" width="1078" height="325" src="/media/software-timers/one_shot_vs_auto_reload.png" alt="单次定时器与周期定时器对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s11-2">11.2　软件定时器常用 API<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　2</summary><div class="row"><div><h3><a href="/labs/software-timers/">软件定时器</a></h3><p class="minor">按键启停单次与周期定时器，回调按定时器 ID 区分来源。</p></div><div class="targets link"><a href="/labs/software-timers/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/020_Software_Timer" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/timer-status/">定时器状态查询</a></h3><p class="minor">查询定时器的到期节拍、当前节拍及周期。</p></div><div class="targets link"><a href="/labs/timer-status/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/027_Timer_Utility_APIs" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h3 id="sec-2-1">创建定时器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-2-1-1">动态创建（<code>xTimerCreate</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>动态分配内存以创建一个全新的软件定时器</p>
+<pre><code class="language-c">TimerHandle_t <span class="hljs-title function_">xTimerCreate</span><span class="hljs-params">( <span class="hljs-type">const</span> <span class="hljs-type">char</span> * <span class="hljs-type">const</span> pcTimerName,
+                                            <span class="hljs-type">const</span> TickType_t xTimerPeriodInTicks,
+                                            <span class="hljs-type">const</span> UBaseType_t uxAutoReload,
+                                            <span class="hljs-type">void</span> * <span class="hljs-type">const</span> pvTimerID,
+                                            TimerCallbackFunction_t pxCallbackFunction )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>pcTimerName</code>：定时器的文本名称，主要用于<strong>调试辅助</strong></p>
+</li>
+<li>
+<p><code>xTimerPeriodInTicks</code>：定时器周期，单位为系统时钟节拍（Tick）</p>
+</li>
+<li>
+<p><code>uxAutoReload</code>：设置运行模式。传入 <code>pdTRUE</code> 为<strong>周期性</strong>，传入 <code>pdFALSE</code> 为<strong>单次</strong></p>
+</li>
+<li>
+<p><code>pvTimerID</code>：定时器 ID，常用于多个定时器共用回调时<strong>区分触发源</strong></p>
+</li>
+<li>
+<p><code>pxCallbackFunction</code>：定时器到期后系统执行的<strong>回调函数</strong></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>非空句柄：<strong>成功</strong>返回定时器句柄。</p>
+</li>
+<li>
+<p><code>NULL</code>：创建<strong>失败</strong>（通常由于 FreeRTOS 堆内存不足）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-2-1-2">静态创建（<code>xTimerCreateStatic</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>使用用户预先分配的静态 RAM 内存来创建一个软件定时器</p>
+<pre><code class="language-c">TimerHandle_t <span class="hljs-title function_">xTimerCreateStatic</span><span class="hljs-params">( <span class="hljs-type">const</span> <span class="hljs-type">char</span> * <span class="hljs-type">const</span> pcTimerName,
+                                                      <span class="hljs-type">const</span> TickType_t xTimerPeriodInTicks,
+                                                      <span class="hljs-type">const</span> UBaseType_t uxAutoReload,
+                                                      <span class="hljs-type">void</span> * <span class="hljs-type">const</span> pvTimerID,
+                                                      TimerCallbackFunction_t pxCallbackFunction,
+                                                      StaticTimer_t *pxTimerBuffer )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>pcTimerName</code>：定时器的文本名称，用于<strong>调试辅助</strong></p>
+</li>
+<li>
+<p><code>xTimerPeriodInTicks</code>：定时器周期，单位为系统时钟节拍（Tick）</p>
+</li>
+<li>
+<p><code>uxAutoReload</code>：设置运行模式。传入 <code>pdTRUE</code> 为<strong>周期性</strong>，传入 <code>pdFALSE</code> 为<strong>单次</strong></p>
+</li>
+<li>
+<p><code>pvTimerID</code>：定时器 ID，用于在回调函数中<strong>区分触发源</strong></p>
+</li>
+<li>
+<p><code>pxCallbackFunction</code>：定时器到期时执行的<strong>回调函数</strong></p>
+</li>
+<li>
+<p><code>pxTimerBuffer</code>：指向 <code>StaticTimer_t</code> 结构体的指针，用于保存定时器的<strong>状态信息</strong></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>非空句柄：<strong>成功</strong>返回定时器句柄</p>
+</li>
+<li>
+<p><code>NULL</code>：创建<strong>失败</strong>（通常因为传入的缓冲指针无效</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 和 <code>configSUPPORT_STATIC_ALLOCATION</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-2">启动定时器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-2-2-1">普通启动（<code>xTimerStart</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>在任务中启动或重启一个处于休眠状态的软件定时器</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerStart</span><span class="hljs-params">( TimerHandle_t xTimer,
+                        TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTimer</code>：目标定时器句柄</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：当命令队列满时，任务允许阻塞等待的最大系统节拍数（传入 0 表示不等待）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已推迟到守护任务执行）</p>
+</li>
+<li>
+<p><code>pdFAIL</code>：命令<strong>发送失败</strong>（定时器命令队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-2-2-2">中断启动（<code>xTimerStartFromISR</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>在中断服务函数中启动或重启一个指定的软件定时器</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerStartFromISR</span><span class="hljs-params">( TimerHandle_t xTimer,
+                                                   BaseType_t *pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTimer</code>：目标定时器句柄</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>：标记是否<strong>唤醒高优先级任务</strong>的指针</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已成功加入定时器命令队列）</p>
+</li>
+<li>
+<p><code>pdFAIL</code>：命令<strong>发送失败</strong>（队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-3">停止定时器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-2-3-1">普通停止（<code>xTimerStop</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>在普通任务中停止一个正在运行的软件定时器</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerStop</span><span class="hljs-params">( TimerHandle_t xTimer,
+                       TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTimer</code>：目标定时器句柄</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：当命令队列满时，任务允许阻塞等待的最大系统节拍数（传入 0 表示不等待）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已推迟到守护任务执行）</p>
+</li>
+<li>
+<p><code>pdFAIL</code>：命令<strong>发送失败</strong>（定时器命令队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-2-3-2">中断停止（<code>xTimerStopFromISR</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>在中断服务函数中停止一个正在运行的软件定时器</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerStopFromISR</span><span class="hljs-params">( TimerHandle_t xTimer,
+                              BaseType_t *pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTimer</code>：目标定时器句柄</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>：标记是否<strong>唤醒高优先级任务</strong>的指针</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已成功加入定时器命令队列）</p>
+</li>
+<li>
+<p><code>pdFAIL</code>：命令<strong>发送失败</strong>（队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-4">修改定时器周期<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-2-4-1">普通修改（<code>xTimerChangePeriod</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>在普通任务中修改软件定时器的周期，并自动启动或重启该定时器</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerChangePeriod</span><span class="hljs-params">( TimerHandle_t xTimer,
+                                                       TickType_t xNewPeriod,
+                                                       TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTimer</code>：目标定时器句柄</p>
+</li>
+<li>
+<p><code>xNewPeriod</code>：新的定时周期，单位为系统时钟节拍（Tick）</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：当命令队列满时，任务<strong>允许阻塞等待</strong>的最大系统节拍数（传入 0 表示不等待）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已推迟到守护任务执行）</p>
+</li>
+<li>
+<p><code>pdFAIL</code>：命令<strong>发送失败</strong>（定时器命令队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为</li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-2-4-2">中断修改（<code>xTimerChangePeriodFromISR</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>在中断服务函数中修改软件定时器的周期，并自动启动或重启该定时器</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerChangePeriodFromISR</span><span class="hljs-params">( TimerHandle_t xTimer,
+                                                                      TickType_t xNewPeriod,
+                                                                      BaseType_t *pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTimer</code>：目标定时器句柄</p>
+</li>
+<li>
+<p><code>xNewPeriod</code>：新的定时周期，单位为系统时钟节拍（Tick）</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>：标记是否<strong>唤醒高优先级任务</strong>的指针</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已成功加入定时器命令队列）</p>
+</li>
+<li>
+<p><code>pdFAIL</code>：命令<strong>发送失败</strong>（队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li>需在 <code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-5">复位定时器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-2-5-1">普通复位（<code>xTimerReset</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>在普通任务中复位软件定时器，使其放弃之前的进度并<strong>重新开始计时</strong></p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerReset</span><span class="hljs-params">( TimerHandle_t xTimer,
+                                           TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTimer</code>：需要复位的目标定时器句柄</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：当命令队列满时，任务<strong>允许阻塞等待</strong>的最大系统节拍数（传入 0 表示不等待）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已推迟到守护任务执行）</p>
+</li>
+<li>
+<p><code>pdFAIL</code>：命令<strong>发送失败</strong>（定时器命令队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li>需在 <code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-2-5-2">中断复位（<code>xTimerResetFromISR</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>在中断服务函数中复位指定的软件定时器，使其<strong>重新开始计时</strong></p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerResetFromISR</span><span class="hljs-params">( TimerHandle_t xTimer,
+                                                        BaseType_t *pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTimer</code>：需要复位的目标定时器句柄</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>：标记是否<strong>唤醒高优先级任务</strong>的指针</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已成功加入定时器命令队列）</p>
+</li>
+<li>
+<p><code>pdFAIL</code>：命令<strong>发送失败</strong>（队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-6">删除定时器（<code>xTimerDelete</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>与前面学习的几个 API 不同，FreeRTOS <strong>并没有</strong>提供在中断中删除定时器的专属 API.因为在中断服务函数中处理内存回收是非常危险且不被建议的</p>
+<p>彻底<strong>销毁定时器</strong>，并自动回收其占用的系统内存资源</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerDelete</span><span class="hljs-params">( TimerHandle_t xTimer,
+                         TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTimer</code>：准备删除的目标定时器句柄</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：当命令队列满时，任务<strong>允许阻塞等待</strong>的最大系统节拍数（传入 0 表示不等待）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已推迟到守护任务中去执行真正的销毁与内存释放操作）</p>
+</li>
+<li>
+<p><code>pdFAIL</code>：命令<strong>发送失败</strong>（定时器命令队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-7">查询定时器状态（<code>xTimerIsTimerActive</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>查询指定的软件定时器当前是否处于运行状态</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTimerIsTimerActive</span><span class="hljs-params">( TimerHandle_t xTimer )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xTimer</code>：需要查询的目标定时器句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdFALSE</code>：定时器当前处于<strong>未运行</strong>状态（可能是从未启动过，也可能是单次定时器已经到期，或者被主动停止了）</p>
+</li>
+<li>
+<p>其他非零值：定时器当前处于<strong>正在运行</strong>状态（距离下一次到期还有一段时间）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>:</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-8">定时器其他常用 API<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-2-8-1">获取系统节拍数（<code>xTaskGetTickCount</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>获取系统启动以来的时钟节拍数</p>
+<pre><code class="language-c">TickType_t <span class="hljs-title function_">xTaskGetTickCount</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：无</p>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>当前系统节拍计数值（<code>TickType_t</code> 类型，通常为 <code>uint32_t</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-2-8-2">获取定时器到期时间（<code>xTimerGetExpiryTime</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>获取定时器下次到期时间（tick单位）</p>
+<pre><code class="language-c">TickType_t <span class="hljs-title function_">xTimerGetExpiryTime</span><span class="hljs-params">(TimerHandle_t xTimer)</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xTimer</code>：要查询的定时器句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>定时器下次到期的 tick 值（<code>TickType_t</code> 类型）</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-2-8-3">获取定时器周期（<code>xTimerGetPeriod</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>获取定时器的周期</p>
+<pre><code class="language-c">TickType_t <span class="hljs-title function_">xTimerGetPeriod</span><span class="hljs-params">(TimerHandle_t xTimer)</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xTimer</code>：要查询的定时器句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>该定时器的周期 tick 值（<code>TickType_t</code> 类型）</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-2-8-4">获取定时器 ID（<code>pvTimerGetTimerID</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>获取定时器的用户自定义ID</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> *<span class="hljs-title function_">pvTimerGetTimerID</span><span class="hljs-params">(TimerHandle_t xTimer)</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xTimer</code>：要查询的定时器句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>该定时器的用户自定义ID（<code>void *</code> 类型指针）</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+
+<h2 id="s11-3">11.3　实战技巧与调试建议<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-3-1">回调函数设计原则<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>在 FreeRTOS 中，<strong>所有的软件定时器回调函数都在同一个任务（Daemon Task）中执行</strong>。这意味着，如果一个定时器的回调函数表现不好，会拖累所有的定时器</p>
+<ul>
+<li>
+<p><strong>严禁阻塞：</strong> 禁止调用 <code>vTaskDelay()</code> 或任何带有阻塞性质的 API（如不带 0 超时的信号量获取）。一旦阻塞，将导致系统中所有软件定时器失效。</p>
+</li>
+<li>
+<p><strong>执行效率：</strong> 仅处理轻量级逻辑（如翻转 GPIO、置位标志位、发送队列）。复杂运算应交由普通任务处理</p>
+</li>
+</ul>
+<h3 id="sec-3-2">中断中操作定时器必须使用带 <code>FromISR</code> 后缀的 API<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>此处内容已学习，未另作笔记，仅保留标题。</p>
+<h3 id="sec-3-3">多定时器共享回调函数<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>当系统中存在多个功能相似的定时器时，可以通过 <code>TimerID</code> 机制共用同一个回调函数，以节省 Flash 空间</p>
+<p><strong>实现逻辑：</strong></p>
+<ol>
+<li>
+<p><strong>创建：</strong> 在 <code>xTimerCreate</code> 时，通过 <code>pvTimerID</code> 参数为每个定时器分配唯一的标识（如整数索引或结构体指针）</p>
+</li>
+<li>
+<p><strong>获取：</strong> 在统一的回调函数内部，使用 <code>pvTimerGetTimerID(xTimer)</code> 接口读取当前触发定时器的 ID</p>
+</li>
+<li>
+<p><strong>分发：</strong> 可以使用 <code>switch-case</code> 结构根据 ID 执行对应的逻辑分支</p>
+</li>
+</ol>
+<p><strong>应用场景：</strong> 多个 LED 闪烁控制、多路通信超时监控</p>
+
+<h2 id="s11-4">11.4　定时器 API 实验<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/020_Software_Timer" target="_blank" rel="noopener noreferrer">020</a> 用按键控制单次和周期定时器，两个定时器共用回调函数。工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/027_Timer_Utility_APIs" target="_blank" rel="noopener noreferrer">027</a> 进一步读取定时器的到期节拍、周期和 ID，并用到期节拍减去当前节拍计算剩余时间。</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/020_Software_Timer" target="_blank" rel="noopener noreferrer">020_Software_Timer</a></td>
+<td>按键启停单次与周期定时器，回调按定时器 ID 区分来源</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/020_Software_Timer/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/020_Software_Timer/Drivers/BSP/freertos_test/freertos_test.c#L93" title="app_freertos_test_init" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/020_Software_Timer/Drivers/BSP/freertos_test/freertos_test.c#L45" title="task1" target="_blank" rel="noopener noreferrer">task1</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/020_Software_Timer/Drivers/BSP/freertos_test/freertos_test.c#L22" title="timer_callback" target="_blank" rel="noopener noreferrer">timer_callback</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/027_Timer_Utility_APIs" target="_blank" rel="noopener noreferrer">027_Timer_Utility_APIs</a></td>
+<td>查询定时器的到期节拍、当前节拍及周期</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/027_Timer_Utility_APIs/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/027_Timer_Utility_APIs/Drivers/BSP/freertos_test/freertos_test.c#L91" title="task2" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/027_Timer_Utility_APIs/Drivers/BSP/freertos_test/freertos_test.c#L23" title="timer_callback" target="_blank" rel="noopener noreferrer">timer_callback</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/direct-task-notifications/" class="link">任务通知 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/low-power-tickless-idle/" class="link">低功耗与 Tickless 模式 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#s11-1" data-anchor="s11-1">11.1　软件定时器介绍</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">硬件定时器与软件定时器的核心差异</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">软件定时器的优缺点</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">FreeRTOS 软件定时器的核心特点</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">软件定时器的配置流程与注意事项</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">软件定时器的状态与转换</a><a href="#sec-1-6" class="subheading" data-anchor="sec-1-6">单次定时器与周期定时器的对比</a><a href="#s11-2" data-anchor="s11-2">11.2　软件定时器常用 API</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">创建定时器</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">启动定时器</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">停止定时器</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">修改定时器周期</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">复位定时器</a><a href="#sec-2-6" class="subheading" data-anchor="sec-2-6">删除定时器（xTimerDelete）</a><a href="#sec-2-7" class="subheading" data-anchor="sec-2-7">查询定时器状态（xTimerIsTimerActive）</a><a href="#sec-2-8" class="subheading" data-anchor="sec-2-8">定时器其他常用 API</a><a href="#s11-3" data-anchor="s11-3">11.3　实战技巧与调试建议</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">回调函数设计原则</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">中断中操作定时器必须使用带 FromISR 后缀的 API</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">多定时器共享回调函数</a><a href="#s11-4" data-anchor="s11-4">11.4　定时器 API 实验</a><b>实验工程</b><a href="/labs/software-timers/">软件定时器</a><a href="/labs/timer-status/">定时器状态查询</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

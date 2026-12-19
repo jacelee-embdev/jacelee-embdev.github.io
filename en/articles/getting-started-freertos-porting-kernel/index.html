@@ -1,0 +1,231 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Getting started with FreeRTOS and porting the kernel · Jace Lee</title><meta name="description" content="Compare bare-metal and RTOS designs, then locate the files needed for a port."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Getting started with FreeRTOS and porting the kernel · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/getting-started-freertos-porting-kernel/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/getting-started-freertos-porting-kernel/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/getting-started-freertos-porting-kernel/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/getting-started-freertos-porting-kernel/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>Getting started with FreeRTOS and porting the kernel</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">4 min read</span></div>
+      
+      <div class="note fallback"><p>Compare bare-metal and RTOS designs, then locate the files needed for a port.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#s1-1" data-anchor="s1-1">1.1　什么是 FreeRTOS？</a><a href="#s1-2" data-anchor="s1-2">1.2　裸机开发与 FreeRTOS</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">裸机开发 （Bare-metal）</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">FreeRTOS 开发</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">对比</a><a href="#s1-3" data-anchor="s1-3">1.3　FreeRTOS 移植与源码目录</a></details>
+      <div class="reading" lang="zh-CN"><p>这份笔记以公开教程为学习线索，结合 STM32 上的 FreeRTOS 实验整理而成。笔记中的大部分文字由 AI 协助起草，再经人工审核和修改。</p>
+
+<h2 id="s1-1">1.1　什么是 FreeRTOS？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>RTOS（Real-Time Operating System）即实时操作系统。</p>
+</li>
+<li>
+<p>定义与定位</p>
+<ul>
+<li>迷你型实时操作系统 （RTOS） 内核，适用于小型系统。</li>
+</ul>
+</li>
+<li>
+<p>主要功能</p>
+<ul>
+<li>任务/时间管理、信号量、消息队列、内存管理、记录功能、软件定时器、协程等。</li>
+</ul>
+</li>
+<li>
+<p>优势</p>
+<ul>
+<li>轻量级： 极低 RAM 占用，支持在小容量单片机运行。</li>
+<li>完全免费： 开源、可移植、可裁剪、调度策略灵活。</li>
+</ul>
+</li>
+</ol>
+
+<h2 id="s1-2">1.2　裸机开发与 FreeRTOS<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-2-1">裸机开发 （Bare-metal）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p>原理：<strong>轮询</strong></p>
+</li>
+<li>
+<p>架构：<strong>前后台系统</strong></p>
+<ol>
+<li>
+<p>后台：while（1） 无限循环，按顺序轮询执行各个任务。</p>
+</li>
+<li>
+<p>前台：硬件中断（ISR），打断主循环处理紧急事件。</p>
+</li>
+</ol>
+</li>
+<li>
+<p>优点：零系统开销，极致压榨 CPU 和内存资源；执行逻辑直观透明。</p>
+</li>
+<li>
+<p>缺点：并发极差：<em>任何长延时（如 delay）或死循环都会导致系统卡死，阻塞全局</em>.</p>
+<p>扩展性弱：业务复杂后，<em>各种标志位满天飞</em>，极易变成难以维护的“面条代码”。</p>
+</li>
+<li>
+<p>适用场景：逻辑单一、成本与资源极度受限的微型项目。</p>
+</li>
+</ol>
+<h3 id="sec-2-2">FreeRTOS 开发<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p>原理：<strong>分时复用</strong></p>
+</li>
+<li>
+<p>架构：<strong>多任务抢占式调度</strong></p>
+<ol>
+<li>
+<p><strong>任务 （Task）：</strong> 业务逻辑拆分为独立的线程，每个任务有自己的死循环和独立栈空间。</p>
+</li>
+<li>
+<p><strong>调度器 （Scheduler）：</strong> 根据优先级自动分配 CPU 执行权。</p>
+</li>
+</ol>
+</li>
+<li>
+<p>优点：</p>
+<ol>
+<li>
+<p>真并发与高实时：高优先级任务就绪后，可立即“抢占”低优先级任务的 CPU 时间。</p>
+</li>
+<li>
+<p>高效延时：遇到延时或等待时，主动交出 CPU（阻塞态），不浪费算力。</p>
+</li>
+<li>
+<p>高内聚低耦合：任务独立编写，提供队列、信号量等机制方便通信与同步，极大地降低复杂代码的维护难度。</p>
+</li>
+</ol>
+</li>
+<li>
+<p>缺点： 需额外消耗 RAM/Flash 资源；增加了死锁、优先级翻转等系统级问题的调试门槛。</p>
+</li>
+<li>
+<p>适用场景： 包含复杂协议栈、人机交互、多传感器并行处理的复杂项目。</p>
+</li>
+</ol>
+<h3 id="sec-2-3">对比<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><em>裸机开发就像单干户</em>：一个人按顺序把所有活儿干完，遇到耗时任务只能干等。</p>
+</li>
+<li>
+<p><em>FreeRTOS 就像大工厂</em>：各部门并行推进，厂长根据轻重缓急灵活分配资源，谁最紧急谁先上。</p>
+</li>
+</ol>
+<p><img data-no-lazy="" width="888" height="323" src="/media/getting-started-freertos-porting-kernel/bare_metal_vs_rtos.png" alt="裸机开发与实时操作系统开发对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<pre><code class="language-c"><span class="hljs-comment">// 裸机开发（前后台系统）伪代码示例：小饭馆厨师的日常</span>
+<span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+{
+    <span class="hljs-comment">// --- 顺序执行的任务 (后台任务) ---</span>
+    
+    洗菜();         <span class="hljs-comment">// 任务A：按部就班执行，如果菜很多，就会耗时很久</span>
+    
+    切菜();         <span class="hljs-comment">// 任务B：必须等洗完菜才能切</span>
+    
+    掌勺炒菜();     <span class="hljs-comment">// 任务C：这是最耗时的核心任务，炒菜时厨师无法做其他事</span>
+
+    <span class="hljs-comment">// --- 轮询标志位 (前后台交互) ---</span>
+    
+    <span class="hljs-keyword">if</span> (新订单到达 == <span class="hljs-number">1</span>) 
+    {
+        打印小票(); <span class="hljs-comment">// 只有轮询到这个标志位时，才会处理新订单</span>
+        新订单到达 = <span class="hljs-number">0</span>; <span class="hljs-comment">// 处理完后手动清除标志位</span>
+    }
+
+    <span class="hljs-comment">// --- 继续后续任务 ---</span>
+    
+    打扫卫生();     <span class="hljs-comment">// 任务D：如果前面的炒菜太慢，这一步可能要等很久才能轮到</span>
+}
+</code></pre>
+<pre><code class="language-c"><span class="hljs-comment">// FreeRTOS 多任务开发伪代码：以“智能手机”多任务为例</span>
+<span class="hljs-comment">// 原理：分时复用（每个任务运行一小会儿，然后由系统强制切换到下一个）</span>
+
+<span class="hljs-type">void</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 【任务创建】在系统启动时，把所有功能“登记”到内核中</span>
+    <span class="hljs-comment">// 之后 CPU 就不再受 main 函数控制，而是由 FreeRTOS 调度器接管</span>
+    xTaskCreate(音乐播放任务);    <span class="hljs-comment">// 任务1</span>
+    xTaskCreate(后台下载任务);    <span class="hljs-comment">// 任务2</span>
+    xTaskCreate(屏幕刷新任务);    <span class="hljs-comment">// 任务3</span>
+    xTaskCreate(消息推送任务);    <span class="hljs-comment">// 任务4</span>
+}
+
+<span class="hljs-comment">// --- 以下是各个任务的独立逻辑，它们在逻辑上是并行的 ---</span>
+
+<span class="hljs-type">void</span> 音乐播放任务(<span class="hljs-type">void</span>)
+{
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        解析音频数据并输出();
+        <span class="hljs-comment">// vTaskDelay 会告诉内核：我这毫秒的活干完了，去帮别人干活吧</span>
+        vTaskDelay(<span class="hljs-number">5</span>); 
+    }
+}
+
+<span class="hljs-type">void</span> 后台下载任务(<span class="hljs-type">void</span>)
+{
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        接收网络数据包并写入闪存();
+        vTaskDelay(<span class="hljs-number">50</span>); <span class="hljs-comment">// 下载不急，多把时间让给别人</span>
+    }
+}
+
+<span class="hljs-type">void</span> 屏幕刷新任务(<span class="hljs-type">void</span>)
+{
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        更新时钟显示和电池电量();
+        vTaskDelay(<span class="hljs-number">30</span>); <span class="hljs-comment">// 只要每秒刷几十次，人眼就看不出卡顿</span>
+    }
+}
+
+<span class="hljs-type">void</span> 消息推送任务(<span class="hljs-type">void</span>)
+{
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-keyword">if</span> (收到新信息) 
+        {
+            弹出提醒框();
+        }
+        vTaskDelay(<span class="hljs-number">10</span>); <span class="hljs-comment">// 频繁检查，保证实时性</span>
+    }
+}
+</code></pre>
+
+<h2 id="s1-3">1.3　FreeRTOS 移植与源码目录<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/freertos-port/">Porting FreeRTOS</a></h3><p class="minor">Start two LED tasks on Cortex-M3 using SysTick.</p></div><div class="targets link"><a href="/en/labs/freertos-port/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/001_FreeRTOS_Porting" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<ol>
+<li>
+<p>FreeRTOS 子文件</p>
+<p><img data-no-lazy="" width="1041" height="833" src="/media/getting-started-freertos-porting-kernel/kernel_source_files.png" alt="内核源码目录及主要文件用途" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><code>portable</code> 子文件</p>
+<p><img data-no-lazy="" width="1049" height="347" src="/media/getting-started-freertos-porting-kernel/portable_subdirectories.png" alt="移植层子目录及其用途" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/001_FreeRTOS_Porting" target="_blank" rel="noopener noreferrer">001_FreeRTOS_Porting</a></td>
+<td>移植到 Cortex-M3，启动两个 LED 任务并接入 SysTick 节拍</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/001_FreeRTOS_Porting/Users/main.c#L9" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/001_FreeRTOS_Porting/Drivers/BSP/freertos_test/freertos_test.c#L31" title="freertos_test" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/001_FreeRTOS_Porting/Middlewares/FreeRTOS/portable/RVDS/ARM_CM3/port.c#L262" title="xPortStartScheduler" target="_blank" rel="noopener noreferrer">port.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/001_FreeRTOS_Porting/Drivers/SYSTEM/delay/delay.c#L7" title="SysTick_Handler" target="_blank" rel="noopener noreferrer">delay.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-task-scheduling/" class="link">Task management and scheduling <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-interrupts/" class="link">Managing interrupts in FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#s1-1" data-anchor="s1-1">1.1　什么是 FreeRTOS？</a><a href="#s1-2" data-anchor="s1-2">1.2　裸机开发与 FreeRTOS</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">裸机开发 （Bare-metal）</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">FreeRTOS 开发</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">对比</a><a href="#s1-3" data-anchor="s1-3">1.3　FreeRTOS 移植与源码目录</a><b>Labs</b><a href="/en/labs/freertos-port/">Porting FreeRTOS</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

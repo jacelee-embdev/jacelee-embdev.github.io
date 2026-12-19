@@ -1,0 +1,135 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>看门狗 · Jace Lee</title><meta name="description" content="比较独立看门狗与窗口看门狗，在实验中观察超时复位。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="看门狗 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/watchdog-timers-stm32h7/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/watchdog-timers-stm32h7/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/watchdog-timers-stm32h7/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/watchdog-timers-stm32h7/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>看门狗</h1>
+      <div class="tags"><a href="/articles/?tag=%E7%9C%8B%E9%97%A8%E7%8B%97">看门狗</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">看门狗基础</a><a href="#sec-2" data-anchor="sec-2">独立看门狗（IWDG）</a><a href="#sec-3" data-anchor="sec-3">窗口看门狗（WWDG）</a><a href="#sec-4" data-anchor="sec-4">实验：独立看门狗</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">实验目的</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">程序运行流程</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">参考结果</a></details>
+      <div class="reading"><h2 id="sec-1">看门狗基础<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>看门狗的概念</strong></p>
+<p>看门狗（Watchdog）是单片机内部的一种硬件保护机制，用于防止程序跑飞、死机后系统长时间处于失控状态。</p>
+<p>其本质是一个具有自动复位功能的递减计数器，通过监测程序是否正常执行喂狗操作，判断是否需要触发系统复位。</p>
+</li>
+<li>
+<p><strong>看门狗的用途</strong></p>
+<p>单片机在实际运行过程中，可能因以下因素导致程序异常：</p>
+<ul>
+<li>外部因素：电磁干扰、电源波动等。</li>
+<li>内部因素：软件死循环、堆栈溢出、程序逻辑异常、通信异常等。</li>
+</ul>
+<p>看门狗的主要作用是：<strong>当系统发生异常且无法自行恢复时，通过硬件复位使系统重新运行，提高系统的可靠性。</strong></p>
+<p>看门狗不能消除程序错误，也不能保证检测出所有异常，但可以为系统提供自动恢复机制。</p>
+</li>
+<li>
+<p><strong>看门狗的工作原理</strong></p>
+<p>看门狗内部的计数器在时钟驱动下不断递减，程序需要在规定时间内刷新计数器，这个操作称为<strong>喂狗（Feed the Watchdog）</strong>。</p>
+</li>
+<li>
+<p><strong>看门狗的组成</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>组成部分</strong></th>
+<th><strong>作用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>时钟源（Clock Source）</td>
+<td>提供计数所需的时钟</td>
+</tr>
+<tr>
+<td>预分频器（Prescaler）</td>
+<td>对输入时钟分频，控制计数速度</td>
+</tr>
+<tr>
+<td>计数器（Counter）</td>
+<td>进行递减计数</td>
+</tr>
+<tr>
+<td>重装载值（Reload Value）</td>
+<td>设置计数初值，影响超时时间</td>
+</tr>
+<tr>
+<td>刷新机制（Refresh）</td>
+<td>通过写寄存器刷新计数器，即喂狗</td>
+</tr>
+<tr>
+<td>复位输出（Reset）</td>
+<td>发生超时等异常时触发复位</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/watchdog-timers-stm32h7/watchdog_components.png" target="_blank" rel="noopener">查看原图《看门狗的组成及各部件作用》</a></p>
+</li>
+</ol>
+<h2 id="sec-2">独立看门狗（IWDG）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>概念</strong></p>
+<p>IWDG（Independent Watchdog）是一种使用独立时钟源的看门狗。</p>
+<p>之所以称为独立看门狗，是因为它使用 LSI（32 kHz 内部低速振荡器）作为计数时钟，不依赖主系统时钟。即使主系统时钟发生故障，只要 LSI 正常工作，IWDG 仍然能够继续运行。</p>
+</li>
+<li>
+<p><strong>特点</strong></p>
+<ul>
+<li>使用独立时钟源 LSI。</li>
+<li>采用 12 位递减计数器。</li>
+<li>启动后，正常运行时不能通过软件直接关闭。</li>
+<li>配置简单，可靠性高，适用于大多数系统的异常保护。</li>
+</ul>
+</li>
+<li>
+<p><strong>工作机制</strong></p>
+<p>在未启用窗口限制的情况下，只需要在规定的超时时间内喂狗即可。</p>
+<p><img data-no-lazy="" width="741" height="181" src="/media/watchdog-timers-stm32h7/independent_watchdog_timeout.png" alt="独立看门狗的喂狗期限和超时复位" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-3">窗口看门狗（WWDG）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>概念</strong></p>
+<p>WWDG（Window Watchdog）是一种具有时间窗口限制的看门狗。</p>
+<p>它不仅要求程序执行喂狗操作，还要求程序必须在指定的时间窗口内执行喂狗操作。</p>
+</li>
+<li>
+<p><strong>特点</strong></p>
+<ul>
+<li>使用 APB 总线时钟作为计数时钟来源。</li>
+<li>采用 7 位递减计数器。</li>
+<li>过早喂狗和超时未喂狗均会触发复位。</li>
+<li>支持提前唤醒中断（EWI）。</li>
+<li>适用于对程序运行周期、执行时序要求严格的场景。</li>
+</ul>
+</li>
+<li>
+<p><strong>工作机制</strong></p>
+<p>窗口看门狗将喂狗时间划分为三个区域：</p>
+<p><img data-no-lazy="" width="740" height="197" src="/media/watchdog-timers-stm32h7/window_watchdog_timing.png" alt="窗口看门狗的有效喂狗时间范围" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-4">实验：独立看门狗<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/h757-iwdg/">独立看门狗超时复位</a></h3><p class="minor">观察独立看门狗超时后的复位现象。</p></div><div class="targets link"><a href="/labs/h757-iwdg/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/010_IWDG_Timeout_Reset" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h3 id="sec-4-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>在 STM32H757XIH6 的 CM7 核上配置独立看门狗 IWDG1，观察及时刷新计数器和刷新超时两种情况下的程序行为。通过 USART1 输出启动和运行日志，判断程序在何处复位，以及复位后是否重新启动。</p>
+<h3 id="sec-4-2">程序运行流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="302" height="790" src="/media/watchdog-timers-stm32h7/watchdog_reset_flow.png" alt="独立看门狗超时复位实验流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-3">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/010_IWDG_Timeout_Reset" target="_blank" rel="noopener noreferrer">010_IWDG_Timeout_Reset</a></p>
+<p>CM7 故意延迟刷新 IWDG1 以触发超时复位，并通过 USART1 输出运行和重启日志。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32h757-clock-tree/" class="link">时钟树（Clock Tree） <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/rtc-clock-source/" class="link">RTC 时钟源与掉电保持 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">看门狗基础</a><a href="#sec-2" data-anchor="sec-2">独立看门狗（IWDG）</a><a href="#sec-3" data-anchor="sec-3">窗口看门狗（WWDG）</a><a href="#sec-4" data-anchor="sec-4">实验：独立看门狗</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">实验目的</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">程序运行流程</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">参考结果</a><b>实验工程</b><a href="/labs/h757-iwdg/">独立看门狗超时复位</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

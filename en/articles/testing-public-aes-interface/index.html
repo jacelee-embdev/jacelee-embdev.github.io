@@ -1,0 +1,272 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testing the public AES interface · Jace Lee</title><meta name="description" content="Connect the exported functions to an end-to-end functional test."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Testing the public AES interface · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/testing-public-aes-interface/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/testing-public-aes-interface/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/testing-public-aes-interface/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/testing-public-aes-interface/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>Testing the public AES interface</h1>
+      <div class="tags"><a href="/en/articles/?tag=AES">AES</a><span class="minor">6 min read</span></div>
+      
+      <div class="note fallback"><p>Connect the exported functions to an end-to-end functional test.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">AES全局函数编写</a><a href="#sec-2" data-anchor="sec-2">aes.C 综合</a><a href="#sec-3" data-anchor="sec-3">实践</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">AES全局函数编写<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ul>
+<li>
+<p>aes_init：执行密钥扩展。将原始密钥复制到轮密钥表 g_roundKeyTable 起始处，随后逐字递推：每满 Nk 个字执行一次循环左移、S 盒替换、异或轮常量 Rcon（并更新 Rcon），每个新字再与 Nk 个位置之前的字异或。最终生成全部轮密钥（AES-128 为 11 组 × 16 字节），整个流程只需调用一次。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 根据原始密钥生成 AES 轮密钥。
+ *
+ * 先复制原始密钥，再按密钥长度扩展剩余轮密钥。
+ *
+ * @param[in] pKey 指向原始密钥，长度由 AES_KEY_LENGTH 指定。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">aes_init</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">void</span> *pKey)</span>
+{
+    <span class="hljs-comment">/* 当前轮密钥的字索引。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> i;
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pRoundKey;  <span class="hljs-comment">/* 指向当前待生成的轮密钥。 */</span>
+    <span class="hljs-comment">/* 密钥扩展使用的轮常量初始值。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> Rcon[<span class="hljs-number">4</span>] = {<span class="hljs-number">0x01</span>, <span class="hljs-number">0x00</span>, <span class="hljs-number">0x00</span>, <span class="hljs-number">0x00</span>};
+
+    <span class="hljs-comment">// 将原始密钥复制到轮密钥表的开始部分</span>
+    <span class="hljs-built_in">memcpy</span>(g_roundKeyTable, pKey, <span class="hljs-number">4</span> * Nk);
+
+    <span class="hljs-comment">// 设置指向当前轮密钥的指针</span>
+    pRoundKey = &amp;g_roundKeyTable[<span class="hljs-number">4</span> * Nk];
+
+    <span class="hljs-comment">// 生成从第 Nk 到 Nb*(Nr+1) 的轮密钥</span>
+    <span class="hljs-keyword">for</span> (i = Nk; i &lt; Nb * (Nr + <span class="hljs-number">1</span>); pRoundKey += <span class="hljs-number">4</span>, i++)
+    {
+        <span class="hljs-comment">// 将前一个轮密钥复制到当前轮密钥</span>
+        <span class="hljs-built_in">memcpy</span>(pRoundKey, pRoundKey - <span class="hljs-number">4</span>, <span class="hljs-number">4</span>);
+
+        <span class="hljs-comment">// 每扩展 Nk 个字时进行特殊处理</span>
+        <span class="hljs-keyword">if</span> (i % Nk == <span class="hljs-number">0</span>)
+        {
+            <span class="hljs-comment">// 旋转当前轮密钥</span>
+            rotation_word(pRoundKey);
+
+            <span class="hljs-comment">// 对轮密钥进行字节替换</span>
+            sub_bytes(pRoundKey, <span class="hljs-number">4</span>, <span class="hljs-number">0</span>);
+
+            <span class="hljs-comment">// 将轮常量与当前轮密钥异或</span>
+            xor_bytes(pRoundKey, Rcon, <span class="hljs-number">4</span>);
+
+            <span class="hljs-comment">// 更新轮常量</span>
+            Rcon[<span class="hljs-number">0</span>] = gf_mult_by02(Rcon[<span class="hljs-number">0</span>]);
+        }
+        <span class="hljs-comment">// 针对 Nk 大于 6 的情况进行字节替换</span>
+        <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (Nk &gt; <span class="hljs-number">6</span> &amp;&amp; i % Nk == Nb)
+        {
+            sub_bytes(pRoundKey, <span class="hljs-number">4</span>, <span class="hljs-number">0</span>);
+        }
+
+        <span class="hljs-comment">// 与 Nk 前的轮密钥异或，生成新的轮密钥</span>
+        xor_bytes(pRoundKey, pRoundKey - <span class="hljs-number">4</span> * Nk, <span class="hljs-number">4</span>);
+    }
+}
+
+</code></pre>
+</li>
+<li>
+<p>aes_encrypt：对数据按 16 字节分块加密（长度须为 16 的整数倍，支持原地操作）。CBC 模式下，每个明文块先与前一个密文块异或（首块与 IV 异或），再调用 block_encrypt() 完成 Nr 轮加密；当前密文块作为下一块的异或输入，形成链式结构。输出缓冲区最终保存完整密文。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 加密完整的 AES 数据块。
+ *
+ * 可原地处理；CBC 模式逐块与初始化向量或前一密文块异或。
+ *
+ * @param[in] pPlainText 明文缓冲区。
+ * @param[out] pCipherText 密文缓冲区，可与明文缓冲区相同。
+ * @param[in] nDataLen 数据长度，按完整数据块处理。
+ * @param[in] pIV CBC 模式使用的初始化向量。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">aes_encrypt</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pPlainText,
+                 <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pCipherText,
+                 <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span> nDataLen,
+                 <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pIV)</span>
+{
+    <span class="hljs-comment">/* 剩余待处理的数据块数。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span> i;
+
+    <span class="hljs-comment">// 若密文和明文指针不同，将明文复制到密文存储区</span>
+    <span class="hljs-keyword">if</span> (pPlainText != pCipherText)
+    {
+        <span class="hljs-built_in">memcpy</span>(pCipherText, pPlainText, nDataLen);
+    }
+
+    <span class="hljs-comment">// 分块加密，每个块大小为 4*Nb 字节</span>
+    <span class="hljs-keyword">for</span> (i = nDataLen / (<span class="hljs-number">4</span> * Nb); i &gt; <span class="hljs-number">0</span>; i--, pCipherText += <span class="hljs-number">4</span> * Nb)
+    {
+        <span class="hljs-comment">// 若使用 CBC 模式，进行块 XOR 操作</span>
+<span class="hljs-meta">#<span class="hljs-keyword">if</span> AES_MODE == AES_MODE_CBC</span>
+        xor_bytes(pCipherText, pIV, <span class="hljs-number">4</span> * Nb);
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+
+        <span class="hljs-comment">// 对当前块进行加密</span>
+        block_encrypt(pCipherText);
+
+        <span class="hljs-comment">// 更新 IV 为当前密文，用于下一块加密</span>
+        pIV = pCipherText;
+    }
+}
+
+</code></pre>
+</li>
+<li>
+<p>aes_decrypt：aes_encrypt 的逆过程，支持原地操作。从最后一个密文块开始逆序处理：每块先经 block_decrypt() 完成 Nr 轮解密，再与前一个密文块异或（首块与 IV 异或）还原明文。逆序处理保证原地解密时前一块密文尚未被覆盖，无需额外缓冲区。输出缓冲区最终保存还原的明文。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 解密完整的 AES 数据块。
+ *
+ * 从末块向前处理，以支持原地 CBC 解密。
+ *
+ * @param[in] pCipherText 密文缓冲区。
+ * @param[out] pPlainText 明文缓冲区，可与密文缓冲区相同。
+ * @param[in] nDataLen 数据长度，按完整数据块处理。
+ * @param[in] pIV CBC 模式使用的初始化向量。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">aes_decrypt</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pCipherText,
+                 <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pPlainText,
+                 <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span> nDataLen,
+                 <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pIV)</span>
+{
+    <span class="hljs-comment">/* 剩余待处理的数据块数。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span> i;
+
+    <span class="hljs-comment">// 若密文和明文指针不同，将密文复制到明文存储区</span>
+    <span class="hljs-keyword">if</span> (pPlainText != pCipherText)
+    {
+        <span class="hljs-built_in">memcpy</span>(pPlainText, pCipherText, nDataLen);
+    }
+
+    <span class="hljs-comment">// 设置指针从最后一个数据块开始解密，避免开辟额外空间保存 IV</span>
+    pPlainText += nDataLen - <span class="hljs-number">4</span> * Nb;
+    <span class="hljs-keyword">for</span> (i = nDataLen / (<span class="hljs-number">4</span> * Nb); i &gt; <span class="hljs-number">0</span>; i--, pPlainText -= <span class="hljs-number">4</span> * Nb)
+    {
+        <span class="hljs-comment">// 对当前数据块进行解密</span>
+        block_decrypt(pPlainText);
+
+        <span class="hljs-comment">// 若为 CBC 模式，对解密后的数据块进行 XOR 操作</span>
+<span class="hljs-meta">#<span class="hljs-keyword">if</span> AES_MODE == AES_MODE_CBC</span>
+        <span class="hljs-keyword">if</span> (i == <span class="hljs-number">1</span>)
+        {
+            <span class="hljs-comment">// 第一块（初始块），与 IV 异或</span>
+            xor_bytes(pPlainText, pIV, <span class="hljs-number">4</span> * Nb);
+        }
+        <span class="hljs-keyword">else</span>
+        {
+            <span class="hljs-comment">// 其余块，与前一个密文块异或</span>
+            xor_bytes(pPlainText, pPlainText - <span class="hljs-number">4</span> * Nb, <span class="hljs-number">4</span> * Nb);
+        }
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+    }
+}
+</code></pre>
+</li>
+<li>
+<p>test：演示与自检函数。使用固定的示例密钥与 IV，对一段 16 字节文本依次调用 aes_init → aes_encrypt → aes_decrypt，经 print_hex 打印密文、以字符串打印解密结果，最后用 memcmp 比对解密输出与原始明文，打印 PASS / FAIL。同时展示了三个 API 的标准调用顺序。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 将字节数组按十六进制输出。
+ *
+ * 每个字节输出两位十六进制字符，最后换行。
+ *
+ * @param[in] bytes 待输出的字节数组。
+ * @param[in] length 数组长度。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">print_hex</span><span class="hljs-params">(<span class="hljs-type">uint8_t</span> *bytes, <span class="hljs-type">size_t</span> length)</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">size_t</span> i = <span class="hljs-number">0</span>; i &lt; length; i++)
+    {
+        <span class="hljs-built_in">printf</span>(<span class="hljs-string">"%02x"</span>, bytes[i]);
+    }
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"\n"</span>);
+}
+
+<span class="hljs-comment">/**
+ * @brief 运行 AES 加解密示例并打印结果。
+ *
+ * 初始化密钥、加密测试数据、解密并比较结果。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">test</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">/* 原始明文块。 */</span>
+    <span class="hljs-type">uint8_t</span> buf[<span class="hljs-number">16</span>] = {<span class="hljs-number">0</span>};
+    <span class="hljs-comment">/* 保存加密后的数据块。 */</span>
+    <span class="hljs-type">uint8_t</span> saveBuf[<span class="hljs-number">16</span>] = {<span class="hljs-number">0</span>};
+    <span class="hljs-comment">/* 保存解密结果并预留字符串结束符。 */</span>
+    <span class="hljs-type">uint8_t</span> descryptBuf[<span class="hljs-number">17</span>] = {<span class="hljs-number">0</span>};
+    <span class="hljs-comment">/* 示例使用的 128 位密钥。 */</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">uint8_t</span> AES128key[<span class="hljs-number">16</span>] = <span class="hljs-string">"123456789abcdefa"</span>;
+    <span class="hljs-comment">/* CBC 模式的示例初始化向量。 */</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">uint8_t</span> AES_IV[<span class="hljs-number">16</span>] = <span class="hljs-string">"0102030405123456"</span>;
+    <span class="hljs-comment">/* 待加密的示例文本。 */</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">char</span> *string = <span class="hljs-string">"JesMicro"</span>;
+
+    <span class="hljs-built_in">memcpy</span>(buf, string, <span class="hljs-built_in">strlen</span>(string));
+    aes_init(AES128key);
+    aes_encrypt(buf, saveBuf, <span class="hljs-keyword">sizeof</span>(buf), AES_IV);
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"aes_encrypt = "</span>);
+    print_hex(saveBuf, <span class="hljs-keyword">sizeof</span>(saveBuf));
+
+    aes_decrypt(saveBuf, descryptBuf, <span class="hljs-keyword">sizeof</span>(buf), AES_IV);
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"descryptBuf = [%s]\r\n"</span>, (<span class="hljs-type">char</span> *)descryptBuf);
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"AES roundtrip = %s\r\n"</span>,
+           <span class="hljs-built_in">memcmp</span>(buf, descryptBuf, <span class="hljs-keyword">sizeof</span>(buf)) == <span class="hljs-number">0</span> ? <span class="hljs-string">"PASS"</span> : <span class="hljs-string">"FAIL"</span>);
+}
+</code></pre>
+</li>
+</ul>
+<h2 id="sec-2">aes.C 综合<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>参考: <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/035_AES_Encryption_Decryption_Test/Middlewares_User/Algorithms/AES/aes.c#L632" target="_blank" rel="noopener noreferrer">aes.c</a></p>
+</blockquote>
+<h2 id="sec-3">实践<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>在 <a href="https://www.mklab.cn/utils/aes" target="_blank" rel="noopener noreferrer">AES 在线加密解密</a> 中输入同样的测试内容，与打印的 log 比对。</p>
+<blockquote>
+<p>配套工程:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/035_AES_Encryption_Decryption_Test" target="_blank" rel="noopener noreferrer">035_AES_Encryption_Decryption_Test</a></p>
+<p>测试数据：</p>
+<ul>
+<li>明文："JesMicro"（8 个字母；拷进 16 字节缓冲区，后 8 个字节补 0）</li>
+<li>密钥："123456789abcdefa"（16 个 ASCII 字符 = 128 位）</li>
+<li>IV："0102030405123456"（16 个 ASCII 字符）</li>
+<li>模式：AES-128，CBC，明文尾部补零（Zero Padding）</li>
+</ul>
+</blockquote>
+<p><img data-no-lazy="" width="804" height="731" src="/media/testing-public-aes-interface/aes_rtt_output.png" alt="AES 模块运行日志" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1525" height="1217" src="/media/testing-public-aes-interface/aes_online_encrypt.png" alt="在线加密验证结果" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1525" height="1217" src="/media/testing-public-aes-interface/aes_online_decrypt.png" alt="在线解密验证结果" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/035_AES_Encryption_Decryption_Test" target="_blank" rel="noopener noreferrer">035_AES_Encryption_Decryption_Test</a></td>
+<td>AES 模块接口与加解密功能验证</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/035_AES_Encryption_Decryption_Test/Middlewares_User/Algorithms/AES/aes.c#L632" title="aes_encrypt" target="_blank" rel="noopener noreferrer">aes.c L632</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/035_AES_Encryption_Decryption_Test/Middlewares_User/Algorithms/AES/aes.c#L674" title="aes_decrypt" target="_blank" rel="noopener noreferrer">aes.c L674</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/035_AES_Encryption_Decryption_Test/Middlewares_User/Algorithms/AES/aes.c#L737" title="test" target="_blank" rel="noopener noreferrer">aes.c L737</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/aes-integration/">AES module integration</a></h3><p class="minor">Check that module input and output agree with the expected data.</p></div><div class="targets link"><a href="/en/labs/aes-integration/">Notes 3</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/035_AES_Encryption_Decryption_Test" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/inside-aes-module/" class="link">Inside the AES module <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/testing-encrypted-bin-files-bootloader/" class="link">Testing encrypted BIN files in a bootloader <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">AES全局函数编写</a><a href="#sec-2" data-anchor="sec-2">aes.C 综合</a><a href="#sec-3" data-anchor="sec-3">实践</a><b>Labs</b><a href="/en/labs/aes-integration/">AES module integration</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,776 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Queues in FreeRTOS · Jace Lee</title><meta name="description" content="Create a queue and try the APIs that send, receive and inspect messages."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Queues in FreeRTOS · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/freertos-queues/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/freertos-queues/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/freertos-queues/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/freertos-queues/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>Queues in FreeRTOS</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">9 min read</span></div>
+      <div class="tags series-links">In this series <a href="/en/topics/queue-latency/#entry-freertos-queues" class="link" data-series="queue-latency">FreeRTOS queues and interrupts</a></div>
+      <div class="note fallback"><p>Create a queue and try the APIs that send, receive and inspect messages.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#s5-1" data-anchor="s5-1">5.1　队列简介</a><a href="#s5-2" data-anchor="s5-2">5.2　队列的核心特点</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">线程安全</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">灵活的数据存储</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">动态与静态内存分配</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">中断安全</a><a href="#s5-3" data-anchor="s5-3">5.3　队列核心 API</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">队列创建与删除</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">发送数据到队列</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">从队列接收数据</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">中断中使用队列</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">队列信息查询</a><a href="#s5-4" data-anchor="s5-4">5.4　队列其他常用 API</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">获取队列剩余空间（uxQueueSpacesAvailable）</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">获取队列已存储的数据项数量（uxQueueMessagesWaiting）</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">清空队列（xQueueReset）</a><a href="#s5-5" data-anchor="s5-5">5.5　队列 API 实验</a></details>
+      <div class="reading" lang="zh-CN">
+<h2 id="s5-1">5.1　队列简介<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><em>什么是队列?</em></p>
+<ol>
+<li>
+<p>队列（Queue）是一种遵循<strong>先进先出（FIFO, First-In-First-Out）原则的线性数据结构</strong>，其操作受限，仅允许在表的一端（队尾/Rear）进行入队操作（Enqueue），而在另一端（队头/Front）进行出队操作（Dequeue）</p>
+</li>
+<li>
+<p>简单来说，队列就是一个<strong>带有“阻塞机制”的先进先出的环形缓冲区（FIFO）</strong>.</p>
+</li>
+</ol>
+</li>
+<li>
+<p><em>队列能干什么?</em></p>
+<ol>
+<li>
+<p>队列的重要作用是解决<strong>任务与任务之间、中断与任务之间</strong>的“信息不对称”问题.(啰嗦一点:队列在系统架构中充当<strong>异步解耦</strong>与<strong>缓冲限流</strong>的核心组件，通过管理离散的事务请求，确保在高并发环境下系统能够按照<strong>时序逻辑</strong>实现任务的有序调度与资源平滑分配)</p>
+<ol>
+<li>
+<p>传递数据（最基本功能）</p>
+</li>
+<li>
+<p>解耦（Decoupling）:在裸机开发中，发送方必须等接收方处理完才能继续。有了队列，发送方只管把数据丢进去，不需要关心接收方现在忙不忙。</p>
+</li>
+<li>
+<p>异步处理与缓冲：当数据的产生速度和处理速度不匹配时，队列充当“蓄水池”。</p>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+
+<h2 id="s5-2">5.2　队列的核心特点<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/queue-pointers/">Large messages in a queue</a></h3><p class="minor">Compare copying data with passing a pointer to a static buffer.</p></div><div class="targets link"><a href="/en/labs/queue-pointers/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/009_Large_Data_Queue_Transfer" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-2-1">线程安全<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在多任务并发环境下，队列通过内核机制保证了数据的<strong>原子性操作</strong>.</p>
+<ul>
+<li>
+<p><strong>机制原理</strong>：当任务调用 <code>xQueueSend</code> 或 <code>xQueueReceive</code> 时，<strong>内核会自动进入临界区</strong>（关闭中断），确保在操作队列内存时不会被其他高优先级任务或中断打断。</p>
+</li>
+<li>
+<p><strong>阻塞支持</strong>：当任务尝试读取一个空队列时，它可以进入 <strong>Blocked（阻塞态）</strong>，不占用 CPU 资源。一旦有其他任务向队列发送了数据，RTOS 内核会自动唤醒等待时间最长或优先级最高的任务。这种方式比裸机中的“死等”或“轮询”效率更高。</p>
+</li>
+</ul>
+<pre><code class="language-c"><span class="hljs-comment">/* 写队列：通过临界区保护实现原子性操作 */</span>
+xQueueSend( )
+{
+    <span class="hljs-comment">// 进入临界区（关中断） API自带功能,不需要程序员手动操作</span>
+    写队列实际操作;
+    <span class="hljs-comment">// 退出临界区（开中断）</span>
+}
+
+<span class="hljs-comment">/* 读队列：通过临界区保护实现原子性操作 */</span>
+xQueueReceive( )
+{
+    <span class="hljs-comment">// 进入临界区（关中断）</span>
+    读队列实际操作;
+    <span class="hljs-comment">// 退出临界区（开中断）</span>
+}
+</code></pre>
+<h3 id="sec-2-2">灵活的数据存储<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>队列在数据组织形式上具有高度的灵活性：</p>
+<ul>
+<li>
+<p><strong>存储模式</strong>：</p>
+<ul>
+<li>
+<p>默认支持 FIFO（先进先出）</p>
+</li>
+<li>
+<p>但也支持通过 <code>xQueueSendToFront</code> 实现 LIFO（后进先出/插队机制/栈模式）。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>固定大小</strong>：在创建队列时需明确定义 <code>uxQueueLength</code>（队列长度）和 <code>uxItemSize</code>（每个单元的大小）。</p>
+</li>
+<li>
+<p><strong>值拷贝机制</strong>：数据入队时采用<em>拷贝方式</em>而非指针传递。底层通过<strong>物理内存拷贝</strong>（<code>memcpy</code>），转移真实数据，实现任务间的绝对解耦与内存安全。</p>
+<p>这意味着原始变量修改后不会影响队列内已存储的数据，有效避免了内存竞争导致的非法访问。</p>
+</li>
+</ul>
+<h3 id="sec-2-3">动态与静态内存分配<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>为了适配不同的嵌入式应用场景，RTOS 提供了两种创建方式：</p>
+<ul>
+<li>
+<p><strong>动态创建</strong>：调用 <code>xQueueCreate</code> 从 FreeRTOS <strong>堆</strong>中自动申请空间。这种方式开发效率高，适合逻辑复杂、内存相对充裕的项目。</p>
+</li>
+<li>
+<p><strong>静态创建</strong>：使用 <code>xQueueCreateStatic</code> 配合预先定义的数组缓冲区。这符合规范中对<strong>高可靠性与确定性</strong>的要求，能够有效避免内存碎片的产生，适合资源受限或需要过安规认证的场景。</p>
+</li>
+</ul>
+<h3 id="sec-2-4">中断安全<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>队列设计了专门的接口用于处理硬件中断（ISR）与任务之间的通信：</p>
+<ul>
+<li>
+<p><strong>专用 API</strong>：在中断服务函数中，必须使用带有 <code>FromISR</code> 后缀的函数，例如 <code>xQueueSendFromISR</code>.</p>
+</li>
+<li>
+<p><strong>防阻塞设计</strong>：中断安全接口内部不包含阻塞逻辑。如果队列已满，函数会立即返回错误码，确保中断服务能够<strong>快速退出</strong>，不影响系统的实时响应。</p>
+</li>
+</ul>
+
+<h2 id="s5-3">5.3　队列核心 API<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/message-queue/">Button message queue</a></h3><p class="minor">Send button events to a blocking receiver.</p></div><div class="targets link"><a href="/en/labs/message-queue/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/008_Message_Queue" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-3-1">队列创建与删除<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-3-1-1">动态创建队列（<code>xQueueCreate</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>动态分配内存来创建一个新的队列，并返回一个可用于引用该队列的句柄。</p>
+<pre><code class="language-c">QueueHandle_t <span class="hljs-title function_">xQueueCreate</span><span class="hljs-params">( UBaseType_t uxQueueLength, UBaseType_t uxItemSize )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>uxQueueLength</code>：队列能够存储的最大项目（消息）数量。</p>
+</li>
+<li>
+<p><code>uxItemSize</code>：队列中每个项目（消息）的数据大小，以字节（Byte）为单位。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功：返回创建的队列的句柄（<code>QueueHandle_t</code> 类型）</p>
+</li>
+<li>
+<p>失败：返回 <code>NULL</code>（通常是因为 FreeRTOS 堆内存不足，无法为队列分配足够的空间）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li>需在 <code>FreeRTOSConfig.h</code> 中将宏 <code>configSUPPORT_DYNAMIC_ALLOCATION</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-1-2">静态创建队列（<code>xQueueCreateStatic</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>使用用户预先分配的静态内存来创建一个新的队列，函数内部不会产生任何动态内存分配操作</p>
+<pre><code class="language-c">QueueHandle_t <span class="hljs-title function_">xQueueCreateStatic</span><span class="hljs-params">( UBaseType_t uxQueueLength,
+                                  UBaseType_t uxItemSize,
+                                  <span class="hljs-type">uint8_t</span> *pucQueueStorageBuffer,
+                                  StaticQueue_t *pxQueueBuffer )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>uxQueueLength</code>：队列能够存储的最大项目（消息）数量</p>
+</li>
+<li>
+<p><code>uxItemSize</code>：队列中每个项目（消息）的数据大小，以字节为单位</p>
+</li>
+<li>
+<p><code>pucQueueStorageBuffer</code>：指向一个用户定义好的数组，用于<strong>保存队列中的实际数据内容</strong>。数组的大小至少必须是 <code>(uxQueueLength * uxItemSize)</code> 字节。</p>
+</li>
+<li>
+<p><code>pxQueueBuffer</code>：指向一个 <code>StaticQueue_t</code> 类型的变量，该变量用于保存<strong>队列的数据结构/控制块本身</strong></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功：返回创建的队列的句柄（<code>QueueHandle_t</code> 类型）</p>
+</li>
+<li>
+<p>失败：如果 <code>pucQueueStorageBuffer</code> 或 <code>pxQueueBuffer</code> 指针传入的是 <code>NULL</code>，则返回 <code>NULL</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li>须在 <code>FreeRTOSConfig.h</code> 中将宏 <code>configSUPPORT_STATIC_ALLOCATION</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-1-3">清空（复位）队列（<code>xQueueReset</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>将队列恢复到刚创建时的原始空状态，直接丢弃队列中当前存储的所有消息，但不会释放队列本身的内存空间。</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueReset</span><span class="hljs-params">( QueueHandle_t xQueue )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xQueue</code>：想要清空（复位）的队列的句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>总是返回 <code>pdPASS</code></li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-1-4">删除队列（<code>vQueueDelete</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>释放指定的队列所占用的内存空间，将队列从系统中彻底删除，删除后不可再访问该队列</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vQueueDelete</span><span class="hljs-params">( QueueHandle_t xQueue )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xQueue</code>：想要删除的队列的句柄。这个句柄是在使用 <code>xQueueCreate()</code> 等函数创建队列时返回的</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>无</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h3 id="sec-3-2">发送数据到队列<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-3-2-1">发送数据到队列（<code>xQueueSend</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>将数据发送到队列尾部，若队列满则等待</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueSend</span><span class="hljs-params">( QueueHandle_t xQueue, 
+                                        <span class="hljs-type">const</span> <span class="hljs-type">void</span> * pvItemToQueue, 
+                                        TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xQueue</code>：目标队列句柄</p>
+</li>
+<li>
+<p><code>pvItemToQueue</code>：指向待发送数据的指针（数据会被拷贝入队）</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：阻塞超时时间（单位 Tick）。填 <code>0</code> 不等待，填 <code>portMAX_DELAY</code> 死等。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>超时失败返回 <code>errQUEUE_FULL</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-2-2">发送数据到队列尾部（<code>xQueueSendToBack</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>将数据发送到队列尾部，若队列满则等待（功能与 <code>xQueueSend</code> 完全一致）。</p>
+<p>实际上，在 FreeRTOS 源码中,<strong><code>xQueueSend</code> 只是 <code>xQueueSendToBack</code> 的一个宏定义别名</strong>，两者功能完全等价</p>
+<h4 id="sec-3-2-3">发送数据到队列头部（插队）（<code>xQueueSendToFront</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>将数据插队发送到队列头部，若队列满则等待</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueSendToFront</span><span class="hljs-params">( QueueHandle_t xQueue, 
+                                                        <span class="hljs-type">const</span> <span class="hljs-type">void</span> * pvItemToQueue, 
+                                                        TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xQueue</code>：目标队列句柄。</p>
+</li>
+<li>
+<p><code>pvItemToQueue</code>：指向待发送数据的指针。</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：阻塞超时时间（单位 Tick）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>超时失败返回 <code>errQUEUE_FULL</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-2-4">覆写队列数据（<code>xQueueOverwrite</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>强制将数据写入长度为 1 的队列，<strong>若队列满则覆盖旧数据，不阻塞等待。</strong></p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueOverwrite</span><span class="hljs-params">( QueueHandle_t xQueue, 
+                                                    <span class="hljs-type">const</span> <span class="hljs-type">void</span> * pvItemToQueue )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xQueue</code>：目标队列句柄。</p>
+</li>
+<li>
+<p><code>pvItemToQueue</code>：指向待写入数据的指针。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>总是返回 <code>pdPASS</code></li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h3 id="sec-3-3">从队列接收数据<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-3-3-1">接收队列数据（<code>xQueueReceive</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>从队列首部读取并移除数据项</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueReceive</span><span class="hljs-params">( QueueHandle_t xQueue, 
+                                                <span class="hljs-type">void</span> * <span class="hljs-type">const</span> pvBuffer, 
+                                                TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xQueue</code>: 目标队列句柄。</p>
+</li>
+<li>
+<p><code>pvBuffer</code>: 数据接收缓冲区指针。</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>: 队列空时最大阻塞节拍数。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>失败或超时返回 <code>pdFALSE</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-3-2">预览队列数据（<code>xQueuePeek</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>从队列首部读取但不移除数据项。</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueuePeek</span><span class="hljs-params">( QueueHandle_t xQueue, 
+                                        <span class="hljs-type">void</span> * <span class="hljs-type">const</span> pvBuffer, 
+                                        TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xQueue</code>: 目标队列句柄</p>
+</li>
+<li>
+<p><code>pvBuffer</code>: 数据接收缓冲区指针</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>: 队列空时最大阻塞节拍数</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>失败或超时返回 <code>pdFALSE</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h3 id="sec-3-4">中断中使用队列<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在中断服务函数（ISR）中，必须使用带 <code>FromISR</code> 后缀的 API.这类函数不具备阻塞机制，若队列已满或已空，函数会立即返回错误码，从而保证中断的实时性。</p>
+<h4 id="sec-3-4-1">中断中向队列尾部发送数据（<code>xQueueSendFromISR</code> / <code>xQueueSendToBackFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>这两个函数的功能完全相同，用于在中断中将消息发送到队列的<strong>尾部</strong>.</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueSendFromISR</span><span class="hljs-params">( QueueHandle_t xQueue, 
+                                                        <span class="hljs-type">const</span> <span class="hljs-type">void</span> * <span class="hljs-type">const</span> pvItemToQueue, 
+                                                        BaseType_t * <span class="hljs-type">const</span> pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xQueue</code>: 目标队列句柄</p>
+</li>
+<li>
+<p><code>pvItemToQueue</code>: 待发送数据指针</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>: 指针, 用于标记是否有更高优先级任务被唤醒。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>队列满返回 <code>errQUEUE_FULL</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-4-2">中断中向队列首部发送数据（<code>xQueueSendToFrontFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>在中断服务例程中向队列<strong>首部</strong>发送数据。</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueSendToFrontFromISR</span><span class="hljs-params">( QueueHandle_t xQueue,
+                                                                     <span class="hljs-type">const</span> <span class="hljs-type">void</span> * <span class="hljs-type">const</span> pvItemToQueue, 
+                                                                    BaseType_t * <span class="hljs-type">const</span> pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xQueue</code>: 目标队列句柄</p>
+</li>
+<li>
+<p><code>pvItemToQueue</code>: 待发送数据指针</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>: 指针, 用于标记是否有更高优先级任务被唤醒</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>队列满返回 <code>errQUEUE_FULL</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-4-3">中断中接收队列数据（<code>xQueueReceiveFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>在中断服务例程中从队列首部<strong>读取并移除</strong>数据项</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueReceiveFromISR</span><span class="hljs-params">( QueueHandle_t xQueue, 
+                                                            <span class="hljs-type">void</span> * <span class="hljs-type">const</span> pvBuffer, 
+                                                            BaseType_t * <span class="hljs-type">const</span> pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xQueue</code>: 目标队列句柄</p>
+</li>
+<li>
+<p><code>pvBuffer</code>: 数据接收缓冲区指针</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>: 指针, 用于标记是否有更高优先级任务被唤醒</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>队列空返回 <code>pdFALSE</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-4-4">中断中覆写队列数据（<code>xQueueOverwriteFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>在中断服务例程中向队列写入数据, 若队列满则覆写原有数据, 仅限长度为1的队列使用</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueOverwriteFromISR</span><span class="hljs-params">( QueueHandle_t xQueue, 
+                                                                <span class="hljs-type">const</span> <span class="hljs-type">void</span> * <span class="hljs-type">const</span> pvItemToQueue, 
+                                                                BaseType_t * <span class="hljs-type">const</span> pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xQueue</code>: 目标队列句柄。</p>
+</li>
+<li>
+<p><code>pvItemToQueue</code>: 待发送数据指针。</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>: 指针, 用于标记是否有更高优先级任务被唤醒。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>写入或覆写成功返回 <code>pdTRUE</code></li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-4-5">重要参数解析：pxHigherPriorityTaskWoken<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>这是中断级 API 独有的参数，也是确保系统实时性的关键。</p>
+<ul>
+<li>
+<p><strong>功能作用</strong>：如果队列操作导致一个比当前正在运行的任务优先级更高的任务进入“就绪态”，内核会将该标志位设置为 <code>pdTRUE</code>.</p>
+</li>
+<li>
+<p><strong>后续操作</strong>：在中断退出前，必须检查此标志。若为 <code>pdTRUE</code>，则需调用任务切换宏（如 <code>portYIELD_FROM_ISR</code>），从而在中断结束后立刻运行被唤醒的高优先级任务，而不是等待下一个时钟滴答。</p>
+</li>
+</ul>
+<h3 id="sec-3-5">队列信息查询<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在 RTOS 开发中，查询 API 就像是队列的<strong>状态监控器</strong>.它们不操作数据，只负责告诉你队列“现在怎么样”，从而辅助你做出更智能的<strong>逻辑判断</strong>.查询主要解决以下三个问题：</p>
+<ol>
+<li>
+<p>队列里现在有多少东西？</p>
+</li>
+<li>
+<p>队列还能装多少东西？</p>
+</li>
+<li>
+<p>队列的状态与身份</p>
+</li>
+</ol>
+<h4 id="sec-3-5-1">获取队列消息数量 — 查有多少？（<code>uxQueueMessagesWaiting</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>查询指定队列中当前存有的消息数量</p>
+<pre><code class="language-c">UBaseType_t <span class="hljs-title function_">uxQueueMessagesWaiting</span><span class="hljs-params">( <span class="hljs-type">const</span> QueueHandle_t xQueue )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xQueue</code>: 待查询的队列句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>队列中当前的消息数量</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-5-2">获取队列可用空间 — 查剩多少？（<code>uxQueueSpacesAvailable</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>查询指定队列中剩余的可用空位数量</p>
+<pre><code class="language-c">UBaseType_t <span class="hljs-title function_">uxQueueSpacesAvailable</span><span class="hljs-params">( <span class="hljs-type">const</span> QueueHandle_t xQueue )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xQueue</code>: 待查询的队列句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>队列中剩余的可用空间个数</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-5-3">查询队列是否为空(中断安全) — 查仓库有没有东西？（<code>xQueueIsQueueEmptyFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>在中断服务程序(ISR)中查询指定队列当前是否为空。</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueIsQueueEmptyFromISR</span><span class="hljs-params">( <span class="hljs-type">const</span> QueueHandle_t xQueue )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xQueue</code>: 待查询的队列句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>若队列为空返回 pdTRUE</p>
+</li>
+<li>
+<p>否则返回 pdFALSE</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-5-4">查询队列是否已满(中断安全) — 查仓库满了没有？（<code>xQueueIsQueueFullFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>在中断服务程序(ISR)中查询指定队列当前是否已满</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueIsQueueFullFromISR</span><span class="hljs-params">( <span class="hljs-type">const</span> QueueHandle_t xQueue )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xQueue</code>: 待查询的队列句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>若队列已满返回 pdTRUE</p>
+</li>
+<li>
+<p>否则返回 pdFALSE</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+
+<h2 id="s5-4">5.4　队列其他常用 API<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/queue-status/">Queue status</a></h3><p class="minor">Check queue capacity and reset pending messages.</p></div><div class="targets link"><a href="/en/labs/queue-status/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/025_Queue_Utility_APIs" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-4-1">获取队列剩余空间（<code>uxQueueSpacesAvailable</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>获取队列剩余可存放数据项的数量</p>
+<pre><code class="language-c">UBaseType_t <span class="hljs-title function_">uxQueueSpacesAvailable</span><span class="hljs-params">(QueueHandle_t xQueue)</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xQueue</code>：要查询的队列句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>剩余空间数（队列满时返回 0）</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h3 id="sec-4-2">获取队列已存储的数据项数量（<code>uxQueueMessagesWaiting</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>获取队列中当前存储的数据项数量</p>
+<pre><code class="language-c">UBaseType_t <span class="hljs-title function_">uxQueueMessagesWaiting</span><span class="hljs-params">(QueueHandle_t xQueue)</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xQueue</code>：要查询的队列句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>返回队列中当前已存在的数据项数量</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h3 id="sec-4-3">清空队列（<code>xQueueReset</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>清空队列中的所有数据项</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xQueueReset</span><span class="hljs-params">(QueueHandle_t xQueue)</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xQueue</code>：要清空的队列句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li><code>pdPASS</code> 表示成功</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+
+<h2 id="s5-5">5.5　队列 API 实验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>对比工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/008_Message_Queue" target="_blank" rel="noopener noreferrer">008</a> 和 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/009_Large_Data_Queue_Transfer" target="_blank" rel="noopener noreferrer">009</a> 的 <code>xQueueCreate</code> 参数。前者复制按键值，后者复制指向静态缓冲区的指针。再用工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/025_Queue_Utility_APIs" target="_blank" rel="noopener noreferrer">025</a> 查看发送、接收和复位前后的消息数与可用空间。</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/008_Message_Queue" target="_blank" rel="noopener noreferrer">008_Message_Queue</a></td>
+<td>通过队列发送按键值，接收任务阻塞读取</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/008_Message_Queue/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/008_Message_Queue/Drivers/BSP/freertos_test/freertos_test.c#L77" title="task3" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/008_Message_Queue/Drivers/BSP/freertos_test/freertos_test.c#L51" title="task2" target="_blank" rel="noopener noreferrer">task2</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/009_Large_Data_Queue_Transfer" target="_blank" rel="noopener noreferrer">009_Large_Data_Queue_Transfer</a></td>
+<td>通过队列传递静态字符缓冲区的指针，对比按值传输</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/009_Large_Data_Queue_Transfer/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/009_Large_Data_Queue_Transfer/Drivers/BSP/freertos_test/freertos_test.c#L77" title="task3" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/009_Large_Data_Queue_Transfer/Drivers/BSP/freertos_test/freertos_test.c#L51" title="task2" target="_blank" rel="noopener noreferrer">task2</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/009_Large_Data_Queue_Transfer/Drivers/BSP/freertos_test/freertos_test.h#L9" title="TeriSink" target="_blank" rel="noopener noreferrer">freertos_test.h</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/025_Queue_Utility_APIs" target="_blank" rel="noopener noreferrer">025_Queue_Utility_APIs</a></td>
+<td>查询队列剩余空间和消息数，测试队列复位</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/025_Queue_Utility_APIs/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/025_Queue_Utility_APIs/Drivers/BSP/freertos_test/freertos_test.c#L41" title="task2" target="_blank" rel="noopener noreferrer">freertos_test.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div class="note series" data-topic="queue-latency" hidden><a href="/en/topics/queue-latency/#entry-freertos-queues" class="link">FreeRTOS queues and interrupts　·　1 / 5</a>
+   <div class="neighbors"><a href="/en/articles/message-queues/?topic=queue-latency"><small>Next</small><span>How message queues work</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/relative-absolute-delays/" class="link">Relative and absolute delays <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/binary-counting-semaphores/" class="link">Binary and counting semaphores <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#s5-1" data-anchor="s5-1">5.1　队列简介</a><a href="#s5-2" data-anchor="s5-2">5.2　队列的核心特点</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">线程安全</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">灵活的数据存储</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">动态与静态内存分配</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">中断安全</a><a href="#s5-3" data-anchor="s5-3">5.3　队列核心 API</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">队列创建与删除</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">发送数据到队列</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">从队列接收数据</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">中断中使用队列</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">队列信息查询</a><a href="#s5-4" data-anchor="s5-4">5.4　队列其他常用 API</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">获取队列剩余空间（uxQueueSpacesAvailable）</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">获取队列已存储的数据项数量（uxQueueMessagesWaiting）</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">清空队列（xQueueReset）</a><a href="#s5-5" data-anchor="s5-5">5.5　队列 API 实验</a><b>Labs</b><a href="/en/labs/message-queue/">Button message queue</a><a href="/en/labs/queue-pointers/">Large messages in a queue</a><a href="/en/labs/queue-status/">Queue status</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

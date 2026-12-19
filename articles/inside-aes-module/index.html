@@ -1,0 +1,605 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AES 模块内部函数实现 · Jace Lee</title><meta name="description" content="结合源码阅读 AES 模块内部函数的职责和调用顺序。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="AES 模块内部函数实现 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/inside-aes-module/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/inside-aes-module/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/inside-aes-module/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/inside-aes-module/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>AES 模块内部函数实现</h1>
+      <div class="tags"><a href="/articles/?tag=AES">AES</a><a href="/articles/?tag=%E5%9B%BA%E4%BB%B6%E5%8D%87%E7%BA%A7">固件升级</a><span class="minor">约 12 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">AES aes.c 实现</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">AES 工具函数程序实现</a></details>
+      <div class="reading"><h2 id="sec-1">AES aes.c 实现<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">AES 工具函数程序实现<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>① 兼容51</p>
+<p>#ifndef <strong>C51</strong> 那段宏——把 code/xdata 这些 51 单片机的存储区关键字"翻译"成空白，让同一份代码在 51 和普通编译器下都能编过。</p>
+<pre><code class="language-c"><span class="hljs-comment">/* 兼容 C51 与非 C51 编译环境。 */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">ifndef</span> __C51__</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> code <span class="hljs-comment">/* 非 C51 环境不使用存储区限定符。 */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> data</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> idata</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> xdata</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> pdata</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> BOOL;
+<span class="hljs-meta">#<span class="hljs-keyword">else</span></span>
+    <span class="hljs-keyword">typedef</span> bit <span class="hljs-type">bool</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+</code></pre>
+<p>② 密钥长度单位转换</p>
+<p>#define Nk (AES_KEY_LENGTH / 32)——把密钥的"位数"换算成"字数"（128 位 → 4 个字）。</p>
+<pre><code class="language-c"><span class="hljs-comment">/* 根据所选密钥长度计算密钥字数。 */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> Nk (AES_KEY_LENGTH / <span class="hljs-number">32</span>)</span>
+</code></pre>
+<p>③ 定义数据块大小</p>
+<p>#define Nb 4——数据块固定 4 个字，也就是雷打不动的 16 字节。</p>
+<pre><code class="language-c"><span class="hljs-comment">/* AES 数据块固定为四个字。 */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> Nb <span class="hljs-number">4</span></span>
+</code></pre>
+<p>④ 定义加密轮数</p>
+<p>Nr——按密钥长度选 10 / 12 / 14 轮，钥匙越长搅的遍数越多。</p>
+<pre><code class="language-c"><span class="hljs-comment">/* 根据密钥长度选择轮数。 */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">if</span> AES_KEY_LENGTH == AES_KEY_LENGTH_128</span>
+    <span class="hljs-meta">#<span class="hljs-keyword">define</span> Nr  <span class="hljs-number">10</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">elif</span> AES_KEY_LENGTH == AES_KEY_LENGTH_192</span>
+    <span class="hljs-meta">#<span class="hljs-keyword">define</span> Nr  <span class="hljs-number">12</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">elif</span> AES_KEY_LENGTH == AES_KEY_LENGTH_256</span>
+    <span class="hljs-meta">#<span class="hljs-keyword">define</span> Nr  <span class="hljs-number">14</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+</code></pre>
+<p>⑤ 有限域</p>
+<p>#define BPOLY 0x1B——有限域里"溢出后要减掉"的那个常量，后面乘 2、列混合都要靠它兜底。</p>
+<pre><code class="language-c"><span class="hljs-comment">/* 有限域约减所用的多项式常量。 */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> BPOLY <span class="hljs-number">0x1B</span></span>
+</code></pre>
+<p>⑥ 子密钥表</p>
+<p>g_roundKeyTable——一张大表，aes_init 把全部轮密钥都存这里，加解密时按轮取。</p>
+<pre><code class="language-c"> <span class="hljs-comment">/* 保存密钥扩展生成的全部轮密钥。 */</span>
+<span class="hljs-type">static</span> xdata <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> g_roundKeyTable[<span class="hljs-number">4</span> * Nb * (Nr + <span class="hljs-number">1</span>)];
+</code></pre>
+<p>⑦ S 盒（图片里缺的那一步）</p>
+<p>分两块：</p>
+<ul>
+<li>
+<p>S 盒生成：gmul / ginv / affineTransform / generate_aes_sbox 等——用数学方法现场"推导"出 S 盒，属于演示验证性质；</p>
+<pre><code class="language-c"><span class="hljs-comment">/************************ S-Box Generation ************************/</span>
+<span class="hljs-comment">/**
+ * @brief 在 GF(2^8) 中计算两个字节的乘积。
+ *
+ * 逐位检查乘数，并按 AES 多项式对中间结果约减。
+ *
+ * @param[in] a 被乘数。
+ * @param[in] b 乘数。
+ *
+ * @return 有限域乘积。
+ */</span>
+<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> <span class="hljs-title function_">gmul</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> a, <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> b)</span>
+{
+    <span class="hljs-comment">/* 保存有限域乘积。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> p = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">while</span> (b)
+    {
+        <span class="hljs-keyword">if</span> (b &amp; <span class="hljs-number">1</span>)
+        {
+            p ^= a;
+        }
+        a = (a &lt;&lt; <span class="hljs-number">1</span>) ^ ((a &amp; <span class="hljs-number">0x80</span>) ? BPOLY : <span class="hljs-number">0</span>);
+        b &gt;&gt;= <span class="hljs-number">1</span>;
+    }
+    <span class="hljs-keyword">return</span> p;
+}
+
+<span class="hljs-comment">/**
+ * @brief 查找字节在 GF(2^8) 中的乘法逆元。
+ *
+ * 遍历候选值；零元素返回零。
+ *
+ * @param[in] x 待求逆的字节。
+ *
+ * @return 乘法逆元。
+ */</span>
+<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> <span class="hljs-title function_">ginv</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> x)</span>
+{
+    <span class="hljs-keyword">if</span> (<span class="hljs-number">0</span> == x)
+    {
+        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+    }
+
+    <span class="hljs-comment">/* 逐一查找使乘积为一的候选元素。 */</span>
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">256</span>; i++)
+    {
+        <span class="hljs-keyword">if</span> (<span class="hljs-number">1</span> == gmul(x, i))
+        {
+            <span class="hljs-keyword">return</span> i;
+        }
+    }
+
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}
+
+<span class="hljs-comment">/**
+ * @brief 对字节执行 AES 仿射变换。
+ *
+ * 将字节循环移位后的结果与常量异或。
+ *
+ * @param[in] x 待变换的字节。
+ *
+ * @return 变换后的字节。
+ */</span>
+<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> <span class="hljs-title function_">affineTransform</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> x)</span>
+{
+    <span class="hljs-comment">/* 保存仿射变换结果。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> result = x ^ ((x &lt;&lt; <span class="hljs-number">1</span>) | (x &gt;&gt; <span class="hljs-number">7</span>)) ^
+                           ((x &lt;&lt; <span class="hljs-number">2</span>) | (x &gt;&gt; <span class="hljs-number">6</span>)) ^
+                           ((x &lt;&lt; <span class="hljs-number">3</span>) | (x &gt;&gt; <span class="hljs-number">5</span>)) ^
+                           ((x &lt;&lt; <span class="hljs-number">4</span>) | (x &gt;&gt; <span class="hljs-number">4</span>)) ^ <span class="hljs-number">0x63</span>;
+    <span class="hljs-keyword">return</span> result &amp; <span class="hljs-number">0xFF</span>;
+}
+
+<span class="hljs-comment">/**
+ * @brief 生成 AES 正向 S 盒。
+ *
+ * 逐个计算乘法逆元与仿射变换，并处理零元素。
+ *
+ * @param[out] sbox 接收 256 个表项的数组。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">generate_aes_sbox</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> sbox[<span class="hljs-number">256</span>])</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">256</span>; i++)
+    {
+        <span class="hljs-comment">/* 当前字节的乘法逆元。 */</span>
+        <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> x = ginv(i);
+        sbox[i] = affineTransform(x);  <span class="hljs-comment">/* 应用仿射变换。 */</span>
+    }
+    sbox[<span class="hljs-number">0</span>] = <span class="hljs-number">0x63</span>;  <span class="hljs-comment">/* 零元素对应的固定表项。 */</span>
+}
+
+<span class="hljs-comment">/**
+ * @brief 由正向 S 盒生成逆向 S 盒。
+ *
+ * 按正向映射将原始索引写入逆向表。
+ *
+ * @param[in] sbox 包含 256 个表项的正向 S 盒。
+ * @param[out] inv_sbox 接收逆向 S 盒的数组。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">generate_aes_inverse_sbox</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> sbox[<span class="hljs-number">256</span>],
+                               <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> inv_sbox[<span class="hljs-number">256</span>])</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">256</span>; i++)
+    {
+        inv_sbox[sbox[i]] = i;
+    }
+}
+
+<span class="hljs-comment">/**
+ * @brief 打印动态生成的逆向 S 盒。
+ *
+ * 先生成正向 S 盒，再生成并输出逆向 S 盒。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">test_sbox</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">/* 正向 S 盒。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> sbox[<span class="hljs-number">256</span>];
+    <span class="hljs-comment">/* 逆向 S 盒。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> inv_sbox[<span class="hljs-number">256</span>];
+
+    <span class="hljs-comment">// 1. 生成 AES 加密使用的正向 S 盒。</span>
+    generate_aes_sbox(sbox);
+
+    <span class="hljs-comment">// 2. 根据正向 S 盒生成逆向 S 盒。</span>
+    generate_aes_inverse_sbox(sbox, inv_sbox);
+
+    <span class="hljs-comment">// 3. 按每行 16 项输出逆向 S 盒。</span>
+    elog_i(TAG, <span class="hljs-string">"AES Inverse S-Box:\n"</span>);
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">256</span>; i++)
+    {
+        <span class="hljs-built_in">printf</span>(<span class="hljs-string">"0x%02X"</span>, inv_sbox[i]);
+        <span class="hljs-keyword">if</span> ((i + <span class="hljs-number">1</span>) % <span class="hljs-number">16</span> == <span class="hljs-number">0</span>)
+            <span class="hljs-built_in">printf</span>(<span class="hljs-string">"\n"</span>);
+        <span class="hljs-keyword">else</span>
+            <span class="hljs-built_in">printf</span>(<span class="hljs-string">", "</span>);
+    }
+}
+</code></pre>
+</li>
+<li>
+<p>S 盒表：sBox / invSBox 两张写死的常量表——真正干活时直接查表，不算。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**************************** S-Box Tables ****************************/</span>
+<span class="hljs-comment">/* AES 正向字节替换表。 */</span>
+<span class="hljs-type">static</span> code <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> sBox[<span class="hljs-number">256</span>] =
+{
+    <span class="hljs-number">0x63</span>, <span class="hljs-number">0x7c</span>, <span class="hljs-number">0x77</span>, <span class="hljs-number">0x7b</span>, <span class="hljs-number">0xf2</span>, <span class="hljs-number">0x6b</span>, <span class="hljs-number">0x6f</span>, <span class="hljs-number">0xc5</span>,
+    <span class="hljs-number">0x30</span>, <span class="hljs-number">0x01</span>, <span class="hljs-number">0x67</span>, <span class="hljs-number">0x2b</span>, <span class="hljs-number">0xfe</span>, <span class="hljs-number">0xd7</span>, <span class="hljs-number">0xab</span>, <span class="hljs-number">0x76</span>,
+    <span class="hljs-number">0xca</span>, <span class="hljs-number">0x82</span>, <span class="hljs-number">0xc9</span>, <span class="hljs-number">0x7d</span>, <span class="hljs-number">0xfa</span>, <span class="hljs-number">0x59</span>, <span class="hljs-number">0x47</span>, <span class="hljs-number">0xf0</span>,
+    <span class="hljs-number">0xad</span>, <span class="hljs-number">0xd4</span>, <span class="hljs-number">0xa2</span>, <span class="hljs-number">0xaf</span>, <span class="hljs-number">0x9c</span>, <span class="hljs-number">0xa4</span>, <span class="hljs-number">0x72</span>, <span class="hljs-number">0xc0</span>,
+    <span class="hljs-number">0xb7</span>, <span class="hljs-number">0xfd</span>, <span class="hljs-number">0x93</span>, <span class="hljs-number">0x26</span>, <span class="hljs-number">0x36</span>, <span class="hljs-number">0x3f</span>, <span class="hljs-number">0xf7</span>, <span class="hljs-number">0xcc</span>,
+    <span class="hljs-number">0x34</span>, <span class="hljs-number">0xa5</span>, <span class="hljs-number">0xe5</span>, <span class="hljs-number">0xf1</span>, <span class="hljs-number">0x71</span>, <span class="hljs-number">0xd8</span>, <span class="hljs-number">0x31</span>, <span class="hljs-number">0x15</span>,
+    <span class="hljs-number">0x04</span>, <span class="hljs-number">0xc7</span>, <span class="hljs-number">0x23</span>, <span class="hljs-number">0xc3</span>, <span class="hljs-number">0x18</span>, <span class="hljs-number">0x96</span>, <span class="hljs-number">0x05</span>, <span class="hljs-number">0x9a</span>,
+    <span class="hljs-number">0x07</span>, <span class="hljs-number">0x12</span>, <span class="hljs-number">0x80</span>, <span class="hljs-number">0xe2</span>, <span class="hljs-number">0xeb</span>, <span class="hljs-number">0x27</span>, <span class="hljs-number">0xb2</span>, <span class="hljs-number">0x75</span>,
+    <span class="hljs-number">0x09</span>, <span class="hljs-number">0x83</span>, <span class="hljs-number">0x2c</span>, <span class="hljs-number">0x1a</span>, <span class="hljs-number">0x1b</span>, <span class="hljs-number">0x6e</span>, <span class="hljs-number">0x5a</span>, <span class="hljs-number">0xa0</span>,
+    <span class="hljs-number">0x52</span>, <span class="hljs-number">0x3b</span>, <span class="hljs-number">0xd6</span>, <span class="hljs-number">0xb3</span>, <span class="hljs-number">0x29</span>, <span class="hljs-number">0xe3</span>, <span class="hljs-number">0x2f</span>, <span class="hljs-number">0x84</span>,
+    <span class="hljs-number">0x53</span>, <span class="hljs-number">0xd1</span>, <span class="hljs-number">0x00</span>, <span class="hljs-number">0xed</span>, <span class="hljs-number">0x20</span>, <span class="hljs-number">0xfc</span>, <span class="hljs-number">0xb1</span>, <span class="hljs-number">0x5b</span>,
+    <span class="hljs-number">0x6a</span>, <span class="hljs-number">0xcb</span>, <span class="hljs-number">0xbe</span>, <span class="hljs-number">0x39</span>, <span class="hljs-number">0x4a</span>, <span class="hljs-number">0x4c</span>, <span class="hljs-number">0x58</span>, <span class="hljs-number">0xcf</span>,
+    <span class="hljs-number">0xd0</span>, <span class="hljs-number">0xef</span>, <span class="hljs-number">0xaa</span>, <span class="hljs-number">0xfb</span>, <span class="hljs-number">0x43</span>, <span class="hljs-number">0x4d</span>, <span class="hljs-number">0x33</span>, <span class="hljs-number">0x85</span>,
+    <span class="hljs-number">0x45</span>, <span class="hljs-number">0xf9</span>, <span class="hljs-number">0x02</span>, <span class="hljs-number">0x7f</span>, <span class="hljs-number">0x50</span>, <span class="hljs-number">0x3c</span>, <span class="hljs-number">0x9f</span>, <span class="hljs-number">0xa8</span>,
+    <span class="hljs-number">0x51</span>, <span class="hljs-number">0xa3</span>, <span class="hljs-number">0x40</span>, <span class="hljs-number">0x8f</span>, <span class="hljs-number">0x92</span>, <span class="hljs-number">0x9d</span>, <span class="hljs-number">0x38</span>, <span class="hljs-number">0xf5</span>,
+    <span class="hljs-number">0xbc</span>, <span class="hljs-number">0xb6</span>, <span class="hljs-number">0xda</span>, <span class="hljs-number">0x21</span>, <span class="hljs-number">0x10</span>, <span class="hljs-number">0xff</span>, <span class="hljs-number">0xf3</span>, <span class="hljs-number">0xd2</span>,
+    <span class="hljs-number">0xcd</span>, <span class="hljs-number">0x0c</span>, <span class="hljs-number">0x13</span>, <span class="hljs-number">0xec</span>, <span class="hljs-number">0x5f</span>, <span class="hljs-number">0x97</span>, <span class="hljs-number">0x44</span>, <span class="hljs-number">0x17</span>,
+    <span class="hljs-number">0xc4</span>, <span class="hljs-number">0xa7</span>, <span class="hljs-number">0x7e</span>, <span class="hljs-number">0x3d</span>, <span class="hljs-number">0x64</span>, <span class="hljs-number">0x5d</span>, <span class="hljs-number">0x19</span>, <span class="hljs-number">0x73</span>,
+    <span class="hljs-number">0x60</span>, <span class="hljs-number">0x81</span>, <span class="hljs-number">0x4f</span>, <span class="hljs-number">0xdc</span>, <span class="hljs-number">0x22</span>, <span class="hljs-number">0x2a</span>, <span class="hljs-number">0x90</span>, <span class="hljs-number">0x88</span>,
+    <span class="hljs-number">0x46</span>, <span class="hljs-number">0xee</span>, <span class="hljs-number">0xb8</span>, <span class="hljs-number">0x14</span>, <span class="hljs-number">0xde</span>, <span class="hljs-number">0x5e</span>, <span class="hljs-number">0x0b</span>, <span class="hljs-number">0xdb</span>,
+    <span class="hljs-number">0xe0</span>, <span class="hljs-number">0x32</span>, <span class="hljs-number">0x3a</span>, <span class="hljs-number">0x0a</span>, <span class="hljs-number">0x49</span>, <span class="hljs-number">0x06</span>, <span class="hljs-number">0x24</span>, <span class="hljs-number">0x5c</span>,
+    <span class="hljs-number">0xc2</span>, <span class="hljs-number">0xd3</span>, <span class="hljs-number">0xac</span>, <span class="hljs-number">0x62</span>, <span class="hljs-number">0x91</span>, <span class="hljs-number">0x95</span>, <span class="hljs-number">0xe4</span>, <span class="hljs-number">0x79</span>,
+    <span class="hljs-number">0xe7</span>, <span class="hljs-number">0xc8</span>, <span class="hljs-number">0x37</span>, <span class="hljs-number">0x6d</span>, <span class="hljs-number">0x8d</span>, <span class="hljs-number">0xd5</span>, <span class="hljs-number">0x4e</span>, <span class="hljs-number">0xa9</span>,
+    <span class="hljs-number">0x6c</span>, <span class="hljs-number">0x56</span>, <span class="hljs-number">0xf4</span>, <span class="hljs-number">0xea</span>, <span class="hljs-number">0x65</span>, <span class="hljs-number">0x7a</span>, <span class="hljs-number">0xae</span>, <span class="hljs-number">0x08</span>,
+    <span class="hljs-number">0xba</span>, <span class="hljs-number">0x78</span>, <span class="hljs-number">0x25</span>, <span class="hljs-number">0x2e</span>, <span class="hljs-number">0x1c</span>, <span class="hljs-number">0xa6</span>, <span class="hljs-number">0xb4</span>, <span class="hljs-number">0xc6</span>,
+    <span class="hljs-number">0xe8</span>, <span class="hljs-number">0xdd</span>, <span class="hljs-number">0x74</span>, <span class="hljs-number">0x1f</span>, <span class="hljs-number">0x4b</span>, <span class="hljs-number">0xbd</span>, <span class="hljs-number">0x8b</span>, <span class="hljs-number">0x8a</span>,
+    <span class="hljs-number">0x70</span>, <span class="hljs-number">0x3e</span>, <span class="hljs-number">0xb5</span>, <span class="hljs-number">0x66</span>, <span class="hljs-number">0x48</span>, <span class="hljs-number">0x03</span>, <span class="hljs-number">0xf6</span>, <span class="hljs-number">0x0e</span>,
+    <span class="hljs-number">0x61</span>, <span class="hljs-number">0x35</span>, <span class="hljs-number">0x57</span>, <span class="hljs-number">0xb9</span>, <span class="hljs-number">0x86</span>, <span class="hljs-number">0xc1</span>, <span class="hljs-number">0x1d</span>, <span class="hljs-number">0x9e</span>,
+    <span class="hljs-number">0xe1</span>, <span class="hljs-number">0xf8</span>, <span class="hljs-number">0x98</span>, <span class="hljs-number">0x11</span>, <span class="hljs-number">0x69</span>, <span class="hljs-number">0xd9</span>, <span class="hljs-number">0x8e</span>, <span class="hljs-number">0x94</span>,
+    <span class="hljs-number">0x9b</span>, <span class="hljs-number">0x1e</span>, <span class="hljs-number">0x87</span>, <span class="hljs-number">0xe9</span>, <span class="hljs-number">0xce</span>, <span class="hljs-number">0x55</span>, <span class="hljs-number">0x28</span>, <span class="hljs-number">0xdf</span>,
+    <span class="hljs-number">0x8c</span>, <span class="hljs-number">0xa1</span>, <span class="hljs-number">0x89</span>, <span class="hljs-number">0x0d</span>, <span class="hljs-number">0xbf</span>, <span class="hljs-number">0xe6</span>, <span class="hljs-number">0x42</span>, <span class="hljs-number">0x68</span>,
+    <span class="hljs-number">0x41</span>, <span class="hljs-number">0x99</span>, <span class="hljs-number">0x2d</span>, <span class="hljs-number">0x0f</span>, <span class="hljs-number">0xb0</span>, <span class="hljs-number">0x54</span>, <span class="hljs-number">0xbb</span>, <span class="hljs-number">0x16</span>
+};
+
+<span class="hljs-comment">/* AES 逆向字节替换表。 */</span>
+<span class="hljs-type">static</span> code <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> invSBox[<span class="hljs-number">256</span>] =
+{
+    <span class="hljs-number">0x52</span>, <span class="hljs-number">0x09</span>, <span class="hljs-number">0x6a</span>, <span class="hljs-number">0xd5</span>, <span class="hljs-number">0x30</span>, <span class="hljs-number">0x36</span>, <span class="hljs-number">0xa5</span>, <span class="hljs-number">0x38</span>,
+    <span class="hljs-number">0xbf</span>, <span class="hljs-number">0x40</span>, <span class="hljs-number">0xa3</span>, <span class="hljs-number">0x9e</span>, <span class="hljs-number">0x81</span>, <span class="hljs-number">0xf3</span>, <span class="hljs-number">0xd7</span>, <span class="hljs-number">0xfb</span>,
+    <span class="hljs-number">0x7c</span>, <span class="hljs-number">0xe3</span>, <span class="hljs-number">0x39</span>, <span class="hljs-number">0x82</span>, <span class="hljs-number">0x9b</span>, <span class="hljs-number">0x2f</span>, <span class="hljs-number">0xff</span>, <span class="hljs-number">0x87</span>,
+    <span class="hljs-number">0x34</span>, <span class="hljs-number">0x8e</span>, <span class="hljs-number">0x43</span>, <span class="hljs-number">0x44</span>, <span class="hljs-number">0xc4</span>, <span class="hljs-number">0xde</span>, <span class="hljs-number">0xe9</span>, <span class="hljs-number">0xcb</span>,
+    <span class="hljs-number">0x54</span>, <span class="hljs-number">0x7b</span>, <span class="hljs-number">0x94</span>, <span class="hljs-number">0x32</span>, <span class="hljs-number">0xa6</span>, <span class="hljs-number">0xc2</span>, <span class="hljs-number">0x23</span>, <span class="hljs-number">0x3d</span>,
+    <span class="hljs-number">0xee</span>, <span class="hljs-number">0x4c</span>, <span class="hljs-number">0x95</span>, <span class="hljs-number">0x0b</span>, <span class="hljs-number">0x42</span>, <span class="hljs-number">0xfa</span>, <span class="hljs-number">0xc3</span>, <span class="hljs-number">0x4e</span>,
+    <span class="hljs-number">0x08</span>, <span class="hljs-number">0x2e</span>, <span class="hljs-number">0xa1</span>, <span class="hljs-number">0x66</span>, <span class="hljs-number">0x28</span>, <span class="hljs-number">0xd9</span>, <span class="hljs-number">0x24</span>, <span class="hljs-number">0xb2</span>,
+    <span class="hljs-number">0x76</span>, <span class="hljs-number">0x5b</span>, <span class="hljs-number">0xa2</span>, <span class="hljs-number">0x49</span>, <span class="hljs-number">0x6d</span>, <span class="hljs-number">0x8b</span>, <span class="hljs-number">0xd1</span>, <span class="hljs-number">0x25</span>,
+    <span class="hljs-number">0x72</span>, <span class="hljs-number">0xf8</span>, <span class="hljs-number">0xf6</span>, <span class="hljs-number">0x64</span>, <span class="hljs-number">0x86</span>, <span class="hljs-number">0x68</span>, <span class="hljs-number">0x98</span>, <span class="hljs-number">0x16</span>,
+    <span class="hljs-number">0xd4</span>, <span class="hljs-number">0xa4</span>, <span class="hljs-number">0x5c</span>, <span class="hljs-number">0xcc</span>, <span class="hljs-number">0x5d</span>, <span class="hljs-number">0x65</span>, <span class="hljs-number">0xb6</span>, <span class="hljs-number">0x92</span>,
+    <span class="hljs-number">0x6c</span>, <span class="hljs-number">0x70</span>, <span class="hljs-number">0x48</span>, <span class="hljs-number">0x50</span>, <span class="hljs-number">0xfd</span>, <span class="hljs-number">0xed</span>, <span class="hljs-number">0xb9</span>, <span class="hljs-number">0xda</span>,
+    <span class="hljs-number">0x5e</span>, <span class="hljs-number">0x15</span>, <span class="hljs-number">0x46</span>, <span class="hljs-number">0x57</span>, <span class="hljs-number">0xa7</span>, <span class="hljs-number">0x8d</span>, <span class="hljs-number">0x9d</span>, <span class="hljs-number">0x84</span>,
+    <span class="hljs-number">0x90</span>, <span class="hljs-number">0xd8</span>, <span class="hljs-number">0xab</span>, <span class="hljs-number">0x00</span>, <span class="hljs-number">0x8c</span>, <span class="hljs-number">0xbc</span>, <span class="hljs-number">0xd3</span>, <span class="hljs-number">0x0a</span>,
+    <span class="hljs-number">0xf7</span>, <span class="hljs-number">0xe4</span>, <span class="hljs-number">0x58</span>, <span class="hljs-number">0x05</span>, <span class="hljs-number">0xb8</span>, <span class="hljs-number">0xb3</span>, <span class="hljs-number">0x45</span>, <span class="hljs-number">0x06</span>,
+    <span class="hljs-number">0xd0</span>, <span class="hljs-number">0x2c</span>, <span class="hljs-number">0x1e</span>, <span class="hljs-number">0x8f</span>, <span class="hljs-number">0xca</span>, <span class="hljs-number">0x3f</span>, <span class="hljs-number">0x0f</span>, <span class="hljs-number">0x02</span>,
+    <span class="hljs-number">0xc1</span>, <span class="hljs-number">0xaf</span>, <span class="hljs-number">0xbd</span>, <span class="hljs-number">0x03</span>, <span class="hljs-number">0x01</span>, <span class="hljs-number">0x13</span>, <span class="hljs-number">0x8a</span>, <span class="hljs-number">0x6b</span>,
+    <span class="hljs-number">0x3a</span>, <span class="hljs-number">0x91</span>, <span class="hljs-number">0x11</span>, <span class="hljs-number">0x41</span>, <span class="hljs-number">0x4f</span>, <span class="hljs-number">0x67</span>, <span class="hljs-number">0xdc</span>, <span class="hljs-number">0xea</span>,
+    <span class="hljs-number">0x97</span>, <span class="hljs-number">0xf2</span>, <span class="hljs-number">0xcf</span>, <span class="hljs-number">0xce</span>, <span class="hljs-number">0xf0</span>, <span class="hljs-number">0xb4</span>, <span class="hljs-number">0xe6</span>, <span class="hljs-number">0x73</span>,
+    <span class="hljs-number">0x96</span>, <span class="hljs-number">0xac</span>, <span class="hljs-number">0x74</span>, <span class="hljs-number">0x22</span>, <span class="hljs-number">0xe7</span>, <span class="hljs-number">0xad</span>, <span class="hljs-number">0x35</span>, <span class="hljs-number">0x85</span>,
+    <span class="hljs-number">0xe2</span>, <span class="hljs-number">0xf9</span>, <span class="hljs-number">0x37</span>, <span class="hljs-number">0xe8</span>, <span class="hljs-number">0x1c</span>, <span class="hljs-number">0x75</span>, <span class="hljs-number">0xdf</span>, <span class="hljs-number">0x6e</span>,
+    <span class="hljs-number">0x47</span>, <span class="hljs-number">0xf1</span>, <span class="hljs-number">0x1a</span>, <span class="hljs-number">0x71</span>, <span class="hljs-number">0x1d</span>, <span class="hljs-number">0x29</span>, <span class="hljs-number">0xc5</span>, <span class="hljs-number">0x89</span>,
+    <span class="hljs-number">0x6f</span>, <span class="hljs-number">0xb7</span>, <span class="hljs-number">0x62</span>, <span class="hljs-number">0x0e</span>, <span class="hljs-number">0xaa</span>, <span class="hljs-number">0x18</span>, <span class="hljs-number">0xbe</span>, <span class="hljs-number">0x1b</span>,
+    <span class="hljs-number">0xfc</span>, <span class="hljs-number">0x56</span>, <span class="hljs-number">0x3e</span>, <span class="hljs-number">0x4b</span>, <span class="hljs-number">0xc6</span>, <span class="hljs-number">0xd2</span>, <span class="hljs-number">0x79</span>, <span class="hljs-number">0x20</span>,
+    <span class="hljs-number">0x9a</span>, <span class="hljs-number">0xdb</span>, <span class="hljs-number">0xc0</span>, <span class="hljs-number">0xfe</span>, <span class="hljs-number">0x78</span>, <span class="hljs-number">0xcd</span>, <span class="hljs-number">0x5a</span>, <span class="hljs-number">0xf4</span>,
+    <span class="hljs-number">0x1f</span>, <span class="hljs-number">0xdd</span>, <span class="hljs-number">0xa8</span>, <span class="hljs-number">0x33</span>, <span class="hljs-number">0x88</span>, <span class="hljs-number">0x07</span>, <span class="hljs-number">0xc7</span>, <span class="hljs-number">0x31</span>,
+    <span class="hljs-number">0xb1</span>, <span class="hljs-number">0x12</span>, <span class="hljs-number">0x10</span>, <span class="hljs-number">0x59</span>, <span class="hljs-number">0x27</span>, <span class="hljs-number">0x80</span>, <span class="hljs-number">0xec</span>, <span class="hljs-number">0x5f</span>,
+    <span class="hljs-number">0x60</span>, <span class="hljs-number">0x51</span>, <span class="hljs-number">0x7f</span>, <span class="hljs-number">0xa9</span>, <span class="hljs-number">0x19</span>, <span class="hljs-number">0xb5</span>, <span class="hljs-number">0x4a</span>, <span class="hljs-number">0x0d</span>,
+    <span class="hljs-number">0x2d</span>, <span class="hljs-number">0xe5</span>, <span class="hljs-number">0x7a</span>, <span class="hljs-number">0x9f</span>, <span class="hljs-number">0x93</span>, <span class="hljs-number">0xc9</span>, <span class="hljs-number">0x9c</span>, <span class="hljs-number">0xef</span>,
+    <span class="hljs-number">0xa0</span>, <span class="hljs-number">0xe0</span>, <span class="hljs-number">0x3b</span>, <span class="hljs-number">0x4d</span>, <span class="hljs-number">0xae</span>, <span class="hljs-number">0x2a</span>, <span class="hljs-number">0xf5</span>, <span class="hljs-number">0xb0</span>,
+    <span class="hljs-number">0xc8</span>, <span class="hljs-number">0xeb</span>, <span class="hljs-number">0xbb</span>, <span class="hljs-number">0x3c</span>, <span class="hljs-number">0x83</span>, <span class="hljs-number">0x53</span>, <span class="hljs-number">0x99</span>, <span class="hljs-number">0x61</span>,
+    <span class="hljs-number">0x17</span>, <span class="hljs-number">0x2b</span>, <span class="hljs-number">0x04</span>, <span class="hljs-number">0x7e</span>, <span class="hljs-number">0xba</span>, <span class="hljs-number">0x77</span>, <span class="hljs-number">0xd6</span>, <span class="hljs-number">0x26</span>,
+    <span class="hljs-number">0xe1</span>, <span class="hljs-number">0x69</span>, <span class="hljs-number">0x14</span>, <span class="hljs-number">0x63</span>, <span class="hljs-number">0x55</span>, <span class="hljs-number">0x21</span>, <span class="hljs-number">0x0c</span>, <span class="hljs-number">0x7d</span>
+};
+<span class="hljs-comment">/**************************** S-Box Tables ****************************/</span>
+</code></pre>
+</li>
+</ul>
+<p>⑧ 数据循环左移</p>
+<p>rotation_word——4 个字节的队伍整体左移一位，排头的绕到队尾。密钥扩展专用。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 将一个四字节字循环左移一字节。
+ *
+ * 指针为空时直接返回。
+ *
+ * @param[in,out] pWord 指向四字节字的指针。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">rotation_word</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pWord)</span>
+{
+    <span class="hljs-keyword">if</span> (<span class="hljs-literal">NULL</span> == pWord)
+    {
+        <span class="hljs-keyword">return</span>;
+    }
+
+    <span class="hljs-comment">/* 暂存循环移位前的首字节。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> temp = pWord[<span class="hljs-number">0</span>];
+    pWord[<span class="hljs-number">0</span>] = pWord[<span class="hljs-number">1</span>];
+    pWord[<span class="hljs-number">1</span>] = pWord[<span class="hljs-number">2</span>];
+    pWord[<span class="hljs-number">2</span>] = pWord[<span class="hljs-number">3</span>];
+    pWord[<span class="hljs-number">3</span>] = temp;
+}
+</code></pre>
+<p>⑨ 字节替换</p>
+<p>sub_bytes——拿着每个字节去 S 盒里"对暗号"换一个新字节；bInvert 参数决定用正盒（加密）还是逆盒（解密）。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 使用正向或逆向 S 盒替换字节。
+ *
+ * 根据反向标志选择查找表，然后逐字节替换。
+ *
+ * @param[in,out] pState 待替换的状态数据。
+ * @param[in] nCount 需要处理的字节数。
+ * @param[in] bInvert 非零时使用逆向 S 盒。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sub_bytes</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pState,
+                      <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> nCount, BOOL bInvert)</span>
+{
+    <span class="hljs-comment">/* 根据方向选择字节替换表。 */</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> code *pSBox = bInvert ? invSBox : sBox;
+
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; nCount; i++)
+    {
+        pState[i] = pSBox[pState[i]];
+    }
+}
+</code></pre>
+<p>⑩ 批量异或两组数据</p>
+<p>xor_bytes——两组数据逐字节"搅和"（异或），结果写回第一组。到处都要用它。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 将两组数据逐字节异或并写回第一组。
+ *
+ * 按指定字节数遍历数据。
+ *
+ * @param[in,out] pData1 接收异或结果的数据。
+ * @param[in] pData2 参与异或的数据。
+ * @param[in] nCount 需要处理的字节数。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">xor_bytes</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pData1,
+                      <span class="hljs-type">const</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pData2,
+                      <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> nCount)</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; nCount; i++)
+    {
+        pData1[i] ^= pData2[i];
+    }
+}
+</code></pre>
+<p>⑪ 有限域乘2</p>
+<p>gf_mult_by02——在有限域里把一个字节 ×2，溢出了就请 BPOLY 出来约减。列混合的基本零件。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 在 GF(2^8) 中将字节乘以二。
+ *
+ * 最高位为一时，对左移结果进行多项式约减。
+ *
+ * @param[in] num 待计算的字节。
+ *
+ * @return 乘以二后的字节。
+ */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> <span class="hljs-title function_">gf_mult_by02</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> num)</span>
+{
+    <span class="hljs-keyword">if</span> (<span class="hljs-number">0</span> == (<span class="hljs-number">0x80</span> &amp; num))
+    {
+        num = num &lt;&lt; <span class="hljs-number">1</span>;
+    }
+    <span class="hljs-keyword">else</span>
+    {
+        num = (num &lt;&lt; <span class="hljs-number">1</span>) ^ BPOLY;
+    }
+
+    <span class="hljs-keyword">return</span> num;
+}
+</code></pre>
+<p>⑫ 轮密钥加</p>
+<p>AddRoundKey——其实是个宏，就是拿 xor_bytes 把当前轮密钥搅进数据里。每轮收尾必做的一步。</p>
+<pre><code class="language-c"><span class="hljs-comment">/* 将轮密钥逐字节异或到状态中。 */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> AddRoundKey(pState, pRoundKey) xor_bytes((pState), (pRoundKey), <span class="hljs-number">4</span> * Nb)</span>
+</code></pre>
+<p>⑬ 位移操作</p>
+<p>shift_rows——行移位：把 4×4 状态矩阵的第 1/2/3 行分别挪 1/2/3 格；解密时反方向挪回去。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 对 AES 状态矩阵执行行移位。
+ *
+ * 逐行备份，再按加密或解密方向写回。
+ *
+ * @param[in,out] pState AES 状态矩阵。
+ * @param[in] bInvert 非零时执行逆向行移位。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">shift_rows</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pState, BOOL bInvert)</span>
+{
+    <span class="hljs-comment">/* 行、列索引和位移量。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> r, c, temp;
+    <span class="hljs-comment">/* 暂存当前行的四个字节。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> rowData[<span class="hljs-number">4</span>];
+
+    <span class="hljs-keyword">for</span> (r = <span class="hljs-number">1</span>; r &lt; <span class="hljs-number">4</span>; r++)
+    {
+        <span class="hljs-keyword">for</span> (c = <span class="hljs-number">0</span>; c &lt; <span class="hljs-number">4</span>; c++)
+        {
+            rowData[c] = pState[r + <span class="hljs-number">4</span> * c];
+        }
+
+        temp = bInvert ? (<span class="hljs-number">4</span> - r) : r;
+        <span class="hljs-keyword">for</span> (c = <span class="hljs-number">0</span>; c &lt; <span class="hljs-number">4</span>; c++)
+        {
+            pState[r + <span class="hljs-number">4</span> * c] = rowData[(c + temp) % <span class="hljs-number">4</span>];
+        }
+    }
+}
+</code></pre>
+<p>⑭ 列混合</p>
+<p>mix_columns——把每一列的 4 个字节互相"揉"在一起，一个改动扩散到整列；解密时多做一步逆向修正。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 对状态矩阵执行正向或逆向列混合。
+ *
+ * 逐列计算正向列混合；解密时追加逆向修正。
+ *
+ * @param[in,out] pState AES 状态矩阵。
+ * @param[in] bInvert 非零时执行逆向列混合。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">mix_columns</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pState, BOOL bInvert)</span>
+{
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> i;          <span class="hljs-comment">/* 当前列索引。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> temp;       <span class="hljs-comment">/* 保存当前列的中间结果。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> a0Pa2_M4;   <span class="hljs-comment">/* 保存 4(a0 + a2)。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> a1Pa3_M4;   <span class="hljs-comment">/* 保存 4(a1 + a3)。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> result[<span class="hljs-number">4</span>];  <span class="hljs-comment">/* 保存当前列的混合结果。 */</span>
+
+    <span class="hljs-comment">// 对每一列进行混合操作</span>
+    <span class="hljs-keyword">for</span> (i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">4</span>; i++, pState += <span class="hljs-number">4</span>)
+    {
+        <span class="hljs-comment">// 计算 b0 = 2a0 + 3a1 + a2 + a3</span>
+        <span class="hljs-comment">// temp 是所有四个字节的异或结果</span>
+        temp = pState[<span class="hljs-number">0</span>] ^ pState[<span class="hljs-number">1</span>] ^ pState[<span class="hljs-number">2</span>] ^ pState[<span class="hljs-number">3</span>];
+
+        <span class="hljs-comment">// 计算混合后的每个字节</span>
+        result[<span class="hljs-number">0</span>] = temp ^ pState[<span class="hljs-number">0</span>] ^
+                    gf_mult_by02((<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span>)(pState[<span class="hljs-number">0</span>] ^ pState[<span class="hljs-number">1</span>]));
+        result[<span class="hljs-number">1</span>] = temp ^ pState[<span class="hljs-number">1</span>] ^
+                    gf_mult_by02((<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span>)(pState[<span class="hljs-number">1</span>] ^ pState[<span class="hljs-number">2</span>]));
+        result[<span class="hljs-number">2</span>] = temp ^ pState[<span class="hljs-number">2</span>] ^
+                    gf_mult_by02((<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span>)(pState[<span class="hljs-number">2</span>] ^ pState[<span class="hljs-number">3</span>]));
+        result[<span class="hljs-number">3</span>] = temp ^ pState[<span class="hljs-number">3</span>] ^
+                    gf_mult_by02((<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span>)(pState[<span class="hljs-number">3</span>] ^ pState[<span class="hljs-number">0</span>]));
+
+        <span class="hljs-comment">// 如果是解密，进行反向混合操作</span>
+        <span class="hljs-keyword">if</span> (bInvert)
+        {
+            <span class="hljs-comment">// 反向混合：b0' = 14a0 + 11a1 + 13a2 + 9a3</span>
+            a0Pa2_M4 = gf_mult_by02(
+                gf_mult_by02((<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span>)(pState[<span class="hljs-number">0</span>] ^ pState[<span class="hljs-number">2</span>]))
+            );
+            a1Pa3_M4 = gf_mult_by02(
+                gf_mult_by02((<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span>)(pState[<span class="hljs-number">1</span>] ^ pState[<span class="hljs-number">3</span>]))
+            );
+            temp = gf_mult_by02(
+                (<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span>)(a0Pa2_M4 ^ a1Pa3_M4)
+            );
+
+            <span class="hljs-comment">// 更新结果</span>
+            result[<span class="hljs-number">0</span>] ^= temp ^ a0Pa2_M4;
+            result[<span class="hljs-number">1</span>] ^= temp ^ a1Pa3_M4;
+            result[<span class="hljs-number">2</span>] ^= temp ^ a0Pa2_M4;
+            result[<span class="hljs-number">3</span>] ^= temp ^ a1Pa3_M4;
+        }
+
+        <span class="hljs-comment">// 将混合后的结果写回状态数据</span>
+        <span class="hljs-built_in">memcpy</span>(pState, result, <span class="hljs-number">4</span>);
+    }
+}
+</code></pre>
+<p>⑮ 单块数据加密</p>
+<p>block_encrypt——把上面 ⑨⑫⑬⑭ 组装成完整流水线：先加初始轮密钥，再搅 Nr 轮（最后一轮不列混合）。一次只加工一个 16 字节的块。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 加密一个 AES 数据块。
+ *
+ * 依次执行轮密钥加、字节替换、行移位和列混合。
+ *
+ * @param[in,out] pState 指向一个数据块的指针。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">block_encrypt</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pState)</span>
+{
+    <span class="hljs-comment">/* 当前加密轮次。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> i;
+
+    <span class="hljs-comment">// 添加初始轮密钥</span>
+    AddRoundKey(pState, g_roundKeyTable);
+
+    <span class="hljs-comment">// 进行 Nr 轮加密操作，i 从 1 到 Nr</span>
+    <span class="hljs-keyword">for</span> (i = <span class="hljs-number">1</span>; i &lt;= Nr; i++)  <span class="hljs-comment">/* 轮次从 1 到 Nr。 */</span>
+    {
+        <span class="hljs-comment">// 替换字节</span>
+        sub_bytes(pState, <span class="hljs-number">4</span> * Nb, <span class="hljs-number">0</span>);
+
+        <span class="hljs-comment">// 行移位</span>
+        shift_rows(pState, <span class="hljs-number">0</span>);
+
+        <span class="hljs-comment">// 只有在最后一轮前，才进行列混合</span>
+        <span class="hljs-keyword">if</span> (i != Nr)
+        {
+            mix_columns(pState, <span class="hljs-number">0</span>);
+        }
+
+        <span class="hljs-comment">// 添加当前轮的轮密钥</span>
+        AddRoundKey(pState, &amp;g_roundKeyTable[<span class="hljs-number">4</span> * Nb * i]);
+    }
+
+    <span class="hljs-comment">// 首轮或末轮已在循环中处理，无须重复执行。</span>
+    <span class="hljs-comment">// sub_bytes(pState, 4*Nb);</span>
+    <span class="hljs-comment">// shift_rows(pState, 0);</span>
+    <span class="hljs-comment">// AddRoundKey(pState, &amp;g_roundKeyTable[4*Nb*Nr]);</span>
+}
+</code></pre>
+<p>⑯ 单块数据解密</p>
+<p>block_decrypt——加密的倒放：同样的四个动作，顺序反过来、每个都换成"逆版本"。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief 解密一个 AES 数据块。
+ *
+ * 按相反轮次执行逆向行移位、逆向字节替换和列混合。
+ *
+ * @param[in,out] pState 指向一个数据块的指针。
+ *
+ * @return 无返回值
+ */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">block_decrypt</span><span class="hljs-params">(<span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> *pState)</span>
+{
+    <span class="hljs-comment">/* 当前解密轮次。 */</span>
+    <span class="hljs-type">unsigned</span> <span class="hljs-type">char</span> i;
+
+    <span class="hljs-comment">// 添加最后一轮的轮密钥</span>
+    AddRoundKey(pState, &amp;g_roundKeyTable[<span class="hljs-number">4</span> * Nb * Nr]);
+
+    <span class="hljs-comment">// 进行 Nr 轮解密操作，i 从 Nr 到 1</span>
+    <span class="hljs-keyword">for</span> (i = Nr; i &gt; <span class="hljs-number">0</span>; i--)  <span class="hljs-comment">/* 轮次从 Nr 到 1。 */</span>
+    {
+        <span class="hljs-comment">// 反向行移位</span>
+        shift_rows(pState, <span class="hljs-number">1</span>);
+
+        <span class="hljs-comment">// 反向替换字节</span>
+        sub_bytes(pState, <span class="hljs-number">4</span> * Nb, <span class="hljs-number">1</span>);
+
+        <span class="hljs-comment">// 添加当前轮的轮密钥</span>
+        AddRoundKey(pState, &amp;g_roundKeyTable[<span class="hljs-number">4</span> * Nb * (i - <span class="hljs-number">1</span>)]);
+
+        <span class="hljs-comment">// 只有在最后一轮前，才进行列反混合</span>
+        <span class="hljs-keyword">if</span> (i != <span class="hljs-number">1</span>)
+        {
+            mix_columns(pState, <span class="hljs-number">1</span>);
+        }
+    }
+
+    <span class="hljs-comment">// 首轮或末轮已在循环中处理，无须重复执行。</span>
+    <span class="hljs-comment">// shift_rows(pState, 1);</span>
+    <span class="hljs-comment">// sub_bytes(pState, 4*Nb, 1);</span>
+    <span class="hljs-comment">// AddRoundKey(pState, g_roundKeyTable);</span>
+}
+</code></pre>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/035_AES_Encryption_Decryption_Test" target="_blank" rel="noopener noreferrer">035_AES_Encryption_Decryption_Test</a></td>
+<td>与头文件和测试篇共用 AES 模块实现</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/035_AES_Encryption_Decryption_Test/Middlewares_User/Algorithms/AES/aes.c#L303" title="rotation_word" target="_blank" rel="noopener noreferrer">aes.c L303</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/035_AES_Encryption_Decryption_Test/Middlewares_User/Algorithms/AES/aes.c#L329" title="sub_bytes" target="_blank" rel="noopener noreferrer">aes.c L329</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/aes-integration/">AES 模块功能验证</a></h3><p class="minor">AES 模块接口与加解密功能验证。</p></div><div class="targets link"><a href="/labs/aes-integration/">关联笔记 3</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/035_AES_Encryption_Decryption_Test" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/designing-aes-module-header/" class="link">AES 模块头文件与接口设计 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/testing-public-aes-interface/" class="link">AES 模块对外接口与运行验证 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">AES aes.c 实现</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">AES 工具函数程序实现</a><b>实验工程</b><a href="/labs/aes-integration/">AES 模块功能验证</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

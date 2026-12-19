@@ -1,0 +1,142 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Implementing bare-metal delays · Jace Lee</title><meta name="description" content="Prepare a minimal environment and implement a delay without an RTOS."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Implementing bare-metal delays · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/implementing-bare-metal-delays/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/implementing-bare-metal-delays/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/implementing-bare-metal-delays/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/implementing-bare-metal-delays/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Implementing bare-metal delays</h1>
+      <div class="tags"><a href="/en/articles/?tag=MCUs%20%26%20hardware">MCUs &amp; hardware</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Prepare a minimal environment and implement a delay without an RTOS.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">基础环境搭建</a><a href="#sec-2" data-anchor="sec-2">实现延时</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">基础环境搭建<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>使用 CubeMX 搭建裸机环境，配置串口通信，配置 IIC GPIO 口初始化。</p>
+<h2 id="sec-2">实现延时<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/061_Software_IIC_AHT21_ACK_Test/Z01_SYS/delay.c#L47" target="_blank" rel="noopener noreferrer">delay.c</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/061_Software_IIC_AHT21_ACK_Test/Z01_SYS/delay.h" target="_blank" rel="noopener noreferrer">delay.h</a></p>
+<pre><code class="language-c"><span class="hljs-comment">/*******************************************************************************
+ * Copyright (C) 2026 JesMicro.
+ *
+ * Licensed under the MIT License. See LICENSE in the project root.
+ *
+ * @file delay.c
+ *
+ * @par dependencies
+ * - delay.h
+ * - stm32f4xx.h
+ *
+ * @author JesMicro
+ *
+ * @brief Implements blocking delays using the DWT cycle counter.
+ *
+ * Processing flow:
+ *
+ * Enable tracing, reset the cycle count, and enable the DWT cycle counter.
+ * Convert microseconds to core cycles and wait for the elapsed cycle count.
+ * Implement millisecond delays by repeating a 1000-microsecond delay.
+ *
+ * @version v1.0 2026-11-06
+ *
+ * @note 1 tab == 4 spaces! Initialize DWT before requesting a delay.
+ *       Keep SystemCoreClock consistent with the actual core clock.
+ *
+ ******************************************************************************/</span>
+
+<span class="hljs-comment">/********************************** Includes **********************************/</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"delay.h"</span>                <span class="hljs-comment">/* Module header                            */</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"stm32f4xx.h"</span>            <span class="hljs-comment">/* MCU SDK / HAL                            */</span></span>
+
+<span class="hljs-comment">/********************************** Includes **********************************/</span>
+
+<span class="hljs-comment">/**************************** Function Definitions ****************************/</span>
+
+<span class="hljs-comment">/**
+ * @brief Enable and reset the DWT cycle counter.
+ *
+ * @return None.
+ *
+ * @note Call before using Delay_Us or Delay_Ms.
+ *       Calling again resets the shared DWT cycle counter.
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">Delay_Init</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">/* Enable tracing before accessing the cycle counter. */</span>
+    CoreDebug-&gt;DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+
+    <span class="hljs-comment">/* Reset and enable the free-running cycle counter. */</span>
+    DWT-&gt;CYCCNT = <span class="hljs-number">0U</span>;
+    DWT-&gt;CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+}
+
+<span class="hljs-comment">/**
+ * @brief Wait for the requested number of microseconds using DWT.
+ *
+ * @param[in] us : Delay duration in microseconds; zero performs no wait.
+ *
+ * @return None.
+ *
+ * @note Initialize DWT first and keep it running throughout the delay.
+ *       SystemCoreClock must be current and at least 1000000 Hz.
+ *       The duration multiplied by cycles per microsecond must fit uint32_t.
+ *       Clock conversion uses integer division. Interrupts can extend the wait.
+ *       This function does not validate parameters or hardware state.
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">Delay_Us</span><span class="hljs-params">(<span class="hljs-type">uint32_t</span> us)</span>
+{
+    <span class="hljs-type">uint32_t</span> start_cycles =                       DWT-&gt;CYCCNT;
+    <span class="hljs-type">uint32_t</span> delay_cycles = us * (SystemCoreClock / <span class="hljs-number">1000000U</span>);
+
+    <span class="hljs-keyword">while</span> ((DWT-&gt;CYCCNT - start_cycles) &lt; delay_cycles)
+    {
+        <span class="hljs-comment">/* Wait until the required number of core cycles has elapsed. */</span>
+    }
+}
+
+<span class="hljs-comment">/**
+ * @brief Wait for the requested number of milliseconds using DWT.
+ *
+ * @param[in] ms : Delay duration in milliseconds; zero performs no wait.
+ *
+ * @return None.
+ *
+ * @note Uses one Delay_Us(1000U) call per millisecond.
+ *       The initialization and clock requirements of Delay_Us also apply.
+ *       Loop overhead and interrupts can extend the total delay.
+ */</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">Delay_Ms</span><span class="hljs-params">(<span class="hljs-type">uint32_t</span> ms)</span>
+{
+    <span class="hljs-keyword">while</span> (ms--)
+    {
+        Delay_Us(<span class="hljs-number">1000U</span>);
+    }
+}
+
+<span class="hljs-comment">/**************************** Function Definitions ****************************/</span>
+</code></pre>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/061_Software_IIC_AHT21_ACK_Test" target="_blank" rel="noopener noreferrer">061_Software_IIC_AHT21_ACK_Test</a></td>
+<td>裸机延时、模拟 I2C 与 AHT21 应答检查</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/061_Software_IIC_AHT21_ACK_Test/Z01_SYS/delay.c#L47" title="Delay_Init" target="_blank" rel="noopener noreferrer">delay.c L47</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/061_Software_IIC_AHT21_ACK_Test/Z01_SYS/delay.c#L70" title="Delay_Us" target="_blank" rel="noopener noreferrer">delay.c L70</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/aht21-ack/">AHT21 acknowledgement</a></h3><p class="minor">Check bus timing and acknowledgement with a software I²C driver.</p></div><div class="targets link"><a href="/en/labs/aht21-ack/">Notes 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/061_Software_IIC_AHT21_ACK_Test" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/read-datasheet/" class="link">How to read a datasheet <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mcu-reset-c-runtime-initialization/" class="link">From MCU reset to C runtime initialization <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">基础环境搭建</a><a href="#sec-2" data-anchor="sec-2">实现延时</a><b>Labs</b><a href="/en/labs/aht21-ack/">AHT21 acknowledgement</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

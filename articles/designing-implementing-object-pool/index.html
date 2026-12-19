@@ -1,0 +1,243 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>对象池的设计与实现 · Jace Lee</title><meta name="description" content="从池的初始化、申请与归还理解预分配对象的取舍。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="对象池的设计与实现 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/designing-implementing-object-pool/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/designing-implementing-object-pool/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/designing-implementing-object-pool/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/designing-implementing-object-pool/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>对象池的设计与实现</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E5%AF%B9%E8%B1%A1%E5%B0%81%E8%A3%85">对象封装</a><span class="minor">约 5 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">对象池的基本思想</a><a href="#sec-2" data-anchor="sec-2">对象池的数据结构</a><a href="#sec-3" data-anchor="sec-3">对象池的核心函数实现</a><a href="#sec-4" data-anchor="sec-4">对象池的创建与使用</a><a href="#sec-5" data-anchor="sec-5">对象池的特点与优化</a></details>
+      <div class="reading"><h2 id="sec-1">对象池的基本思想<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>传统的动态对象管理通常通过 <code>malloc()</code> 创建对象、<code>free()</code> 释放对象。如果需要频繁创建和销毁对象，就会产生重复的内存分配与管理开销。</p>
+<p>对象池（Object Pool） 是一种对象复用机制：预先分配一批对象，需要时从池中获取空闲对象，使用完毕后归还对象池，供后续重复使用。</p>
+<p>其核心思想是：预分配内存 + 状态标记 + 对象复用，本质上是一种空间换时间的设计。</p>
+<p>与静态对象数组相比，对象池可以在运行时确定初始容量，并动态分配、回收池内对象，但池的总容量通常保持固定。</p>
+<h2 id="sec-2">对象池的数据结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>定义对象与对象池</p>
+<pre><code class="language-c"><span class="hljs-comment">// 对象结构体</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> {</span>
+    <span class="hljs-type">int</span> is_free;     <span class="hljs-comment">// 1=空闲，0=使用中</span>
+    <span class="hljs-type">char</span> data[<span class="hljs-number">256</span>];  <span class="hljs-comment">// 数据缓冲区</span>
+} Object;
+
+<span class="hljs-comment">// 对象池结构体</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> {</span>
+    Object* pool;    <span class="hljs-comment">// 指向对象数组</span>
+    <span class="hljs-type">int</span> pool_size;   <span class="hljs-comment">// 对象池容量</span>
+    <span class="hljs-type">int</span> used_count;  <span class="hljs-comment">// 已使用对象数量</span>
+} ObjectPool;
+</code></pre>
+<p>结构体成员说明：</p>
+<ul>
+<li><code>Object</code>：每个对象包含一个状态标志和 256 字节的数据缓冲区。</li>
+<li><code>pool</code>：指向动态分配的对象数组，通过下标管理各个对象。</li>
+<li><code>pool_size</code>：记录对象池的总容量。</li>
+<li><code>used_count</code>：记录当前已分配对象的数量，便于统计对象池的使用情况。</li>
+</ul>
+<p>对象的分配与回收主要通过 <code>is_free</code> 标志位实现，不需要每次都重新申请或释放内存。</p>
+<h2 id="sec-3">对象池的核心函数实现<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>初始化对象池 <code>pool_init()</code></p>
+<p>初始化流程：<strong>分配对象池结构体 → 分配对象数组 → 初始化管理参数 → 标记所有对象为空闲</strong>。</p>
+<pre><code class="language-c">ObjectPool* <span class="hljs-title function_">pool_init</span><span class="hljs-params">(<span class="hljs-type">int</span> size)</span>
+{
+    <span class="hljs-keyword">if</span> (size &lt;= <span class="hljs-number">0</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">NULL</span>;
+
+    <span class="hljs-comment">// 1. 分配对象池结构体</span>
+    ObjectPool* p = <span class="hljs-built_in">malloc</span>(<span class="hljs-keyword">sizeof</span>(ObjectPool));
+    <span class="hljs-keyword">if</span> (p == <span class="hljs-literal">NULL</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">NULL</span>;
+
+    <span class="hljs-comment">// 2. 分配对象数组</span>
+    p-&gt;pool = <span class="hljs-built_in">malloc</span>((<span class="hljs-type">size_t</span>)size * <span class="hljs-keyword">sizeof</span>(Object));
+
+    <span class="hljs-keyword">if</span> (p-&gt;pool == <span class="hljs-literal">NULL</span>)
+    {
+        <span class="hljs-built_in">free</span>(p);
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">NULL</span>;
+    }
+
+    <span class="hljs-comment">// 3. 初始化对象池参数</span>
+    p-&gt;pool_size = size;
+    p-&gt;used_count = <span class="hljs-number">0</span>;
+
+    <span class="hljs-comment">// 4. 标记所有对象为空闲</span>
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; size; i++)
+    {
+        p-&gt;pool[i].is_free = <span class="hljs-number">1</span>;
+    }
+
+    <span class="hljs-keyword">return</span> p;
+}
+</code></pre>
+<p>对象数组的内存大小为：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>内存大小</mtext><mo>=</mo><mtext>pool_size</mtext><mo>×</mo><mi mathvariant="normal">sizeof</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>O</mi><mi>b</mi><mi>j</mi><mi>e</mi><mi>c</mi><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\text{内存大小}=\text{pool\_size}\times\operatorname{sizeof}(Object)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">内存大小</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0044em;vertical-align:-0.31em;"></span><span class="mord text"><span class="mord">pool_size</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm" style="margin-right:0.0778em;">sizeof</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mord mathnormal" style="margin-right:0.0572em;">bj</span><span class="mord mathnormal">ec</span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span></eq></p>
+<p>初始化时需要分别为 <code>ObjectPool</code> 和对象数组申请内存，并检查分配结果。如果第二次分配失败，应释放第一次分配的内存，避免内存泄漏。</p>
+</li>
+<li>
+<p>分配对象 <code>pool_alloc()</code></p>
+<p>通过遍历对象数组查找空闲对象，找到后将其标记为使用中，并返回对象地址。</p>
+<pre><code class="language-c">Object* <span class="hljs-title function_">pool_alloc</span><span class="hljs-params">(ObjectPool* p)</span>
+{
+    <span class="hljs-keyword">if</span> (p == <span class="hljs-literal">NULL</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">NULL</span>;
+
+    <span class="hljs-comment">// 遍历查找空闲对象</span>
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; p-&gt;pool_size; i++)
+    {
+        <span class="hljs-keyword">if</span> (p-&gt;pool[i].is_free == <span class="hljs-number">1</span>)
+        {
+            p-&gt;pool[i].is_free = <span class="hljs-number">0</span>;
+            p-&gt;used_count++;
+
+            <span class="hljs-keyword">return</span> &amp;p-&gt;pool[i];
+        }
+    }
+
+    <span class="hljs-comment">// 对象池已满</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">NULL</span>;
+}
+</code></pre>
+<p>核心逻辑：</p>
+</li>
+<li>
+<p>遍历对象池，查找 <code>is_free == 1</code> 的空闲对象。</p>
+</li>
+<li>
+<p>将其状态修改为 <code>0</code>，同时增加 <code>used_count</code>。</p>
+</li>
+<li>
+<p>返回 <code>&amp;p-&gt;pool[i]</code>，即该对象的地址；如果没有空闲对象，则返回 <code>NULL</code>。</p>
+<p>当前采用顺序遍历方式，单次分配的最坏时间复杂度为 O(n)。</p>
+</li>
+<li>
+<p>回收对象 <code>pool_free()</code></p>
+<p>回收对象只需要将其重新标记为空闲，不调用 <code>free()</code> 释放对象内存。</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">pool_free</span><span class="hljs-params">(ObjectPool* p, Object* obj)</span>
+{
+    <span class="hljs-keyword">if</span> (p == <span class="hljs-literal">NULL</span> || obj == <span class="hljs-literal">NULL</span>) <span class="hljs-keyword">return</span>;
+
+    <span class="hljs-comment">// 检查对象是否属于该池</span>
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; p-&gt;pool_size; i++)
+    {
+        <span class="hljs-keyword">if</span> (obj == &amp;p-&gt;pool[i])
+        {
+            <span class="hljs-comment">// 防止重复回收</span>
+            <span class="hljs-keyword">if</span> (obj-&gt;is_free == <span class="hljs-number">1</span>) <span class="hljs-keyword">return</span>;
+
+            obj-&gt;is_free = <span class="hljs-number">1</span>;
+            p-&gt;used_count--;
+            <span class="hljs-keyword">return</span>;
+        }
+    }
+}
+</code></pre>
+<p>通过对象地址确认其属于当前对象池，并检查是否已被回收，避免重复归还。</p>
+<p><strong>注意</strong>： 对象回收后，其内存仍然保留在对象池中，原有数据也不会自动清空。再次分配时会复用这块内存，必要时应重新初始化对象数据。</p>
+</li>
+<li>
+<p>销毁对象池 <code>pool_destroy()</code></p>
+<p>当整个对象池不再使用时，才真正释放其占用的动态内存。</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">pool_destroy</span><span class="hljs-params">(ObjectPool* p)</span>
+{
+    <span class="hljs-keyword">if</span> (p == <span class="hljs-literal">NULL</span>) <span class="hljs-keyword">return</span>;
+
+    <span class="hljs-comment">// 1. 释放对象数组</span>
+    <span class="hljs-built_in">free</span>(p-&gt;pool);
+
+    <span class="hljs-comment">// 2. 释放对象池结构体</span>
+    <span class="hljs-built_in">free</span>(p);
+}
+</code></pre>
+<p>由于初始化时分配了两块内存，因此销毁时也需要分别释放。销毁后，原先从该池获取的对象指针均不再有效。</p>
+</li>
+</ol>
+<h2 id="sec-4">对象池的创建与使用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>通过创建一个容量为 5 的对象池，演示对象分配、使用、回收与复用的过程。</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 1. 创建容量为5的对象池</span>
+    ObjectPool* pool = pool_init(<span class="hljs-number">5</span>);
+
+    <span class="hljs-keyword">if</span> (pool == <span class="hljs-literal">NULL</span>)
+    {
+        <span class="hljs-built_in">printf</span>(<span class="hljs-string">"对象池创建失败！\n"</span>);
+        <span class="hljs-keyword">return</span> <span class="hljs-number">-1</span>;
+    }
+
+    <span class="hljs-comment">// 2. 分配3个对象</span>
+    Object* obj1 = pool_alloc(pool);
+    Object* obj2 = pool_alloc(pool);
+    Object* obj3 = pool_alloc(pool);
+
+    <span class="hljs-keyword">if</span> (obj1 &amp;&amp; obj2 &amp;&amp; obj3)
+    {
+        <span class="hljs-built_in">printf</span>(<span class="hljs-string">"已使用：%d/5\n"</span>, pool-&gt;used_count);
+
+        <span class="hljs-comment">// 3. 使用对象</span>
+        <span class="hljs-built_in">strcpy</span>(obj1-&gt;data, <span class="hljs-string">"第一个对象"</span>);
+        <span class="hljs-built_in">strcpy</span>(obj2-&gt;data, <span class="hljs-string">"第二个对象"</span>);
+    }
+
+    <span class="hljs-comment">// 4. 回收第1个对象</span>
+    pool_free(pool, obj1);
+    obj1 = <span class="hljs-literal">NULL</span>;
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"已使用：%d/5\n"</span>, pool-&gt;used_count);
+
+    <span class="hljs-comment">// 5. 再次分配，复用刚才的对象</span>
+    Object* obj4 = pool_alloc(pool);
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"已使用：%d/5\n"</span>, pool-&gt;used_count);
+
+    <span class="hljs-comment">// 6. 销毁对象池</span>
+    pool_destroy(pool);
+
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}
+</code></pre>
+<p><img data-no-lazy="" width="759" height="697" src="/media/designing-implementing-object-pool/pool_allocation.png" alt="对象池分配与释放" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-5">对象池的特点与优化<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>特点</strong></th>
+<th><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>内存复用</td>
+<td>对象回收后保留内存，避免频繁调用 malloc/free</td>
+</tr>
+<tr>
+<td>动态管理</td>
+<td>运行时根据需要获取、回收对象</td>
+</tr>
+<tr>
+<td>容量固定</td>
+<td>初始化时确定池容量，池满后无法继续分配</td>
+</tr>
+<tr>
+<td>空间换时间</td>
+<td>预先占用内存，减少运行期间的分配开销</td>
+</tr>
+<tr>
+<td>分配效率</td>
+<td>当前采用顺序遍历，最坏时间复杂度为 O(n)</td>
+</tr>
+</tbody>
+</table>
+<p>优化方向：</p>
+<ul>
+<li>空闲链表： 通过维护空闲对象链表，可以避免每次分配都遍历整个数组，在合适的实现下将分配操作优化为 O(1)。</li>
+<li>线程安全： 多线程环境下，需要通过互斥锁等同步机制保护对象分配、回收和状态更新，避免竞态条件。</li>
+</ul>
+<p>对象池适合频繁创建和回收同类对象的场景，例如游戏子弹、粒子对象、网络连接和嵌入式任务资源管理。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/static-object-arrays-device-management/" class="link">静态对象数组与设备管理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/singleton-pattern-c/" class="link">C 语言单例模式 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">对象池的基本思想</a><a href="#sec-2" data-anchor="sec-2">对象池的数据结构</a><a href="#sec-3" data-anchor="sec-3">对象池的核心函数实现</a><a href="#sec-4" data-anchor="sec-4">对象池的创建与使用</a><a href="#sec-5" data-anchor="sec-5">对象池的特点与优化</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

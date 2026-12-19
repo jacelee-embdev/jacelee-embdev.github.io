@@ -1,0 +1,66 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The YMODEM file transfer sequence · Jace Lee</title><meta name="description" content="Follow a complete exchange between sender and receiver."><meta name="referrer" content="no-referrer"><meta property="og:title" content="The YMODEM file transfer sequence · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/ymodem-file-transfer-sequence/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ymodem-file-transfer-sequence/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ymodem-file-transfer-sequence/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/ymodem-file-transfer-sequence/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>The YMODEM file transfer sequence</h1>
+      <div class="tags"><a href="/en/articles/?tag=YMODEM">YMODEM</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Follow a complete exchange between sender and receiver.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">完整通信流程</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">会话启动与文件信息交换</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">文件数据传输</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">文件结束</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">多文件传输与会话结束</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">完整通信流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">会话启动与文件信息交换<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>YMODEM 由接收方发起。接收方进入等待状态后周期性发送 <code>C</code>，请求发送方使用 CRC16 模式。</p>
+<p>发送方收到 <code>C</code> 后发送当前文件的 Block 0；接收方完成帧校验、文件信息解析和资源检查后回复 <code>ACK</code>，随后再次发送 <code>C</code>，表示可以开始接收文件数据。</p>
+<p>典型过程为：<code>Receiver: C → Sender: Block 0 → Receiver: ACK + C</code></p>
+<p>其中 <code>ACK</code> 和 <code>C</code> 是两个独立字符，可能连续到达，也可能分开发送。</p>
+<h3 id="sec-1-2">文件数据传输<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>文件数据从 Block 1 开始。发送方采用停止—等待方式发送：</p>
+<ol>
+<li>
+<p>发送当前文件数据包。</p>
+</li>
+<li>
+<p>等待接收方 <code>ACK/NAK</code>。</p>
+</li>
+<li>
+<p>收到 ACK 后更新文件偏移和包序号。</p>
+</li>
+<li>
+<p>收到 NAK 或等待超时则原样重发当前数据包。</p>
+</li>
+<li>
+<p>重复以上过程，直到所有有效文件数据发送完成。</p>
+<p>接收端只有在完成帧接收、包序号反码校验、CRC 校验和包序号判断后，才能将新数据写入存储并回复 ACK。</p>
+</li>
+</ol>
+<h3 id="sec-1-3">文件结束<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>文件数据全部发送后，由发送方发送 <code>EOT</code>。</p>
+<p>经典 YMODEM 使用双 EOT 握手：<code>Sender: EOT → Receiver: NAK → Sender: EOT → Receiver: ACK + C</code></p>
+<p>其中，第一个 EOT 用于通知文件数据发送完成；第二个 EOT 完成正式结束确认。接收方确认当前文件完成后重新发送 <code>C</code>，等待下一个文件的 Block 0。</p>
+<p>部分实现采用简化的：<code>Sender: EOT → Receiver: ACK</code></p>
+<p>因此工程实现中应明确采用单 EOT、双 EOT，还是兼容两种方式。</p>
+<h3 id="sec-1-4">多文件传输与会话结束<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>一个 YMODEM 会话可以连续发送多个文件。当前文件 EOT 握手完成后：</p>
+<ul>
+<li>若仍有文件待发送，则发送下一个文件的<strong>非空 Block 0</strong>；</li>
+<li>若所有文件均已发送，则发送<strong>文件名为空的 Block 0</strong>。</li>
+</ul>
+<p>接收端收到空文件名 Block 0 后回复 ACK，整个 YMODEM 会话结束。每个新文件的数据包序号均重新从 Block 1 开始。</p>
+<p>因此完整会话可以概括为：<code>C → Block 0 → ACK + C → Data Blocks → EOT 握手 → Block 0 / Null Block 0</code></p>
+<p>其中：</p>
+<ul>
+<li><strong>Block 0</strong>：开始下一个文件；</li>
+<li><strong>EOT</strong>：结束当前文件；</li>
+<li><strong>Null Block 0</strong>：结束整个会话。</li>
+</ul>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ymodem-packet-format/" class="link">YMODEM packet format <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ymodem-errors-retransmission/" class="link">YMODEM errors and retransmission <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">完整通信流程</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">会话启动与文件信息交换</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">文件数据传输</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">文件结束</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">多文件传输与会话结束</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

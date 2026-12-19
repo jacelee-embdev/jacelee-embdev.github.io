@@ -1,0 +1,134 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>From MCU reset to C runtime initialization · Jace Lee</title><meta name="description" content="Follow the initial stack pointer, reset handler and preparation of the C environment."><meta name="referrer" content="no-referrer"><meta property="og:title" content="From MCU reset to C runtime initialization · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/mcu-reset-c-runtime-initialization/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/mcu-reset-c-runtime-initialization/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/mcu-reset-c-runtime-initialization/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/mcu-reset-c-runtime-initialization/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>From MCU reset to C runtime initialization</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Follow the initial stack pointer, reset handler and preparation of the C environment.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Boot alias 与启动模式</a><a href="#sec-2" data-anchor="sec-2">第一阶段: 硬件复位，获取 MSP 和 Reset_Handler</a><a href="#sec-3" data-anchor="sec-3">第二阶段：执行 Reset_Handler</a><a href="#sec-4" data-anchor="sec-4">第三阶段: C 运行环境初始化</a></details>
+      <div class="reading" lang="zh-CN"><p><img data-no-lazy="" width="3840" height="2160" src="/media/mcu-reset-c-runtime-initialization/mcu_freertos_startup.png.webp" data-original="/media/mcu-reset-c-runtime-initialization/mcu_freertos_startup.png" alt="MCU 与 FreeRTOS 启动及上下文切换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>源文件:<a href="/media/mcu-reset-c-runtime-initialization/mcu_freertos_startup.drawio" download="">MCU 与 FreeRTOS 启动及上下文切换（draw.io 源文件）</a></li>
+</ul>
+<h2 id="sec-1">Boot alias 与启动模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><code>0x0000_0000</code> - <code>0x0007_FFFF</code> 并不是另一块真正的物理存储器，而是启动时的<strong>映射窗口</strong>。</p>
+<p>STM32F411 可将以下存储器映射到 <code>0x0000_0000</code>：</p>
+<table>
+<thead>
+<tr>
+<th>BOOT0</th>
+<th>BOOT1</th>
+<th>启动位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>×（无关）</td>
+<td>Main Flash</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>System Memory</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>SRAM</td>
+</tr>
+</tbody>
+</table>
+<p>System Memory 中是 ST 固化的 Bootloader</p>
+<h2 id="sec-2">第一阶段: 硬件复位，获取 MSP 和 Reset_Handler<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>Boot Alias 与地址映射</p>
+<p>CPU 复位时发起的是对 <code>0x00000000</code> 起始地址的访问。但 STM32 中这段低地址属于 <strong>Boot Alias 区域</strong>，并不是一块独立的物理存储器。根据 Boot 配置，它会映射到:Main Flash / System Memory / SRAM</p>
+<p>通常选择 <strong>Main Flash 启动</strong>，映射关系为:</p>
+<pre><code class="language-text">0x00000000 ~ 0x00000003
+        ↓ 映射
+0x08000000 ~ 0x08000003
+
+0x00000004 ~ 0x00000007
+        ↓ 映射
+0x08000004 ~ 0x08000007
+
+CPU 发出的仍然是对 0x00000000、0x00000004 的地址访问；
+STM32 的地址映射机制再把这次访问重定向到 Main Flash 中对应的实际存储单元。
+</code></pre>
+</li>
+<li>
+<p>执行:读取前两个 Word</p>
+<p>MCU 上电 / Reset 后，Cortex-M 首先读取向量表的前两个 Word：</p>
+<p>0x00000000 ~ 0x00000003 : Initial MSP , 0x00000004 ~ 0x00000007 : Reset_Handler 地址</p>
+<pre><code class="language-text">Reset
+  ↓
+[0x00000000] → MSP  //第 1 个 word：装入 MSP,这里是初始栈顶地址。  
+                                        //Flash 0x08000000 里存着 → 初始 MSP 的值（如 0x2000C000）
+  ↓
+[0x00000004] → PC    //第 2 个 word：装入 PC,这里是Reset_Handler 地址。
+                                        //Flash 0x08000004 里存着 → Reset_Handler 的地址
+  ↓
+Reset_Handler              //PC 随后进入 Reset_Handler
+</code></pre>
+</li>
+</ol>
+<h2 id="sec-3">第二阶段：执行 <code>Reset_Handler</code><button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<pre><code class="language-asm"><span class="hljs-symbol">Reset_Handler</span>    <span class="hljs-meta">PROC</span>                                      <span class="hljs-comment">; 定义 Reset_Handler 过程/函数</span>
+                 <span class="hljs-meta">EXPORT</span>  Reset_Handler [WEAK]     <span class="hljs-comment">; 导出 Reset_Handler；[WEAK] 表示弱定义</span>
+        <span class="hljs-meta">IMPORT</span>   SystemInit                                   <span class="hljs-comment">; 声明 SystemInit 在其他文件中定义</span>
+        <span class="hljs-meta">IMPORT</span>   __main                                        <span class="hljs-comment">; 声明 __main 在 C Runtime 中定义</span>
+
+                 <span class="hljs-keyword">LDR</span>     <span class="hljs-built_in">R0</span>, <span class="hljs-symbol">=SystemInit</span>                       <span class="hljs-comment">; 将 SystemInit 的地址装入 R0</span>
+                 <span class="hljs-keyword">BLX</span>     <span class="hljs-built_in">R0</span>                                            <span class="hljs-comment">; 调用 SystemInit()，执行完后返回</span>
+
+                 <span class="hljs-keyword">LDR</span>     <span class="hljs-built_in">R0</span>, <span class="hljs-symbol">=__main</span>                               <span class="hljs-comment">; 将 __main 的地址装入 R0</span>
+                 <span class="hljs-keyword">BX</span>      <span class="hljs-built_in">R0</span>                                            <span class="hljs-comment">; 跳转到 __main，离开 Reset_Handler</span>
+
+                 <span class="hljs-meta">ENDP</span>                                                  <span class="hljs-comment">; Reset_Handler 过程定义结束</span>
+</code></pre>
+<ol>
+<li>
+<p>执行 1:调用 <code>SystemInit()</code></p>
+<p><code>SystemInit()</code> 负责系统级底层初始化，例如系统时钟基础配置、FPU、向量表位置及其他启动相关寄存器配置。具体内容取决于芯片和工程。</p>
+<p>执行完成后，会返回 <code>Reset_Handler</code>，继续执行后面的代码。</p>
+</li>
+<li>
+<p>执行 2:跳转到 <code>__main</code></p>
+<p><code>__main</code> 是 <strong>C Library / C Runtime 的入口</strong>，不属于 <code>Reset_Handler</code> 本体。</p>
+<p>它不会执行完再返回 <code>Reset_Handler</code>，而是继续进入下一阶段。</p>
+</li>
+</ol>
+<h2 id="sec-4">第三阶段: C 运行环境初始化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>执行 1: 进入 <code>__main</code></p>
+<p>Reset_Handler → __main</p>
+</li>
+<li>
+<p>执行 2: 初始化 <code>.data</code></p>
+<p>对于有初始值的全局变量和静态变量，例如 <code>int a = 10;</code>，它们的初始值在程序烧录后保存在 Flash 中，但程序运行时这些变量需要放在 SRAM 中，因此启动阶段会把对应的 RW Data 从 Flash 搬运到 SRAM 的 <code>.data</code> 区。</p>
+</li>
+<li>
+<p>执行 2:  初始化 <code>.bss</code></p>
+<p>对于未显式初始化的全局变量和静态变量，例如 <code>int b;</code>、<code>static int c;</code>，它们位于 <code>.bss</code> 区。C Runtime 在启动阶段会将这部分 SRAM 区域统一清零，为后续程序运行准备好初始状态</p>
+<p>.bss（ZI-DATA）</p>
+</li>
+<li>
+<p>执行 3: 完成其他 C Runtime 初始化并进入 <code>main()</code></p>
+<p>在完成 <code>.data</code> 搬运和 <code>.bss</code> 清零后，<code>__main</code> 还会继续完成 C Library 所需要的其他运行环境初始化。全部准备完成后，C Runtime 才会调用用户编写的 <code>main()</code>，此时进入 <code>main()</code> 之前的启动流程结束。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mcu-memory-types-variable-placement/" class="link">MCU memory types and variable placement <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/program-sections-heap-stack-flash-sram/" class="link">Program sections, heap and stack in flash and SRAM <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Boot alias 与启动模式</a><a href="#sec-2" data-anchor="sec-2">第一阶段: 硬件复位，获取 MSP 和 Reset_Handler</a><a href="#sec-3" data-anchor="sec-3">第二阶段：执行 Reset_Handler</a><a href="#sec-4" data-anchor="sec-4">第三阶段: C 运行环境初始化</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

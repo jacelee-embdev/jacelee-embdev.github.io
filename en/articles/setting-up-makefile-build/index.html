@@ -1,0 +1,478 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setting up a Makefile build · Jace Lee</title><meta name="description" content="Create a CubeMX project and work through compilation, flashing and debugging."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Setting up a Makefile build · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/setting-up-makefile-build/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/setting-up-makefile-build/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/setting-up-makefile-build/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/setting-up-makefile-build/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
+      <h1>Setting up a Makefile build</h1>
+      <div class="tags"><a href="/en/articles/?tag=Makefile">Makefile</a><span class="minor">7 min read</span></div>
+      
+      <div class="note fallback"><p>Create a CubeMX project and work through compilation, flashing and debugging.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">安装与配置开发环境</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">安装 ARM GCC 工具链</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">安装 GNU Make</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">安装 STM32CubeMX 及固件包</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">安装 VS Code 与 Cortex-Debug</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">安装 SEGGER J-Link 软件包</a><a href="#sec-2" data-anchor="sec-2">使用 STM32CubeMX 创建工程</a><a href="#sec-3" data-anchor="sec-3">编辑与配置工程</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">了解工程目录结构</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">实现 USART1 的 printf 重定向</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">配置 VS Code 构建与调试任务</a><a href="#sec-4" data-anchor="sec-4">编译、烧录与调试验证</a><a href="#sec-5" data-anchor="sec-5">参考结果</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">安装与配置开发环境<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">安装 ARM GCC 工具链<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><strong>下载工具链</strong></p>
+<ul>
+<li>官方地址：<a href="https://xpack-dev-tools.github.io/arm-none-eabi-gcc-xpack/docs/install/" target="_blank" rel="noopener noreferrer">https://xpack-dev-tools.github.io/arm-none-eabi-gcc-xpack/docs/install/</a></li>
+<li>进入 <strong>Release list</strong>，选择所需版本，下载对应操作系统的压缩包。</li>
+</ul>
+</li>
+<li>
+<p><strong>解压与安装</strong></p>
+<ul>
+<li>将压缩包解压到固定的开发工具目录，建议使用非系统盘。</li>
+<li>确认解压后的目录中包含 <code>bin</code> 文件夹。</li>
+</ul>
+</li>
+<li>
+<p><strong>配置环境变量</strong></p>
+<ul>
+<li>打开 Windows <strong>环境变量 → Path → 编辑 → 新建</strong>。</li>
+<li>添加 ARM GCC 工具链的 <code>bin</code> 目录。</li>
+<li>保存配置，重新打开终端。</li>
+</ul>
+</li>
+<li>
+<p><strong>检查安装结果</strong></p>
+<p>在 PowerShell 或 CMD 中执行：</p>
+<pre><code class="language-powershell">arm<span class="hljs-literal">-none-eabi-gcc</span> <span class="hljs-literal">--version</span>
+</code></pre>
+<p>检查编译器路径：</p>
+<pre><code class="language-powershell">where.exe arm<span class="hljs-literal">-none-eabi-gcc</span>
+</code></pre>
+<p>能够正常显示版本信息，且路径指向正确的安装目录，即表示配置成功。</p>
+</li>
+</ol>
+<h3 id="sec-1-2">安装 GNU Make<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><strong>作用：</strong> 读取 Makefile 中的构建规则，自动执行编译、链接及固件生成等操作。</p>
+<ol>
+<li>
+<p><strong>下载 GNU Make</strong></p>
+<ul>
+<li>下载地址：<a href="https://sourceforge.net/projects/ezwinports/" target="_blank" rel="noopener noreferrer">https://sourceforge.net/projects/ezwinports/</a></li>
+<li>进入 <strong>Files</strong>，找到 <code>make-4.4.1-without-guile-w32-bin.zip</code>。</li>
+<li>下载对应的 Windows 压缩包。</li>
+</ul>
+</li>
+<li>
+<p><strong>解压与安装</strong></p>
+<ul>
+<li>将压缩包解压到固定的开发工具目录，建议使用非系统盘。</li>
+<li>确认解压后的目录中包含 <code>bin</code> 文件夹及 <code>make.exe</code>。</li>
+</ul>
+</li>
+<li>
+<p><strong>配置环境变量</strong></p>
+<ul>
+<li>打开 Windows <strong>环境变量 → Path → 编辑 → 新建</strong>。</li>
+<li>添加 GNU Make 的 <code>bin</code> 目录。</li>
+<li>保存配置，重新打开终端。</li>
+</ul>
+</li>
+<li>
+<p><strong>检查安装结果</strong></p>
+<p>在 PowerShell 或 CMD 中执行：</p>
+<p>检查 Make 版本：</p>
+<pre><code class="language-powershell">make <span class="hljs-literal">--version</span>
+</code></pre>
+<p>检查实际安装路径：</p>
+<pre><code class="language-powershell">where.exe make
+</code></pre>
+<p>能够正常显示 GNU Make 版本信息，且路径指向正确的安装目录，即表示安装及环境变量配置成功。</p>
+</li>
+</ol>
+<h3 id="sec-1-3">安装 STM32CubeMX 及固件包<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><strong>下载安装 STM32CubeMX</strong></p>
+<ul>
+<li>官方地址：<a href="https://www.st.com/en/development-tools/stm32cubemx.html" target="_blank" rel="noopener noreferrer">https://www.st.com/en/development-tools/stm32cubemx.html</a></li>
+<li>下载 Windows 安装包，按向导完成安装。</li>
+</ul>
+</li>
+<li>
+<p><strong>安装 STM32H7 固件包</strong></p>
+<ul>
+<li>打开 STM32CubeMX，进入 <strong>Help → Manage embedded software packages</strong>。</li>
+<li>找到 STM32H7 系列，安装工程所需的 STM32CubeH7 固件包。</li>
+<li>也可以在首次生成工程时，根据提示自动下载所需固件包。</li>
+</ul>
+</li>
+</ol>
+<h3 id="sec-1-4">安装 VS Code 与 Cortex-Debug<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><strong>下载安装 VS Code</strong></p>
+<ul>
+<li>官方地址：<a href="https://code.visualstudio.com/" target="_blank" rel="noopener noreferrer">https://code.visualstudio.com/</a></li>
+<li>下载并安装 Windows 对应版本。</li>
+</ul>
+</li>
+<li>
+<p><strong>安装 Cortex-Debug 插件</strong></p>
+<ul>
+<li>打开 VS Code，按 <code>Ctrl + Shift + X</code> 进入扩展市场。</li>
+<li>搜索 <code>Cortex-Debug</code>，安装发布者为 <code>marus25</code> 的插件。</li>
+</ul>
+</li>
+<li>
+<p><strong>检查 ARM GDB</strong></p>
+<p>ARM GDB 通常随 xPack ARM GCC 工具链安装，在 PowerShell 中执行：</p>
+<pre><code class="language-powershell">arm<span class="hljs-literal">-none-eabi-gdb</span> <span class="hljs-literal">--version</span>
+</code></pre>
+</li>
+</ol>
+<h3 id="sec-1-5">安装 SEGGER J-Link 软件包<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><strong>下载安装 J-Link</strong></p>
+<ul>
+<li>官方地址：<a href="https://www.segger.com/downloads/jlink/" target="_blank" rel="noopener noreferrer">https://www.segger.com/downloads/jlink/</a></li>
+<li>下载 J-Link Software and Documentation Pack，安装到固定目录。</li>
+</ul>
+</li>
+<li>
+<p><strong>确认所需工具</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>工具</strong></th>
+<th><strong>用途</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JLink.exe</td>
+<td>J-Link Commander，执行手动烧录</td>
+</tr>
+<tr>
+<td>JLinkGDBServerCL.exe</td>
+<td>GDB Server 命令行版本，用于 VS Code 在线调试</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>检查安装结果</strong></p>
+<p>在 PowerShell 中执行：</p>
+<pre><code class="language-powershell">&amp; <span class="hljs-string">"&lt;J-Link安装目录&gt;\JLinkGDBServerCL.exe"</span> <span class="hljs-literal">-version</span>
+</code></pre>
+<p>将路径替换为实际安装目录。能正常显示版本信息即可，不必强制配置 PATH。</p>
+<p>本工程使用 J-Link，不需要额外安装 OpenOCD。</p>
+</li>
+</ol>
+<h2 id="sec-2">使用 STM32CubeMX 创建工程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>创建 STM32H757XIH6 工程</strong></p>
+</li>
+<li>
+<p><strong>配置系统时钟与供电</strong></p>
+<ol>
+<li>配置 RCC 外部时钟源</li>
+<li>配置系统时钟树</li>
+<li>配置 PWR 供电</li>
+</ol>
+</li>
+<li>
+<p><strong>配置系统与调试接口</strong></p>
+<ol>
+<li>配置 SYS</li>
+<li>配置 SWD 调试接口</li>
+</ol>
+</li>
+<li>
+<p><strong>配置 USART1 串口</strong></p>
+</li>
+<li>
+<p><strong>配置 Project Manager 并生成工程</strong></p>
+<ol>
+<li>Project</li>
+<li>Code Generator</li>
+<li>Advanced Settings</li>
+</ol>
+</li>
+<li>
+<p><strong>生成工程</strong></p>
+</li>
+</ol>
+<h2 id="sec-3">编辑与配置工程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-3-1">了解工程目录结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>使用 VS Code 打开 STM32CubeMX 生成的工程根目录，确认各核心文件及构建入口。主要目录如下：</p>
+<pre><code class="language-text">工程根目录/
+├── CM7/
+│   └── Core/
+├── CM4/
+│   └── Core/
+├── Common/
+├── Drivers/
+├── Makefile/
+│   ├── Makefile
+│   ├── CM7/
+│   │   └── Makefile
+│   └── CM4/
+│       └── Makefile
+└── .vscode/
+    ├── tasks.json
+    └── launch.json
+</code></pre>
+<p>其中，CM7 和 CM4 分别保存两个内核的代码；Makefile 目录负责构建；<code>.vscode</code> 用于管理自动编译与调试配置。</p>
+<h3 id="sec-3-2">实现 USART1 的 printf 重定向<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><strong>添加串口重定向函数</strong></p>
+<p>打开 <code>CM7/Core/Src/usart.c</code>，在用户代码区域添加 <code>&lt;stdio.h&gt;</code>，并实现以下函数：</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> __io_putchar(<span class="hljs-type">int</span> ch)
+{
+    <span class="hljs-type">uint8_t</span> data = (<span class="hljs-type">uint8_t</span>)ch;
+    HAL_UART_Transmit(&amp;huart1, &amp;data, <span class="hljs-number">1</span>, HAL_MAX_DELAY);
+    <span class="hljs-keyword">return</span> ch;
+}
+</code></pre>
+</li>
+<li>
+<p><strong>添加串口测试代码</strong></p>
+<p>在 <code>CM7/Core/Src/main.c</code> 中包含 <code>&lt;stdio.h&gt;</code>，确保 USART1 已初始化，并在主循环中添加：</p>
+<pre><code class="language-c"><span class="hljs-built_in">printf</span>(<span class="hljs-string">"[CM7] System Running...\r\n"</span>);
+HAL_Delay(<span class="hljs-number">1000</span>);
+</code></pre>
+</li>
+</ol>
+<p>修改应放在 CubeMX 的 <code>USER CODE</code> 区域，避免重新生成代码时丢失。</p>
+<h3 id="sec-3-3">配置 VS Code 构建与调试任务<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><strong>配置 VS Code 的 tasks.json</strong></p>
+<p>在工程根目录创建 <code>.vscode/tasks.json</code>，用于调用 GNU Make 自动编译工程。配置三个构建任务：</p>
+<table>
+<thead>
+<tr>
+<th><strong>任务</strong></th>
+<th><strong>编译命令</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build CM7</td>
+<td>make -C Makefile/CM7 -j6</td>
+</tr>
+<tr>
+<td>Build CM4</td>
+<td>make -C Makefile/CM4 -j6</td>
+</tr>
+<tr>
+<td>Build All</td>
+<td>make -C Makefile -j6</td>
+</tr>
+</tbody>
+</table>
+<p>配置示例：</p>
+<pre><code class="language-json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"version"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"2.0.0"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"tasks"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"label"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Build CM7"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"shell"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"command"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"make"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"args"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"-C"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"Makefile/CM7"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"-j6"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"problemMatcher"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"$gcc"</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"label"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Build CM4"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"shell"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"command"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"make"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"args"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"-C"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"Makefile/CM4"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"-j6"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"problemMatcher"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"$gcc"</span><span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"label"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Build All"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"shell"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"command"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"make"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"args"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"-C"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"Makefile"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"-j6"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"problemMatcher"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"$gcc"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"group"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">"kind"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"build"</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">"isDefault"</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+<p>其中，<code>Build All</code> 设置为默认构建任务，后续可通过 <code>Ctrl + Shift + B</code> 执行双核工程编译。</p>
+</li>
+<li>
+<p><strong>配置 VS Code 的 launch.json</strong></p>
+<p>在 <code>.vscode/launch.json</code> 中配置 Cortex-Debug，连接 ARM GDB 和 J-Link GDB Server。以 Cortex-M7 为例：</p>
+<pre><code class="language-json"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"version"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"0.2.0"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"configurations"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">"name"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"STM32H757 - Cortex-M7"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"cortex-debug"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"request"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"launch"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"cwd"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"${workspaceFolder}"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"servertype"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"jlink"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"serverpath"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"&lt;J-Link安装目录&gt;/JLinkGDBServerCL.exe"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"gdbPath"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"arm-none-eabi-gdb"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"device"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"STM32H757XI_M7"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"interface"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"swd"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"executable"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"${workspaceFolder}/Makefile/CM7/build/STM32H757XIH6_CM7.elf"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"runToEntryPoint"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"main"</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">"preLaunchTask"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Build CM7"</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+<p>其中，<code>serverpath</code> 应替换为实际安装路径，<code>executable</code> 应指向对应内核的 ELF 文件。</p>
+<p><code>preLaunchTask</code> 用于在 F5 调试前自动调用构建任务；如果不需要此功能，可以省略。当前配置以 Cortex-M7 为主，后续可单独增加 Cortex-M4 的调试入口。</p>
+</li>
+</ol>
+<h2 id="sec-4">编译、烧录与调试验证<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>编译 Makefile 工程</strong></p>
+<p>在 VS Code 中按 <code>Ctrl + Shift + B</code>，执行默认的 <code>Build All</code> 构建任务；也可以在工程根目录终端执行：</p>
+<pre><code class="language-powershell">make <span class="hljs-literal">-C</span> Makefile <span class="hljs-literal">-j6</span>
+</code></pre>
+<p>检查 CM7、CM4 对应的 <code>build</code> 目录，确认生成 ELF、HEX、BIN 固件文件。</p>
+<p>GNU Make 支持增量构建，未发生变化时不需要重复编译全部源文件。</p>
+</li>
+<li>
+<p><strong>连接 J-Link 与开发板</strong></p>
+<p>开发板独立供电，使用 J-Link 的 SWD 接口连接 STM32H757XIH6。标准 20-pin J-Link 接线如下：</p>
+<table>
+<thead>
+<tr>
+<th><strong>J-Link 引脚</strong></th>
+<th><strong>开发板信号</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pin 1：VTref</td>
+<td>3.3V</td>
+</tr>
+<tr>
+<td>Pin 4：GND</td>
+<td>GND</td>
+</tr>
+<tr>
+<td>Pin 7：SWDIO</td>
+<td>PA13</td>
+</tr>
+<tr>
+<td>Pin 9：SWCLK</td>
+<td>PA14</td>
+</tr>
+</tbody>
+</table>
+<p>本次采用四线 SWD，暂不连接 NRST、SWO。实际接线前，应核对调试器与开发板的接口方向及引脚定义。</p>
+</li>
+<li>
+<p><strong>使用 J-Link Commander 烧录固件</strong></p>
+<ol>
+<li>
+<p><strong>烧录 Cortex-M7</strong></p>
+<p>在 PowerShell 中执行：</p>
+<pre><code class="language-powershell">&amp; <span class="hljs-string">"&lt;J-Link安装目录&gt;\JLink.exe"</span> <span class="hljs-literal">-device</span> STM32H757XI_M7 <span class="hljs-literal">-if</span> SWD <span class="hljs-literal">-speed</span> <span class="hljs-number">1000</span> <span class="hljs-literal">-autoconnect</span> <span class="hljs-number">1</span>
+</code></pre>
+<p>进入 <code>J-Link&gt;</code> 后，执行：</p>
+<pre><code class="language-text">loadfile &lt;CM7的ELF完整路径&gt;
+</code></pre>
+</li>
+<li>
+<p><strong>烧录 Cortex-M4</strong></p>
+<p>退出当前 J-Link 会话，将设备名称改为 <code>STM32H757XI_M4</code>，重新连接后执行：</p>
+<pre><code class="language-text">loadfile &lt;CM4的ELF完整路径&gt;
+</code></pre>
+</li>
+</ol>
+<p>本工程两个内核的 Flash 起始地址分别为：</p>
+<table>
+<thead>
+<tr>
+<th><strong>内核</strong></th>
+<th><strong>Flash 起始地址</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cortex-M7</td>
+<td>0x08000000</td>
+</tr>
+<tr>
+<td>Cortex-M4</td>
+<td>0x08100000</td>
+</tr>
+</tbody>
+</table>
+<p>烧录 ELF 时，J-Link 根据文件中的地址信息执行写入。两个内核分别烧录，不需要全片擦除。</p>
+</li>
+<li>
+<p><strong>通过串口助手查看日志</strong></p>
+<ol>
+<li>重新启动开发板，连接板载 COM USB 转串口接口。</li>
+<li>打开串口助手，选择开发板对应的 COM 端口。</li>
+<li>设置通信参数：<code>115200、8N1</code>，关闭流控。</li>
+<li>查看 Cortex-M7 的周期性 <code>printf</code> 日志输出。</li>
+</ol>
+<p>本开发板原理图中使用 CH340X 作为 USB 转串口芯片，连接 USART1 的 PA9、PA10。实际使用时应确保相应元件已焊装，电脑已识别串口设备。</p>
+</li>
+<li>
+<p><strong>使用 Cortex-Debug 进行在线调试</strong></p>
+<ol>
+<li>在 VS Code 中选择 Cortex-M7 调试配置，按 <code>F5</code> 启动调试。</li>
+<li>Cortex-Debug 调用 ARM GDB 与 J-Link GDB Server，加载 ELF 并进入 <code>main()</code>。</li>
+<li>验证断点暂停、单步执行、继续运行以及变量查看功能。</li>
+</ol>
+<p>常用快捷键：</p>
+<table>
+<thead>
+<tr>
+<th><strong>操作</strong></th>
+<th><strong>快捷键</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>启动 / 继续运行</td>
+<td>F5</td>
+</tr>
+<tr>
+<td>单步跳过</td>
+<td>F10</td>
+</tr>
+<tr>
+<td>单步进入</td>
+<td>F11</td>
+</tr>
+<tr>
+<td>单步跳出</td>
+<td>Shift + F11</td>
+</tr>
+<tr>
+<td>停止调试</td>
+<td>Shift + F5</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<p>本次已完成 Cortex-M7 的串口输出与在线调试验证。Cortex-M4 已完成编译和烧录，其独立运行验证及双核联合调试可在后续开发中补充。</p>
+<h2 id="sec-5">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/h757-makefile/">STM32H757 Makefile build</a></h3><p class="minor">Verify a Makefile build through UART logging.</p></div><div class="targets link"><a href="/en/labs/h757-makefile/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/002_STM32H757XIH6_Makefile_UART_Log" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/002_STM32H757XIH6_Makefile_UART_Log" target="_blank" rel="noopener noreferrer">002_STM32H757XIH6_Makefile_UART_Log</a></p>
+<p>工程基于 <strong>STM32H757XIH6 双核微控制器</strong>，使用 STM32CubeMX 生成 Makefile 工程，采用 <strong>ARM GCC + GNU Make + VS Code</strong> 作为编译与开发环境，并通过 <strong>J-Link + Cortex-Debug</strong> 实现固件烧录、断点调试、单步执行等功能。</p>
+<p>同时，完成 Cortex-M7 内核的 <strong>USART1 串口配置与 printf 重定向</strong>，实现串口日志（UART Log）输出。工程已完成双核固件编译与烧录，并验证 Cortex-M7 的串口通信及在线调试功能，可作为后续嵌入式开发的基础工程。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/build-artifacts-optimization-mk-files/" class="link">Build artifacts, optimization and .mk files <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/makefile-syntax/" class="link">Makefile syntax <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">安装与配置开发环境</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">安装 ARM GCC 工具链</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">安装 GNU Make</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">安装 STM32CubeMX 及固件包</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">安装 VS Code 与 Cortex-Debug</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">安装 SEGGER J-Link 软件包</a><a href="#sec-2" data-anchor="sec-2">使用 STM32CubeMX 创建工程</a><a href="#sec-3" data-anchor="sec-3">编辑与配置工程</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">了解工程目录结构</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">实现 USART1 的 printf 重定向</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">配置 VS Code 构建与调试任务</a><a href="#sec-4" data-anchor="sec-4">编译、烧录与调试验证</a><a href="#sec-5" data-anchor="sec-5">参考结果</a><b>Labs</b><a href="/en/labs/h757-makefile/">STM32H757 Makefile build</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

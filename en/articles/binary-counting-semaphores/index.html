@@ -1,0 +1,444 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Binary and counting semaphores · Jace Lee</title><meta name="description" content="Compare a single event signal with a count of available resources."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Binary and counting semaphores · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/binary-counting-semaphores/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/binary-counting-semaphores/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/binary-counting-semaphores/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/binary-counting-semaphores/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>Binary and counting semaphores</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">6 min read</span></div>
+      
+      <div class="note fallback"><p>Compare a single event signal with a count of available resources.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#s6-1" data-anchor="s6-1">6.1　信号量概述</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">为什么要引入信号量？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">信号量的本质：特殊的“变量”</a><a href="#s6-2" data-anchor="s6-2">6.2　信号量的基本操作</a><a href="#s6-3" data-anchor="s6-3">6.3　二值信号量</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">二值信号量的概念</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">工作机制</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">二值信号量 API</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">二值信号量 API 实验</a><a href="#s6-4" data-anchor="s6-4">6.4　计数型信号量</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">计数型信号量的概念</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">工作机制</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">计数型信号量 API</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">计数型信号量 API 实验</a></details>
+      <div class="reading" lang="zh-CN">
+<h2 id="s6-1">6.1　信号量概述<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">为什么要引入信号量？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在多任务系统中，任务多了，彼此之间就会产生两种关系：</p>
+<ul>
+<li>
+<p><strong>协作</strong>：一个任务完成了某件事，需要告诉另一个任务“你可以开始了”。</p>
+</li>
+<li>
+<p><strong>竞争</strong>：多个任务都想抢同一个硬件资源（比如同一个串口或 SPI 总线）。</p>
+</li>
+</ul>
+<p>为了处理这些关系，避免数据混乱，信号量就成了最重要的<strong>同步机制</strong>之一。</p>
+<h3 id="sec-1-2">信号量的本质：特殊的“变量”<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>你可以把信号量理解为一种特殊的<strong>数据结构</strong>：</p>
+<ul>
+<li>
+<p><strong>内核实现</strong>：在 FreeRTOS 中，它是基于<strong>队列</strong>实现的。</p>
+</li>
+<li>
+<p><strong>与普通队列的区别</strong>：普通队列用来传数据（比如传一个结构体），但信号量的“队列项长度为零”。</p>
+</li>
+<li>
+<p><strong>功能</strong>：它<strong>不传递实际数据</strong>.它只用一个“计数值”来代表两件事：</p>
+<ol>
+<li>
+<p>资源是否可用（还有没有位置）？</p>
+</li>
+<li>
+<p>事件是否发生（发生了几次）？</p>
+</li>
+</ol>
+</li>
+</ul>
+
+<h2 id="s6-2">6.2　信号量的基本操作<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>信号量的基本操作仅包含“获取”与“释放”两种状态切换：</p>
+<ul>
+<li>
+<p><strong>创建 (Create)</strong></p>
+<ul>
+<li>
+<p>执行动作：在内存中初始化信号量，并设定初始计数值</p>
+</li>
+<li>
+<p>结果：返回信号量句柄 (Handle)，作为后续操作的唯一凭证</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>获取 （Take）</strong> — 消费端</p>
+<ul>
+<li>
+<p>执行动作：信号量计数值 <strong>-1</strong>.</p>
+</li>
+<li>
+<p>结果：若计数值为 0，尝试获取的任务将进入<strong>阻塞状态</strong>，直到有其他任务或中断释放信号量。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>释放 （Give）</strong> — 生产端</p>
+<ul>
+<li>
+<p>执行动作：信号量计数值 <strong>+1</strong>.</p>
+</li>
+<li>
+<p>结果：增加资源可用性，并唤醒正在等待该信号量的任务。</p>
+</li>
+</ul>
+</li>
+</ul>
+<p><img data-no-lazy="" width="1024" height="285" src="/media/binary-counting-semaphores/binary_semaphore_give_take.png" alt="任务与中断服务程序释放和获取二值信号量的流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s6-3">6.3　二值信号量<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/binary-semaphore/">Binary semaphore</a></h3><p class="minor">Use two buttons to give and take a semaphore.</p></div><div class="targets link"><a href="/en/labs/binary-semaphore/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/010_Binary_Semaphore" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-3-1">二值信号量的概念<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-3-1-1">二值信号量的本质<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>二值信号量不仅仅是一个“标志位”，在 FreeRTOS 的底层实现中，它的<strong>本质是一个长度为 1、消息大小为 0 的特殊消息队列</strong></p>
+<ul>
+<li>
+<p><strong>状态：</strong> 只有 <strong>0（无效）</strong> 和 <strong>1（有效）</strong></p>
+</li>
+<li>
+<p><strong>特点：</strong> 它不关心队列里存了什么数据（因为大小为 0），它只关心队列是 <strong>空（0）</strong> 还是 <strong>满（1）</strong></p>
+</li>
+</ul>
+<h4 id="sec-3-1-2">二值信号量的作用：同步（Synchronization）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>这是二值信号量最主要的应用场景，用于实现<strong>任务与任务</strong>或<strong>任务与中断</strong>之间的配合。</p>
+<p><strong>典型案例：串口接收数据</strong></p>
+<ul>
+<li>
+<p><strong>任务 A（处理者）：</strong> 处于“等待信号量”状态。如果不领到通行证，它就一直<strong>阻塞</strong>，不消耗 CPU 资源。</p>
+</li>
+<li>
+<p><strong>中断（通知者）：</strong> 当串口硬件接收到数据触发中断时，中断服务函数立即 <strong>释放（Give）</strong> 一个信号量。</p>
+</li>
+<li>
+<p><strong>结果：</strong> 任务 A 瞬间被唤醒，从阻塞态进入就绪态，开始处理数据。</p>
+</li>
+</ul>
+<h3 id="sec-3-2">工作机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>这是二值信号量与互斥信号量（Mutex）的<strong>本质区别</strong>：</p>
+<ul>
+<li>
+<p>二值信号量<strong>没有</strong>优先级继承机制。</p>
+</li>
+<li>
+<p>如果一个低优先级任务持有了信号量，而高优先级任务也在等，可能会出现“优先级翻转”问题，这需要开发者在设计时自行处理。</p>
+</li>
+</ul>
+<h4 id="sec-3-2-1">阻塞与非阻塞<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<ul>
+<li>
+<p>任务在获取信号量时，可以设置 <strong>阻塞时间（xBlockTime）</strong>.</p>
+</li>
+<li>
+<p>如果设为 <code>portMAX_DELAY</code>，任务会死等直到拿到信号量。</p>
+</li>
+<li>
+<p>如果设置具体拍数（Ticks），超时后任务会自动恢复执行并返回失败。</p>
+</li>
+</ul>
+<h3 id="sec-3-3">二值信号量 API<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-3-3-1">创建二值信号量（<code>xSemaphoreCreateBinary</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>用于动态创建一个二值信号量, 常用于任务间或任务与中断间的同步机制</p>
+<p><strong>初始状态</strong>：默认无效（0），需手动释放后方可获取</p>
+<pre><code class="language-c">SemaphoreHandle_t <span class="hljs-title function_">xSemaphoreCreateBinary</span><span class="hljs-params">( <span class="hljs-type">void</span> )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：无</p>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>建成功返回信号量句柄</p>
+</li>
+<li>
+<p>若由于内存不足导致创建失败, 则返回 <code>NULL</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configSUPPORT_DYNAMIC_ALLOCATION</code> 配置为 <code>1</code>(默认为 <code>1</code>)</li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-3-2">释放信号量（<code>xSemaphoreGive</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>释放之前获取的信号量, 从而解除因等待该信号量而阻塞的任务</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xSemaphoreGive</span><span class="hljs-params">( SemaphoreHandle_t xSemaphore )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xSemaphore</code>: 需要释放的信号量的句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>释放成功返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>如果信号量已经可用(处于满状态)或发生其他错误, 则返回 <code>pdFALSE</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-3-3">获取信号量（<code>xSemaphoreTake</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>获取指定的信号量, 如果当前信号量不可用(为空), 则会将调用的任务置于阻塞状态等待指定的时长</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xSemaphoreTake</span><span class="hljs-params">( SemaphoreHandle_t xSemaphore,
+                                                     TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xSemaphore</code>: 需要获取的信号量的句柄</p>
+</li>
+<li>
+<p><code>TicksToWait</code>: 设定的最大阻塞等待时间(单位为时钟节拍 <code>Tick</code>). 传入 <code>portMAX_DELAY</code> 可使任务无限期等待</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功获取到信号量返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>等待超时仍未获取到信号量返回 <code>pdFALSE</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li>若要使用 <code>portMAX_DELAY</code> 进行无限期阻塞, 必须在 <code>FreeRTOSConfig.h</code> 中将宏 <code>INCLUDE_vTaskSuspend</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-3-4">在中断中获取信号量（<code>xSemaphoreTakeFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><code>xSemaphoreTake</code> 的中断安全版本, 专门用于在中断服务例程(ISR)内部获取信号量</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xSemaphoreTakeFromISR</span><span class="hljs-params">( SemaphoreHandle_t xSemaphore, 
+                                                                BaseType_t *pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xSemaphore</code>: 需要获取的信号量的句柄</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>: 若该 API 唤醒了更高优先级的任务, 系统会自动将该指针指向的变量设为 <code>pdTRUE</code>(提示在中断退出前进行上下文切换)</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>成功获取到信号量返回 <code>pdTRUE</code></p>
+</li>
+<li>
+<p>未能获取到信号量返回 <code>pdFALSE</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h4 id="sec-3-3-5">获取信号量计数值（<code>uxSemaphoreGetCount</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>用于查询并返回指定信号量当前的计数值</p>
+<pre><code class="language-c">UBaseType_t <span class="hljs-title function_">uxSemaphoreGetCount</span><span class="hljs-params">( SemaphoreHandle_t xSemaphore )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xSemaphore</code>: 需要查询的信号量的句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>返回该信号量的当前计数值（对于二值信号量，返回值只能是 <code>0</code> 或 <code>1</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项:无</strong></p>
+</li>
+</ul>
+<h3 id="sec-3-4">二值信号量 API 实验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/010_Binary_Semaphore" target="_blank" rel="noopener noreferrer">010</a> 用两个按键分别执行 <code>xSemaphoreGive</code> 和 <code>xSemaphoreTake</code>。连续按两次释放键，再按获取键，观察每次调用的返回值。</p>
+
+<h2 id="s6-4">6.4　计数型信号量<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/counting-semaphore/">Counting semaphore</a></h3><p class="minor">Track a semaphore count between zero and five.</p></div><div class="targets link"><a href="/en/labs/counting-semaphore/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/011_Counting_Semaphore" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-4-1">计数型信号量的概念<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-4-1-1">什么是计数型信号量？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>简单来说，计数型信号量就是“加强版的二值信号量”。</p>
+<ul>
+<li>
+<p><strong>二值信号量</strong>：只有 0 和 1 两种状态，像个开关。</p>
+</li>
+<li>
+<p><strong>计数型信号量</strong>：它的计数值可以在 <strong>0</strong> 到<strong>预设的最大值</strong>之间变化。你可以把它看作一个共享的“计数器”。</p>
+</li>
+</ul>
+<h4 id="sec-4-1-2">它的作用是？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<ul>
+<li>
+<p><strong>量化资源</strong>：不仅能同步信号，还能明确告知当前<strong>可用资源的具体数量</strong>.</p>
+</li>
+<li>
+<p><strong>缓冲事件</strong>：在事件产生频率高于处理频率时，起到<strong>记录积压事件</strong>的作用，防止信号丢失。</p>
+</li>
+</ul>
+<h3 id="sec-4-2">工作机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-4-2-1">资源管理场景<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>此场景下，信号量代表了某种有限的共享资源（如多个相同的串口、内存块或停车位）。</p>
+<ul>
+<li>
+<p><strong>初始化</strong>：初始计数值通常设为 <strong>最大资源数</strong>.</p>
+</li>
+<li>
+<p><strong>获取资源</strong>：任务调用 <code>xSemaphoreTake</code>，计数值减 1.若减至 0，后续任务进入 <code>Blocked</code> 状态。</p>
+</li>
+<li>
+<p><strong>释放资源</strong>：任务调用 <code>xSemaphoreGive</code> 归还资源，计数值加 1.</p>
+</li>
+</ul>
+<h4 id="sec-4-2-2">事件计数场景<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>此场景常用于中断与任务之间的同步，记录中断发生的次数。</p>
+<ul>
+<li>
+<p><strong>初始化</strong>：初始计数值通常设为 0.</p>
+</li>
+<li>
+<p><strong>生产事件</strong>：每当特定事件（如 <code>UART</code> 接收）发生，调用 <code>xSemaphoreGive</code> 使计数值加 1.</p>
+</li>
+<li>
+<p><strong>处理（消费）事</strong>件：后台处理任务通过 <code>xSemaphoreTake</code> 获取信号量。只要值大于 0，任务就能持续提取并处理事件。</p>
+</li>
+</ul>
+<h4 id="sec-4-2-3">底层实现原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>在 FreeRTOS 内核中，计数型信号量本质上是<strong>不带数据存储空间的队列</strong></p>
+<ul>
+<li>
+<p><strong>结构基础</strong>：完全基于<strong>消息队列结构</strong>实现。</p>
+</li>
+<li>
+<p><strong>数量映射</strong>：队列的<strong>长度</strong>对应信号量的 <code>最大计数值</code>.</p>
+</li>
+<li>
+<p><strong>计数值存储</strong>：使用成员变量 <code>uxMessagesWaiting</code> 来存储<strong>当前计数值</strong>.</p>
+</li>
+<li>
+<p><strong>操作</strong>：</p>
+<ul>
+<li>
+<p><strong>获取信号量</strong>：本质上就是<strong>消费队列项</strong>.</p>
+</li>
+<li>
+<p><strong>释放信号量</strong>：本质上就是<strong>生产队列项</strong>.</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-4-3">计数型信号量 API<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>与二值信号量相比，计数型信号量除了创建 API 的名称与参数不同以及查询 API 的返回值不同外，其后续 <code>Give</code>、<code>Take</code> 及 <code>ISR</code> 接口的名称、参数及返回值均保持一致。</p>
+<h4 id="sec-4-3-1">创建计数型信号量（<code>xSemaphoreCreateCounting</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>动态创建一个计数型信号量, 并返回该信号量的句柄。</p>
+<pre><code class="language-c">SemaphoreHandle_t <span class="hljs-title function_">xSemaphoreCreateCounting</span><span class="hljs-params">( UBaseType_t uxMaxCount, 
+                                                                                    UBaseType_t uxInitialCount )</span>;
+</code></pre>
+<ul>
+<li>
+<p>参数</p>
+<ul>
+<li>
+<p><code>uxMaxCount</code>：<strong>最大计数值</strong></p>
+</li>
+<li>
+<p><code>uxInitialCount</code>：<strong>初始计数值</strong></p>
+</li>
+</ul>
+</li>
+<li>
+<p>返回值</p>
+<ul>
+<li>
+<p><code>NULL</code>：内存堆栈不足，<strong>创建失败</strong></p>
+</li>
+<li>
+<p><code>非 NULL</code>：信号量<strong>创建成功</strong>，返回其句柄</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_COUNTING_SEMAPHORES</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+<li>
+<p>释放信号量（<code>xSemaphoreGive</code>）和获取信号量（<code>xSemaphoreTake</code>）的用法与二值信号量一致。</p>
+</li>
+</ul>
+<h4 id="sec-4-3-2">获取信号量计数值（<code>uxSemaphoreGetCount</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>获取并返回指定信号量的当前计数值</p>
+<pre><code class="language-c">UBaseType_t <span class="hljs-title function_">uxSemaphoreGetCount</span><span class="hljs-params">( SemaphoreHandle_t xSemaphore )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xSemaphore</code>：待查询的信号量句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li><strong>计数型信号量</strong>：返回当前的计数值（即 <code>uxMessagesWaiting</code> 的当前值</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项:无</strong></p>
+</li>
+</ul>
+<h3 id="sec-4-4">计数型信号量 API 实验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/011_Counting_Semaphore" target="_blank" rel="noopener noreferrer">011</a> 将最大计数设为 5，初始计数设为 0。用按键释放或获取信号量，观察 <code>uxSemaphoreGetCount</code> 的读数，并检查计数到达上限和下限时的返回值。</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/010_Binary_Semaphore" target="_blank" rel="noopener noreferrer">010_Binary_Semaphore</a></td>
+<td>用两个按键分别释放和获取二值信号量</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/010_Binary_Semaphore/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/010_Binary_Semaphore/Drivers/BSP/freertos_test/freertos_test.c#L37" title="key_monitor_task" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/010_Binary_Semaphore/Drivers/BSP/freertos_test/freertos_test.c#L87" title="app_freertos_test_init" target="_blank" rel="noopener noreferrer">app_freertos_test_init</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/011_Counting_Semaphore" target="_blank" rel="noopener noreferrer">011_Counting_Semaphore</a></td>
+<td>创建初值为 0、上限为 5 的计数型信号量，观察收发后的计数</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/011_Counting_Semaphore/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/011_Counting_Semaphore/Drivers/BSP/freertos_test/freertos_test.c#L41" title="key_monitor_task" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/011_Counting_Semaphore/Drivers/BSP/freertos_test/freertos_test.c#L94" title="app_freertos_test_init" target="_blank" rel="noopener noreferrer">app_freertos_test_init</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-queues/" class="link">Queues in FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mutexes-priority-inversion/" class="link">Mutexes and priority inversion <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#s6-1" data-anchor="s6-1">6.1　信号量概述</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">为什么要引入信号量？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">信号量的本质：特殊的“变量”</a><a href="#s6-2" data-anchor="s6-2">6.2　信号量的基本操作</a><a href="#s6-3" data-anchor="s6-3">6.3　二值信号量</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">二值信号量的概念</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">工作机制</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">二值信号量 API</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">二值信号量 API 实验</a><a href="#s6-4" data-anchor="s6-4">6.4　计数型信号量</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">计数型信号量的概念</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">工作机制</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">计数型信号量 API</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">计数型信号量 API 实验</a><b>Labs</b><a href="/en/labs/binary-semaphore/">Binary semaphore</a><a href="/en/labs/counting-semaphore/">Counting semaphore</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

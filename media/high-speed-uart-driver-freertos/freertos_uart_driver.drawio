@@ -1,0 +1,157 @@
+<mxfile host="Electron" agent="Codex">
+  <diagram id="freertos-high-speed-uart" name="总体架构">
+    <mxGraphModel dx="1700" dy="989" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=28;fontStyle=1;fontColor=#1D1D1F;" value="FreeRTOS 下高速串口驱动框架" vertex="1">
+          <mxGeometry height="42" width="1169" y="18" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=13;fontColor=#6E6E73;" value="&lt;font style=&quot;font-size:14px;color:#3A3A3C&quot;&gt;&lt;b&gt;— 基于显式双 Buffer + 原地解包&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#6E6E73&quot;&gt;UART + DMA 持续接收，线程 A 生产接收块消息，线程 B 解包并提取 Payload，APP 负责消费&lt;/font&gt;" vertex="1">
+          <mxGeometry height="44" width="900" x="134" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="hardware-layer" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FAFAFA;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="160" width="1109" x="30" y="105" as="geometry" />
+        </mxCell>
+        <mxCell id="hardware-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#1D1D1F;" value="硬件层" vertex="1">
+          <mxGeometry height="28" width="120" x="52" y="119" as="geometry" />
+        </mxCell>
+        <mxCell id="uart" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.5;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#1D1D1F;" value="UART 外设&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#6E6E73&quot;&gt;RX / FIFO 接收字节流&lt;/font&gt;" vertex="1">
+          <mxGeometry height="66" width="190" x="92" y="167" as="geometry" />
+        </mxCell>
+        <mxCell id="dma" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.5;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#1D1D1F;" value="DMA&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#6E6E73&quot;&gt;UART → Buffer，减少 CPU 搬运&lt;/font&gt;" vertex="1">
+          <mxGeometry height="66" width="200" x="374" y="167" as="geometry" />
+        </mxCell>
+        <mxCell id="cpu" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.5;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#1D1D1F;" value="CPU&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#6E6E73&quot;&gt;执行 ISR 与 FreeRTOS 线程&lt;/font&gt;" vertex="1">
+          <mxGeometry height="66" width="200" x="754" y="167" as="geometry" />
+        </mxCell>
+        <mxCell id="buffer-layer" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FAFAFA;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="455" width="380" x="30" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="buffer-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#1D1D1F;" value="接收 Buffer 池 · 双缓冲与环形扩展" vertex="1">
+          <mxGeometry height="28" width="330" x="52" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="double-label" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#E8E8ED;fontFamily=Helvetica Neue;fontSize=11;fontColor=#3A3A3C;" value="基础双缓冲 · A / B" vertex="1">
+          <mxGeometry height="28" width="208" x="55" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="buffer-a" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#1D1D1F;fillColor=#FFFFFF;strokeWidth=2.5;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#1D1D1F;" value="Buffer A" vertex="1">
+          <mxGeometry height="62" width="95" x="55" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="buffer-b" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#1D1D1F;fillColor=#FFFFFF;strokeWidth=2.5;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#1D1D1F;" value="Buffer B" vertex="1">
+          <mxGeometry height="62" width="95" x="168" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="expand-label" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#F5F5F7;strokeWidth=1;dashed=1;dashPattern=6 4;fontFamily=Helvetica Neue;fontSize=11;fontColor=#8E8E93;" value="扩展 Ring Buffer · C / D / E" vertex="1">
+          <mxGeometry height="28" width="130" x="280" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="buffer-c" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#AEAEB2;fillColor=#F5F5F7;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#8E8E93;" value="Buffer C" vertex="1">
+          <mxGeometry height="62" width="95" x="300" y="405" as="geometry" />
+        </mxCell>
+        <mxCell id="buffer-d" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#AEAEB2;fillColor=#F5F5F7;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#8E8E93;" value="Buffer D" vertex="1">
+          <mxGeometry height="62" width="95" x="300" y="590" as="geometry" />
+        </mxCell>
+        <mxCell id="buffer-e" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#AEAEB2;fillColor=#F5F5F7;strokeWidth=1.5;dashed=1;dashPattern=6 4;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#8E8E93;" value="Buffer E" vertex="1">
+          <mxGeometry height="62" width="95" x="55" y="590" as="geometry" />
+        </mxCell>
+        <mxCell id="ring-note" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica Neue;fontSize=11;fontColor=#6E6E73;" value="A → B 是最小形态；C / D / E 用于吸收短期积压" vertex="1">
+          <mxGeometry height="34" width="330" x="68" y="691" as="geometry" />
+        </mxCell>
+        <mxCell id="thread-layer" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;strokeColor=#D6E8FF;fillColor=#F7FAFF;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="455" width="649" x="490" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="thread-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#1D1D1F;" value="FreeRTOS 线程层" vertex="1">
+          <mxGeometry height="28" width="180" x="512" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="runtime" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=#AEAEB2;fillColor=#FFFFFF;strokeWidth=1;dashed=1;dashPattern=5 4;fontFamily=Helvetica Neue;fontSize=11;fontColor=#6E6E73;" value="CPU 上由 FreeRTOS 调度运行" vertex="1">
+          <mxGeometry height="32" width="230" x="702" y="306" as="geometry" />
+        </mxCell>
+        <mxCell id="thread-a" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.5;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#1D1D1F;spacing=8;" value="线程 A · 生产者&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#6E6E73&quot;&gt;管理接收 Buffer&lt;br&gt;生成数据块&lt;/font&gt;" vertex="1">
+          <mxGeometry height="138" width="165" x="520" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="thread-b" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.5;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#1D1D1F;spacing=8;" value="线程 B · 解包处理&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#6E6E73&quot;&gt;协议解包&lt;br&gt;提取 Payload&lt;/font&gt;" vertex="1">
+          <mxGeometry height="138" width="170" x="765" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="thread-app" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FFFFFF;strokeWidth=1.5;fontFamily=Helvetica Neue;fontSize=14;fontStyle=1;fontColor=#1D1D1F;spacing=8;" value="APP 线程 · 消费者&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#6E6E73&quot;&gt;消费 Payload&lt;br&gt;执行业务逻辑&lt;/font&gt;" vertex="1">
+          <mxGeometry height="138" width="125" x="995" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="out-a" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#007AFF;fillColor=#F0F7FF;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#007AFF;" value="接收块" vertex="1">
+          <mxGeometry height="48" width="115" x="545" y="552" as="geometry" />
+        </mxCell>
+        <mxCell id="out-b" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#007AFF;fillColor=#F0F7FF;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#007AFF;" value="Payload" vertex="1">
+          <mxGeometry height="48" width="115" x="792" y="552" as="geometry" />
+        </mxCell>
+        <mxCell id="out-app" parent="1" style="rounded=1;arcSize=18;whiteSpace=wrap;html=1;strokeColor=#007AFF;fillColor=#F0F7FF;strokeWidth=1.2;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#007AFF;" value="业务结果" vertex="1">
+          <mxGeometry height="45" width="85" x="1015" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="ownership-note" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica Neue;fontSize=11;fontColor=#6E6E73;" value="Buffer 所有权闭环：线程 B 处理完成 → 通知线程 A → Buffer 才能再次交给 DMA" vertex="1">
+          <mxGeometry height="38" width="570" x="530" y="685" as="geometry" />
+        </mxCell>
+        <mxCell id="throughput-note" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;strokeColor=#FFCC00;fillColor=#FFFBEA;strokeWidth=1;fontFamily=Helvetica Neue;fontSize=11;fontColor=#7A5B00;" value="扩展 Ring Buffer 只能吸收短期速率波动；若输入速度长期高于 CPU 处理速度，缓冲区最终仍会填满。" vertex="1">
+          <mxGeometry height="84" width="190" x="130" y="490" as="geometry" />
+        </mxCell>
+        <mxCell id="e-uart-dma" edge="1" parent="1" source="uart" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.2;strokeColor=#007AFF;fontFamily=Helvetica Neue;fontSize=10;fontColor=#007AFF;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=12;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="dma" value="字节流">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-cpu-dma-config" edge="1" parent="1" source="cpu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.7;strokeColor=#8E8E93;fontFamily=Helvetica Neue;fontSize=10;fontColor=#6E6E73;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=12;dashed=1;dashPattern=6 4;exitX=0;exitY=0.3;entryX=1;entryY=0.3;" target="dma" value="配置 / 启动">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-dma-cpu-event" edge="1" parent="1" source="dma" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.7;strokeColor=#8E8E93;fontFamily=Helvetica Neue;fontSize=10;fontColor=#6E6E73;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=12;dashed=1;dashPattern=6 4;exitX=1;exitY=0.72;entryX=0;entryY=0.72;" target="cpu" value="完成 / 空闲中断">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-cpu-runtime" edge="1" parent="1" source="cpu" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.7;strokeColor=#8E8E93;fontFamily=Helvetica Neue;fontSize=10;fontColor=#6E6E73;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=12;dashed=1;dashPattern=6 4;exitX=0.5;exitY=1;entryX=0.65;entryY=0;" target="runtime" value="调度线程">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-dma-buffer" edge="1" parent="1" source="dma" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2.2;strokeColor=#007AFF;fontFamily=Helvetica Neue;fontSize=10;fontColor=#007AFF;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=12;exitX=0.25;exitY=1;entryX=0.75;entryY=0;" target="buffer-layer" value="写入空闲 Buffer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="424" y="275" />
+              <mxPoint x="338" y="275" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-a-b-solid" edge="1" parent="1" source="buffer-a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;strokeColor=#1D1D1F;fontFamily=Helvetica Neue;fontSize=10;fontColor=#48484A;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="buffer-b" value="交替">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-b-c" edge="1" parent="1" source="buffer-b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.4;strokeColor=#AEAEB2;endArrow=block;endFill=0;dashed=1;dashPattern=6 5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="buffer-c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-c-d" edge="1" parent="1" source="buffer-c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.4;strokeColor=#AEAEB2;endArrow=block;endFill=0;dashed=1;dashPattern=6 5;" target="buffer-d">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-d-e" edge="1" parent="1" source="buffer-d" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.4;strokeColor=#AEAEB2;endArrow=block;endFill=0;dashed=1;dashPattern=6 5;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="buffer-e">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-e-a" edge="1" parent="1" source="buffer-e" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=1.4;strokeColor=#AEAEB2;endArrow=block;endFill=0;dashed=1;dashPattern=6 5;exitX=0.5;exitY=0;entryX=0.5;entryY=1;exitDx=0;exitDy=0;" target="buffer-a">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="102.5" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-buffer-thread-a" edge="1" parent="1" source="buffer-layer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.2;strokeColor=#007AFF;fontFamily=Helvetica Neue;fontSize=10;fontColor=#007AFF;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=14;exitX=1;exitY=0.33;entryX=0;entryY=0.4;" target="thread-a" value="提供已填充 Buffer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-thread-a-out" edge="1" parent="1" source="thread-a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#007AFF;endArrow=classic;endFill=1;endSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="out-a">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-a-to-b" edge="1" parent="1" source="thread-a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.2;strokeColor=#007AFF;fontFamily=Helvetica Neue;fontSize=10;fontColor=#007AFF;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=14;exitX=1;exitY=0.35;entryX=0;entryY=0.35;" target="thread-b" value="发布接收块">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-thread-b-out" edge="1" parent="1" source="thread-b" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#007AFF;endArrow=classic;endFill=1;endSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="out-b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-b-to-app" edge="1" parent="1" source="thread-b" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2.2;strokeColor=#007AFF;fontFamily=Helvetica Neue;fontSize=10;fontColor=#007AFF;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=14;exitX=1;exitY=0.35;entryX=0;entryY=0.35;" target="thread-app" value="发布 Payload">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-app-out" edge="1" parent="1" source="thread-app" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#007AFF;endArrow=classic;endFill=1;endSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="out-app">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-b-release-a" edge="1" parent="1" source="thread-b" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;fontFamily=Helvetica Neue;fontSize=10;fontColor=#6E6E73;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=14;dashed=1;dashPattern=6 4;exitX=0;exitY=0.72;entryX=1;entryY=0.72;" target="thread-a" value="处理完成，释放 Buffer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-a-recycle-buffer" edge="1" parent="1" source="thread-a" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=1.8;strokeColor=#8E8E93;fontFamily=Helvetica Neue;fontSize=10;fontColor=#6E6E73;labelBackgroundColor=#FFFFFF;endArrow=classic;endFill=1;endSize=14;dashed=1;dashPattern=6 4;exitX=0;exitY=0.72;entryX=1;entryY=0.43;" target="buffer-layer" value="归还 / 选择空闲 Buffer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

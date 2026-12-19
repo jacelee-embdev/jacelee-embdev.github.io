@@ -1,0 +1,67 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Object-oriented programming in C · Jace Lee</title><meta name="description" content="Consider how objects and procedural functions organize embedded software."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Object-oriented programming in C · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/object-oriented-programming-c/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/object-oriented-programming-c/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/object-oriented-programming-c/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/object-oriented-programming-c/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Object-oriented programming in C</h1>
+      <div class="tags"><a href="/en/articles/?tag=C">C</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Consider how objects and procedural functions organize embedded software.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">为什么嵌入式开发需要OOP思想（为什么高手都爱用面向对象？）</a><a href="#sec-2" data-anchor="sec-2">面向过程与面向对象的核心区别</a><a href="#sec-3" data-anchor="sec-3">通过社会分工理解面向对象</a><a href="#sec-4" data-anchor="sec-4">面向对象的三大特性</a><a href="#sec-5" data-anchor="sec-5">总结</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">为什么嵌入式开发需要OOP思想（为什么高手都爱用面向对象？）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="2186" height="1461" src="/media/object-oriented-programming-c/procedural_object.png.webp" data-original="/media/object-oriented-programming-c/procedural_object.png" alt="面向过程与面向对象的程序结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">面向过程与面向对象的核心区别<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>面向过程（Procedure-Oriented）</strong></p>
+<p>面向过程以解决问题为中心，重点关注完成任务的具体步骤，不强调数据和行为的组织方式，只要能够获取所需的数据并执行相应操作，最终完成任务即可。</p>
+</li>
+<li>
+<p><strong>面向对象（Object-Oriented）</strong></p>
+<p>面向对象强调将相关的数据和行为组织到对象内部，使每个对象具有明确的职责，并通过不同对象之间的分工与协作来完成整体任务。</p>
+</li>
+<li>
+<p><strong>本质区别：面向过程关注“事情怎么做”，而面向对象更关注“事情由谁来做，以及各自负责什么”。</strong></p>
+</li>
+</ol>
+<h2 id="sec-3">通过社会分工理解面向对象<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>原始社会：面向过程</strong></p>
+<p>在原始社会中，一个人可能需要独立完成种地、做饭、治病等各种事情，虽然能够满足基本需求，但由于缺乏明确分工，各项工作的专业化程度较低，经验和能力也难以得到有效复用。</p>
+</li>
+<li>
+<p><strong>现代社会：面向对象</strong></p>
+<p>随着社会发展，人们逐渐形成了明确的职业分工，例如农民负责种植、厨师负责烹饪、医生负责治病。每类职业都拥有相应的专业知识和技能，并通过相互协作来满足社会的整体需求。</p>
+<p>将这一思想映射到程序中，<strong>每个对象都拥有自己的数据和行为，并负责解决特定的问题</strong>。其中，类用于定义一类对象的共同特征和行为，而实例则是根据类创建的具体对象。</p>
+<p>例如，可以通过一个医生类创建多个医生对象，而不需要为每个医生重新编写相同的功能。</p>
+</li>
+</ol>
+<h2 id="sec-4">面向对象的三大特性<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>封装（Encapsulation）</strong></p>
+<p>将相关的数据和行为组织在对象内部，并通过访问控制限制外部对内部数据和功能的直接操作，使对象能够独立管理自身的状态和行为。</p>
+</li>
+<li>
+<p><strong>继承（Inheritance）</strong></p>
+<p>允许新类在已有类的基础上复用和扩展功能。例如，上海农场可以继承北京农场已有的种植经验，再根据当地的气候和环境进行调整，而不必从零开始建立全部功能。</p>
+</li>
+<li>
+<p><strong>多态（Polymorphism）</strong></p>
+<p>不同对象可以通过相同的操作接口表现出不同的行为，从而使程序在统一调用方式下完成不同的具体任务。</p>
+</li>
+</ol>
+<h2 id="sec-5">总结<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>面向对象的核心并不在于继承、封装和多态这些具体技术，而在于<strong>合理组织数据与行为，明确对象的职责，并通过对象之间的协作解决问题</strong>。</p>
+<p>这种设计思想能够降低不同功能之间的耦合程度，提高代码的可复用性、可维护性和可扩展性，而封装、继承和多态则是实现这一思想的重要技术手段。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/multiple-levels-pointers-c/" class="link">Multiple levels of pointers in C <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/encapsulating-data-c-structures/" class="link">Encapsulating data with C structures <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">为什么嵌入式开发需要OOP思想（为什么高手都爱用面向对象？）</a><a href="#sec-2" data-anchor="sec-2">面向过程与面向对象的核心区别</a><a href="#sec-3" data-anchor="sec-3">通过社会分工理解面向对象</a><a href="#sec-4" data-anchor="sec-4">面向对象的三大特性</a><a href="#sec-5" data-anchor="sec-5">总结</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

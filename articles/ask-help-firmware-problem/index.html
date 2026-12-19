@@ -1,0 +1,126 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>如何描述和提问嵌入式故障 · Jace Lee</title><meta name="description" content="从自己已做的排查出发，写出他人能复现的问题描述。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="如何描述和提问嵌入式故障 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/ask-help-firmware-problem/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ask-help-firmware-problem/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ask-help-firmware-problem/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/ask-help-firmware-problem/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>如何描述和提问嵌入式故障</h1>
+      <div class="tags"><a href="/articles/?tag=%E6%95%85%E9%9A%9C%E5%AE%9A%E4%BD%8D">故障定位</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">提问模板</a><a href="#sec-2" data-anchor="sec-2">提问前：先自己排查</a><a href="#sec-3" data-anchor="sec-3">提问时：完整说明问题</a><a href="#sec-4" data-anchor="sec-4">交流中：认真接受帮助</a><a href="#sec-5" data-anchor="sec-5">提问禁忌</a></details>
+      <div class="reading"><p><strong>核心原则：先自己思考和排查，再把问题完整、清晰、有礼貌地交给别人。</strong></p>
+<h2 id="sec-1">提问模板<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<pre><code class="language-text">你好，李工。
+
+我在测试【功能】时遇到了【问题现象】，正常情况下应该是【预期结果】。
+
+开发环境：
+1. 硬件平台：
+2. 芯片型号：
+3. IDE / 编译器：
+4. 软件框架：
+
+复现步骤：
+1.
+2.
+3.
+
+实际现象：
+【报错、日志或异常表现】
+
+我已经尝试过：
+1.【尝试方法】——结果：
+2.【尝试方法】——结果：
+3.【尝试方法】——结果：
+
+相关代码、截图和完整排查过程已经整理在附件中。
+
+目前我主要不确定的是【具体疑点】，麻烦您有空时帮我判断一下排查方向，谢谢。
+</code></pre>
+</blockquote>
+<h2 id="sec-2">提问前：先自己排查<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>提问之前，先查资料、看文档、检查代码，并进行基本测试。</p>
+<p>需要记录：</p>
+<ul>
+<li>出现了什么现象</li>
+<li>正常情况下应该是什么结果</li>
+<li>自己尝试过哪些方法</li>
+<li>每种方法得到什么结果</li>
+</ul>
+<p>提问是请别人提供思路，不是把解决问题的责任完全交给别人。</p>
+</blockquote>
+<h2 id="sec-3">提问时：完整说明问题<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>提问内容建议按照以下顺序组织：</p>
+<ol>
+<li>
+<p><strong>礼貌问好</strong></p>
+</li>
+<li>
+<p><strong>一句话说明问题</strong></p>
+</li>
+<li>
+<p><strong>交代开发环境</strong></p>
+<ul>
+<li>硬件平台、芯片型号</li>
+<li>IDE、编译器、系统或框架</li>
+</ul>
+</li>
+<li>
+<p><strong>说明复现过程</strong></p>
+</li>
+<li>
+<p><strong>描述实际现象与预期结果</strong></p>
+</li>
+<li>
+<p><strong>列出已经做过的排查</strong></p>
+</li>
+<li>
+<p><strong>附上必要材料</strong></p>
+<ul>
+<li>关键代码</li>
+<li>报错信息</li>
+<li>电路图、截图或日志</li>
+</ul>
+</li>
+<li>
+<p><strong>明确自己希望对方帮助判断什么</strong></p>
+<p>问题较复杂时，应整理成文档，不要把大量零散信息连续发送给对方。</p>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-4">交流中：认真接受帮助<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>别人解答时：</p>
+<ul>
+<li>专心听，不看手机、不走神</li>
+<li>及时记录关键步骤和结论</li>
+<li>不懂的地方正常追问，但不要用反问语气</li>
+<li>不要急于反驳，也不要只说“我以为应该是……”</li>
+</ul>
+<p>如果问题再次出现，应先查看之前的笔记并重新排查。再次请教时，要说明这次与上次有什么不同、自己又进行了哪些尝试，而不是原样重复提问。</p>
+</blockquote>
+<h2 id="sec-5">提问禁忌<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>避免以下行为：</p>
+<ul>
+<li>只说“程序不工作了，帮我看看”</li>
+<li>不提供环境、代码和复现过程</li>
+<li>自己没有排查，就等待别人直接解决</li>
+<li>使用“难道不是……吗”等质问式表达</li>
+<li>别人正在讲解时玩手机或心不在焉</li>
+<li>同一个问题反复询问，却没有记录和总结</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ai-assisted-debugging/" class="link">AI 辅助调试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/embedded-debugging-works/" class="link">嵌入式调试原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">提问模板</a><a href="#sec-2" data-anchor="sec-2">提问前：先自己排查</a><a href="#sec-3" data-anchor="sec-3">提问时：完整说明问题</a><a href="#sec-4" data-anchor="sec-4">交流中：认真接受帮助</a><a href="#sec-5" data-anchor="sec-5">提问禁忌</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

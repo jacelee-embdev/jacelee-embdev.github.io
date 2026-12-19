@@ -1,0 +1,285 @@
+<mxfile host="app.diagrams.net" modified="2026-09-15T10:00:00.000Z" agent="Codex" version="24.7.17" type="device">
+  <diagram id="memory-taxonomy" name="存储器分类">
+    <mxGraphModel dx="3840" dy="2160" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" math="0" shadow="0" background="#F5F5F7">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="title" value="存储器分类" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=78;fontStyle=1;fontColor=#1D1D1F;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="170" y="82" width="700" height="105" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="MEMORY TAXONOMY  ·  按数据保持特性与访问结构分类" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica;fontSize=28;fontColor=#86868B;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="174" y="190" width="1120" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend1" value="非易失性" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#E8E8ED;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#636366;align=center;verticalAlign=middle;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="3140" y="112" width="240" height="72" as="geometry"/>
+        </mxCell>
+        <mxCell id="legend2" value="易失性" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#E8E8ED;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#636366;align=center;verticalAlign=middle;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="3400" y="112" width="240" height="72" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="romPanel" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;strokeWidth=1;fillColor=#FFFFFF;shadow=1;arcSize=7;" vertex="1" parent="1">
+          <mxGeometry x="620" y="290" width="3020" height="780" as="geometry"/>
+        </mxCell>
+        <mxCell id="ramPanel" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;strokeWidth=1;fillColor=#FFFFFF;shadow=1;arcSize=7;" vertex="1" parent="1">
+          <mxGeometry x="620" y="1140" width="3020" height="850" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="root" value="&lt;div style=&quot;font-size:54px;font-weight:700;&quot;&gt;内存&lt;/div&gt;&lt;div style=&quot;font-size:24px;letter-spacing:2px;margin-top:12px;color:#D2D2D7;&quot;&gt;MEMORY&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#1D1D1F;fontFamily=Helvetica;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;arcSize=18;" vertex="1" parent="1">
+          <mxGeometry x="100" y="930" width="360" height="220" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="rom" value="&lt;div style=&quot;font-size:48px;font-weight:700;&quot;&gt;ROM&lt;/div&gt;&lt;div style=&quot;font-size:22px;line-height:1.35;margin-top:10px;color:#DCEEFF;&quot;&gt;固定或可编程的非易失存储；断电后仍保存数据。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#007AFF;fontFamily=Helvetica;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;arcSize=14;spacingLeft=24;spacingRight=24;" vertex="1" parent="1">
+          <mxGeometry x="720" y="550" width="400" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="romBadge" value="非易失性" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#636366;align=center;verticalAlign=middle;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="3300" y="340" width="260" height="72" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="prom" value="&lt;div style=&quot;font-size:34px;font-weight:700;&quot;&gt;PROM&lt;/div&gt;&lt;div style=&quot;font-size:18px;line-height:1.35;margin-top:8px;color:#636366;&quot;&gt;以熔丝／反熔丝单元保存 1 bit；写入会永久改变连接，断电保持且只能编程一次。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C9C4FF;strokeWidth=2;fillColor=#F0EDFF;fontFamily=Helvetica;fontColor=#5856D6;align=center;verticalAlign=middle;arcSize=12;spacingLeft=20;spacingRight=20;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="345" width="500" height="145" as="geometry"/>
+        </mxCell>
+        <mxCell id="eprom" value="&lt;div style=&quot;font-size:34px;font-weight:700;&quot;&gt;EPROM&lt;/div&gt;&lt;div style=&quot;font-size:18px;line-height:1.35;margin-top:8px;color:#636366;&quot;&gt;以浮栅 MOS 晶体管存储电荷；用紫外线整片擦除，可重新编程并能断电保存。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C9C4FF;strokeWidth=2;fillColor=#F0EDFF;fontFamily=Helvetica;fontColor=#5856D6;align=center;verticalAlign=middle;arcSize=12;spacingLeft=20;spacingRight=20;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="510" width="500" height="145" as="geometry"/>
+        </mxCell>
+        <mxCell id="eeprom" value="&lt;div style=&quot;font-size:34px;font-weight:700;&quot;&gt;EEPROM&lt;/div&gt;&lt;div style=&quot;font-size:18px;line-height:1.35;margin-top:8px;color:#636366;&quot;&gt;浮栅 MOS 配合隧穿氧化层保存电荷；施加电压可按字节擦写，断电不丢失。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C9C4FF;strokeWidth=2;fillColor=#F0EDFF;fontFamily=Helvetica;fontColor=#5856D6;align=center;verticalAlign=middle;arcSize=12;spacingLeft=20;spacingRight=20;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="675" width="500" height="145" as="geometry"/>
+        </mxCell>
+        <mxCell id="erasable" value="可擦写" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#636366;align=center;verticalAlign=middle;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="1905" y="585" width="170" height="64" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="flash" value="&lt;div style=&quot;font-size:34px;font-weight:700;&quot;&gt;FLASH&lt;/div&gt;&lt;div style=&quot;font-size:18px;line-height:1.35;margin-top:8px;color:#636366;&quot;&gt;由浮栅或电荷陷阱阵列组成；按页写入、按块擦除，兼顾容量与非易失性。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C9C4FF;strokeWidth=2;fillColor=#F0EDFF;fontFamily=Helvetica;fontColor=#5856D6;align=center;verticalAlign=middle;arcSize=12;spacingLeft=20;spacingRight=20;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="840" width="500" height="145" as="geometry"/>
+        </mxCell>
+        <mxCell id="nor" value="&lt;div style=&quot;font-size:32px;font-weight:700;&quot;&gt;NOR FLASH&lt;/div&gt;&lt;div style=&quot;font-size:18px;line-height:1.3;margin-top:8px;color:#D8FFFF;&quot;&gt;单元并联到位线，可按地址随机读取，适合 XIP 直接执行代码。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#00A6A6;fontFamily=Helvetica;fontColor=#FFFFFF;align=center;verticalAlign=middle;arcSize=12;shadow=1;spacingLeft=20;spacingRight=20;" vertex="1" parent="1">
+          <mxGeometry x="2020" y="755" width="560" height="150" as="geometry"/>
+        </mxCell>
+        <mxCell id="nand" value="&lt;div style=&quot;font-size:32px;font-weight:700;&quot;&gt;NAND FLASH&lt;/div&gt;&lt;div style=&quot;font-size:18px;line-height:1.3;margin-top:8px;color:#D8FFFF;&quot;&gt;单元串联成 String，按页读写、按块擦除；密度高且通常配合 ECC。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#00A6A6;fontFamily=Helvetica;fontColor=#FFFFFF;align=center;verticalAlign=middle;arcSize=12;shadow=1;spacingLeft=20;spacingRight=20;" vertex="1" parent="1">
+          <mxGeometry x="2020" y="920" width="560" height="150" as="geometry"/>
+        </mxCell>
+        <mxCell id="norNote" value="随机读取 · XIP" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=22;fontColor=#3A3A3C;align=center;verticalAlign=middle;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="2630" y="798" width="210" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="nandNote" value="高密度 · 页访问" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=22;fontColor=#3A3A3C;align=center;verticalAlign=middle;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="2630" y="963" width="210" height="64" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="ram" value="&lt;div style=&quot;font-size:48px;font-weight:700;&quot;&gt;RAM&lt;/div&gt;&lt;div style=&quot;font-size:22px;line-height:1.35;margin-top:10px;color:#DCEEFF;&quot;&gt;可随机读写的易失存储；通电工作，断电后数据消失。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#007AFF;fontFamily=Helvetica;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;arcSize=14;spacingLeft=24;spacingRight=24;" vertex="1" parent="1">
+          <mxGeometry x="720" y="1455" width="400" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="ramBadge" value="易失性" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#636366;align=center;verticalAlign=middle;arcSize=50;" vertex="1" parent="1">
+          <mxGeometry x="3300" y="1200" width="240" height="72" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="sram" value="&lt;div style=&quot;font-size:36px;font-weight:700;&quot;&gt;SRAM&lt;/div&gt;&lt;div style=&quot;font-size:19px;line-height:1.35;margin-top:8px;color:#636366;&quot;&gt;典型单元由 6 个 MOS 晶体管构成双稳态锁存器；无需刷新，速度快但面积较大。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C9C4FF;strokeWidth=2;fillColor=#F0EDFF;fontFamily=Helvetica;fontColor=#5856D6;align=center;verticalAlign=middle;arcSize=12;spacingLeft=22;spacingRight=22;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="1225" width="540" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="dram" value="&lt;div style=&quot;font-size:36px;font-weight:700;&quot;&gt;DRAM&lt;/div&gt;&lt;div style=&quot;font-size:19px;line-height:1.35;margin-top:8px;color:#636366;&quot;&gt;典型单元由 1 个 MOS 晶体管＋1 个电容组成；靠电荷保存数据，需要周期刷新。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C9C4FF;strokeWidth=2;fillColor=#F0EDFF;fontFamily=Helvetica;fontColor=#5856D6;align=center;verticalAlign=middle;arcSize=12;spacingLeft=22;spacingRight=22;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="1455" width="540" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="sdram" value="&lt;div style=&quot;font-size:36px;font-weight:700;&quot;&gt;SDRAM&lt;/div&gt;&lt;div style=&quot;font-size:19px;line-height:1.35;margin-top:8px;color:#636366;&quot;&gt;在 DRAM 阵列上加入同步时钟、Bank 与行缓冲；按时钟节拍执行突发传输。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C9C4FF;strokeWidth=2;fillColor=#F0EDFF;fontFamily=Helvetica;fontColor=#5856D6;align=center;verticalAlign=middle;arcSize=12;spacingLeft=22;spacingRight=22;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="1685" width="540" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="ddr" value="&lt;div style=&quot;font-size:36px;font-weight:700;&quot;&gt;DDR&lt;/div&gt;&lt;div style=&quot;font-size:19px;line-height:1.35;margin-top:8px;color:#D8FFFF;&quot;&gt;同步 DRAM 的双数据率接口；在时钟上升沿与下降沿各传输一次数据。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#00A6A6;fontFamily=Helvetica;fontColor=#FFFFFF;align=center;verticalAlign=middle;arcSize=12;shadow=1;spacingLeft=22;spacingRight=22;" vertex="1" parent="1">
+          <mxGeometry x="1980" y="1455" width="520" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="ddr2" value="&lt;div style=&quot;font-size:30px;font-weight:700;&quot;&gt;DDR2&lt;/div&gt;&lt;div style=&quot;font-size:16px;line-height:1.25;margin-top:6px;color:#636366;&quot;&gt;4n 预取、1.8 V；常见于早期 PC 与工控设备。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD59A;strokeWidth=2;fillColor=#FFF4E5;fontFamily=Helvetica;fontColor=#FF9500;align=center;verticalAlign=middle;arcSize=12;spacingLeft=18;spacingRight=18;" vertex="1" parent="1">
+          <mxGeometry x="2680" y="1200" width="500" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="ddr3" value="&lt;div style=&quot;font-size:30px;font-weight:700;&quot;&gt;DDR3&lt;/div&gt;&lt;div style=&quot;font-size:16px;line-height:1.25;margin-top:6px;color:#636366;&quot;&gt;8n 预取、1.5／1.35 V；带宽和能效进一步提高。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD59A;strokeWidth=2;fillColor=#FFF4E5;fontFamily=Helvetica;fontColor=#FF9500;align=center;verticalAlign=middle;arcSize=12;spacingLeft=18;spacingRight=18;" vertex="1" parent="1">
+          <mxGeometry x="2680" y="1370" width="500" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="ddr4" value="&lt;div style=&quot;font-size:30px;font-weight:700;&quot;&gt;DDR4&lt;/div&gt;&lt;div style=&quot;font-size:16px;line-height:1.25;margin-top:6px;color:#636366;&quot;&gt;8n 预取、1.2 V、Bank Group；适合高容量系统。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD59A;strokeWidth=2;fillColor=#FFF4E5;fontFamily=Helvetica;fontColor=#FF9500;align=center;verticalAlign=middle;arcSize=12;spacingLeft=18;spacingRight=18;" vertex="1" parent="1">
+          <mxGeometry x="2680" y="1540" width="500" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="ddr5" value="&lt;div style=&quot;font-size:30px;font-weight:700;&quot;&gt;DDR5&lt;/div&gt;&lt;div style=&quot;font-size:16px;line-height:1.25;margin-top:6px;color:#636366;&quot;&gt;16n 预取、1.1 V、双子通道；面向新一代 PC 与服务器。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD59A;strokeWidth=2;fillColor=#FFF4E5;fontFamily=Helvetica;fontColor=#FF9500;align=center;verticalAlign=middle;arcSize=12;spacingLeft=18;spacingRight=18;" vertex="1" parent="1">
+          <mxGeometry x="2680" y="1710" width="500" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="mainMemory" value="&lt;div style=&quot;font-size:34px;font-weight:700;&quot;&gt;主存&lt;/div&gt;&lt;div style=&quot;font-size:17px;line-height:1.35;margin-top:8px;color:#E1FFE7;&quot;&gt;由 DDR 芯片、控制器和多通道总线组成；承载系统与程序运行数据。&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#34C759;fontFamily=Helvetica;fontColor=#FFFFFF;align=center;verticalAlign=middle;arcSize=12;shadow=1;spacingLeft=20;spacingRight=20;" vertex="1" parent="1">
+          <mxGeometry x="3310" y="1455" width="300" height="170" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="brace_root" value="" style="shape=curlyBracket;whiteSpace=wrap;html=1;rounded=1;strokeColor=#C7C7CC;strokeWidth=3;fillColor=none;" vertex="1" parent="1"><mxGeometry x="520" y="560" width="54" height="1030" as="geometry"/></mxCell>
+        <mxCell id="brace_rom" value="" style="shape=curlyBracket;whiteSpace=wrap;html=1;rounded=1;strokeColor=#C7C7CC;strokeWidth=3;fillColor=none;" vertex="1" parent="1"><mxGeometry x="1195" y="345" width="54" height="640" as="geometry"/></mxCell>
+        <mxCell id="brace_flash" value="" style="shape=curlyBracket;whiteSpace=wrap;html=1;rounded=1;strokeColor=#C7C7CC;strokeWidth=3;fillColor=none;" vertex="1" parent="1"><mxGeometry x="1875" y="755" width="54" height="315" as="geometry"/></mxCell>
+        <mxCell id="brace_erasable" value="" style="shape=curlyBracket;whiteSpace=wrap;html=1;rounded=1;strokeColor=#C7C7CC;strokeWidth=3;fillColor=none;direction=west;" vertex="1" parent="1"><mxGeometry x="1825" y="510" width="54" height="310" as="geometry"/></mxCell>
+        <mxCell id="brace_ram" value="" style="shape=curlyBracket;whiteSpace=wrap;html=1;rounded=1;strokeColor=#C7C7CC;strokeWidth=3;fillColor=none;" vertex="1" parent="1"><mxGeometry x="1195" y="1225" width="54" height="630" as="geometry"/></mxCell>
+        <mxCell id="dram_to_ddr" value="›" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=72;fontColor=#C7C7CC;" vertex="1" parent="1"><mxGeometry x="1870" y="1490" width="70" height="92" as="geometry"/></mxCell>
+        <mxCell id="brace_ddr" value="" style="shape=curlyBracket;whiteSpace=wrap;html=1;rounded=1;strokeColor=#C7C7CC;strokeWidth=3;fillColor=none;" vertex="1" parent="1"><mxGeometry x="2570" y="1200" width="54" height="650" as="geometry"/></mxCell>
+        <mxCell id="brace_main" value="" style="shape=curlyBracket;whiteSpace=wrap;html=1;rounded=1;strokeColor=#C7C7CC;strokeWidth=3;fillColor=none;direction=west;" vertex="1" parent="1"><mxGeometry x="3205" y="1200" width="54" height="650" as="geometry"/></mxCell>
+
+        <mxCell id="footer" value="01  ·  STORAGE ARCHITECTURE" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#AEAEB2;spacing=0;" vertex="1" parent="1">
+          <mxGeometry x="3100" y="2075" width="540" height="34" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="rom-family" name="ROM 家族简介">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0" background="#F5F5F7">
+      <root>
+        <mxCell id="r0"/><mxCell id="r1" parent="r0"/>
+        <mxCell id="rt" value="ROM 家族" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=30;fontStyle=1;fontColor=#1D1D1F;" vertex="1" parent="r1"><mxGeometry x="54" y="32" width="300" height="44" as="geometry"/></mxCell>
+        <mxCell id="rs" value="NON-VOLATILE MEMORY  ·  断电后仍保留数据" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=11;fontColor=#86868B;" vertex="1" parent="r1"><mxGeometry x="56" y="76" width="400" height="22" as="geometry"/></mxCell>
+        <mxCell id="rb" value="非易失性" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#E8F2FF;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#007AFF;align=center;arcSize=50;" vertex="1" parent="r1"><mxGeometry x="996" y="43" width="116" height="34" as="geometry"/></mxCell>
+
+        <mxCell id="rc1" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="r1"><mxGeometry x="54" y="132" width="252" height="575" as="geometry"/></mxCell>
+        <mxCell id="rc1a" value="ROM" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#007AFF;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="r1"><mxGeometry x="80" y="160" width="92" height="54" as="geometry"/></mxCell>
+        <mxCell id="rc1b" value="Read-Only Memory" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="r1"><mxGeometry x="80" y="222" width="180" height="24" as="geometry"/></mxCell>
+        <mxCell id="rc1i" value="▦" style="text;html=1;strokeColor=none;fillColor=#E8F2FF;rounded=1;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=46;fontColor=#007AFF;arcSize=18;" vertex="1" parent="r1"><mxGeometry x="80" y="270" width="200" height="122" as="geometry"/></mxCell>
+        <mxCell id="rc1h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#007AFF;" vertex="1" parent="r1"><mxGeometry x="80" y="421" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="rc1t1" value="固定存储阵列＋地址译码＋输出电路" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="r1"><mxGeometry x="80" y="450" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="rc1h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="r1"><mxGeometry x="80" y="535" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="rc1t2" value="固件、启动代码、固定查找表" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="r1"><mxGeometry x="80" y="564" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="rc1tag" value="不可随意改写" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="r1"><mxGeometry x="80" y="645" width="120" height="30" as="geometry"/></mxCell>
+
+        <mxCell id="rc2" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="r1"><mxGeometry x="324" y="132" width="252" height="575" as="geometry"/></mxCell>
+        <mxCell id="rc2a" value="PROM" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#34AADC;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="r1"><mxGeometry x="350" y="160" width="106" height="54" as="geometry"/></mxCell>
+        <mxCell id="rc2b" value="Programmable ROM" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="r1"><mxGeometry x="350" y="222" width="180" height="24" as="geometry"/></mxCell>
+        <mxCell id="rc2i" value="●  ●  ●&lt;br&gt;│  │  │&lt;br&gt;—  —  —" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#ECF9FD;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=20;fontColor=#34AADC;arcSize=18;" vertex="1" parent="r1"><mxGeometry x="350" y="270" width="200" height="122" as="geometry"/></mxCell>
+        <mxCell id="rc2h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34AADC;" vertex="1" parent="r1"><mxGeometry x="350" y="421" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="rc2t1" value="熔丝／反熔丝单元＋译码与读取电路" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="r1"><mxGeometry x="350" y="450" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="rc2h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="r1"><mxGeometry x="350" y="535" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="rc2t2" value="一次性配置、小批量定制、永久校准" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="r1"><mxGeometry x="350" y="564" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="rc2tag" value="一次编程" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="r1"><mxGeometry x="350" y="645" width="100" height="30" as="geometry"/></mxCell>
+
+        <mxCell id="rc3" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="r1"><mxGeometry x="594" y="132" width="252" height="575" as="geometry"/></mxCell>
+        <mxCell id="rc3a" value="EPROM" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#5856D6;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="r1"><mxGeometry x="620" y="160" width="116" height="54" as="geometry"/></mxCell>
+        <mxCell id="rc3b" value="Erasable Programmable ROM" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="r1"><mxGeometry x="620" y="222" width="205" height="24" as="geometry"/></mxCell>
+        <mxCell id="rc3i" value="☀&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;UV ERASE&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F0EDFF;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=40;fontColor=#5856D6;arcSize=18;" vertex="1" parent="r1"><mxGeometry x="620" y="270" width="200" height="122" as="geometry"/></mxCell>
+        <mxCell id="rc3h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#5856D6;" vertex="1" parent="r1"><mxGeometry x="620" y="421" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="rc3t1" value="浮栅 MOS 单元＋石英窗口封装" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="r1"><mxGeometry x="620" y="450" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="rc3h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="r1"><mxGeometry x="620" y="535" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="rc3t2" value="早期开发验证、可反复烧录的旧式设备" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="r1"><mxGeometry x="620" y="564" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="rc3tag" value="紫外线整片擦除" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="r1"><mxGeometry x="620" y="645" width="132" height="30" as="geometry"/></mxCell>
+
+        <mxCell id="rc4" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="r1"><mxGeometry x="864" y="132" width="252" height="575" as="geometry"/></mxCell>
+        <mxCell id="rc4a" value="EEPROM" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#AF52DE;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="r1"><mxGeometry x="890" y="160" width="132" height="54" as="geometry"/></mxCell>
+        <mxCell id="rc4b" value="Electrically Erasable ROM" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="r1"><mxGeometry x="890" y="222" width="205" height="24" as="geometry"/></mxCell>
+        <mxCell id="rc4i" value="⚡&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;BYTE WRITE&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F8EEFC;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=40;fontColor=#AF52DE;arcSize=18;" vertex="1" parent="r1"><mxGeometry x="890" y="270" width="200" height="122" as="geometry"/></mxCell>
+        <mxCell id="rc4h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#AF52DE;" vertex="1" parent="r1"><mxGeometry x="890" y="421" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="rc4t1" value="浮栅晶体管＋隧穿氧化层＋高压电路" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="r1"><mxGeometry x="890" y="450" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="rc4h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="r1"><mxGeometry x="890" y="535" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="rc4t2" value="设备配置、校准参数、序列号、小数据保存" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="r1"><mxGeometry x="890" y="564" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="rc4tag" value="电擦除 · 字节级" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="r1"><mxGeometry x="890" y="645" width="132" height="30" as="geometry"/></mxCell>
+        <mxCell id="rf" value="02  ·  ROM FAMILY" style="text;html=1;strokeColor=none;fillColor=none;align=right;fontFamily=Helvetica;fontSize=9;fontStyle=1;fontColor=#AEAEB2;" vertex="1" parent="r1"><mxGeometry x="900" y="783" width="215" height="18" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="flash-family" name="Flash 家族简介">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0" background="#F5F5F7">
+      <root>
+        <mxCell id="f0"/><mxCell id="f1" parent="f0"/>
+        <mxCell id="ft" value="Flash 家族" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=30;fontStyle=1;fontColor=#1D1D1F;" vertex="1" parent="f1"><mxGeometry x="54" y="32" width="300" height="44" as="geometry"/></mxCell>
+        <mxCell id="fs" value="FLOATING-GATE STORAGE  ·  可电擦写的高密度非易失存储" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=11;fontColor=#86868B;" vertex="1" parent="f1"><mxGeometry x="56" y="76" width="470" height="22" as="geometry"/></mxCell>
+        <mxCell id="fb" value="FLASH → NOR / NAND" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#E8F2FF;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#007AFF;align=center;arcSize=50;" vertex="1" parent="f1"><mxGeometry x="924" y="43" width="188" height="34" as="geometry"/></mxCell>
+
+        <mxCell id="fc1" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="f1"><mxGeometry x="54" y="142" width="330" height="565" as="geometry"/></mxCell>
+        <mxCell id="fc1a" value="FLASH" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#007AFF;fontFamily=Helvetica;fontSize=23;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="f1"><mxGeometry x="84" y="172" width="122" height="56" as="geometry"/></mxCell>
+        <mxCell id="fc1b" value="闪存 · EEPROM 的块擦除演进" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="f1"><mxGeometry x="84" y="238" width="240" height="24" as="geometry"/></mxCell>
+        <mxCell id="fc1i" value="▦  ⚡  ▦&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;ARRAY · PROGRAM · ERASE&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#E8F2FF;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=32;fontColor=#007AFF;arcSize=18;" vertex="1" parent="f1"><mxGeometry x="84" y="286" width="270" height="118" as="geometry"/></mxCell>
+        <mxCell id="fc1h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#007AFF;" vertex="1" parent="f1"><mxGeometry x="84" y="432" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="fc1t1" value="浮栅／电荷陷阱单元阵列＋高压擦写控制器" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="f1"><mxGeometry x="84" y="461" width="270" height="52" as="geometry"/></mxCell>
+        <mxCell id="fc1h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="f1"><mxGeometry x="84" y="542" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="fc1t2" value="固件存储、移动存储、固态盘与嵌入式设备" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="f1"><mxGeometry x="84" y="571" width="270" height="52" as="geometry"/></mxCell>
+        <mxCell id="fc1tag" value="块擦除 · 非易失" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="f1"><mxGeometry x="84" y="650" width="130" height="30" as="geometry"/></mxCell>
+
+        <mxCell id="fc2" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="f1"><mxGeometry x="414" y="142" width="330" height="565" as="geometry"/></mxCell>
+        <mxCell id="fc2a" value="NOR FLASH" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#34AADC;fontFamily=Helvetica;fontSize=21;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="f1"><mxGeometry x="444" y="172" width="158" height="56" as="geometry"/></mxCell>
+        <mxCell id="fc2b" value="并联单元 · 随机访问" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="f1"><mxGeometry x="444" y="238" width="230" height="24" as="geometry"/></mxCell>
+        <mxCell id="fc2i" value="│  │  │  │&lt;br&gt;●  ●  ●  ●&lt;br&gt;└──┴──┴──┘" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#ECF9FD;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=21;fontColor=#34AADC;arcSize=18;" vertex="1" parent="f1"><mxGeometry x="444" y="286" width="270" height="118" as="geometry"/></mxCell>
+        <mxCell id="fc2h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34AADC;" vertex="1" parent="f1"><mxGeometry x="444" y="432" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="fc2t1" value="存储单元并联到位线，可直接按地址读取" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="f1"><mxGeometry x="444" y="461" width="270" height="52" as="geometry"/></mxCell>
+        <mxCell id="fc2h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="f1"><mxGeometry x="444" y="542" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="fc2t2" value="MCU 程序、Bootloader、XIP 直接执行代码" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="f1"><mxGeometry x="444" y="571" width="270" height="52" as="geometry"/></mxCell>
+        <mxCell id="fc2tag" value="读取快 · 容量较小" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="f1"><mxGeometry x="444" y="650" width="140" height="30" as="geometry"/></mxCell>
+
+        <mxCell id="fc3" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="f1"><mxGeometry x="774" y="142" width="342" height="565" as="geometry"/></mxCell>
+        <mxCell id="fc3a" value="NAND FLASH" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#5856D6;fontFamily=Helvetica;fontSize=21;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="f1"><mxGeometry x="804" y="172" width="174" height="56" as="geometry"/></mxCell>
+        <mxCell id="fc3b" value="串联单元 · 页读写／块擦除" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="f1"><mxGeometry x="804" y="238" width="250" height="24" as="geometry"/></mxCell>
+        <mxCell id="fc3i" value="●—●—●—●&lt;br&gt;●—●—●—●&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;PAGE / BLOCK&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F0EDFF;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=21;fontColor=#5856D6;arcSize=18;" vertex="1" parent="f1"><mxGeometry x="804" y="286" width="282" height="118" as="geometry"/></mxCell>
+        <mxCell id="fc3h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#5856D6;" vertex="1" parent="f1"><mxGeometry x="804" y="432" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="fc3t1" value="单元串联成 String，配合页缓存、ECC 与控制器" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="f1"><mxGeometry x="804" y="461" width="282" height="52" as="geometry"/></mxCell>
+        <mxCell id="fc3h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="f1"><mxGeometry x="804" y="542" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="fc3t2" value="SSD、UFS、eMMC、SD 卡、U 盘" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="f1"><mxGeometry x="804" y="571" width="282" height="52" as="geometry"/></mxCell>
+        <mxCell id="fc3tag" value="密度高 · 顺序吞吐强" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="f1"><mxGeometry x="804" y="650" width="155" height="30" as="geometry"/></mxCell>
+        <mxCell id="ff" value="03  ·  FLASH FAMILY" style="text;html=1;strokeColor=none;fillColor=none;align=right;fontFamily=Helvetica;fontSize=9;fontStyle=1;fontColor=#AEAEB2;" vertex="1" parent="f1"><mxGeometry x="900" y="783" width="215" height="18" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="ram-family" name="RAM 家族简介">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0" background="#F5F5F7">
+      <root>
+        <mxCell id="a0"/><mxCell id="a1" parent="a0"/>
+        <mxCell id="at" value="RAM 家族" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=30;fontStyle=1;fontColor=#1D1D1F;" vertex="1" parent="a1"><mxGeometry x="54" y="32" width="300" height="44" as="geometry"/></mxCell>
+        <mxCell id="as" value="VOLATILE MEMORY  ·  高速读写，断电后数据消失" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=11;fontColor=#86868B;" vertex="1" parent="a1"><mxGeometry x="56" y="76" width="430" height="22" as="geometry"/></mxCell>
+        <mxCell id="ab" value="易失性" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F0EDFF;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#5856D6;align=center;arcSize=50;" vertex="1" parent="a1"><mxGeometry x="1008" y="43" width="104" height="34" as="geometry"/></mxCell>
+
+        <mxCell id="ac1" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="a1"><mxGeometry x="54" y="132" width="252" height="575" as="geometry"/></mxCell>
+        <mxCell id="ac1a" value="RAM" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#5856D6;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="a1"><mxGeometry x="80" y="160" width="92" height="54" as="geometry"/></mxCell>
+        <mxCell id="ac1b" value="Random Access Memory" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="a1"><mxGeometry x="80" y="222" width="190" height="24" as="geometry"/></mxCell>
+        <mxCell id="ac1i" value="A → ▦ → D&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;RANDOM ACCESS&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F0EDFF;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=26;fontColor=#5856D6;arcSize=18;" vertex="1" parent="a1"><mxGeometry x="80" y="270" width="200" height="122" as="geometry"/></mxCell>
+        <mxCell id="ac1h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#5856D6;" vertex="1" parent="a1"><mxGeometry x="80" y="421" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="ac1t1" value="存储阵列＋地址译码＋读写与感应电路" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="a1"><mxGeometry x="80" y="450" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="ac1h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="a1"><mxGeometry x="80" y="535" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="ac1t2" value="CPU 工作数据、缓存、帧缓冲与临时变量" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="a1"><mxGeometry x="80" y="564" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="ac1tag" value="任意地址读写" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="a1"><mxGeometry x="80" y="645" width="116" height="30" as="geometry"/></mxCell>
+
+        <mxCell id="ac2" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="a1"><mxGeometry x="324" y="132" width="252" height="575" as="geometry"/></mxCell>
+        <mxCell id="ac2a" value="SRAM" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#007AFF;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="a1"><mxGeometry x="350" y="160" width="106" height="54" as="geometry"/></mxCell>
+        <mxCell id="ac2b" value="Static RAM" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="a1"><mxGeometry x="350" y="222" width="170" height="24" as="geometry"/></mxCell>
+        <mxCell id="ac2i" value="◉ ⇄ ◉&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;6T LATCH&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#E8F2FF;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=30;fontColor=#007AFF;arcSize=18;" vertex="1" parent="a1"><mxGeometry x="350" y="270" width="200" height="122" as="geometry"/></mxCell>
+        <mxCell id="ac2h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#007AFF;" vertex="1" parent="a1"><mxGeometry x="350" y="421" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="ac2t1" value="典型 6 晶体管双稳态锁存器＋位线" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="a1"><mxGeometry x="350" y="450" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="ac2h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="a1"><mxGeometry x="350" y="535" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="ac2t2" value="CPU Cache、寄存器文件、片上高速缓冲" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="a1"><mxGeometry x="350" y="564" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="ac2tag" value="最快 · 无需刷新" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="a1"><mxGeometry x="350" y="645" width="128" height="30" as="geometry"/></mxCell>
+
+        <mxCell id="ac3" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="a1"><mxGeometry x="594" y="132" width="252" height="575" as="geometry"/></mxCell>
+        <mxCell id="ac3a" value="DRAM" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#FF9F0A;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="a1"><mxGeometry x="620" y="160" width="108" height="54" as="geometry"/></mxCell>
+        <mxCell id="ac3b" value="Dynamic RAM" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="a1"><mxGeometry x="620" y="222" width="170" height="24" as="geometry"/></mxCell>
+        <mxCell id="ac3i" value="─┤  ║&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;1T + 1C&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#FFF5E6;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=33;fontColor=#FF9F0A;arcSize=18;" vertex="1" parent="a1"><mxGeometry x="620" y="270" width="200" height="122" as="geometry"/></mxCell>
+        <mxCell id="ac3h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#FF9F0A;" vertex="1" parent="a1"><mxGeometry x="620" y="421" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="ac3t1" value="1 个 MOS 晶体管＋1 个电容，需周期刷新" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="a1"><mxGeometry x="620" y="450" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="ac3h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="a1"><mxGeometry x="620" y="535" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="ac3t2" value="PC／服务器主存、大容量图形与系统内存" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="a1"><mxGeometry x="620" y="564" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="ac3tag" value="密度高 · 需要刷新" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="a1"><mxGeometry x="620" y="645" width="138" height="30" as="geometry"/></mxCell>
+
+        <mxCell id="ac4" value="" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=8;" vertex="1" parent="a1"><mxGeometry x="864" y="132" width="252" height="575" as="geometry"/></mxCell>
+        <mxCell id="ac4a" value="SDRAM" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#34C759;fontFamily=Helvetica;fontSize=22;fontStyle=1;fontColor=#FFFFFF;align=center;arcSize=18;" vertex="1" parent="a1"><mxGeometry x="890" y="160" width="126" height="54" as="geometry"/></mxCell>
+        <mxCell id="ac4b" value="Synchronous DRAM" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontColor=#86868B;" vertex="1" parent="a1"><mxGeometry x="890" y="222" width="190" height="24" as="geometry"/></mxCell>
+        <mxCell id="ac4i" value="◷  →  ▦&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;CLOCKED BANKS&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#EAF9EE;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=29;fontColor=#34C759;arcSize=18;" vertex="1" parent="a1"><mxGeometry x="890" y="270" width="200" height="122" as="geometry"/></mxCell>
+        <mxCell id="ac4h1" value="组成" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="a1"><mxGeometry x="890" y="421" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="ac4t1" value="DRAM 阵列＋时钟接口＋Bank／行缓冲" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="a1"><mxGeometry x="890" y="450" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="ac4h2" value="应用" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#34C759;" vertex="1" parent="a1"><mxGeometry x="890" y="535" width="60" height="22" as="geometry"/></mxCell>
+        <mxCell id="ac4t2" value="同步存储系统、DDR 基础、嵌入式控制器" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;align=left;verticalAlign=top;fontFamily=Helvetica;fontSize=14;fontColor=#1D1D1F;" vertex="1" parent="a1"><mxGeometry x="890" y="564" width="200" height="52" as="geometry"/></mxCell>
+        <mxCell id="ac4tag" value="随系统时钟工作" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F2F2F7;fontFamily=Helvetica;fontSize=11;fontColor=#636366;align=center;arcSize=50;" vertex="1" parent="a1"><mxGeometry x="890" y="645" width="128" height="30" as="geometry"/></mxCell>
+        <mxCell id="af" value="04  ·  RAM FAMILY" style="text;html=1;strokeColor=none;fillColor=none;align=right;fontFamily=Helvetica;fontSize=9;fontStyle=1;fontColor=#AEAEB2;" vertex="1" parent="a1"><mxGeometry x="900" y="783" width="215" height="18" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+
+  <diagram id="ddr-family" name="DDR 与主存简介">
+    <mxGraphModel dx="1422" dy="794" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0" background="#F5F5F7">
+      <root>
+        <mxCell id="d0"/><mxCell id="d1" parent="d0"/>
+        <mxCell id="dt" value="DDR 与主存" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=30;fontStyle=1;fontColor=#1D1D1F;" vertex="1" parent="d1"><mxGeometry x="54" y="32" width="330" height="44" as="geometry"/></mxCell>
+        <mxCell id="ds" value="DOUBLE DATA RATE  ·  在时钟上升沿与下降沿传输数据" style="text;html=1;strokeColor=none;fillColor=none;align=left;fontFamily=Helvetica;fontSize=11;fontColor=#86868B;" vertex="1" parent="d1"><mxGeometry x="56" y="76" width="470" height="22" as="geometry"/></mxCell>
+        <mxCell id="db" value="DRAM → SDRAM → DDR" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#F0EDFF;fontFamily=Helvetica;fontSize=12;fontStyle=1;fontColor=#5856D6;align=center;arcSize=50;" vertex="1" parent="d1"><mxGeometry x="910" y="43" width="202" height="34" as="geometry"/></mxCell>
+
+        <mxCell id="ddrbase" value="&lt;div style=&quot;font-size:23px;font-weight:700;&quot;&gt;DDR&lt;/div&gt;&lt;div style=&quot;font-size:11px;margin-top:5px;color:#E0DCFF;&quot;&gt;预取缓冲＋DQS 数据选通＋双边沿传输&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#5856D6;fontFamily=Helvetica;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;arcSize=14;" vertex="1" parent="d1"><mxGeometry x="54" y="132" width="1062" height="92" as="geometry"/></mxCell>
+
+        <mxCell id="dv2" value="&lt;div style=&quot;font-size:22px;font-weight:700;color:#FF9500;&quot;&gt;DDR2&lt;/div&gt;&lt;div style=&quot;font-size:11px;color:#86868B;margin-top:5px;&quot;&gt;4n 预取 · 1.8 V&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#1D1D1F;margin-top:20px;&quot;&gt;&lt;b&gt;组成&lt;/b&gt;：更深预取与更快 I/O&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#1D1D1F;margin-top:12px;&quot;&gt;&lt;b&gt;应用&lt;/b&gt;：早期 PC、工控设备&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD59A;fillColor=#FFFFFF;shadow=1;align=left;verticalAlign=top;spacingTop=20;spacingLeft=20;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="d1"><mxGeometry x="54" y="252" width="252" height="205" as="geometry"/></mxCell>
+        <mxCell id="dv3" value="&lt;div style=&quot;font-size:22px;font-weight:700;color:#FF9500;&quot;&gt;DDR3&lt;/div&gt;&lt;div style=&quot;font-size:11px;color:#86868B;margin-top:5px;&quot;&gt;8n 预取 · 1.5 / 1.35 V&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#1D1D1F;margin-top:20px;&quot;&gt;&lt;b&gt;组成&lt;/b&gt;：8n 预取与 Fly-by 拓扑&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#1D1D1F;margin-top:12px;&quot;&gt;&lt;b&gt;应用&lt;/b&gt;：上一代 PC、服务器&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD59A;fillColor=#FFFFFF;shadow=1;align=left;verticalAlign=top;spacingTop=20;spacingLeft=20;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="d1"><mxGeometry x="324" y="252" width="252" height="205" as="geometry"/></mxCell>
+        <mxCell id="dv4" value="&lt;div style=&quot;font-size:22px;font-weight:700;color:#FF9500;&quot;&gt;DDR4&lt;/div&gt;&lt;div style=&quot;font-size:11px;color:#86868B;margin-top:5px;&quot;&gt;8n 预取 · 1.2 V&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#1D1D1F;margin-top:20px;&quot;&gt;&lt;b&gt;组成&lt;/b&gt;：Bank Group 与高速总线&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#1D1D1F;margin-top:12px;&quot;&gt;&lt;b&gt;应用&lt;/b&gt;：PC、服务器、嵌入式平台&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD59A;fillColor=#FFFFFF;shadow=1;align=left;verticalAlign=top;spacingTop=20;spacingLeft=20;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="d1"><mxGeometry x="594" y="252" width="252" height="205" as="geometry"/></mxCell>
+        <mxCell id="dv5" value="&lt;div style=&quot;font-size:22px;font-weight:700;color:#FF9500;&quot;&gt;DDR5&lt;/div&gt;&lt;div style=&quot;font-size:11px;color:#86868B;margin-top:5px;&quot;&gt;16n 预取 · 1.1 V&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#1D1D1F;margin-top:20px;&quot;&gt;&lt;b&gt;组成&lt;/b&gt;：双子通道、片上 ECC&lt;/div&gt;&lt;div style=&quot;font-size:13px;color:#1D1D1F;margin-top:12px;&quot;&gt;&lt;b&gt;应用&lt;/b&gt;：新一代 PC 与服务器&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD59A;fillColor=#FFFFFF;shadow=1;align=left;verticalAlign=top;spacingTop=20;spacingLeft=20;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="d1"><mxGeometry x="864" y="252" width="252" height="205" as="geometry"/></mxCell>
+
+        <mxCell id="main" value="&lt;div style=&quot;font-size:25px;font-weight:700;color:#1D1D1F;&quot;&gt;主存&lt;/div&gt;&lt;div style=&quot;font-size:11px;color:#86868B;margin-top:5px;letter-spacing:1px;&quot;&gt;MAIN MEMORY&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#1D1D1F;margin-top:24px;&quot;&gt;&lt;b&gt;组成&lt;/b&gt;　DDR 芯片／DIMM ＋ 内存控制器 ＋ 多通道总线&lt;/div&gt;&lt;div style=&quot;font-size:14px;color:#1D1D1F;margin-top:16px;&quot;&gt;&lt;b&gt;应用&lt;/b&gt;　承载操作系统、程序代码与运行数据，是 CPU 的主要工作区&lt;/div&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;align=left;verticalAlign=top;spacingTop=26;spacingLeft=28;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="d1"><mxGeometry x="54" y="487" width="700" height="220" as="geometry"/></mxCell>
+        <mxCell id="mainicon" value="▦  ▦  ▦  ▦&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;DIMM · CHANNELS&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#EAF9EE;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=31;fontColor=#34C759;arcSize=14;" vertex="1" parent="d1"><mxGeometry x="785" y="487" width="331" height="220" as="geometry"/></mxCell>
+        <mxCell id="df" value="05  ·  DDR &amp; MAIN MEMORY" style="text;html=1;strokeColor=none;fillColor=none;align=right;fontFamily=Helvetica;fontSize=9;fontStyle=1;fontColor=#AEAEB2;" vertex="1" parent="d1"><mxGeometry x="875" y="783" width="240" height="18" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

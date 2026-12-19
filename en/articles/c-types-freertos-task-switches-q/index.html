@@ -1,0 +1,151 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C types and FreeRTOS task switches Q&amp;A · Jace Lee</title><meta name="description" content="Review sizeof, typedef and what can change at a scheduler tick."><meta name="referrer" content="no-referrer"><meta property="og:title" content="C types and FreeRTOS task switches Q&amp;A · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/c-types-freertos-task-switches-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/c-types-freertos-task-switches-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/c-types-freertos-task-switches-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/c-types-freertos-task-switches-q/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>C types and FreeRTOS task switches Q&amp;A</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><a href="/en/articles/?tag=C">C</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Review sizeof, typedef and what can change at a scheduler tick.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">sizeof 关键字</a><a href="#sec-2" data-anchor="sec-2">typedef 关键字</a><a href="#sec-3" data-anchor="sec-3">当 FreeRTOS 以抢占式调度运行时，任务 B（优先级低）正在运行。然后达到下一个 OS 时钟节拍（Tick）时，任务 A（优先级高）就绪了。这时候 FreeRTOS 会从任务 B 切换到任务 A 运行。切换后的任务 B 是被阻塞、被挂起、处于就绪态，还是处于运行态？</a><a href="#sec-4" data-anchor="sec-4">SVC 和 PendSV 中断的区别是什么？</a><a href="#sec-5" data-anchor="sec-5">在 PendSV 中，任务究竟是如何切换的？</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">sizeof 关键字<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>sizeof 关键字的作用是什么？</p>
+<blockquote>
+<ul>
+<li>sizeof 用于计算数据类型或对象在内存中占用的字节数，返回值类型是 size_t。</li>
+<li>有以下几种特殊情况需要注意:
+<ul>
+<li><strong>数组名传入函数后退化为指针，sizeof 计算后得到的是指针的大小，而非数组的大小。</strong></li>
+<li><strong>结构体内存对齐后，sizeof 得到的结果会变小。</strong></li>
+</ul>
+</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>不使用 sizeof 关键字，怎么求数据类型所占字节数？</p>
+<blockquote>
+<p>定义一个仅含有两个元素的该数据类型，用这两个元素的地址差值来计算。</p>
+</blockquote>
+</li>
+<li>
+<p>sizeof 和 strlen 的区别是什么？</p>
+<blockquote>
+<ul>
+<li>首先，sizeof 是运算符，而 strlen 是字符串库函数。</li>
+<li>其次，sizeof 用于计算数据类型所占的内存字节数，而 strlen 是用于计算 "\0" 之前的字符个数。</li>
+<li>再者，sizeof 计算得出的结果在编译期间已经确定，而 strlen 是程序实时运行时才得出结果。</li>
+<li>然后，如果两者用于计算字符数组，sizeof 会把 '\0' 也参与计算，而 strlen 则不参与。</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-2">typedef 关键字<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>以下两种情况的意图都要定义 dPS 和 tPS 作为指向结构 S 的指针，哪种方法更好？为什么？</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">define</span> dPS struct s*</span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">s</span>* <span class="hljs-title">tPS</span>;</span>
+</code></pre>
+<blockquote>
+<p>我认为 typedef 更好，因为宏定义只是简单的文本替换，而 typedef 是重命名。重命名之后，我们可以用 tPS 去定义其他结构体指针变量。</p>
+</blockquote>
+</li>
+<li>
+<p>#define 与 typedef 有什么区别?</p>
+<blockquote>
+<ul>
+<li>首先，从编译流程来看，#define 作为预处理指令，在预处理阶段已经完成；而 typedef 是关键字，在编译阶段完成。</li>
+<li>其次，从类型检查来看，#define 不进行类型检查，而 typedef 会遵循编译器的类型检查规则进行检查。</li>
+<li>最后，从适用情况来看，<code>#define</code> 更适合进行文本替换、常量定义以及条件编译，而 <code>typedef</code> 呢，适合用于定义类型别名。</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-3">当 FreeRTOS 以抢占式调度运行时，任务 B（优先级低）正在运行。然后达到下一个 OS 时钟节拍（Tick）时，任务 A（优先级高）就绪了。这时候 FreeRTOS 会从任务 B 切换到任务 A 运行。切换后的任务 B 是被阻塞、被挂起、处于就绪态，还是处于运行态？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>任务 B 处于就绪态（Ready）</p>
+</blockquote>
+<h2 id="sec-4">SVC 和 PendSV 中断的区别是什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>SVC 和 PendSV 都属于 <strong>Cortex-M 内核异常</strong>，主要区别在于它们的触发方式和用途不同。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>SVC</th>
+<th>PendSV</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>全称</td>
+<td>Supervisor Call</td>
+<td>Pendable Service</td>
+</tr>
+<tr>
+<td>触发方式</td>
+<td>执行 <code>SVC</code> 指令触发</td>
+<td>通过寄存器将 PendSV 置为挂起触发</td>
+</tr>
+<tr>
+<td>主要用途</td>
+<td>请求操作系统提供服务</td>
+<td>执行任务上下文切换</td>
+</tr>
+<tr>
+<td>触发时机</td>
+<td>程序主动、立即请求</td>
+<td>先挂起，等合适时机再执行</td>
+</tr>
+<tr>
+<td>优先级</td>
+<td>一般高于 PendSV</td>
+<td>通常设置为最低优先级</td>
+</tr>
+<tr>
+<td>FreeRTOS 中的作用</td>
+<td>启动第一个任务</td>
+<td>在不同任务之间进行切换</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-5">在 PendSV 中，任务究竟是如何切换的？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p><strong>保存当前任务现场</strong></p>
+<p>将当前任务的寄存器保存到它自己的任务栈中。</p>
+</li>
+<li>
+<p><strong>保存栈顶地址</strong></p>
+<p>把当前任务的 PSP 栈指针保存到它的 TCB 中。</p>
+</li>
+<li>
+<p><strong>选择下一个任务</strong></p>
+<p>调用调度器，让 <code>pxCurrentTCB</code> 指向下一个要运行的任务。</p>
+</li>
+<li>
+<p><strong>恢复新任务现场</strong></p>
+<p>从新任务的 TCB 中取出栈指针，并恢复它之前保存的寄存器。</p>
+</li>
+<li>
+<p><strong>退出 PendSV</strong></p>
+<p>CPU 从新任务上次停止的位置继续运行。</p>
+</li>
+</ol>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/testing-clicks-long-presses-freertos/" class="link">Testing clicks and long presses in FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-queue-transfers-memory-copies/" class="link">FreeRTOS queue transfers and memory copies <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">sizeof 关键字</a><a href="#sec-2" data-anchor="sec-2">typedef 关键字</a><a href="#sec-3" data-anchor="sec-3">当 FreeRTOS 以抢占式调度运行时，任务 B（优先级低）正在运行。然后达到下一个 OS 时钟节拍（Tick）时，任务 A（优先级高）就绪了。这时候 FreeRTOS 会从任务 B 切换到任务 A 运行。切换后的任务 B 是被阻塞、被挂起、处于就绪态，还是处于运行态？</a><a href="#sec-4" data-anchor="sec-4">SVC 和 PendSV 中断的区别是什么？</a><a href="#sec-5" data-anchor="sec-5">在 PendSV 中，任务究竟是如何切换的？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,116 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootloader 源码分析：I2C 总线 · Jace Lee</title><meta name="description" content="跟踪总线层提供的 I²C 操作及其在驱动中的实现。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Bootloader 源码分析：I2C 总线 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/bootloader-source-walkthrough-i2c-bus/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloader-source-walkthrough-i2c-bus/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloader-source-walkthrough-i2c-bus/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/bootloader-source-walkthrough-i2c-bus/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>Bootloader 源码分析：I2C 总线</h1>
+      <div class="tags"><a href="/articles/?tag=Bootloader">Bootloader</a><a href="/articles/?tag=I%C2%B2C">I²C</a><a href="/articles/?tag=%E6%BA%90%E7%A0%81%E8%B5%B0%E8%AF%BB">源码走读</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">iic.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">iic.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">iic.h</a></details>
+      <div class="reading"><h2 id="sec-1">iic.c/h<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ul>
+<li>源码：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/03_BSP/AT24Cxx/iic.c#L138" target="_blank" rel="noopener noreferrer">iic.c</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/03_BSP/AT24Cxx/iic.h" target="_blank" rel="noopener noreferrer">iic.h</a></li>
+</ul>
+<p>IIC 模块通过 <strong>GPIO 模拟 I²C 时序，提供总线初始化、起止信号、应答处理和字节收发</strong>。在系统中为 AT24Cxx EEPROM 提供底层通信支持，设备寻址和检测由上层驱动完成。</p>
+<h3 id="sec-1-1">iic.c<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><code>IIC_Init()</code></p>
+<p>开启 GPIOB 时钟，将 <strong>PB8/SCL、PB9/SDA</strong> 配置为开漏输出、无上下拉，再发送停止信号。</p>
+</li>
+<li>
+<p><code>IIC_Delay()</code></p>
+<p>通过 40 次空循环产生位操作间隔，实际时长受主频和编译优化影响。</p>
+</li>
+<li>
+<p><code>IIC_Start()</code></p>
+<p>在 SCL 为高电平时拉低 SDA，形成起始信号。</p>
+</li>
+<li>
+<p><code>IIC_Stop()</code></p>
+<p>在 SCL 为高电平时释放 SDA，形成停止信号。</p>
+</li>
+<li>
+<p><code>IIC_SendAck()</code></p>
+<p>在应答时钟期间拉低 SDA，发送 ACK，随后释放数据线。</p>
+</li>
+<li>
+<p><code>IIC_SendNack()</code></p>
+<p>在应答时钟期间释放 SDA，发送 NACK。</p>
+</li>
+<li>
+<p><code>IIC_WaitAck()</code></p>
+<p>释放 SDA，产生应答时钟并采样一次；低电平表示已应答，不进行轮询等待。</p>
+</li>
+<li>
+<p><code>IIC_SendByte()</code></p>
+<p>按最高位优先的顺序逐位发送数据，完成八位发送后释放数据线。</p>
+</li>
+<li>
+<p><code>IIC_ReadByte()</code></p>
+<p>按最高位优先的顺序采样 SDA，将八位数据组合成一个字节。</p>
+</li>
+</ol>
+<h3 id="sec-1-2">iic.h<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><code>void IIC_Init(void);</code></p>
+<p>初始化软件 IIC 总线，使用通信接口前须先调用。</p>
+</li>
+<li>
+<p><code>void IIC_Start(void);</code></p>
+<p>发送总线起始信号。</p>
+</li>
+<li>
+<p><code>void IIC_Stop(void);</code></p>
+<p>发送总线停止信号。</p>
+</li>
+<li>
+<p><code>void IIC_SendByte(uint8_t data_byte);</code></p>
+<p>发送一个字节。</p>
+</li>
+<li>
+<p><code>uint8_t IIC_ReadByte(void);</code></p>
+<p>读取一个字节，并返回收到的数据。</p>
+</li>
+<li>
+<p><code>iic_ack_status_t IIC_WaitAck(void);</code></p>
+<p>检测设备应答，返回 <code>IIC_ACK_RECEIVED</code> 或 <code>IIC_ACK_NOT_RECEIVED</code>。</p>
+</li>
+<li>
+<p><code>void IIC_SendAck(void);</code></p>
+<p>发送 ACK 应答信号。</p>
+</li>
+<li>
+<p><code>void IIC_SendNack(void);</code></p>
+<p>发送 NACK 非应答信号。</p>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">052_Encrypted_OTA_Integrated_Project</a></td>
+<td>Bootloader · I2C 总线</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/03_BSP/AT24Cxx/iic.c#L138" title="Bootloader / IIC_Start" target="_blank" rel="noopener noreferrer">iic.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/encrypted-ota-integration/">加密 OTA 固件升级综合实验</a></h3><p class="minor">对照 APP 和 Bootloader，验证固件接收、升级与异常恢复。</p></div><div class="targets link"><a href="/labs/encrypted-ota-integration/">关联笔记 32</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/bootloader-source-walkthrough-led-driver/" class="link">Bootloader 源码分析：LED 驱动 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/bootloader-source-walkthrough-at24cxx-driver/" class="link">Bootloader 源码分析：AT24CXX 驱动 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">iic.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">iic.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">iic.h</a><b>实验工程</b><a href="/labs/encrypted-ota-integration/">加密 OTA 固件升级综合实验</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

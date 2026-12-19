@@ -1,0 +1,126 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>About · Jace Lee</title><meta name="description" content="Embedded software notes, experiments and source code by Jace Lee."><meta name="referrer" content="no-referrer"><meta property="og:title" content="About · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/about/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/about/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/about/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="index" data-page-layout="about"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/" class="on" aria-current="page">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/about/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page about"><img data-no-lazy="" width="126" height="126" src="/about/avatar.png" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><div class="reading"><h1>Hi, I’m Jace Lee</h1>
+<p><strong>Embedded software engineer · MCUs and FreeRTOS</strong></p>
+<p>I study Electronic Information Science and Technology at Hunan University of Science and Technology. I expect to graduate in June 2028 and I’m currently looking for an <strong>embedded software engineering internship focused on microcontrollers</strong>.</p>
+<p>My first embedded project was a line-following car. Watching it follow the line felt incredible. Just a few lines of code I’d written could make something right in front of me move. That’s still what I love about embedded systems.</p>
+<p>I’m always up for a conversation about C, microcontrollers, FreeRTOS, Linux, Arm architecture (Cortex-M3/M4), embedded development, technical English, or the philosophy and art of embedded engineering.</p>
+<blockquote>
+<p>Start even when things aren’t perfect. Make corrections as you go. Grow with each correction.</p>
+</blockquote>
+<h2>Résumé</h2>
+<p>I’ll post my résumé here soon.</p>
+<h2>What I’m learning</h2>
+<p>I’m exploring the heterogeneous dual-core architecture of the STM32H757 and ways to update its firmware over the air. When each core runs its own firmware, which should you update first? How do you recover if only one update succeeds?</p>
+<p>I like to start by asking what the higher layers need and which details belong in the driver. For an OTA update, I want the update logic to specify where the firmware should go. The storage driver can handle how to erase flash and how many bytes to write at a time.</p>
+<p>Next I plan to learn Linux from scratch and then dig into driver development. I’m starting with <strong>layering and decoupling MCU software</strong> and working toward designing complete embedded systems. Given a set of product requirements, I want to be able to decide which tasks belong on a microcontroller, which belong on Linux, and how the two should work together.</p>
+<p>My career goal is to become an <strong>embedded software architect or solutions architect</strong>.</p>
+<p>One day I’d also love to design my own microcontroller and take it all the way to tape-out.</p>
+<h2>How I write code</h2>
+<p><strong>I want to understand what the hardware is doing.</strong> Why mask interrupts before a bootloader jumps to the application? For a brief moment, the stack pointer already points to the application’s stack while the processor is still running bootloader code. If an interrupt arrives then, which stack will hold the saved context? Once I can explain that sequence, I feel I really understand those few lines of code.</p>
+<p><strong>Code should be easy to read.</strong> I wrote my own <a target="_blank" rel="noopener noreferrer" href="https://github.com/jacelee-embdev/my-ai-skills/tree/main/001_embedded-code-style">embedded C coding guidelines</a>. Consider an API that blinks an LED. A parameter named <code>cycle_time_ms</code> tells you the period is in milliseconds. Here’s a detail that’s easier to miss. Does a successful return mean the request is in the queue, or has the LED already finished blinking? I want the header file to answer that question.</p>
+<p><strong>I like to test my design by swapping chips.</strong> Imagine an LED that blinks slowly during normal operation and quickly when something goes wrong. If I switch MCUs, the pin assignment might change and the active level might flip. I want to make those changes in the driver and leave every line that decides when to blink fast or slow untouched.</p>
+<p><strong>I like using AI to help me code.</strong> When I read AI-generated code, I ask myself why it works, when it could fail, and where I’d start debugging. I need answers to those questions before I use it in a project.</p>
+<h2>Tools and technologies</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Technologies and tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Programming language</td>
+<td>C</td>
+</tr>
+<tr>
+<td>Hardware</td>
+<td>STM32F1, STM32F4 and STM32H7 series</td>
+</tr>
+<tr>
+<td>Processor cores</td>
+<td>Arm Cortex-M3 and Cortex-M4</td>
+</tr>
+<tr>
+<td>Real-time operating system</td>
+<td>FreeRTOS</td>
+</tr>
+<tr>
+<td>Interfaces and buses</td>
+<td>UART / USART, SPI, I²C</td>
+</tr>
+<tr>
+<td>File transfer</td>
+<td>YMODEM</td>
+</tr>
+<tr>
+<td>Firmware updates</td>
+<td>Bootloaders, flash partitioning, OTA updates and CRC checks</td>
+</tr>
+<tr>
+<td>Development and design</td>
+<td>Keil MDK, STM32CubeMX, VS Code, draw.io, Beyond Compare</td>
+</tr>
+<tr>
+<td>Debugging and tracing</td>
+<td>J-Link, RTT Viewer, SystemView, Ozone</td>
+</tr>
+</tbody>
+</table>
+<h2>How I got here</h2>
+<table>
+<thead>
+<tr>
+<th>When</th>
+<th>What I worked on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>September 2024</td>
+<td>Started studying Electronic Information Science and Technology at Hunan University of Science and Technology</td>
+</tr>
+<tr>
+<td>April–July 2025</td>
+<td>Learned C</td>
+</tr>
+<tr>
+<td>September–December 2025</td>
+<td>Started working with microcontrollers and experimenting with STM32 peripherals</td>
+</tr>
+<tr>
+<td>January–March 2026</td>
+<td>Practiced task scheduling, communication and synchronization in FreeRTOS</td>
+</tr>
+<tr>
+<td>March–October 2026</td>
+<td>Focused on MCU debugging and software architecture, with projects in UART driver design and firmware updates</td>
+</tr>
+</tbody>
+</table>
+<h2>Why I write this blog</h2>
+<p>When I finally get a program working, the part I most want to remember is how I found the problem.</p>
+<p>I keep the symptoms, the debugging process and the lab projects together. That makes it easier for me to look things up later and for you to follow the source code and try it on your own board.</p>
+<p>I find it hard to sum myself up. Read a few posts or browse my <a target="_blank" rel="noopener noreferrer" href="https://github.com/jacelee-embdev">GitHub repositories</a> to see how I write code and solve problems. Then tell me how you’d describe me.</p>
+<h2>Away from the workbench</h2>
+<p>When I put the computer and development board aside, I enjoy cycling and playing table tennis.</p>
+<h2>Get in touch</h2>
+<blockquote>
+<p>Question me. Understand me. Become me. Surpass me. Get in touch.</p>
+</blockquote>
+<p>If your team is hiring interns to work on MCU firmware, <a target="_blank" rel="noopener noreferrer" href="https://www.feishu.cn/invitation/page/add_contact/?token=ea6n748d-ae1f-4026-8b11-be387b677dcf">add me on Feishu</a>.</p>
+<p>I’d also love to meet others who enjoy embedded systems. If you get a different result on your board, let’s compare notes and figure out why.</p>
+<ul>
+<li>For feedback and bug reports, email <a href="mailto:jacelee.embdev@gmail.com">jacelee.embdev@gmail.com</a>.</li>
+</ul>
+<p>You can also find me on <a target="_blank" rel="noopener noreferrer" href="https://github.com/jacelee-embdev">GitHub</a> · <a target="_blank" rel="noopener noreferrer" href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0">Bilibili</a> · <a target="_blank" rel="noopener noreferrer" href="https://v.douyin.com/mlpZXS97iU4/">Douyin</a> · <a target="_blank" rel="noopener noreferrer" href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed">Xiaohongshu</a></p>
+</div></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

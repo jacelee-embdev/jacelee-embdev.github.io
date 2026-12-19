@@ -1,0 +1,171 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TIM · Jace Lee</title><meta name="description" content="计算定时器周期，在 TIM1 更新中断里验证定时结果。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="TIM · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/timer-periods-update-interrupts/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/timer-periods-update-interrupts/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/timer-periods-update-interrupts/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/timer-periods-update-interrupts/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>TIM</h1>
+      <div class="tags"><a href="/articles/?tag=TIM">TIM</a><a href="/articles/?tag=%E5%AE%9A%E6%97%B6%E5%99%A8">定时器</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">定时器的作用</a><a href="#sec-2" data-anchor="sec-2">定时器的组成</a><a href="#sec-3" data-anchor="sec-3">定时器的工作原理</a><a href="#sec-4" data-anchor="sec-4">定时周期的计算</a><a href="#sec-5" data-anchor="sec-5">定时器的常见工作方式</a><a href="#sec-6" data-anchor="sec-6">实验：TIM1_Update_Interrupt</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">实验目的</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">TIM1 配置</a><a href="#sec-6-3" class="subheading" data-anchor="sec-6-3">程序运行流程</a><a href="#sec-6-4" class="subheading" data-anchor="sec-6-4">参考结果</a></details>
+      <div class="reading"><h2 id="sec-1">定时器的作用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>TIM（Timer）是 STM32 中用于计数和时序控制的硬件外设，其本质是<strong>由时钟驱动的、能够独立工作的硬件计数器</strong>。</p>
+<p>相比软件循环等待或 <code>HAL_Delay()</code> 阻塞式延时，硬件定时器能够实现精确的周期性定时，并在指定时刻通过中断通知 CPU，无需 CPU 持续等待，从而提高系统运行效率。</p>
+<h2 id="sec-2">定时器的组成<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>组成部分</strong></th>
+<th><strong>全称</strong></th>
+<th><strong>作用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CNT</td>
+<td>计数器寄存器</td>
+<td>保存当前计数值</td>
+</tr>
+<tr>
+<td>PSC</td>
+<td>预分频器</td>
+<td>对输入时钟进行分频，决定计数速度</td>
+</tr>
+<tr>
+<td>ARR</td>
+<td>自动重装载寄存器</td>
+<td>设置计数上限，决定每轮计数的长度</td>
+</tr>
+<tr>
+<td>CCR</td>
+<td>捕获比较寄存器</td>
+<td>保存输入捕获值，或与 CNT 比较以实现输出控制</td>
+</tr>
+</tbody>
+</table>
+<p>其中，<strong>PSC 决定计数的快慢，ARR 决定一轮计数的长度</strong>，两者共同决定定时周期。</p>
+<p>CCR 主要用于输入捕获、输出比较及 PWM，本节的定时中断实验暂不涉及。</p>
+<h2 id="sec-3">定时器的工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="815" height="561" src="/media/timer-periods-update-interrupts/timer_update_event.png" alt="定时器预分频、计数溢出与更新事件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>以向上计数模式为例，定时器输入时钟经过 PSC 分频后驱动 CNT 计数，CNT 从 0 递增至 ARR，随后溢出归零并产生更新事件（UEV），进入下一轮计数。</p>
+<p>若使能了更新中断，则更新事件会产生中断请求，由 CPU 响应并执行相应的任务，从而实现周期性定时。</p>
+<h2 id="sec-4">定时周期的计算<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><strong>计数频率：</strong> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">N</mi><mi mathvariant="normal">T</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>f</mi><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">M</mi></mrow></msub><mrow><mi>P</mi><mi>S</mi><mi>C</mi><mo>+</mo><mn>1</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">f_{\mathrm{CNT}}=\frac{f_{\mathrm{TIM}}}{PSC+1}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">CNT</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.3355em;vertical-align:-0.4033em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="mord mathnormal mtight" style="margin-right:0.0576em;">S</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span><span class="mbin mtight">+</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4461em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3567em;margin-left:-0.1076em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">TIM</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1433em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></eq></p>
+<p><strong>定时周期：</strong> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mi>P</mi><mi>S</mi><mi>C</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mo stretchy="false">(</mo><mi>A</mi><mi>R</mi><mi>R</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><msub><mi>f</mi><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">M</mi></mrow></msub></mfrac></mrow><annotation encoding="application/x-tex">T=\frac{(PSC+1)\times(ARR+1)}{f_{\mathrm{TIM}}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.4911em;vertical-align:-0.4811em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.01em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3567em;margin-left:-0.1076em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">TIM</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1433em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.485em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="mord mathnormal mtight" style="margin-right:0.0576em;">S</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span><span class="mbin mtight">×</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">A</span><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4811em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></eq></p>
+<p><strong>更新频率：</strong> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi mathvariant="normal">u</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">e</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>f</mi><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">M</mi></mrow></msub><mrow><mo stretchy="false">(</mo><mi>P</mi><mi>S</mi><mi>C</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mo stretchy="false">(</mo><mi>A</mi><mi>R</mi><mi>R</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">f_{\mathrm{update}}=\frac{f_{\mathrm{TIM}}}{(PSC+1)\times(ARR+1)}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9805em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1076em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">update</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.4522em;vertical-align:-0.52em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span><span class="mord mathnormal mtight" style="margin-right:0.0576em;">S</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span><span class="mbin mtight">×</span><span class="mopen mtight">(</span><span class="mord mathnormal mtight">A</span><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4461em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1076em;">f</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3567em;margin-left:-0.1076em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">TIM</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1433em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.52em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></eq></p>
+<p>需要注意：</p>
+<ul>
+<li>PSC 的实际分频系数为 <code>PSC + 1</code>。</li>
+<li>CNT 从 0 开始计数，因此每轮计数包含 <code>ARR + 1</code> 个计数周期。</li>
+</ul>
+<h2 id="sec-5">定时器的常见工作方式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>工作方式</strong></th>
+<th><strong>实现原理</strong></th>
+<th><strong>典型应用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>基本计数与定时</td>
+<td>周期性计数并产生更新事件</td>
+<td>周期任务、时间基准</td>
+</tr>
+<tr>
+<td>输出比较</td>
+<td>CNT 与 CCR 匹配时执行输出动作</td>
+<td>精确时序控制</td>
+</tr>
+<tr>
+<td>PWM 输出</td>
+<td>利用计数与比较机制生成脉冲波形</td>
+<td>LED 调光、电机控制</td>
+</tr>
+<tr>
+<td>输入捕获</td>
+<td>在外部信号边沿到来时将 CNT 保存至 CCR</td>
+<td>频率、脉宽测量</td>
+</tr>
+<tr>
+<td>编码器模式</td>
+<td>根据编码器输入信号进行计数</td>
+<td>测速、角度及位移检测</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-6">实验：TIM1_Update_Interrupt<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/tim1-update/">TIM1 更新中断</a></h3><p class="minor">配置 TIM1，观察更新中断的触发周期。</p></div><div class="targets link"><a href="/labs/tim1-update/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/008_TIM1_Update_Interrupt" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h3 id="sec-6-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>利用 TIM1 产生周期性更新中断，每隔 50 ms 翻转一次绿色 LED（LED0）的电平，并通过串口输出中断运行信息，验证定时器中断与主程序的独立运行。</p>
+<h3 id="sec-6-2">TIM1 配置<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><strong>TIM1 配置</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>配置项</strong></th>
+<th><strong>配置参数</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>所属内核</td>
+<td>Cortex-M7</td>
+</tr>
+<tr>
+<td>挂载总线</td>
+<td>APB2</td>
+</tr>
+<tr>
+<td>定时器输入时钟</td>
+<td>240 MHz</td>
+</tr>
+<tr>
+<td>Clock Source</td>
+<td>Internal Clock</td>
+</tr>
+<tr>
+<td>Counter Mode</td>
+<td>Up</td>
+</tr>
+<tr>
+<td>Prescaler（PSC）</td>
+<td>2399</td>
+</tr>
+<tr>
+<td>Counter Period（ARR）</td>
+<td>4999</td>
+</tr>
+<tr>
+<td>Repetition Counter（RCR）</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>定时周期：</p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mrow><mo stretchy="false">(</mo><mn>2399</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mo stretchy="false">(</mo><mn>4999</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mrow><mn>240</mn><mo>×</mo><msup><mn>10</mn><mn>6</mn></msup></mrow></mfrac><mo>=</mo><mn>50</mn><mtext> </mtext><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow></mrow><annotation encoding="application/x-tex">T=\frac{(2399+1)\times(4999+1)}{240\times10^6}=50\,\mathrm{ms}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.4133em;vertical-align:-0.4033em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.01em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">240</span><span class="mbin mtight">×</span><span class="mord mtight">1</span><span class="mord mtight"><span class="mord mtight">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7463em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight">6</span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.485em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mtight">2399</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span><span class="mbin mtight">×</span><span class="mopen mtight">(</span><span class="mord mtight">4999</span><span class="mbin mtight">+</span><span class="mord mtight">1</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4033em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">50</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathrm">ms</span></span></span></span></span></eq></p>
+</li>
+<li>
+<p><strong>NVIC 配置</strong></p>
+<p>使能 <strong>TIM1 Update Interrupt</strong>（更新中断），抢占优先级和子优先级均设置为 0。</p>
+</li>
+</ol>
+<h3 id="sec-6-3">程序运行流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="1167" height="1348" src="/media/timer-periods-update-interrupts/tim1_interrupt_flow.png" alt="TIM1 每 50 ms 触发更新中断的程序流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-6-4">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/008_TIM1_Update_Interrupt" target="_blank" rel="noopener noreferrer">008_TIM1_Update_Interrupt</a></p>
+<p>CM7 每 50 ms 响应一次 TIM1 更新中断，翻转绿灯并通过 USART1 输出日志。主循环通过 KEY0 控制蓝灯。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/adc-operating-modes-conversion-groups/" class="link">ADC <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32h757-clock-tree/" class="link">时钟树（Clock Tree） <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">定时器的作用</a><a href="#sec-2" data-anchor="sec-2">定时器的组成</a><a href="#sec-3" data-anchor="sec-3">定时器的工作原理</a><a href="#sec-4" data-anchor="sec-4">定时周期的计算</a><a href="#sec-5" data-anchor="sec-5">定时器的常见工作方式</a><a href="#sec-6" data-anchor="sec-6">实验：TIM1_Update_Interrupt</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">实验目的</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">TIM1 配置</a><a href="#sec-6-3" class="subheading" data-anchor="sec-6-3">程序运行流程</a><a href="#sec-6-4" class="subheading" data-anchor="sec-6-4">参考结果</a><b>实验工程</b><a href="/labs/tim1-update/">TIM1 更新中断</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

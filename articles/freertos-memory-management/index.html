@@ -1,0 +1,329 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>内存管理 · Jace Lee</title><meta name="description" content="比较五种堆管理方案的分配、释放和碎片处理方式。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="内存管理 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/freertos-memory-management/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/freertos-memory-management/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/freertos-memory-management/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/freertos-memory-management/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
+      <h1>内存管理</h1>
+      <div class="tags"><a href="/articles/?tag=%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86">内存管理</a><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">约 5 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#s13-1" data-anchor="s13-1">13.1　FreeRTOS 内存管理简介</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">功能与设计目标</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">为何不使用 C 库的 malloc/free？</a><a href="#s13-2" data-anchor="s13-2">13.2　FreeRTOS 内存管理算法</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">五大算法对比</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">FreeRTOS 内存管理算法深度解析</a><a href="#s13-3" data-anchor="s13-3">13.3　内存管理 API</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">动态内存分配（pvPortMalloc）</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">释放动态内存（vPortFree）</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">堆状态查询</a><a href="#s13-4" data-anchor="s13-4">13.4　内存管理 API 实验</a></details>
+      <div class="reading">
+<h2 id="s13-1">13.1　FreeRTOS 内存管理简介<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">功能与设计目标<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>FreeRTOS 的内存管理模块是操作系统的核心组件，专为嵌入式实时系统优化，提供以下核心能力：</p>
+<ul>
+<li>
+<p><strong>动态内存分配</strong>：允许任务在运行时按需申请内存，例如动态创建任务、队列、信号量等对象。</p>
+</li>
+<li>
+<p><strong>静态内存分配</strong>：在编译时预分配固定内存区域，从而避免运行时开销，非常适合资源受限的设备。</p>
+</li>
+<li>
+<p><strong>碎片控制</strong>：通过合并相邻空闲内存块的机制，有效降低内存碎片风险。</p>
+</li>
+</ul>
+<h3 id="sec-1-2">为何不使用 C 库的 malloc/free？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ul>
+<li>
+<p><strong>非确定性</strong> (Non-deterministic):标准库搜索算法耗时不确定，易导致任务超时</p>
+</li>
+<li>
+<p><strong>线程安全</strong> (Thread Safety):标准库通常不可重入，在任务切换中易造成内部结构损坏</p>
+</li>
+<li>
+<p><strong>内存碎片</strong> (Fragmentation):标准库在大内存设备上表现良好，但在小容量 RAM 上易产生无法利用的空洞</p>
+</li>
+<li>
+<p><strong>调试与控制</strong>：标准库难以获取剩余内存水位线等关键调试信息</p>
+</li>
+<li>
+<p><strong>代码臃肿</strong>:标准库实现复杂,占用过多的 Flash 空间。某些标准库的 malloc 代码量超过 10KB</p>
+</li>
+</ul>
+
+<h2 id="s13-2">13.2　FreeRTOS 内存管理算法<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-2-1">五大算法对比<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>算法</th>
+<th>优点（Pros）</th>
+<th>缺点（Cons）</th>
+<th>适用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>heap_1</td>
+<td>实现最简单，时间完全确定，无碎片。</td>
+<td>不支持释放内存，灵活性差。</td>
+<td>对象永不删除的安全系统。</td>
+</tr>
+<tr>
+<td>heap_2</td>
+<td>支持申请与释放。</td>
+<td>不合并碎片，时间不确定。</td>
+<td>已过时，仅限旧项目维护。</td>
+</tr>
+<tr>
+<td>heap_3</td>
+<td>封装标准 C 库，简单易用。</td>
+<td>速度慢，执行时间不确定。</td>
+<td>具备完善 C 库且不严求实时性的场景。</td>
+</tr>
+<tr>
+<td>heap_4</td>
+<td>合并相邻空闲块，显著减少碎片。</td>
+<td>分配时间不固定。</td>
+<td>主流推荐方案，适用于多数项目。</td>
+</tr>
+<tr>
+<td>heap_5</td>
+<td>支持多个非连续内存区域。</td>
+<td>初始化配置较复杂。</td>
+<td>硬件有多个 RAM 区域（如内/外部 RAM）。</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sec-2-2">FreeRTOS 内存管理算法深度解析<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-2-2-1">Heap_1:单次分配,永不回收<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>这是最原始的算法，仅通过移动指针来分配内存</p>
+<ul>
+<li>
+<p><strong>实现机制</strong>：预先定义一个大数组 <code>ucHeap</code>，每次调用 <code>pvPortMalloc</code> 时，简单地将一个偏移指针向后移动</p>
+</li>
+<li>
+<p><strong>关键点</strong>：不支持 <code>vPortFree</code>（函数体为空）</p>
+</li>
+<li>
+<p><strong>适用</strong>：一旦创建就不再删除的任务或信号量，常见于高可靠性工业设备</p>
+</li>
+</ul>
+<h4 id="sec-2-2-2">Heap_2:最佳匹配算法,碎片化严重<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>它引入了链表来管理空闲内存</p>
+<ul>
+<li>
+<p><strong>实现机制</strong>：使用 <strong>最佳匹配算法 (Best-fit).<strong>它会搜索整个空闲链表，寻找与申请大小</strong>最接近</strong>的内存块</p>
+</li>
+<li>
+<p><strong>局限性</strong>：释放内存后，它<strong>不会</strong>检查相邻的内存块是否也是空闲的</p>
+</li>
+<li>
+<p><strong>结果</strong>：如果频繁申请和释放不同大小的内存，堆空间会迅速充满细碎的“空洞”（碎片）</p>
+</li>
+</ul>
+<h4 id="sec-2-2-3">Heap_3:封装C库,兼容但低效<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>它不使用 FreeRTOS 设定的堆大小，而是直接找编译器要内存</p>
+<ul>
+<li>
+<p><strong>实现机制</strong>：通过挂起任务调度器，暂时进入临界区，然后直接调用 C 库的标准 <code>malloc()</code> 和 <code>free()</code></p>
+</li>
+<li>
+<p><strong>内存位置</strong>：内存大小由启动文件（.s）中的 <code>Heap_Size</code> 决定，而不是 <code>configTOTAL_HEAP_SIZE</code></p>
+</li>
+<li>
+<p><strong>确定性</strong>：因为依赖于标准库，其执行时间通常是不可预测的</p>
+</li>
+</ul>
+<h4 id="sec-2-2-4">Heap_4:首次适应算法,碎片优化<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>它是目前嵌入式开发中最常用的方案，解决了 Heap_2 的碎片问题</p>
+<ul>
+<li>
+<p><strong>实现机制</strong>：采用 <strong>首次适应算法 (First-fit)</strong></p>
+</li>
+<li>
+<p><strong>核心能力</strong>：<strong>内存合并（Coalescing）</strong>。当一个内存块被释放时，它会自动检查前后相邻的块是否也为空闲。如果是，则将它们“融合成”一个更大的连续块</p>
+</li>
+<li>
+<p><strong>优势</strong>：极大地降低了长时间运行后的内存碎片风险</p>
+</li>
+</ul>
+<h4 id="sec-2-2-5">Heap_5:跨越物理边界的“堆”,Heap_4_Pro<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>它的算法核心与 Heap_4 完全一致，但增强了对复杂硬件的支持。</p>
+<ul>
+<li>
+<p><strong>实现机制</strong>：允许将<strong>不连续的物理内存区域</strong>（例如：STM32 内部的 64KB RAM + 外部扩展的 8MB SDRAM）合并为一个逻辑堆。</p>
+</li>
+<li>
+<p><strong>使用要求</strong>：在使用任何 API 之前，必须手动调用 <code>vPortDefineHeapRegions()</code> 来定义每一块 RAM 的起始地址和大小</p>
+</li>
+</ul>
+
+<h2 id="s13-3">13.3　内存管理 API<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　2</summary><div class="row"><div><h3><a href="/labs/heap-allocation/">内存申请与释放</a></h3><p class="minor">按键申请和释放 30 字节内存，另一任务读取剩余堆空间。</p></div><div class="targets link"><a href="/labs/heap-allocation/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/022_Memory_Management" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/heap-statistics/">堆空间统计</a></h3><p class="minor">读取最大连续空闲块、剩余空间和分配释放次数。</p></div><div class="targets link"><a href="/labs/heap-statistics/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/030_Memory_Utility_APIs" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h3 id="sec-3-1">动态内存分配（<code>pvPortMalloc</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>申请指定大小的系统堆内存，并保证在多任务环境下的线程安全(8字节对齐)</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> *<span class="hljs-title function_">pvPortMalloc</span><span class="hljs-params">( <span class="hljs-type">size_t</span> xWantedSize )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xWantedSize</code>：准备申请的目标内存字节数</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>非空指针</code>：内存申请成功，返回指向被分配内存起始地址的 <code>void *</code> 类型的指针</p>
+</li>
+<li>
+<p><code>NULL</code>：内存申请失败（通常是因为 FreeRTOS 的可用堆栈空间已不足以满足所需大小）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configSUPPORT_DYNAMIC_ALLOCATION</code> 配置为 1.</li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-3-2">释放动态内存（<code>vPortFree</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>释放先前由 <code>pvPortMalloc()</code> 动态分配的内存块，并将其交还给系统堆栈资源</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vPortFree</span><span class="hljs-params">( <span class="hljs-type">void</span> *pv )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>pv</code>：准备释放的目标内存块首地址指针</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>无返回值 (void)</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configSUPPORT_DYNAMIC_ALLOCATION</code> 配置为 1</li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-3-3">堆状态查询<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h4 id="sec-3-3-1">查询当前剩余总堆栈（<code>xPortGetFreeHeapSize</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>查询系统当前时刻尚未被分配的空闲堆内存总大小</p>
+<pre><code class="language-c"><span class="hljs-type">size_t</span> <span class="hljs-title function_">xPortGetFreeHeapSize</span><span class="hljs-params">( <span class="hljs-type">void</span> )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>无参</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li><code>ize_t 类型数值</code>：当前空闲的堆内存总字节数</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configSUPPORT_DYNAMIC_ALLOCATION</code> 配置为 1</li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-3-2">查询历史最低剩余堆栈（水位线）（<code>xPortGetMinimumEverFreeHeapSize</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>查询自系统启动以来，堆栈所出现过的最小剩余可用内存字节数（用于评估系统是否有内存耗尽崩溃的风险）</p>
+<p>仅当使用 <code>heap_4</code> 或 <code>heap_5</code> 算法时支持。函数通过 <code>pxHeapStats</code> 返回统计结果。</p>
+<pre><code class="language-c"><span class="hljs-type">size_t</span> <span class="hljs-title function_">xPortGetMinimumEverFreeHeapSize</span><span class="hljs-params">( <span class="hljs-type">void</span> )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>无（<code>void</code>）</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li><code>size_t 类型数值</code>：历史最低的剩余可用内存字节数</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configSUPPORT_DYNAMIC_ALLOCATION</code> 配置为 1</li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-3-3">查询详细堆状态信息（<code>vPortGetHeapStats</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<p>获取当前堆内存的详细统计信息（包括最大/最小空闲块大小、空闲块总数等，常用于排查内存碎片化问题）</p>
+<p>仅当使用 <code>heap_4</code> 或 <code>heap_5</code> 算法时支持。函数通过 <code>pxHeapStats</code> 返回统计结果。</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vPortGetHeapStats</span><span class="hljs-params">( HeapStats_t *pxHeapStats )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>pxHeapStats</code>：指向 <code>HeapStats_t</code> 结构体的指针，用于接收系统填充的堆状态详细信息</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>无返回值 (void)</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configSUPPORT_DYNAMIC_ALLOCATION</code> 配置为 1</li>
+</ul>
+</li>
+<li>
+<p><strong>结构体展开</strong>：</p>
+</li>
+</ul>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> {</span>
+    <span class="hljs-type">size_t</span> xAvailableHeapSpaceInBytes;       <span class="hljs-comment">// 当前空闲内存（堆中所有可用空闲块的总和）</span>
+    <span class="hljs-type">size_t</span> xSizeOfLargestFreeBlockInBytes;   <span class="hljs-comment">// 最大连续空闲块（调用 pvPortMalloc 能分配到的最大单一内存块大小）</span>
+    <span class="hljs-type">size_t</span> xSizeOfSmallestFreeBlockInBytes;  <span class="hljs-comment">// 最小连续空闲块（堆中尺寸最小的空闲内存块大小）</span>
+    <span class="hljs-type">size_t</span> xNumberOfFreeBlocks;              <span class="hljs-comment">// 空闲块总数（当前堆中未被分配的独立内存块数量，反映内存碎片化程度）</span>
+    <span class="hljs-type">size_t</span> xMinimumEverFreeBytesRemaining;   <span class="hljs-comment">// 历史最小剩余堆空间（系统运行以来出现过的可用堆空间最低值，用于评估堆大小是否合适）</span>
+    <span class="hljs-type">size_t</span> xNumberOfSuccessfulAllocations;   <span class="hljs-comment">// 分配次数（成功调用 pvPortMalloc() 的总次数）</span>
+    <span class="hljs-type">size_t</span> xNumberOfSuccessfulFrees;         <span class="hljs-comment">// 释放次数（成功调用 vPortFree() 的总次数）</span>
+} HeapStats_t;
+</code></pre>
+
+<h2 id="s13-4">13.4　内存管理 API 实验<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>在工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/022_Memory_Management" target="_blank" rel="noopener noreferrer">022</a> 中按键申请 30 字节内存，再释放并比较剩余堆空间。工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/030_Memory_Utility_APIs" target="_blank" rel="noopener noreferrer">030</a> 增加了堆统计信息，可以同时观察最大连续空闲块和成功分配、释放的次数。</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/022_Memory_Management" target="_blank" rel="noopener noreferrer">022_Memory_Management</a></td>
+<td>按键申请和释放 30 字节内存，另一任务读取剩余堆空间</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/022_Memory_Management/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/022_Memory_Management/Drivers/BSP/freertos_test/freertos_test.c#L23" title="task1" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/022_Memory_Management/Drivers/BSP/freertos_test/freertos_test.c#L68" title="task2" target="_blank" rel="noopener noreferrer">task2</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/022_Memory_Management/Middlewares/FreeRTOS/portable/MemMang/heap_4.c#L173" title="pvPortMalloc" target="_blank" rel="noopener noreferrer">heap_4.c</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/030_Memory_Utility_APIs" target="_blank" rel="noopener noreferrer">030_Memory_Utility_APIs</a></td>
+<td>读取最大连续空闲块、剩余空间和分配释放次数</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/030_Memory_Utility_APIs/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/030_Memory_Utility_APIs/Drivers/BSP/freertos_test/freertos_test.c#L68" title="task2" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/030_Memory_Utility_APIs/Middlewares/FreeRTOS/portable/MemMang/heap_4.c#L560" title="vPortGetHeapStats" target="_blank" rel="noopener noreferrer">heap_4.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/low-power-tickless-idle/" class="link">低功耗与 Tickless 模式 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/software-timers/" class="link">软件定时器 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#s13-1" data-anchor="s13-1">13.1　FreeRTOS 内存管理简介</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">功能与设计目标</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">为何不使用 C 库的 malloc/free？</a><a href="#s13-2" data-anchor="s13-2">13.2　FreeRTOS 内存管理算法</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">五大算法对比</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">FreeRTOS 内存管理算法深度解析</a><a href="#s13-3" data-anchor="s13-3">13.3　内存管理 API</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">动态内存分配（pvPortMalloc）</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">释放动态内存（vPortFree）</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">堆状态查询</a><a href="#s13-4" data-anchor="s13-4">13.4　内存管理 API 实验</a><b>实验工程</b><a href="/labs/heap-allocation/">内存申请与释放</a><a href="/labs/heap-statistics/">堆空间统计</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

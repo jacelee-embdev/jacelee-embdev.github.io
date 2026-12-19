@@ -1,0 +1,46 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cortex-M3 跟踪系统概览 · Jace Lee</title><meta name="description" content="多路跟踪数据合并后，调试器怎样辨认各自的来源？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Cortex-M3 跟踪系统概览 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/inside-cortex-m3-trace-system/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/inside-cortex-m3-trace-system/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/inside-cortex-m3-trace-system/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/inside-cortex-m3-trace-system/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>Cortex-M3 跟踪系统概览</h1>
+      <div class="tags"><a href="/articles/?tag=Cortex-M">Cortex-M</a><a href="/articles/?tag=CoreSight">CoreSight</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">整体结构</a><a href="#sec-2" data-anchor="sec-2">数据归并与识别</a><a href="#sec-3" data-anchor="sec-3">使用条件</a></details>
+      <div class="reading"><p><em>以下内容参考《ARM Cortex-M3 权威指南》Chapter 16 调试组件</em></p>
+<h2 id="sec-1">整体结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>Cortex-M3 的跟踪系统基于 <strong>CoreSight</strong> 架构，主要 Trace Source 包括：</p>
+<ul>
+<li><strong>ETM</strong>：指令跟踪源，可选组件；</li>
+<li><strong>DWT</strong>：产生数据观察、事件等跟踪信息；</li>
+<li><strong>ITM</strong>：软件跟踪，并可汇聚 DWT 跟踪数据；</li>
+<li><strong>TPIU</strong>：汇聚、格式化跟踪数据，并输出到片外。</li>
+</ul>
+<p>核心链路：</p>
+<p><img data-no-lazy="" width="1180" height="367" src="/media/inside-cortex-m3-trace-system/trace_system.png" alt="Cortex-M3 跟踪系统" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>Trace 数据在组件之间主要通过 <strong>ATB（Advanced Trace Bus）</strong> 以数据包形式传输。</p>
+</blockquote>
+<h2 id="sec-2">数据归并与识别<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>多路 Trace 数据最终会被归并，因此每个跟踪源需要配置唯一的 <strong>7 位 ATID</strong>。</p>
+<p>Cortex-M3 已在调试组件内部集成 ATB 数据流归并逻辑，因此不像标准 CoreSight 系统一样需要单独的 <strong>ATB Funnel</strong>。</p>
+</blockquote>
+<h2 id="sec-3">使用条件<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>跟踪系统使用前必须：</p>
+<pre><code class="language-text">DEMCR.TRCENA = 1
+</code></pre>
+<p><code>TRCENA</code> 是 Trace 相关功能的重要全局使能条件；不需要跟踪时可将其清零，以关闭部分 Trace 逻辑、降低功耗。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/additional-cortex-m3-debug-features/" class="link">Cortex-M3 其他内核调试特性 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/data-watchpoints-trace-dwt/" class="link">DWT 数据观察点与跟踪 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">整体结构</a><a href="#sec-2" data-anchor="sec-2">数据归并与识别</a><a href="#sec-3" data-anchor="sec-3">使用条件</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

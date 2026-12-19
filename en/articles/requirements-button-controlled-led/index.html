@@ -1,0 +1,70 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Requirements for a button-controlled LED · Jace Lee</title><meta name="description" content="Specify how the LED should respond to each button action."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Requirements for a button-controlled LED · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/requirements-button-controlled-led/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/requirements-button-controlled-led/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/requirements-button-controlled-led/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/requirements-button-controlled-led/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
+      <h1>Requirements for a button-controlled LED</h1>
+      <div class="tags"><a href="/en/articles/?tag=LED">LED</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Specify how the LED should respond to each button action.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">需求分析</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">产品功能</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">系统需求</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">软件需求参数</a></details>
+      <div class="reading" lang="zh-CN"><p><em>基于中断实现单击、长按的按键控制 LED版</em>  优化</p>
+<h2 id="sec-1">需求分析<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">产品功能<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>只关注产品的输入输出功能</p>
+<ol>
+<li>Key1 短按：LED 状态翻转一次。</li>
+<li>Key1 长按：LED 连续闪烁三次。</li>
+<li>Key2 短按或长按：通过 USART1 输出识别日志，无其它响应。</li>
+</ol>
+<h3 id="sec-1-2">系统需求<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>分为功能性需求和非功能性需求</p>
+<h4 id="sec-1-2-1">功能性需求<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>功能性需求:指系统或产品必须具备的具体功能或行为.</p>
+<ol>
+<li>能够分别识别 Key1、Key2 的短按和长按。</li>
+<li>Key1 识别结果用于控制 LED。</li>
+<li>Key2 识别结果通过 USART1 输出日志。</li>
+</ol>
+<h4 id="sec-1-2-2">非功能性需求<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>非功能性需求:指系统在性能、可靠性、安全性、可用性、可维护性等方面的需求和约束。它不直接涉及系统的具体功能，但对系统的整体质量和用户体验起着至关重要的作用。</p>
+<ol>
+<li>按键需要进行消抖处理。</li>
+<li>按键响应需要具有及时性。</li>
+</ol>
+<h3 id="sec-1-3">软件需求参数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>按键消抖：Δt &lt; 10 ms</li>
+<li>短按：10 ms ≤ Δt &lt; 1000 ms</li>
+<li>长按：1000 ms ≤ Δt ≤ 5000 ms</li>
+<li>无效按键：Δt &gt; 5000 ms</li>
+<li>LED 闪烁：f = 2 Hz，T = 500 ms</li>
+</ol>
+<hr>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/010_FreeRTOS_Button_EXTI_V2" target="_blank" rel="noopener noreferrer">010_FreeRTOS_Button_EXTI_V2</a></td>
+<td>按键事件与 LED 控制要求的实现</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/010_FreeRTOS_Button_EXTI_V2/Core/Src/freertos.c#L135" title="StartDefaultTask" target="_blank" rel="noopener noreferrer">freertos.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/010_FreeRTOS_Button_EXTI_V2/BSP/led/src/bsp_led.c#L124" title="led_process_command" target="_blank" rel="noopener noreferrer">bsp_led.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/button-isr-v2/">Button interrupts V2</a></h3><p class="minor">Separate edge detection, button recognition and LED control.</p></div><div class="targets link"><a href="/en/labs/button-isr-v2/">Notes 4</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/010_FreeRTOS_Button_EXTI_V2" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/compilation-preprocessing-q/" class="link">Compilation and preprocessing Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/comparing-files-folders-beyond-compare/" class="link">Comparing files and folders with Beyond Compare <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">需求分析</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">产品功能</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">系统需求</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">软件需求参数</a><b>Labs</b><a href="/en/labs/button-isr-v2/">Button interrupts V2</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

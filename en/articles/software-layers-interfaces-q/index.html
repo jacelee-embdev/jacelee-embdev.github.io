@@ -1,0 +1,71 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Software layers and interfaces Q&amp;A · Jace Lee</title><meta name="description" content="Where should HAL calls live, and how should application modules communicate?"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Software layers and interfaces Q&amp;A · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/software-layers-interfaces-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/software-layers-interfaces-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/software-layers-interfaces-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/software-layers-interfaces-q/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Software layers and interfaces Q&amp;A</h1>
+      <div class="tags"><a href="/en/articles/?tag=C%20%26%20architecture">C &amp; architecture</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Where should HAL calls live, and how should application modules communicate?</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">为什么设计每层的代码时，一定要避免跨层进行操作？</a><a href="#sec-2" data-anchor="sec-2">HAL是在哪一层被调用？</a><a href="#sec-3" data-anchor="sec-3">OS 实现 APP 之间信息传递的方式有哪些？</a><a href="#sec-4" data-anchor="sec-4">OS 和 BSP 之间的信息传递方式有哪些？</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">为什么设计每层的代码时，一定要避免跨层进行操作？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li><strong>跨层执行会影响代码分层解耦</strong>:跨层修改代码会导致逻辑不清晰、架构混乱，没有实现解耦。</li>
+<li><strong>下层某些操作可能在中断中执行</strong>:在 FreeRTOS 中，通过配置 FreeRTOSConfig.h，可以实现对中断的选择性管理（按优先级选择部分中断进行管理）。如果不进行合理配置，可能会造成数据溢出、OS 无法执行等问题。</li>
+<li><strong>可能会产生线程安全问题</strong>:如 APP 线程可能会向驱动线程传递阻塞的回调函数，造成驱动线程被阻塞，从而导致其他消费者线程在任务执行中被 delay。</li>
+</ul>
+</blockquote>
+<h2 id="sec-2">HAL是在哪一层被调用？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>HAL 隶属于 Driver层,被它的上层 Core 层调用</p>
+</blockquote>
+<h2 id="sec-3">OS 实现 APP 之间信息传递的方式有哪些？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>传递具体数据
+<ul>
+<li>队列 Queue</li>
+<li>消息缓冲区 Message Buffer</li>
+<li>流缓冲区 Stream Buffer</li>
+<li>任务通知 Task Notification</li>
+</ul>
+</li>
+<li>传递事件或状态
+<ul>
+<li>信号量 Semaphore
+<ul>
+<li>二值信号量</li>
+<li>计数信号量</li>
+</ul>
+</li>
+<li>事件组 Event Group</li>
+</ul>
+</li>
+<li>共享数据 Shared Variables
+<ul>
+<li>共享变量或共享内存</li>
+</ul>
+</li>
+<li><strong>回调机制 Callback Mechanism</strong></li>
+</ul>
+</blockquote>
+<h2 id="sec-4">OS 和 BSP 之间的信息传递方式有哪些？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li><strong>函数调用</strong>：OS 调用 BSP 接口控制硬件  BSP_GPIO_Write();</li>
+<li><strong>中断通知</strong>：BSP 检测硬件事件并通知 OS</li>
+<li><strong>回调机制</strong>：BSP 通过回调函数向上层报告事件 BSP_UART_RegisterCallback(UartReceiveCallback);</li>
+<li><strong>共享缓冲区</strong>：双方通过内存交换大量数据 uint8_t uart_rx_buffer[256];</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/layers-typical-embedded-system/" class="link">The layers of a typical embedded system <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/designing-layers-embedded-software/" class="link">Designing layers for embedded software <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">为什么设计每层的代码时，一定要避免跨层进行操作？</a><a href="#sec-2" data-anchor="sec-2">HAL是在哪一层被调用？</a><a href="#sec-3" data-anchor="sec-3">OS 实现 APP 之间信息传递的方式有哪些？</a><a href="#sec-4" data-anchor="sec-4">OS 和 BSP 之间的信息传递方式有哪些？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

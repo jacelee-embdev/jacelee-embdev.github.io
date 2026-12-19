@@ -1,0 +1,101 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CmBacktrace 与故障诊断知识问答 · Jace Lee</title><meta name="description" content="栈里保存了哪些线索？怎样利用回溯结果查找故障位置？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="CmBacktrace 与故障诊断知识问答 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/cmbacktrace-fault-diagnosis-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/cmbacktrace-fault-diagnosis-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/cmbacktrace-fault-diagnosis-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/cmbacktrace-fault-diagnosis-q/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>CmBacktrace 与故障诊断知识问答</h1>
+      <div class="tags"><a href="/articles/?tag=CmBacktrace">CmBacktrace</a><a href="/articles/?tag=%E7%9F%A5%E8%AF%86%E9%97%AE%E7%AD%94">知识问答</a><a href="/articles/?tag=HardFault">HardFault</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">Comebacktrace 为什么能分析错误情况？</a><a href="#sec-2" data-anchor="sec-2">Comebacktrace 是如何通过栈的信息来回溯函数调用关系的？</a><a href="#sec-3" data-anchor="sec-3">分析以下代码</a></details>
+      <div class="reading"><h2 id="sec-1">Comebacktrace 为什么能分析错误情况？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>CmBacktrace 能够分析错误，主要是利用了 Cortex-M 内核的异常处理机制、故障寄存器和函数调用栈。</p>
+<p>其原理分为三个方面：</p>
+<ol>
+<li><strong>保存异常现场</strong>：当发生 HardFault 等异常时，Cortex-M 内核会自动将 R0～R3、R12、LR、PC、xPSR 等寄存器压入栈中，从而保留异常现场。</li>
+<li><strong>分析故障原因</strong>：通过读取 SCB 中的故障状态寄存器（如 CFSR、HFSR），判断是否存在非法内存访问、除零、总线错误等问题。</li>
+<li><strong>追踪函数调用栈</strong>：通过分析栈中的返回地址，还原函数调用关系，并结合 <code>addr2line</code> 工具，将代码地址转换为具体的函数名和代码行号。</li>
+</ol>
+</blockquote>
+<h2 id="sec-2">Comebacktrace 是如何通过栈的信息来回溯函数调用关系的？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>CmBacktrace 通过<strong>分析栈中保存的函数返回地址（LR）</strong>，来回溯函数调用关系。</p>
+<p>主要分为四步：</p>
+<ol>
+<li>保存返回地址：函数通过 <code>BL/BLX</code> 指令调用其他函数时，会将返回地址保存到 LR 寄存器中，必要时再将 LR 压入栈中。</li>
+<li>扫描栈内存：发生异常后，从栈指针 SP 开始扫描栈内存，寻找可能保存的函数返回地址。</li>
+<li>验证返回地址：判断地址是否位于有效代码区，并检查对应调用位置是否存在 <code>BL/BLX</code> 指令，筛选出有效的返回地址。</li>
+<li>还原调用关系：按照扫描得到的地址顺序，推测函数调用路径，再通过 <code>addr2line</code> 将地址转换为函数名和代码行号。</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">分析以下代码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<pre><code class="language-c"><span class="hljs-comment">//遍历任务栈,从栈顶开始，便利至栈底.</span>
+<span class="hljs-keyword">for</span> (; sp &lt; stack_start_addr + stack_size; sp += <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">size_t</span>))
+{
+    <span class="hljs-comment">//sp：遍历栈内存，读取当前地址保存的 32 位数据（可能是函数返回地址）。</span>
+    <span class="hljs-comment">// pc：普通变量，并非 CPU 的 PC 寄存器</span>
+    <span class="hljs-comment">//减 4：假设读到的是返回地址，向前寻找可能的 BL/BLX 调用指令，与栈生长方向无关。</span>
+    pc = *((<span class="hljs-type">uint32_t</span> *)sp) - <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">size_t</span>);
+
+    <span class="hljs-comment">/*
+     * Cortex-M4 异常压栈的 8 个寄存器：R0、R1、R2、R3、R12、LR、PC、xPSR。
+     *
+     * 1. 目的：遍历整个栈，寻找可能保存的 LR（函数返回地址）。
+     * 2. Thumb 状态下，函数返回地址的 bit0 = 1，因此为奇数。
+     * 3. 实际指令地址按 2 字节对齐，是偶数；最低位的 1 表示 Thumb 状态。
+     * 4. R0～R3、R12、xPSR 的值可奇可偶，压栈 PC 通常为偶数。
+     * 5. 并非只有 LR 才是奇数，因此奇数不一定是有效返回地址。
+     * 6. % 2 用于检查最低位，结果为 0 则过滤；减去 4 不影响奇偶性。
+     * 7. 奇数只是初步筛选，后续还需验证地址范围及 BL/BLX 指令。
+     */</span>
+    <span class="hljs-keyword">if</span> (pc % <span class="hljs-number">2</span> == <span class="hljs-number">0</span>)
+    {
+        <span class="hljs-keyword">continue</span>;
+    }
+
+    <span class="hljs-comment">//修正 Thumb 地址</span>
+    pc = *((<span class="hljs-type">uint32_t</span> *)sp) - <span class="hljs-number">1</span>;
+
+    <span class="hljs-comment">/*
+     * 检查四个条件：
+     * 1. 起始地址：确保 pc - 4 不会超出代码段起始地址。
+     * 2. 结束地址：确保 pc 不会超出代码段结束地址。
+     * 3. 回溯深度：确保 depth &lt; size，防止缓冲区越界。
+     * 4. 调用指令：检查 pc - 4 处是否为 BL/BLX 函数调用指令。
+     *
+     * 四个条件全部满足，才认为该地址可能是有效的函数返回地址。
+     */</span>
+    <span class="hljs-keyword">if</span> ((pc &gt;= code_start_addr + <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">size_t</span>)) &amp;&amp;
+        (pc &lt;= code_start_addr + code_size) &amp;&amp;
+        (depth &lt; size) &amp;&amp;
+        disassembly_ins_is_bl_blx(pc - <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">size_t</span>)))
+    {
+       <span class="hljs-comment">/*
+     * 避免重复记录 LR，检查三个条件：
+     * 1. depth == 2：当前已记录两个回溯地址。
+     * 2. regs_saved_lr_is_valid：之前保存的 LR 有效。
+     * 3. pc == buffer[1]：当前返回地址与已记录的 LR 相同。
+     *
+     * 三个条件全部满足，则跳过本次记录，继续扫描栈。
+     */</span>
+        <span class="hljs-keyword">if</span> ((depth == <span class="hljs-number">2</span>) &amp;&amp; regs_saved_lr_is_valid &amp;&amp; (pc == buffer[<span class="hljs-number">1</span>]))
+        {
+            <span class="hljs-keyword">continue</span>;
+        }
+
+        <span class="hljs-comment">/* 保存函数调用地址 */</span>
+        buffer[depth++] = pc;
+    }
+}
+</code></pre>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/cmbacktrace-unwinds-call-stack/" class="link">CmBacktrace 实现与调用栈回溯 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/hardfault-behavior-diagnosis/" class="link">HardFault 异常机制与定位方法 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">Comebacktrace 为什么能分析错误情况？</a><a href="#sec-2" data-anchor="sec-2">Comebacktrace 是如何通过栈的信息来回溯函数调用关系的？</a><a href="#sec-3" data-anchor="sec-3">分析以下代码</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,88 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CoreSight debug ports and access ports · Jace Lee</title><meta name="description" content="See how the DP and AP work together inside a debug access port."><meta name="referrer" content="no-referrer"><meta property="og:title" content="CoreSight debug ports and access ports · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/coresight-debug-ports-access-ports/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/coresight-debug-ports-access-ports/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/coresight-debug-ports-access-ports/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/coresight-debug-ports-access-ports/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
+      <h1>CoreSight debug ports and access ports</h1>
+      <div class="tags"><a href="/en/articles/?tag=CoreSight">CoreSight</a><a href="/en/articles/?tag=Cortex-M">Cortex-M</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>See how the DP and AP work together inside a debug access port.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">DP：Debug Port</a><a href="#sec-2" data-anchor="sec-2">AP：Access Port</a><a href="#sec-3" data-anchor="sec-3">DAP：Debug Access Port</a><a href="#sec-4" data-anchor="sec-4">总结</a></details>
+      <div class="reading" lang="zh-CN"><p><img data-no-lazy="" width="1193" height="536" src="/media/coresight-debug-ports-access-ports/coresight_dap.png" alt="CoreSight 调试端口与访问端口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-1">DP：Debug Port<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>DP 位于<strong>外部调试器与芯片内部调试系统之间</strong>，主要负责接收外部调试接口的信号，并转换成内部统一的调试访问形式.</li>
+<li>常见 DP：
+<ul>
+<li><strong>SW-DP</strong>：只支持 Serial Wire / SWD。</li>
+<li><strong>JTAG-DP</strong>：只支持 JTAG。</li>
+<li><strong>SWJ-DP</strong>：同时支持 SWD 和 JTAG。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-2">AP：Access Port<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>AP 位于 DP 之后，主要负责把调试访问转换成芯片内部相应的<strong>系统总线访问</strong>。</li>
+<li>Cortex-M3 中最重要的是 <strong>AHB-AP</strong>：AHB-AP 相当于一个总线桥，把调试访问转换成 AHB 总线传输，再送入 Cortex-M3 的内部总线系统。</li>
+<li>因此调试器能够通过它访问 Cortex-M3 的系统地址空间，包括：
+<ul>
+<li>存储器；</li>
+<li>外设；</li>
+<li>NVIC；</li>
+<li>调试控制寄存器等。</li>
+</ul>
+</li>
+<li>除了 AHB-AP，CoreSight 中还可以存在：
+<ul>
+<li><strong>APB-AP</strong>：产生 APB 总线访问；</li>
+<li><strong>JTAG-AP</strong>：用于控制传统的 JTAG 测试接口。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">DAP：Debug Access Port<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>DAP 可以理解为 Cortex-M3 / CoreSight 中的<strong>整体调试访问通路</strong>，把外部 DP 和内部 AP 联系起来。</p>
+<pre><code class="language-text">DAP
+├── DP
+└── 一个或多个 AP
+
+DP 面向外部调试器；
+AP 面向芯片内部系统；
+DAP 把两者组织成完整的调试访问体系。
+</code></pre>
+<p>一个 DAP 后面可以连接多个 AP，从而访问 SoC 中不同的内部总线或设备，这也是 CoreSight 具有较强扩展性的原因。</p>
+</blockquote>
+<h2 id="sec-4">总结<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<pre><code class="language-text">PC 调试软件
+     ↓
+J-Link 等调试器
+     ↓
+SWD / JTAG
+     ↓
+DP
+     ↓
+──────── DAP 调试访问体系 ────────
+     ↓
+AP（如 AHB-AP）
+     ↓
+AHB / APB 等内部总线
+     ↓
+Flash / SRAM / 外设 / NVIC / 调试寄存器
+</code></pre>
+<p>DP 负责“进来”，AP 负责“进去以后访问哪里”，DAP 则把 DP 和 AP 组成完整的调试访问通路。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/processor-debug-interfaces/" class="link">Processor debug interfaces <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/coresight-trace-interfaces/" class="link">CoreSight trace interfaces <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">DP：Debug Port</a><a href="#sec-2" data-anchor="sec-2">AP：Access Port</a><a href="#sec-3" data-anchor="sec-3">DAP：Debug Access Port</a><a href="#sec-4" data-anchor="sec-4">总结</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

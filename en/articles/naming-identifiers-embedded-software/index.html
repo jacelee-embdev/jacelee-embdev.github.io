@@ -1,0 +1,124 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Naming identifiers in embedded software · Jace Lee</title><meta name="description" content="Choose consistent names for identifiers across a firmware project."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Naming identifiers in embedded software · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/naming-identifiers-embedded-software/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/naming-identifiers-embedded-software/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/naming-identifiers-embedded-software/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/naming-identifiers-embedded-software/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Naming identifiers in embedded software</h1>
+      <div class="tags"><a href="/en/articles/?tag=C">C</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Choose consistent names for identifiers across a firmware project.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">命名规范</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">命名规范<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>统一使用 匈牙利命名法 : 下划线隔开</p>
+<p>除枚举和宏定义以外,变量统一小写</p>
+</blockquote>
+<ol>
+<li>
+<p>宏定义</p>
+<blockquote>
+<p>全部大写,使用下划线间隔</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">define</span> OS_SUPPORTING</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> AHT21_MEASURE_WAITING_TIME <span class="hljs-number">80</span> <span class="hljs-comment">/*测量等待时间，80ms */</span></span>
+</code></pre>
+<p><strong>宏定义的放置原则：</strong></p>
+<ul>
+<li>仅供当前 <code>.c</code> 文件内部实现使用的宏，在该 <code>.c</code> 文件的<code>Defines</code> 分区中定义。</li>
+<li>跨文件或跨模块使用的宏，在所属模块的 <code>.h</code> 文件或统一的配置头文件中定义；使用方通过包含该头文件使用，避免在多个文件中重复定义。</li>
+<li>头文件自身接口、类型或数组长度所必需的宏，应在该头文件中定义，或通过包含所属头文件获得，保证头文件自包含。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>枚举变量</p>
+<blockquote>
+<p>枚举内部枚举项,统一大写.</p>
+<p>枚举变量名小写,最终以 "_t" 结尾(typedef 定义的统一以 "_t" 结尾).</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">enum</span>
+{</span>
+    AHT21_OK             = <span class="hljs-number">0</span>,      <span class="hljs-comment">/* Operation completed successfully. */</span>
+    AHT21_ERROR          = <span class="hljs-number">1</span>,      <span class="hljs-comment">/* Run-time error without case matched*/</span>
+    AHT21_ERRORTIMEOUT   = <span class="hljs-number">2</span>,      <span class="hljs-comment">/* Operation failed with timeout    */</span>
+    AHT21_ERRORRESOURCE  = <span class="hljs-number">3</span>,      <span class="hljs-comment">/* Resource not available.          */</span>
+    AHT21_ERRORPARAMETER = <span class="hljs-number">4</span>,      <span class="hljs-comment">/* Parameter error.                 */</span>
+    AHT21_ERRORNOMEMORY  = <span class="hljs-number">5</span>,      <span class="hljs-comment">/* Out of memory.                   */</span>
+    AHT21_ERRORISR       = <span class="hljs-number">6</span>,      <span class="hljs-comment">/* Not allowed in ISR context       */</span>
+    AHT21_RESERVED       = <span class="hljs-number">0x7FFFFFFF</span> <span class="hljs-comment">/* Reserved                      */</span>
+} <span class="hljs-type">aht21_status_t</span>;
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>全局变量</p>
+<blockquote>
+<p>统一以 "g_" 开头</p>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">int8_t</span>  g_inited    = <span class="hljs-number">0</span>;    <span class="hljs-comment">/*初始化状态      */</span>
+<span class="hljs-type">static</span> <span class="hljs-type">uint8_t</span> g_device_id = <span class="hljs-number">0</span>;    <span class="hljs-comment">/*设备ID          */</span>
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>局部变量</p>
+<blockquote>
+<p>无特殊需求,小写加下划线间隔.</p>
+<pre><code class="language-c"><span class="hljs-type">uint8_t</span> byte_1th=<span class="hljs-number">0</span>;
+<span class="hljs-comment">//任何时候定义局部变量一定要赋初值！！！！</span>
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>指针变量</p>
+<blockquote>
+<p>"p_" 开头</p>
+<pre><code class="language-c"><span class="hljs-type">bsp_aht21_driver_t</span> *  p_aht21_instance = <span class="hljs-literal">NULL</span>;
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>函数指针变量</p>
+<blockquote>
+<p>"pf_" 开头</p>
+<pre><code class="language-c"><span class="hljs-type">uint8_t</span> (*pf_iic_init) (<span class="hljs-type">void</span> *);
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>函数命名</p>
+<blockquote>
+<p>统一采用 <strong>「模块前缀 + 下划线 + 大驼峰功能名称」</strong> 的命名方式。</p>
+<ol>
+<li>
+<p><strong>模块前缀</strong>：芯片型号、专业缩写保留惯用大小写（如 <code>AHT21</code>、<code>AT24Cxx</code>、<code>W25Qxx</code>、<code>IIC</code>）；普通英文模块使用大驼峰（如 <code>Bootloader</code>、<code>Debug</code>）。</p>
+</li>
+<li>
+<p><strong>函数功能</strong>：使用大驼峰命名，单词首字母大写，单词之间不加下划线。</p>
+</li>
+<li>
+<p><strong>分隔规则</strong>：模块前缀与函数功能之间使用一个下划线 <code>_</code> 分隔。</p>
+</li>
+<li>
+<p><strong>一致性</strong>：同一模块的所有函数必须使用统一的模块前缀。</p>
+<p><strong>命名示例：</strong></p>
+<pre><code class="language-c">AHT21_ReadTemperature();
+AT24Cxx_WriteByte();
+W25Qxx_ReadData();
+IIC_Init();
+Bootloader_JumpToApp();
+Debug_PrintLog();
+</code></pre>
+<p><strong>注意：</strong> 虽然函数的模块前缀可以使用大写，但对应的 <code>.c</code> 和 <code>.h</code> 文件仍统一采用<strong>全小写命名</strong>，多个单词之间使用下划线分隔（如 <code>w25qxx_handler.c</code>）。主要是为了减少 Windows、Linux 等平台对文件名大小写处理不同所带来的兼容性问题，同时保持文件命名的一致性。第三方库及自动生成文件可保留原命名。</p>
+</li>
+</ol>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/formatting-commenting-embedded-code/" class="link">Formatting and commenting embedded code <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/embedded-coding-practices/" class="link">Embedded coding practices <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">命名规范</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

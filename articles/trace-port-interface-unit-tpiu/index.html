@@ -1,0 +1,73 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TPIU 跟踪端口接口单元 · Jace Lee</title><meta name="description" content="从多个跟踪源出发，追踪数据如何经端口送到外部设备。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="TPIU 跟踪端口接口单元 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/trace-port-interface-unit-tpiu/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/trace-port-interface-unit-tpiu/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/trace-port-interface-unit-tpiu/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/trace-port-interface-unit-tpiu/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>TPIU 跟踪端口接口单元</h1>
+      <div class="tags"><a href="/articles/?tag=TPIU">TPIU</a><a href="/articles/?tag=Cortex-M">Cortex-M</a><a href="/articles/?tag=CoreSight">CoreSight</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">核心定位</a><a href="#sec-2" data-anchor="sec-2">两种输出模式</a><a href="#sec-3" data-anchor="sec-3">基本使用条件</a></details>
+      <div class="reading"><h2 id="sec-1">核心定位<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>TPIU 位于 Trace 链路末端，负责将 <strong>ITM、DWT、ETM</strong> 等产生的跟踪数据进行格式化，并输出到芯片外部。</p>
+<pre><code class="language-text">DWT / ITM / ETM
+       ↓
+      TPIU
+       ↓
+格式化 + 片外输出
+       ↓
+调试器 / Trace 捕获设备
+</code></pre>
+<p><strong>核心分工：</strong></p>
+<ul>
+<li>DWT / ITM / ETM：产生 Trace；</li>
+<li>TPIU：负责 Trace 的片外输出。</li>
+</ul>
+</blockquote>
+<h2 id="sec-2">两种输出模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ol>
+<li>TPIU 支持两种主要输出方式：
+<ul>
+<li><strong>Clocked Mode</strong>
+<ul>
+<li>最多 4 bit 并行数据输出；</li>
+<li>实际端口宽度可配置；</li>
+<li>带宽较高，但占用更多引脚。</li>
+</ul>
+</li>
+<li><strong>SWV Mode</strong>
+<ul>
+<li>单线串行输出；</li>
+<li>引脚占用少；</li>
+<li>最大 Trace 带宽较低。</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>实际可用的 Trace 端口宽度取决于<strong>芯片封装及实际引出的 Trace 引脚数量</strong>，输出速度也可以配置。</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">基本使用条件<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>使用 TPIU 时需要：</p>
+<pre><code class="language-text">DEMCR.TRCENA = 1
+        ↓
+选择输出协议
+        ↓
+配置 Trace Port Size
+        ↓
+输出 Trace 数据
+</code></pre>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/embedded-trace-macrocell-etm/" class="link">ETM 嵌入式跟踪宏单元 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/flash-patch-breakpoint-unit-fpb/" class="link">FPB 闪存补丁与断点单元 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">核心定位</a><a href="#sec-2" data-anchor="sec-2">两种输出模式</a><a href="#sec-3" data-anchor="sec-3">基本使用条件</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

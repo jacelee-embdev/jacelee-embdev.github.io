@@ -1,0 +1,350 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cyclic redundancy checks · Jace Lee</title><meta name="description" content="Compare CRC variants, model parameters and embedded implementations."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Cyclic redundancy checks · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/cyclic-redundancy-checks/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/cyclic-redundancy-checks/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/cyclic-redundancy-checks/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/cyclic-redundancy-checks/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>Cyclic redundancy checks</h1>
+      <div class="tags"><a href="/en/articles/?tag=CRC">CRC</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">4 min read</span></div>
+      
+      <div class="note fallback"><p>Compare CRC variants, model parameters and embedded implementations.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">CRC 基础认识</a><a href="#sec-2" data-anchor="sec-2">CRC 工作原理</a><a href="#sec-3" data-anchor="sec-3">CRC 核心算法</a><a href="#sec-4" data-anchor="sec-4">CRC 类型与算法参数</a><a href="#sec-5" data-anchor="sec-5">CRC 在嵌入式系统中的实现</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">CRC 基础认识<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>产生背景</strong></p>
+<p>数据在传输或存储过程中，可能受到电磁干扰、通信噪声、存储介质损坏等因素的影响，导致数据发生比特翻转。因此，需要引入数据校验机制，CRC 就是其中一种。</p>
+</li>
+<li>
+<p><strong>什么是 CRC</strong></p>
+<p>CRC（循环冗余校验）是一种基于多项式运算的数据差错检测技术，用于检测数据在传输或存储过程中是否发生错误。</p>
+</li>
+<li>
+<p><strong>CRC 的特点</strong></p>
+<ul>
+<li>能够有效检测单比特错误、多比特错误和突发错误。</li>
+<li>校验值长度固定，占用空间较小。</li>
+<li>支持软件实现和硬件实现。</li>
+<li>只负责检错，不负责纠错，不具备加密功能。</li>
+</ul>
+</li>
+<li>
+<p><strong>应用场景</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>应用领域</strong></th>
+<th><strong>典型应用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>设备通信</td>
+<td>传感器、自定义串口协议</td>
+</tr>
+<tr>
+<td>工业通信</td>
+<td>Modbus RTU</td>
+</tr>
+<tr>
+<td>网络通信</td>
+<td>Ethernet</td>
+</tr>
+<tr>
+<td>数据存储</td>
+<td>Flash、ZIP、PNG</td>
+</tr>
+<tr>
+<td>嵌入式系统</td>
+<td>Bootloader、OTA 固件校验</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-2">CRC 工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>发送端根据原始数据计算 CRC 校验值，并将其随数据一起发送；接收端使用相同的算法重新计算 CRC，通过比较两个校验值判断数据是否发生错误。</p>
+<p><img data-no-lazy="" width="746" height="333" src="/media/cyclic-redundancy-checks/crc_sender_receiver.png" alt="发送端生成校验码与接收端比对校验码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>注意：CRC 校验通过仅代表未检测到错误，并不能保证数据绝对正确。</p>
+<h2 id="sec-3">CRC 核心算法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>CRC 的数学本质是<strong>使用生成多项式进行模 2 除法，并根据余数生成校验值</strong>。</p>
+<ol>
+<li>
+<p><strong>生成多项式（Polynomial）</strong></p>
+<p>成多项式是 CRC 计算过程中使用的除数，不同的生成多项式具有不同的检错特性。</p>
+<p>以 CRC-16/MODBUS 为例，其生成多项式为：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi>x</mi><mn>16</mn></msup><mo>+</mo><msup><mi>x</mi><mn>15</mn></msup><mo>+</mo><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">G(x)=x^{16}+x^{15}+x^2+1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">G</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">16</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">15</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span></eq></p>
+<table>
+<thead>
+<tr>
+<th><strong>表示方式</strong></th>
+<th><strong>数值</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>完整二进制</td>
+<td>1 1000 0000 0000 0101</td>
+</tr>
+<tr>
+<td>标准十六进制</td>
+<td>0x8005</td>
+</tr>
+<tr>
+<td>位反射形式</td>
+<td>0xA001</td>
+</tr>
+</tbody>
+</table>
+<p>十六进制表示通常省略最高位。<code>0x8005</code> 和 <code>0xA001</code> 对应同一个生成多项式，分别用于常见的左移和右移算法。</p>
+</li>
+<li>
+<p><strong>模 2 除法</strong></p>
+<p>模 2 除法与普通二进制除法类似，但其减法使用异或（XOR）运算，不产生借位。</p>
+<table>
+<thead>
+<tr>
+<th><strong>A</strong></th>
+<th><strong>B</strong></th>
+<th><strong>A XOR B</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>CRC 计算过程</strong></p>
+<p>以最基本的 CRC 数学模型为例：</p>
+<ul>
+<li>确定生成多项式，其最高阶数为 n。</li>
+<li>在原始数据末尾补 n 个 0。</li>
+<li>使用生成多项式进行模 2 除法。</li>
+<li>取最终的 n 位余数作为 CRC 校验值。</li>
+</ul>
+<p><img data-no-lazy="" width="755" height="152" src="/media/cyclic-redundancy-checks/polynomial_division.png" alt="数据补零与模二除法计算 CRC 余数" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>实际开发中，通常使用移位与异或运算实现模 2 除法。</p>
+</li>
+</ol>
+<h2 id="sec-4">CRC 类型与算法参数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>常见 CRC 类型</strong></p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>校验值位宽</th>
+<th>占用空间</th>
+<th>典型应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CRC-8</td>
+<td>8 bit</td>
+<td>1 Byte</td>
+<td>传感器、SMBus</td>
+</tr>
+<tr>
+<td>CRC-16</td>
+<td>16 bit</td>
+<td>2 Byte</td>
+<td>Modbus RTU</td>
+</tr>
+<tr>
+<td>CRC-32</td>
+<td>32 bit</td>
+<td>4 Byte</td>
+<td>Ethernet、OTA</td>
+</tr>
+</tbody>
+</table>
+<p>一般而言，CRC 位宽越大，检错能力越强，但实际检错能力还取决于生成多项式和数据长度。</p>
+</li>
+<li>
+<p><strong>六个核心参数</strong></p>
+<p>仅知道 CRC 的位宽，并不能确定具体使用的是哪一种 CRC 算法。</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Width</td>
+<td>校验值位宽</td>
+</tr>
+<tr>
+<td>Poly</td>
+<td>生成多项式</td>
+</tr>
+<tr>
+<td>Init</td>
+<td>CRC 寄存器初始值</td>
+</tr>
+<tr>
+<td>RefIn</td>
+<td>输入数据是否进行位反射</td>
+</tr>
+<tr>
+<td>RefOut</td>
+<td>输出结果是否进行位反射</td>
+</tr>
+<tr>
+<td>XorOut</td>
+<td>最终结果的异或值</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>典型算法参数对比</strong></p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>CRC-8/SMBUS</th>
+<th>CRC-16/MODBUS</th>
+<th>CRC-32/ISO-HDLC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Width</td>
+<td>8</td>
+<td>16</td>
+<td>32</td>
+</tr>
+<tr>
+<td>Poly</td>
+<td><code>0x07</code></td>
+<td><code>0x8005</code></td>
+<td><code>0x04C11DB7</code></td>
+</tr>
+<tr>
+<td>Init</td>
+<td><code>0x00</code></td>
+<td><code>0xFFFF</code></td>
+<td><code>0xFFFFFFFF</code></td>
+</tr>
+<tr>
+<td>RefIn</td>
+<td>False</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr>
+<td>RefOut</td>
+<td>False</td>
+<td>True</td>
+<td>True</td>
+</tr>
+<tr>
+<td>XorOut</td>
+<td><code>0x00</code></td>
+<td><code>0x0000</code></td>
+<td><code>0xFFFFFFFF</code></td>
+</tr>
+</tbody>
+</table>
+<p>通信双方必须使用相同的 CRC 算法参数，并约定校验值的字节传输顺序。</p>
+</li>
+</ol>
+<h2 id="sec-5">CRC 在嵌入式系统中的实现<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>软件 CRC 与硬件 CRC</strong></p>
+<p><img data-no-lazy="" width="741" height="291" src="/media/cyclic-redundancy-checks/crc_implementation_paths.png" alt="软件计算与硬件 CRC 单元的处理路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>软件实现——CRC-16/MODBUS</strong></p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdint.h&gt;</span></span>
+
+<span class="hljs-type">uint16_t</span> <span class="hljs-title function_">CRC16_Modbus</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">uint8_t</span> *data, <span class="hljs-type">uint16_t</span> len)</span>
+{
+    <span class="hljs-type">uint16_t</span> crc = <span class="hljs-number">0xFFFF</span>;
+
+    <span class="hljs-keyword">while</span> (len--)
+    {
+        crc ^= *data++;
+
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">uint8_t</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">8</span>; i++)
+        {
+            <span class="hljs-keyword">if</span> (crc &amp; <span class="hljs-number">0x0001</span>)
+                crc = (crc &gt;&gt; <span class="hljs-number">1</span>) ^ <span class="hljs-number">0xA001</span>;
+            <span class="hljs-keyword">else</span>
+                crc &gt;&gt;= <span class="hljs-number">1</span>;
+        }
+    }
+
+    <span class="hljs-keyword">return</span> crc;
+}
+</code></pre>
+<p>执行过程：初始化 → 逐字节输入 → 移位与异或 → 返回 CRC 校验值。</p>
+</li>
+<li>
+<p><strong>硬件实现——STM32 CRC 外设</strong></p>
+<p>STM32H757 内部集成了 CRC 硬件计算单元，可通过 STM32CubeMX 进行配置。</p>
+<p>主要功能：</p>
+<ul>
+<li>支持 7、8、16、32 位 CRC 运算。</li>
+<li>支持自定义生成多项式与初始值。</li>
+<li>支持输入、输出位反射。</li>
+</ul>
+<p>常用 HAL API：</p>
+<table>
+<thead>
+<tr>
+<th><strong>API</strong></th>
+<th><strong>功能</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HAL_CRC_Init()</td>
+<td>初始化 CRC 外设</td>
+</tr>
+<tr>
+<td>HAL_CRC_Calculate()</td>
+<td>从初始值开始计算 CRC</td>
+</tr>
+<tr>
+<td>HAL_CRC_Accumulate()</td>
+<td>在上一次计算结果的基础上继续计算</td>
+</tr>
+</tbody>
+</table>
+<p>使用硬件 CRC 时，仍需按照目标算法配置相应参数，必要时通过软件完成最终异或运算。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/json-cjson/" class="link">JSON with cJSON <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ring-buffer-operations/" class="link">Ring buffer operations <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">CRC 基础认识</a><a href="#sec-2" data-anchor="sec-2">CRC 工作原理</a><a href="#sec-3" data-anchor="sec-3">CRC 核心算法</a><a href="#sec-4" data-anchor="sec-4">CRC 类型与算法参数</a><a href="#sec-5" data-anchor="sec-5">CRC 在嵌入式系统中的实现</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

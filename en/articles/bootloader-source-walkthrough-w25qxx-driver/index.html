@@ -1,0 +1,128 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootloader source walkthrough · W25QXX driver · Jace Lee</title><meta name="description" content="Read the external flash driver and its public declarations."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Bootloader source walkthrough · W25QXX driver · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/bootloader-source-walkthrough-w25qxx-driver/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloader-source-walkthrough-w25qxx-driver/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloader-source-walkthrough-w25qxx-driver/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/bootloader-source-walkthrough-w25qxx-driver/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>Bootloader source walkthrough · W25QXX driver</h1>
+      <div class="tags"><a href="/en/articles/?tag=W25QXX">W25QXX</a><a href="/en/articles/?tag=Bootloader">Bootloader</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Read the external flash driver and its public declarations.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">w25qxx.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">w25qxx.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">w25qxx.h</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">w25qxx.c/h<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ul>
+<li>源码：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/03_BSP/W25QXX/w25qxx.c#L227" target="_blank" rel="noopener noreferrer">w25qxx.c</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/03_BSP/W25QXX/w25qxx.h" target="_blank" rel="noopener noreferrer">w25qxx.h</a></li>
+</ul>
+<p>W25Qxx 模块负责 <strong>外部 Flash 的识别、参数获取、数据读写和擦除</strong>，属于 SPI 之上的器件驱动层。当前 Bootloader 的固件存储主流程使用 <code>w25qxx_Handler</code> 和 SFUD，尚未直接调用这组接口。</p>
+<h3 id="sec-1-1">w25qxx.c<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><code>W25Qxx_Reset()</code></p>
+<p>分两次片选发送 <code>0x66</code> 和 <code>0x99</code> 命令，复位 Flash。</p>
+</li>
+<li>
+<p><code>W25Qxx_GetStatus()</code></p>
+<p>读取状态寄存器，检查 BUSY 标志，区分空闲、忙和通信失败。</p>
+</li>
+<li>
+<p><code>W25Qxx_WaitReady()</code></p>
+<p>循环读取状态，等待器件空闲，并通过毫秒计数检查超时。</p>
+</li>
+<li>
+<p><code>W25Qxx_CheckRange()</code></p>
+<p>根据已保存的容量，检查器件是否初始化、访问区间是否越界。</p>
+</li>
+<li>
+<p><code>W25Qxx_Init()</code></p>
+<p>复位器件，延时 <strong>5 ms</strong>，再读取并保存器件参数。</p>
+</li>
+<li>
+<p><code>W25Qxx_WriteEnable()</code></p>
+<p>发送写使能命令，等待空闲，并检查 WEL 写使能标志。</p>
+</li>
+<li>
+<p><code>W25Qxx_ReadID()</code></p>
+<p>发送读取 ID 命令，将制造商标识和器件编码组合为一个标识值。</p>
+</li>
+<li>
+<p><code>W25Qxx_GetParameters()</code></p>
+<p>根据器件编码计算容量，填写页、扇区和块的大小及数量。</p>
+</li>
+<li>
+<p><code>W25Qxx_Read()</code></p>
+<p>检查访问范围，发送读取命令和 24 位地址，保持片选并分段读取数据。</p>
+</li>
+<li>
+<p><code>W25Qxx_Write()</code></p>
+<p>按 <strong>256 字节页边界</strong>拆分数据，每页执行写使能、发送命令和数据，再等待编程完成。</p>
+</li>
+<li>
+<p><code>W25Qxx_EraseSector()</code></p>
+<p>检查地址，写使能后发送扇区擦除命令，再等待擦除完成。</p>
+</li>
+<li>
+<p><code>W25Qxx_EraseChip()</code></p>
+<p>写使能后发送整片擦除命令，再等待擦除完成。</p>
+</li>
+</ol>
+<h3 id="sec-1-2">w25qxx.h<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><code>w25qxx_status_t W25Qxx_Init(void);</code></p>
+<p>初始化 Flash，并保存器件参数。</p>
+</li>
+<li>
+<p><code>w25qxx_status_t W25Qxx_WriteEnable(void);</code></p>
+<p>使能写操作，并确认写使能标志。</p>
+</li>
+<li>
+<p><code>w25qxx_status_t W25Qxx_ReadID(uint16_t *p_id);</code></p>
+<p>读取制造商和器件标识，通过 <code>p_id</code> 输出。</p>
+</li>
+<li>
+<p><code>w25qxx_status_t W25Qxx_GetParameters(w25qxx_parameters_t *p_parameters);</code></p>
+<p>获取容量和存储单元参数，通过 <code>p_parameters</code> 输出。</p>
+</li>
+<li>
+<p><code>w25qxx_status_t W25Qxx_Read(uint8_t *p_data, uint32_t read_address, uint32_t size);</code></p>
+<p>从指定地址读取多个字节到缓冲区。</p>
+</li>
+<li>
+<p><code>w25qxx_status_t W25Qxx_Write(uint8_t *p_data, uint32_t write_address, uint32_t size);</code></p>
+<p>将缓冲区数据写入指定地址，支持跨页写入。</p>
+</li>
+<li>
+<p><code>w25qxx_status_t W25Qxx_EraseSector(uint32_t address);</code></p>
+<p>擦除指定地址所在的整个 <strong>4 KB 扇区</strong>，地址无需对齐。</p>
+</li>
+<li>
+<p><code>w25qxx_status_t W25Qxx_EraseChip(void);</code></p>
+<p>擦除整片 Flash 的全部数据。</p>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">052_Encrypted_OTA_Integrated_Project</a></td>
+<td>Bootloader · W25QXX 驱动</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/03_BSP/W25QXX/w25qxx.c#L227" title="Bootloader / W25Qxx_Init" target="_blank" rel="noopener noreferrer">w25qxx.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/encrypted-ota-integration/">Integrated encrypted OTA update</a></h3><p class="minor">Trace reception, installation and recovery across the app and bootloader.</p></div><div class="targets link"><a href="/en/labs/encrypted-ota-integration/">Notes 32</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/bootloader-source-walkthrough-at24cxx-driver/" class="link">Bootloader source walkthrough · AT24CXX driver <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/bootloader-source-walkthrough-w25qxx-management/" class="link">Bootloader source walkthrough · W25QXX management <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">w25qxx.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">w25qxx.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">w25qxx.h</a><b>Labs</b><a href="/en/labs/encrypted-ota-integration/">Integrated encrypted OTA update</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

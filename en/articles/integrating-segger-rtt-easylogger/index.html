@@ -1,0 +1,111 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Integrating SEGGER RTT with EasyLogger · Jace Lee</title><meta name="description" content="Trace the relationship between EasyLogger calls, printf and SEGGER_RTT_printf."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Integrating SEGGER RTT with EasyLogger · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/integrating-segger-rtt-easylogger/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/integrating-segger-rtt-easylogger/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/integrating-segger-rtt-easylogger/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/integrating-segger-rtt-easylogger/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
+      <h1>Integrating SEGGER RTT with EasyLogger</h1>
+      <div class="tags"><a href="/en/articles/?tag=RTT">RTT</a><a href="/en/articles/?tag=EasyLogger">EasyLogger</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Trace the relationship between EasyLogger calls, printf and SEGGER_RTT_printf.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">基础准备</a><a href="#sec-2" data-anchor="sec-2">文件移植</a><a href="#sec-3" data-anchor="sec-3">elog_X | printf | SEGGER_RTT_printf 三者的关系</a><a href="#sec-4" data-anchor="sec-4">可参考的成功工程样例</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">基础准备<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/easylogger-uart/">EasyLogger over UART</a></h3><p class="minor">Initialize the logger and route messages to a UART.</p></div><div class="targets link"><a href="/en/labs/easylogger-uart/">Notes 3</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/014_EasyLogger_UART_Port" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>一个基础工程,已经实现:EasyLogger 移植:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/014_EasyLogger_UART_Port" target="_blank" rel="noopener noreferrer">工程源码</a></li>
+</ul>
+</blockquote>
+<h2 id="sec-2">文件移植<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>
+<p>参考教程：<a href="/en/articles/porting-segger-rtt/">SEGGER RTT 移植步骤</a>。实现 SEGGER RTT 的移植，能够实现：</p>
+<pre><code class="language-c">SEGGER_RTT_printf(<span class="hljs-number">0</span>,<span class="hljs-string">"Hello,SEGGER RTT!\r\n"</span>);
+</code></pre>
+<p><img data-no-lazy="" width="1423" height="839" src="/media/integrating-segger-rtt-easylogger/rtt_log_output.png" alt="RTT 日志输出" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>在此基础上，printf 和 EasyLogger 均可以使用。效果:</p>
+<p><img data-no-lazy="" width="1421" height="844" src="/media/integrating-segger-rtt-easylogger/rtt_color_output.png" alt="RTT 彩色日志输出" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ul>
+</blockquote>
+<h2 id="sec-3">elog_X | printf | SEGGER_RTT_printf 三者的关系<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p>调用关系：</p>
+<pre><code class="language-text">① printf
+   → fputc
+   → SEGGER_RTT_PutChar
+   → RTT Viewer
+
+② SEGGER_RTT_printf
+   → SEGGER_RTT_Write
+   → RTT Viewer
+
+③ EasyLogger
+   → elog_port_output
+   → printf
+   → fputc
+   → SEGGER_RTT_PutChar
+   → RTT Viewer
+</code></pre>
+</li>
+<li>
+<p>使用建议:</p>
+</li>
+</ol>
+<ul>
+<li>
+<p><strong>优先 EasyLogger</strong></p>
+<p>正式日志统一用 <code>elog_i()</code>、<code>elog_e()</code> 等，具有等级、时间、文件位置和过滤功能。</p>
+</li>
+<li>
+<p><strong>其次 <code>printf</code></strong></p>
+<p>适合临时调试、启动早期或不需要日志格式的简单输出。</p>
+</li>
+<li>
+<p><strong>业务代码不建议使用 <code>SEGGER_RTT_printf</code></strong></p>
+<p>避免同时存在多套接口，导致日志风格混乱。仅在测试 RTT 底层或 EasyLogger/<code>printf</code> 尚未初始化时使用。</p>
+</li>
+</ul>
+</blockquote>
+<h2 id="sec-4">可参考的成功工程样例<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/rtt-easylogger/">Bare-metal RTT logging</a></h3><p class="minor">Connect EasyLogger to RTT in a bare-metal project.</p></div><div class="targets link"><a href="/en/labs/rtt-easylogger/">Notes 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/015_RTT_EasyLogger_Template_V1" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>STM32F411CEU6 SEGGER RTT + EasyLogger 移植示例</li>
+<li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/015_RTT_EasyLogger_Template_V1" target="_blank" rel="noopener noreferrer">工程源码</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/014_EasyLogger_UART_Port" target="_blank" rel="noopener noreferrer">014_EasyLogger_UART_Port</a></td>
+<td>前置工程，移植 EasyLogger，测试串口日志输出</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/014_EasyLogger_UART_Port/Core/Src/main.c#L69" title="app_elog_init" target="_blank" rel="noopener noreferrer">main.c L69</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/014_EasyLogger_UART_Port/Middlewares/easylogger/port/elog_port.c#L66" title="elog_port_output" target="_blank" rel="noopener noreferrer">elog_port.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/014_EasyLogger_UART_Port/Core/Src/main.c#L100" title="test_log" target="_blank" rel="noopener noreferrer">main.c L100</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/015_RTT_EasyLogger_Template_V1" target="_blank" rel="noopener noreferrer">015_RTT_EasyLogger_Template_V1</a></td>
+<td>将 EasyLogger 与 RTT 输出集成到裸机模板</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/015_RTT_EasyLogger_Template_V1/Middlewares_User/EasyLogger/debug/debug.c#L41" title="debug_init" target="_blank" rel="noopener noreferrer">debug.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/015_RTT_EasyLogger_Template_V1/Core/Src/usart.c#L134" title="SEGGER_RTT_PutChar" target="_blank" rel="noopener noreferrer">usart.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/015_RTT_EasyLogger_Template_V1/Middlewares_User/EasyLogger/port/elog_port.c#L66" title="elog_port_output" target="_blank" rel="noopener noreferrer">elog_port.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/checking-serial-logs-mobaxterm/" class="link">Checking serial logs with MobaXterm <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/rtt-logging-q/" class="link">RTT logging Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">基础准备</a><a href="#sec-2" data-anchor="sec-2">文件移植</a><a href="#sec-3" data-anchor="sec-3">elog_X | printf | SEGGER_RTT_printf 三者的关系</a><a href="#sec-4" data-anchor="sec-4">可参考的成功工程样例</a><b>Labs</b><a href="/en/labs/easylogger-uart/">EasyLogger over UART</a><a href="/en/labs/rtt-easylogger/">Bare-metal RTT logging</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,167 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Logic analyzer fundamentals · Jace Lee</title><meta name="description" content="Plan capture time, configure triggers and decode digital protocols."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Logic analyzer fundamentals · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/logic-analyzer-fundamentals/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/logic-analyzer-fundamentals/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/logic-analyzer-fundamentals/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/logic-analyzer-fundamentals/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
+      <h1>Logic analyzer fundamentals</h1>
+      <div class="tags"><a href="/en/articles/?tag=Debugging">Debugging</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Plan capture time, configure triggers and decode digital protocols.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">采样原理与关键参数</a><a href="#sec-2" data-anchor="sec-2">采样率、采样时长与存储深度 的关系</a><a href="#sec-3" data-anchor="sec-3">两种存储模式</a><a href="#sec-4" data-anchor="sec-4">逻辑分析仪的基本使用流程</a><a href="#sec-5" data-anchor="sec-5">协议解码</a><a href="#sec-6" data-anchor="sec-6">触发功能</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">采样原理与关键参数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>阈值电压</strong></p>
+<blockquote>
+<ol>
+<li>输入信号首先经过比较器，与设定的<strong>阈值电压</strong>进行比较：
+<ul>
+<li>高于阈值 → 高电平 <code>1</code></li>
+<li>低于阈值 → 低电平 <code>0</code></li>
+</ul>
+</li>
+<li>阈值设置不合理可能导致逻辑状态判断错误，尤其是真实信号存在<strong>过冲、振铃</strong>时。示例：
+<ul>
+<li><code>0 V / 3.3 V</code> 数字信号：阈值可设在约 <code>1.6 V</code></li>
+<li>正、负电平信号：应根据实际高低电平重新确定阈值</li>
+<li>高低电平均为正电压时：阈值同样应设置在两者之间。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>采样率</p>
+<blockquote>
+<ol>
+<li><strong>采样率 = 单位时间内采集的采样点数量。</strong></li>
+<li>样率由采样时钟决定：<strong>采样时钟越快 → 采样率越高 → 获取的时序信息越完整。</strong> 采样率过低时，会出现采样点不足，无法正确还原被测信号的情况。</li>
+<li>经验原则:<strong>逻辑分析仪采样率通常取被测信号频率的 4～10 倍。</strong></li>
+</ol>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-2">采样率、采样时长与存储深度 的关系<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p>逻辑分析仪采集的数据需要存储，因此三个参数存在直接关系：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>采集数据量</mtext><mo>=</mo><mtext>采样率</mtext><mo>×</mo><mtext>采样时长</mtext></mrow><annotation encoding="application/x-tex">\text{采集数据量}=\text{采样率}\times\text{采样时长}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">采集数据量</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">采样率</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">采样时长</span></span></span></span></span></eq></p>
+<p>采集数据量≤存储深度</p>
+</li>
+<li>
+<p>因此在存储空间有限时：</p>
+<ul>
+<li><strong>采样率提高 → 可采样时间缩短</strong></li>
+<li><strong>采样时间增加 → 可使用的采样率受到限制</strong></li>
+<li><strong>高频信号优先保证采样率，长时间监测优先保证采样时长。</strong></li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">两种存储模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>存储位置</th>
+<th>优点</th>
+<th>缺点</th>
+<th>适用情况</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Buffer 模式</strong></td>
+<td>逻辑分析仪内部存储器</td>
+<td>存储速度快，可使用较高采样率</td>
+<td>容量有限，采样时间较短</td>
+<td>高频、高采样率</td>
+</tr>
+<tr>
+<td><strong>Stream 模式</strong></td>
+<td>电脑内存</td>
+<td>空间大，可长时间采集</td>
+<td>受 USB 传输速度限制，采样率较低</td>
+<td>低频、长时间监测</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-4">逻辑分析仪的基本使用流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>硬件连接</p>
+<blockquote>
+<ul>
+<li>逻辑分析仪通过 USB / Type-C 与电脑连接；</li>
+<li>测量线连接对应通道；</li>
+<li>信号端夹在被测信号上；</li>
+<li><strong>至少连接一个 GND 到被测系统参考地</strong>；  <strong>共地</strong> 是基础条件，否则测量结果可能失去正确的电平参考。</li>
+<li>软件识别到设备后开始采集</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>软件参数</p>
+<blockquote>
+<p>采集前重点检查：</p>
+<ul>
+<li>阈值电压</li>
+<li>采样率</li>
+<li>采样时长</li>
+<li>存储模式</li>
+<li>使用的通道</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-5">协议解码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>逻辑分析仪不仅显示 <code>0 / 1</code> 波形，还可以使用软件中的<strong>协议解码器</strong>直接解析数字通信数据.</li>
+<li>基本操作：<strong>添加解码器 → 选择对应协议 → 指定对应通道 → 查看解析结果</strong></li>
+<li>这样可以<em>把原本需要人工分析的时序转换成更直观的信息，并直接显示在波形附近</em>。</li>
+</ul>
+</blockquote>
+<h2 id="sec-6">触发功能<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>触发的作用</p>
+<blockquote>
+<p>触发条件一直没有满足，逻辑分析仪会继续等待，因此特别适合捕获：</p>
+<ul>
+<li>启动瞬间异常</li>
+<li>偶发故障</li>
+<li>某个特定边沿</li>
+<li>某种特定逻辑状态</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>简单触发与高级触发</p>
+<blockquote>
+<ul>
+<li>简单触发可以直接针对某个通道设置边沿等条件。</li>
+<li>多个通道同时设置简单触发时，各通道条件之间是“与”关系。即必须在同一个采样点同时满足所有条件，才会触发。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>单次采集与重复采集</p>
+<blockquote>
+<ul>
+<li>单次采集:采集操作只执行一次，到达设定采样时长后自动停止。</li>
+<li>重复采集:采集完成后会自动重新开始，直到手动停止。</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/choosing-oscilloscope/" class="link">Choosing an oscilloscope <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/oscilloscope-triggering-waveform-measurement/" class="link">Oscilloscope triggering and waveform measurement <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">采样原理与关键参数</a><a href="#sec-2" data-anchor="sec-2">采样率、采样时长与存储深度 的关系</a><a href="#sec-3" data-anchor="sec-3">两种存储模式</a><a href="#sec-4" data-anchor="sec-4">逻辑分析仪的基本使用流程</a><a href="#sec-5" data-anchor="sec-5">协议解码</a><a href="#sec-6" data-anchor="sec-6">触发功能</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

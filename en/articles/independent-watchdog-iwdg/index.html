@@ -1,0 +1,95 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The independent watchdog (IWDG) · Jace Lee</title><meta name="description" content="Calculate a watchdog timeout from the clock, prescaler and reload value."><meta name="referrer" content="no-referrer"><meta property="og:title" content="The independent watchdog (IWDG) · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/independent-watchdog-iwdg/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/independent-watchdog-iwdg/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/independent-watchdog-iwdg/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/independent-watchdog-iwdg/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>The independent watchdog (IWDG)</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Calculate a watchdog timeout from the clock, prescaler and reload value.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">IWDG 简介</a><a href="#sec-2" data-anchor="sec-2">IWDG 工作原理及框图</a><a href="#sec-3" data-anchor="sec-3">IWDG 寄存器及函数介绍</a><a href="#sec-4" data-anchor="sec-4">IWDG 溢出时间的计算</a><a href="#sec-5" data-anchor="sec-5">IWDG 配置步骤</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">IWDG 简介<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>本质上是一个<strong>12 位递减计数器</strong></p>
+</li>
+<li>
+<p>时钟源-独立 LSI 时钟 (约 40kHz)</p>
+</li>
+<li>
+<p>功能:当计数器的值从某个初始值递减到0时，系统会产生复位信号（IWDG_RESET）</p>
+</li>
+<li>
+<p>"喂狗":在 IWDG 的递减计数器超时归零触发系统复位前，通过软件操作重置该计数器</p>
+</li>
+<li>
+<p><strong>"独立时钟 + 定期喂狗 + 超时复位"</strong></p>
+</li>
+<li>
+<p><em><strong>一旦启动,无法终止</strong></em></p>
+</li>
+</ol>
+<h2 id="sec-2">IWDG 工作原理及框图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="1228" height="883" src="/media/independent-watchdog-iwdg/iwdg_block_diagram.png" alt="独立看门狗时钟、分频和复位框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">IWDG 寄存器及函数介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ul>
+<li>
+<p>键寄存器(IWDG_KR)</p>
+<ul>
+<li>仅低16位有效</li>
+</ul>
+<p><img data-no-lazy="" width="1485" height="540" src="/media/independent-watchdog-iwdg/iwdg_key_register.png" alt="独立看门狗键值寄存器 IWDG_KR" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>预分频寄存器(IWDG_PR)</p>
+<ul>
+<li>仅低3位有效</li>
+</ul>
+<p><img data-no-lazy="" width="1527" height="852" src="/media/independent-watchdog-iwdg/iwdg_prescaler_register.png" alt="独立看门狗预分频寄存器 IWDG_PR" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>重装载寄存器(IOWDG-RLR)</p>
+<ul>
+<li>12位有效</li>
+</ul>
+<p><img data-no-lazy="" width="1495" height="693" src="/media/independent-watchdog-iwdg/iwdg_reload_register.png" alt="独立看门狗重装载寄存器 IWDG_RLR" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>状态寄存器(IWDG_SR)</p>
+<ul>
+<li>低2位有效</li>
+</ul>
+<p><img data-no-lazy="" width="1532" height="831" src="/media/independent-watchdog-iwdg/iwdg_status_register.png" alt="独立看门狗状态寄存器 IWDG_SR" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ul>
+<h2 id="sec-4">IWDG 溢出时间的计算<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="1211" height="375" src="/media/independent-watchdog-iwdg/iwdg_timeout.png" alt="独立看门狗超时时间计算公式" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-5">IWDG 配置步骤<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="1178" height="916" src="/media/independent-watchdog-iwdg/iwdg_setup.png" alt="独立看门狗初始化与喂狗流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/28_Independent_Watchdog" target="_blank" rel="noopener noreferrer">28_Independent_Watchdog</a></td>
+<td>识别独立看门狗复位并测试喂狗</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/28_Independent_Watchdog/Users/main.c#L8" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/28_Independent_Watchdog/Drivers/BSP/iwdg/iwdg.c#L7" title="iwdg_init" target="_blank" rel="noopener noreferrer">iwdg.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/independent-watchdog/">Independent watchdog</a></h3><p class="minor">Identify a watchdog reset and test counter reloads.</p></div><div class="targets link"><a href="/en/labs/independent-watchdog/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/28_Independent_Watchdog" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32-timers/" class="link">STM32 general and advanced timers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/window-watchdog-wwdg/" class="link">The window watchdog (WWDG) <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">IWDG 简介</a><a href="#sec-2" data-anchor="sec-2">IWDG 工作原理及框图</a><a href="#sec-3" data-anchor="sec-3">IWDG 寄存器及函数介绍</a><a href="#sec-4" data-anchor="sec-4">IWDG 溢出时间的计算</a><a href="#sec-5" data-anchor="sec-5">IWDG 配置步骤</a><b>Labs</b><a href="/en/labs/independent-watchdog/">Independent watchdog</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

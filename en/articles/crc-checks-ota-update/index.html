@@ -1,0 +1,93 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CRC checks in an OTA update · Jace Lee</title><meta name="description" content="Locate three points where the update flow checks data integrity."><meta name="referrer" content="no-referrer"><meta property="og:title" content="CRC checks in an OTA update · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/crc-checks-ota-update/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/crc-checks-ota-update/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/crc-checks-ota-update/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/crc-checks-ota-update/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>CRC checks in an OTA update</h1>
+      <div class="tags"><a href="/en/articles/?tag=CRC">CRC</a><a href="/en/articles/?tag=OTA">OTA</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Locate three points where the update flow checks data integrity.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">CRC 在嵌入式中的应用</a><a href="#sec-2" data-anchor="sec-2">OTA 中的三处 CRC 校验</a><a href="#sec-3" data-anchor="sec-3">工程源码</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">CRC 在嵌入式中的应用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>场景</strong></th>
+<th><strong>校验方式</strong></th>
+<th><strong>失败后的处理示例</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash 中的程序、配置参数</td>
+<td>保存数据时保存对应的 CRC；启动或读取时重新计算并比较</td>
+<td>拒绝使用损坏的数据，恢复默认配置或进入恢复流程</td>
+</tr>
+<tr>
+<td>EEPROM 中的校准数据等</td>
+<td>更新数据时同步更新 CRC；使用前检查</td>
+<td>拒绝使用异常数据，提示重新校准</td>
+</tr>
+<tr>
+<td>串口通信</td>
+<td>按协议对规定的数据字段计算 CRC，与帧内的 CRC 比较</td>
+<td>丢弃错误帧，按协议请求重发</td>
+</tr>
+<tr>
+<td>无线通信</td>
+<td>协议在相应层对数据帧进行 CRC 检查</td>
+<td>丢弃错误帧或触发重传</td>
+</tr>
+</tbody>
+</table>
+<p>存储数据和对应的 CRC 应作为一组更新，避免出现“数据已更新、CRC 仍是旧值”的情况。通信时，CRC 的计算范围由协议规定，不能一概认为所有帧头和字段都参与计算。</p>
+<h2 id="sec-2">OTA 中的三处 CRC 校验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>YMODEM 数据包校验</p>
+<p>每收到一个数据包，检查其数据区的 CRC，检测本次传输是否出错。校验通过后，才能继续处理该包。</p>
+</li>
+<li>
+<p>整个 APP 的校验</p>
+<p>固件接收并写入后，对完整程序镜像计算 CRC，与升级包约定的预期 CRC 比较，检测接收、拼接或写入过程中是否发生损坏。</p>
+<p><strong>单包校验通过与整个程序校验通过是两个层次。</strong> 单包 CRC 检查传输块；整个 APP 的 CRC 检查最终固件。计算整个 APP 的 CRC 时，固件的起始位置、有效长度和包含的内容必须与生成预期 CRC 时一致。</p>
+</li>
+<li>
+<p>版本信息、状态信息和标志位校验</p>
+<p>升级系统还会保存版本号、升级状态等信息。对这些信息计算并保存 CRC，可以在后续读取时检测记录是否损坏。</p>
+<p>CRC 校验通过后，仍需按升级规则判断固件是否匹配硬件、版本是否允许安装。<strong>新旧固件的 CRC 是否相同，不能直接作为升级包是否合法或适配的判断依据。</strong></p>
+</li>
+</ol>
+<h2 id="sec-3">工程源码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/ymodem-frame-crc/">YMODEM frame CRC</a></h3><p class="minor">Verify checksums on transmitted and received frames.</p></div><div class="targets link"><a href="/en/labs/ymodem-frame-crc/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/046_OTA_YMODEM_Frame_CRC" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>工程源码:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/046_OTA_YMODEM_Frame_CRC" target="_blank" rel="noopener noreferrer">OTA性能优化_完整性校验</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/046_OTA_YMODEM_Frame_CRC" target="_blank" rel="noopener noreferrer">046_OTA_YMODEM_Frame_CRC</a></td>
+<td>在 YMODEM 数据帧收发中加入 CRC 校验</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/046_OTA_YMODEM_Frame_CRC/03_Firmware/01_Bootloader/Middlewares_User/CRC/src/crcccitt.c#L51" title="Bootloader / crc_xmodem" target="_blank" rel="noopener noreferrer">crcccitt.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/046_OTA_YMODEM_Frame_CRC/03_Firmware/01_Bootloader/Middlewares_User/Ymodem/ymodem.c#L205" title="Bootloader / crc_xmodem" target="_blank" rel="noopener noreferrer">Bootloader / ymodem.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/046_OTA_YMODEM_Frame_CRC/03_Firmware/02_APP1/Middlewares_User/Ymodem/ymodem.c#L330" title="APP1 / crc_xmodem" target="_blank" rel="noopener noreferrer">APP1 / ymodem.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/watchdog-protection-first-firmware-boot/" class="link">Watchdog protection on the first firmware boot <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/analyzing-reducing-bootloader-size/" class="link">Analyzing and reducing bootloader size <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">CRC 在嵌入式中的应用</a><a href="#sec-2" data-anchor="sec-2">OTA 中的三处 CRC 校验</a><a href="#sec-3" data-anchor="sec-3">工程源码</a><b>Labs</b><a href="/en/labs/ymodem-frame-crc/">YMODEM frame CRC</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

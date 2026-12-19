@@ -1,0 +1,64 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DMA 综合应用 · Jace Lee</title><meta name="description" content="结合语音模块和单总线传感器，分析精确时序下的传输方案。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="DMA 综合应用 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/dma-practice/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/dma-practice/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/dma-practice/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/dma-practice/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>DMA 综合应用</h1>
+      <div class="tags"><a href="/articles/?tag=DMA">DMA</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">背景</a><a href="#sec-2" data-anchor="sec-2">已实现的参考程序</a></details>
+      <div class="reading"><h2 id="sec-1">背景<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>在使用 WT588F02B 语音模块以及 DHT11 这类单总线通信模块时，通常会使用以下两种方法来进行通信：</p>
+<ol>
+<li>
+<p>使用 GPIO 加 Delay 延时来模拟通信时序。</p>
+</li>
+<li>
+<p>使用定时器 PWM 产生所需的方波。</p>
+<p>但这两种方法都存在一定的问题：GPIO 加 Delay 中长期使用延时会导致阻塞，降低了系统的实时性；而定时器 PWM 则需要 CPU 不停地更新定时器的 CCR，以产生所需的不同占空比方波，对 CPU 的消耗依旧非常高。</p>
+<p>因此，我们引出了第三种方法：定时器 PWM 加 DMA。</p>
+<p>即使用 DMA 将需要更新的 CCR 寄存器值从 SRAM 搬运到定时器的 CCR 寄存器。我们不需要打开定时器的中断，只需配置好定时器的 DMA 功能：</p>
+</li>
+</ol>
+<ul>
+<li>定时器的 update 事件触发 DMA 更新请求。</li>
+<li>DMA 将 SRAM 的 buffer 缓冲区中的数值搬运到定时器的 CCR 寄存器中。</li>
+<li>寄存器依据该数值产生不同占空比的方波。</li>
+</ul>
+<p>当一次完整的数据发送完成后，DMA 会产生 TC 中断，进而触发其完成回调函数，更新传输完成事件。</p>
+<p>这种方法解决了 GPIO 加 delay 的阻塞，也解决了传统定时器 PWM 产生方波的 CPU 高消耗，但是并没有发挥 CPU 的 ALU、FPU 等运算能力。</p>
+<p>它解放了 CPU，提高了系统实时性。</p>
+</blockquote>
+<h2 id="sec-2">已实现的参考程序<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p><code>DMA_Driven_PWM</code>:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/021_PWM_DMA_WT588F02B_Control" target="_blank" rel="noopener noreferrer">021_PWM_DMA_WT588F02B_Control</a></p>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/021_PWM_DMA_WT588F02B_Control" target="_blank" rel="noopener noreferrer">021_PWM_DMA_WT588F02B_Control</a></td>
+<td>以 PWM 与 DMA 驱动语音芯片</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/021_PWM_DMA_WT588F02B_Control/BSP/bsp_wt588f02b_8s/bsp_wt588f02b_8s.c#L79" title="wt588f_send_command" target="_blank" rel="noopener noreferrer">bsp_wt588f02b_8s.c L79</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/021_PWM_DMA_WT588F02B_Control/BSP/bsp_wt588f02b_8s/bsp_wt588f02b_8s.c#L255" title="wt588f_dma_callback" target="_blank" rel="noopener noreferrer">bsp_wt588f02b_8s.c L255</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/wt588f02b-pwm-dma/">PWM 与 DMA 驱动 WT588F02B</a></h3><p class="minor">以 PWM 与 DMA 驱动语音芯片。</p></div><div class="targets link"><a href="/labs/wt588f02b-pwm-dma/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/021_PWM_DMA_WT588F02B_Control" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/inside-dma-controller/" class="link">DMA 内部架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/cpu-dma-concurrency-callbacks/" class="link">CPU 与 DMA 的并行、并发及回调 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">背景</a><a href="#sec-2" data-anchor="sec-2">已实现的参考程序</a><b>实验工程</b><a href="/labs/wt588f02b-pwm-dma/">PWM 与 DMA 驱动 WT588F02B</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

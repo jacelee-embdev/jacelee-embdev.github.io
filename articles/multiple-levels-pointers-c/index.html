@@ -1,0 +1,128 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C 语言多级指针 · Jace Lee</title><meta name="description" content="沿着指针链逐级解引用，找到最终的数据对象。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="C 语言多级指针 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/multiple-levels-pointers-c/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/multiple-levels-pointers-c/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/multiple-levels-pointers-c/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/multiple-levels-pointers-c/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>C 语言多级指针</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E6%8C%87%E9%92%88">指针</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">C语言多级指针:指针嵌套</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">多级指针的定义</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">多级指针的赋值与解引用</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">多级指针的应用</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">为什么需要二级指针?</a></details>
+      <div class="reading"><h2 id="sec-1">C语言多级指针:指针嵌套<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">多级指针的定义<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>一级指针（<code>int *p</code>）：存储普通变量的地址。</li>
+<li>二级指针（<code>int **pp</code>）：存储一级指针的地址。</li>
+<li>三级指针（<code>int ***ppp</code>）：存储二级指针的地址。</li>
+</ol>
+<h3 id="sec-1-2">多级指针的赋值与解引用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<pre><code class="language-c"><span class="hljs-type">int</span> x = <span class="hljs-number">42</span>;
+<span class="hljs-type">int</span> *p = &amp;x;
+<span class="hljs-type">int</span> **pp = &amp;p;
+<span class="hljs-type">int</span> ***ppp = &amp;pp;
+</code></pre>
+<p>设各变量的内存地址如下：</p>
+<table>
+<thead>
+<tr>
+<th><strong>变量</strong></th>
+<th><strong>自身地址</strong></th>
+<th><strong>存储的值</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x</td>
+<td>0x1000</td>
+<td>42</td>
+</tr>
+<tr>
+<td>p</td>
+<td>0x2000</td>
+<td>0x1000</td>
+</tr>
+<tr>
+<td>pp</td>
+<td>0x3000</td>
+<td>0x2000</td>
+</tr>
+<tr>
+<td>ppp</td>
+<td>0x4000</td>
+<td>0x3000</td>
+</tr>
+</tbody>
+</table>
+<p>解引用关系：</p>
+<pre><code class="language-c">*p     = <span class="hljs-number">42</span>;
+**pp   = <span class="hljs-number">42</span>;
+***ppp = <span class="hljs-number">42</span>;
+</code></pre>
+<p>每次解引用（<code>*</code>）沿指针链访问下一层，最终获取实际数据。</p>
+<h3 id="sec-1-3">多级指针的应用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>字符串数组处理</p>
+<pre><code class="language-c"><span class="hljs-type">char</span> *fruits[] = {<span class="hljs-string">"苹果"</span>, <span class="hljs-string">"香蕉"</span>, <span class="hljs-string">"橙子"</span>};
+<span class="hljs-comment">//char 是字符类型，char * 才是字符指针类型，用于存储字符的地址。</span>
+<span class="hljs-comment">//fruits[] 表示一个数组，其每个元素都是 char * 类型的指针，分别指向一个字符串的首字符。</span>
+
+<span class="hljs-type">char</span> **ptr = fruits;
+<span class="hljs-comment">//赋给 ptr 的不是某个字符串的地址，而是指针数组第一个元素的地址。</span>
+
+<span class="hljs-built_in">printf</span>(<span class="hljs-string">"%s\n"</span>, ptr[<span class="hljs-number">1</span>]);  <span class="hljs-comment">// 香蕉</span>
+<span class="hljs-comment">//%s 需要的恰恰就是地址，而不是已经解引用后的字符。</span>
+</code></pre>
+</li>
+<li>
+<p>函数内部修改指针的指向</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">modify_pointer</span><span class="hljs-params">(<span class="hljs-type">int</span> **pp, <span class="hljs-type">int</span> *new_address)</span>
+{
+    *pp = new_address;
+}
+</code></pre>
+<p>通过传入一级指针的地址，使函数能够修改外部指针变量的指向。</p>
+<p>其他应用包括动态内存管理、命令行参数处理及链表等数据结构。</p>
+</li>
+</ol>
+<h3 id="sec-1-4">为什么需要二级指针?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>函数参数传递的本质</p>
+<p>C 语言的函数参数传递都是值传递，函数接收的是实参的副本。因此，直接修改形参不会影响原变量；若需要修改原变量，则应传递其地址。</p>
+</li>
+<li>
+<p>一级指针与二级指针传参的区别</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">function1</span><span class="hljs-params">(<span class="hljs-type">char</span> *p)</span>
+{
+    p = <span class="hljs-string">"hello linux"</span>;
+}
+
+<span class="hljs-type">char</span> *s = <span class="hljs-string">"hello world"</span>;
+function1(s);  <span class="hljs-comment">// s 仍指向 "hello world"</span>
+</code></pre>
+<p>函数接收的是指针 <code>s</code> 的副本 <code>p</code>，修改 <code>p</code> 的指向不会影响原指针 <code>s</code>。</p>
+</li>
+<li>
+<p>二级指针传参：可以修改外部指针的指向</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">function2</span><span class="hljs-params">(<span class="hljs-type">char</span> **pp)</span>
+{
+    *pp = <span class="hljs-string">"hello linux"</span>;
+}
+
+<span class="hljs-type">char</span> *s = <span class="hljs-string">"hello world"</span>;
+function2(&amp;s);  <span class="hljs-comment">// s 改为指向 "hello linux"</span>
+</code></pre>
+<p>通过 <code>&amp;s</code> 传递指针变量的地址，函数内部利用 <code>*pp</code> 访问并修改原指针 <code>s</code>，从而改变其指向。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/object-oriented-programming-c/" class="link">C 语言面向对象编程概念 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/encapsulating-data-c-structures/" class="link">用结构体封装数据 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">C语言多级指针:指针嵌套</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">多级指针的定义</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">多级指针的赋值与解引用</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">多级指针的应用</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">为什么需要二级指针?</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

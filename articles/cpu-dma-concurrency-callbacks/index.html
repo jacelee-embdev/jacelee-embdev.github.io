@@ -1,0 +1,57 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CPU 与 DMA 的并行、并发及回调 · Jace Lee</title><meta name="description" content="数据搬运期间 CPU 能做什么？传输结束如何通知软件？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="CPU 与 DMA 的并行、并发及回调 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/cpu-dma-concurrency-callbacks/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/cpu-dma-concurrency-callbacks/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/cpu-dma-concurrency-callbacks/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/cpu-dma-concurrency-callbacks/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>CPU 与 DMA 的并行、并发及回调</h1>
+      <div class="tags"><a href="/articles/?tag=DMA">DMA</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">MCU 系统架构与并行并发基础</a><a href="#sec-2" data-anchor="sec-2">回调函数在并行与并发中的应用</a></details>
+      <div class="reading"><h2 id="sec-1">MCU 系统架构与并行并发基础<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>多计算单元架构认知
+<ul>
+<li>计算单元泛化：MCU 系统并非仅有 CPU 在运算，ADC、NVIC、DMA 等外设本质也是由门电路构成的独立计算单元，具备特定的运算能力（如 ADC 将电压转换为字节）。</li>
+<li>并行执行逻辑：当 CPU 启动 ADC 采样并同时执行其他运算时，ADC 与 CPU 各自独立工作，此时系统处于并行状态，即同一时刻有多个计算单元同时执行任务。</li>
+</ul>
+</li>
+<li>并行与并发的核心区别
+<ul>
+<li>并行（Parallelism）：指在同一时刻，系统中有两个或多个计算单元（如 CPU 与 DMA）同时执行不同的任务，强调物理上的同时性。</li>
+<li>并发（Concurrency）：指在一段时间内（如 1 毫秒），CPU 通过 OS 调度器在多个任务（Task）间快速切换，宏观上表现为“同时”处理多件事，但微观上仍是顺序执行。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-2">回调函数在并行与并发中的应用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>针对“回调函数在函数调用时是否是并行计算”的问题:</p>
+<ol>
+<li>基于 DMA 的并行实现
+<ul>
+<li>硬件级并行机制：在使用 HAL 库的 HAL_ADC_Start_DMA 场景下，CPU 启动 ADC 后即可执行其他运算，ADC 与 DMA 自动完成数据采集与搬运，此时 CPU 与 DMA/ADC 处于并行工作状态。</li>
+<li>中断回调触发：DMA 传输完成后通过中断通知 CPU，CPU 执行中断服务程序（回调函数）处理数据，整个过程实现了硬件与软件的解耦与并行。</li>
+</ul>
+</li>
+<li>基于 OS 调度的并发实现
+<ul>
+<li>任务拆分与调度：在 OS 环境下，将 ADC 启动（Start）与数据处理（Decode）拆分为不同任务（Task），通过 OS 调度器在任务间切换，实现宏观上的并发执行。</li>
+<li>回调函数同步机制：利用回调函数配合信号量（Semaphore），在 ADC 数据存储完成后触发回调，通知解包任务获取数据，以此实现任务间的同步与并发控制。</li>
+</ul>
+</li>
+<li>分场景回答逻辑
+<ul>
+<li>有 DMA 场景：系统可实现真正的并行，CPU 与 DMA 同时工作，回调函数作为传输完成的异步通知机制。</li>
+<li>无 DMA 场景：依赖 OS 调度实现并发，回调函数用于任务间的同步与状态通知，无法实现物理并行。</li>
+</ul>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/dma-practice/" class="link">DMA 综合应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/double-buffered-adc-sampling-dma/" class="link">ADC 与 DMA 双缓冲采集实验 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">MCU 系统架构与并行并发基础</a><a href="#sec-2" data-anchor="sec-2">回调函数在并行与并发中的应用</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

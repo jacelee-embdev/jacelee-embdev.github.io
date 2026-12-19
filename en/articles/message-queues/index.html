@@ -1,0 +1,166 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>How message queues work · Jace Lee</title><meta name="description" content="Follow values and pointers through a queue, including blocking and ISR operations."><meta name="referrer" content="no-referrer"><meta property="og:title" content="How message queues work · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/message-queues/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/message-queues/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/message-queues/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/message-queues/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>How message queues work</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">2 min read</span></div>
+      <div class="tags series-links">In this series <a href="/en/topics/queue-latency/#entry-message-queues" class="link" data-series="queue-latency">FreeRTOS queues and interrupts</a></div>
+      <div class="note fallback"><p>Follow values and pointers through a queue, including blocking and ISR operations.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">消息队列的定位</a><a href="#sec-2" data-anchor="sec-2">关键：值传递与指针传递</a><a href="#sec-3" data-anchor="sec-3">队列内部结构</a><a href="#sec-4" data-anchor="sec-4">消息队列的使用</a><a href="#sec-5" data-anchor="sec-5">阻塞机制</a><a href="#sec-6" data-anchor="sec-6">中断中的队列操作</a><a href="#sec-7" data-anchor="sec-7">Peek 与查询:xQueuePeek()</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">消息队列的定位<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>消息队列主要用于 <strong>任务之间、任务与中断之间的数据通信</strong>。</li>
+<li>核心特点：
+<ul>
+<li>队列可以被多个任务读写；</li>
+<li>支持 FIFO，也可以向队头写入形成类似 LIFO 的效果；</li>
+<li>支持阻塞与超时；</li>
+<li>队列中的数据使用后会被移除；</li>
+<li><strong>FreeRTOS 队列本质采用“拷贝”方式传递数据，而不是直接保存原变量的引用。</strong></li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-2">关键：值传递与指针传递<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>队列中实际保存</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>值传递</td>
+<td>数据本身的副本</td>
+<td>安全、任务间解耦，但数据大时拷贝开销大</td>
+</tr>
+<tr>
+<td>指针传递</td>
+<td>指针值（地址）的副本</td>
+<td>队列元素小、效率高，但需要保证指针指向的数据仍然有效</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<ul>
+<li><strong>值传递</strong>：发送结构体或数组的地址给队列 API，但最终复制进队列的是实际数据；</li>
+<li><strong>指针传递</strong>：发送的是“指向结构体/数组的指针”的地址，最终复制进队列的是这个指针。</li>
+</ul>
+<ol>
+<li>不管哪种形式，FreeRTOS 底层本质都是：<strong>按照队列创建时设定的 <code>uxItemSize</code>，执行一次内存拷贝。</strong> 所谓“指针传递”，本质仍然是 <strong>值拷贝，只不过拷贝的值恰好是地址</strong>。</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">队列内部结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>数据区</p>
+<blockquote>
+<p>核心指针：</p>
+<ul>
+<li><code>pcHead</code>：数据区起始位置；</li>
+<li><code>pcTail</code>：数据区结束位置；</li>
+<li><code>pcWriteTo</code>：下一次写入位置；</li>
+<li><code>pcReadFrom</code>：上一次读取的位置。</li>
+</ul>
+<p>写指针到达尾部后会重新回到队头，因此整体行为类似 <strong>Ring Buffer（环形缓冲区）</strong>。</p>
+</blockquote>
+</li>
+<li>
+<p>队列状态</p>
+<blockquote>
+<p>重点三个：</p>
+<ul>
+<li><code>uxLength</code>：最大能保存多少条消息；</li>
+<li><code>uxItemSize</code>：每条消息的大小；</li>
+<li><code>uxMessagesWaiting</code>：当前队列中有效消息数量。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>阻塞任务列表</p>
+<blockquote>
+<p>队列还维护：</p>
+<ul>
+<li><code>xTasksWaitingToSend</code>：等待发送的任务；</li>
+<li><code>xTasksWaitingToReceive</code>：等待接收的任务。</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-4">消息队列的使用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>创建消息队列:<strong>xQueueCreate(uxQueueLength, uxItemSize);</strong></p>
+<blockquote>
+<p>两个参数：</p>
+<ul>
+<li><code>uxQueueLength</code>：能存多少个 item；</li>
+<li><code>uxItemSize</code>：每个 item 占多少字节。</li>
+</ul>
+<p>返回：</p>
+<ul>
+<li>非 <code>NULL</code>：创建成功，得到队列句柄；</li>
+<li><code>NULL</code>：创建失败，通常表示内存不足。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>消息发送:<strong>xQueueSend()</strong></p>
+<blockquote>
+<ul>
+<li>等价于向 <strong>队尾</strong> 写：xQueueSendToBack()</li>
+<li>也可以：xQueueSendToFront() 向队头插入。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>消息接收:<strong>xQueueReceive()</strong></p>
+</li>
+</ol>
+<h2 id="sec-5">阻塞机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>发送阻塞</p>
+<blockquote>
+<p>当：<strong>队列满 + <code>xTicksToWait != 0</code></strong> 发送任务可以进入阻塞状态，等待队列出现空间。</p>
+</blockquote>
+</li>
+<li>
+<p>接收阻塞</p>
+<blockquote>
+<p>当：<strong>队列空 + <code>xTicksToWait != 0</code></strong> 接收任务可以进入阻塞状态，等待新数据到来。</p>
+</blockquote>
+</li>
+<li>
+<p>多个任务都在等待时</p>
+<blockquote>
+<p>优先级高的等待任务优先；优先级相同时，先进入等待状态的任务优先。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-6">中断中的队列操作<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>中断使用带：<strong>FromISR</strong>后缀的 API，例如：xQueueSendFromISR() , xQueueReceiveFromISR()</li>
+<li>最重要的规则：<strong>中断中不能阻塞。</strong></li>
+</ul>
+</blockquote>
+<h2 id="sec-7">Peek 与查询:xQueuePeek()<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>功能：<strong>读取队头数据，但不真正出队。</strong></p>
+</blockquote>
+</div>
+      <div class="note series" data-topic="queue-latency" hidden><a href="/en/topics/queue-latency/#entry-message-queues" class="link">FreeRTOS queues and interrupts　·　2 / 5</a>
+   <div class="neighbors"><a href="/en/articles/freertos-queues/?topic=queue-latency"><small>Previous</small><span>Queues in FreeRTOS</span></a><a href="/en/articles/queue-zero-copy/?topic=queue-latency"><small>Next</small><span>Double pointers and zero-copy queues</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/queue-zero-copy/" class="link">Double pointers and zero-copy queues <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/interrupt-latency-zero-copy-queues-q/" class="link">Interrupt latency and zero-copy queues Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">消息队列的定位</a><a href="#sec-2" data-anchor="sec-2">关键：值传递与指针传递</a><a href="#sec-3" data-anchor="sec-3">队列内部结构</a><a href="#sec-4" data-anchor="sec-4">消息队列的使用</a><a href="#sec-5" data-anchor="sec-5">阻塞机制</a><a href="#sec-6" data-anchor="sec-6">中断中的队列操作</a><a href="#sec-7" data-anchor="sec-7">Peek 与查询:xQueuePeek()</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

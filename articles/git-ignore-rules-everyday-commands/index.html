@@ -1,0 +1,98 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Git 忽略规则与常用命令 · Jace Lee</title><meta name="description" content="用忽略规则排除 Keil 中间文件，整理常用的 Git 操作。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Git 忽略规则与常用命令 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/git-ignore-rules-everyday-commands/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/git-ignore-rules-everyday-commands/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/git-ignore-rules-everyday-commands/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/git-ignore-rules-everyday-commands/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=7">工程实践与工具</a></div>
+      <h1>Git 忽略规则与常用命令</h1>
+      <div class="tags"><a href="/articles/?tag=Git">Git</a><a href="/articles/?tag=%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7">开发工具</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">.gitignore</a><a href="#sec-2" data-anchor="sec-2">Git常用命令总结</a><a href="#sec-3" data-anchor="sec-3">常见操作行为</a></details>
+      <div class="reading"><h2 id="sec-1">.gitignore<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>创建配置忽略文件</strong> 指定 Git 忽略追踪的特定文件或文件夹（如 Keil 编译产生的大量临时文件），保持代码仓库整洁。</p>
+<blockquote>
+<pre><code class="language-bash"><span class="hljs-built_in">touch</span> .gitignore
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>全局配置换行符规则</strong> 禁止 Git 自动转换换行符，防止 Windows 环境下工程文件（如 <code>.uvprojx</code>）被意外修改而引发冲突。此设置对本机所有仓库永久生效。</p>
+<blockquote>
+<pre><code class="language-bash">git config <span class="hljs-attr">--global</span> core.autocrlf <span class="hljs-literal">false</span>
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>单项目配置换行符规则（可选）</strong> 若不想影响全局，仅需在当前嵌入式项目中禁止换行符自动转换，可执行此命令。仅对当前所在的本地仓库生效。</p>
+<blockquote>
+<pre><code class="language-bash">git config <span class="hljs-attr">--local</span> core.autocrlf <span class="hljs-literal">false</span>
+</code></pre>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-2">Git常用命令总结<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>查看远程分支</strong> 查看云端仓库（如 Gitee）上存在的所有分支列表。</p>
+<blockquote>
+<pre><code class="language-bash">git branch <span class="hljs-attr">-r</span>
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>查看本地分支</strong> 查看本地计算机上存在的所有分支。当前正在使用的分支前面通常会带有一个 <code>*</code> 号。</p>
+<blockquote>
+<pre><code class="language-bash">git branch
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>创建新分支</strong> 基于当前代码状态创建一个新分支。注意：执行此命令后，你仍停留在原分支，<strong>不会</strong>自动切换过去。</p>
+<blockquote>
+<pre><code class="language-bash">git branch 新分支名称
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>切换分支</strong> 将工作区无缝切换到指定的已存在分支上。</p>
+<blockquote>
+<pre><code class="language-bash">git checkout 分支名称
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>创建并切换分支</strong> 高频捷径命令！一步到位完成“新建分支”并“立即切换到该分支”。</p>
+<blockquote>
+<pre><code class="language-bash">git checkout <span class="hljs-attr">-b</span> 分支名称
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>删除本地分支</strong> 移除不再需要的本地分支。⚠️ <strong>注意</strong>：你不能删除自己当前正在使用的分支，必须先切换到其他分支（例如 master）后，才能对目标分支执行删除操作。</p>
+<blockquote>
+<pre><code class="language-bash">git branch <span class="hljs-attr">-d</span> 分支名称
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p><strong>合并分支</strong> 将指定分支的代码变动，合并到你<strong>当前所在</strong>的分支中。</p>
+<blockquote>
+<pre><code class="language-bash">git merge 分支名称
+</code></pre>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-3">常见操作行为<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="2596" height="1542" src="/media/git-ignore-rules-everyday-commands/git_commands.png.webp" data-original="/media/git-ignore-rules-everyday-commands/git_commands.png" alt="Git 常用命令及示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=7" class="link">工程实践与工具 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/git-configuration-first-commit/" class="link">Git 配置与首次提交 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/git-collaboration-branch-management/" class="link">Git 团队协作与分支管理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">.gitignore</a><a href="#sec-2" data-anchor="sec-2">Git常用命令总结</a><a href="#sec-3" data-anchor="sec-3">常见操作行为</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

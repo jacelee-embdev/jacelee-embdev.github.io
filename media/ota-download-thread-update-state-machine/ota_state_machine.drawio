@@ -1,0 +1,76 @@
+<mxfile host="Electron">
+  <diagram id="ota-state-machine" name="OTA 状态机设计">
+    <mxGraphModel dx="1700" dy="990" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=0;whiteSpace=wrap;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=28;fontStyle=1;strokeColor=none;fillColor=none;" value="OTA 状态机设计" vertex="1">
+          <mxGeometry height="45" width="600" x="70" y="35" as="geometry" />
+        </mxCell>
+        <mxCell id="OTA_WAIT_DOWNLOAD" parent="1" style="rounded=1;arcSize=16;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;strokeWidth=2;fillColor=#EDF4FC;strokeColor=#7795B9;" value="&lt;div style=&quot;font-size:22px;font-weight:bold&quot;&gt;等待下载请求&lt;/div&gt;&lt;div style=&quot;font-family:Consolas;font-size:17px;color:#68768A;margin-top:12px&quot;&gt;OTA_WAIT_DOWNLOAD&lt;/div&gt;" vertex="1">
+          <mxGeometry height="140" width="320" x="100" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="OTA_DOWNLOADING" parent="1" style="rounded=1;arcSize=16;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;strokeWidth=2;fillColor=#FFF5D6;strokeColor=#B79B57;" value="&lt;div style=&quot;font-size:22px;font-weight:bold&quot;&gt;下载中&lt;/div&gt;&lt;div style=&quot;font-family:Consolas;font-size:17px;color:#68768A;margin-top:12px&quot;&gt;OTA_DOWNLOADING&lt;/div&gt;" vertex="1">
+          <mxGeometry height="140" width="320" x="725" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="OTA_WAIT_UPDATE" parent="1" style="rounded=1;arcSize=16;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;strokeWidth=2;fillColor=#EDE6FC;strokeColor=#9C86BE;" value="&lt;div style=&quot;font-size:22px;font-weight:bold&quot;&gt;等待更新请求&lt;/div&gt;&lt;div style=&quot;font-family:Consolas;font-size:17px;color:#68768A;margin-top:12px&quot;&gt;OTA_WAIT_UPDATE&lt;/div&gt;" vertex="1">
+          <mxGeometry height="140" width="320" x="725" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="OTA_FINISHED" parent="1" style="rounded=1;arcSize=16;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;spacing=12;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;strokeWidth=2;fillColor=#EAF4ED;strokeColor=#82A88D;" value="&lt;div style=&quot;font-size:22px;font-weight:bold&quot;&gt;流程结束&lt;/div&gt;&lt;div style=&quot;font-family:Consolas;font-size:17px;color:#68768A;margin-top:12px&quot;&gt;OTA_FINISHED&lt;/div&gt;" vertex="1">
+          <mxGeometry height="140" width="320" x="100" y="530" as="geometry" />
+        </mxCell>
+        <mxCell id="download-request" edge="1" parent="1" source="OTA_WAIT_DOWNLOAD" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#58769A;strokeWidth=2;endArrow=block;endFill=1;endSize=10;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" target="OTA_DOWNLOADING" value="下载请求&#xa;接收 0x11 0x22 0x33">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="2.5" y="-35" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ignore-download-request" edge="1" parent="1" source="OTA_WAIT_DOWNLOAD" style="edgeStyle=none;rounded=0;orthogonalLoop=0;jettySize=0;html=0;strokeColor=#8898AD;strokeWidth=2;endArrow=block;endFill=1;endSize=10;exitX=0.65;exitY=0;exitDx=0;exitDy=0;entryX=0.25;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;noEdgeStyle=1;curved=1;" target="OTA_WAIT_DOWNLOAD" value="无效请求 / 无数据">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="11" y="-45" as="offset" />
+            <Array as="points">
+              <mxPoint x="308" y="160" />
+              <mxPoint x="180" y="160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="continue-download" edge="1" parent="1" source="OTA_DOWNLOADING" style="edgeStyle=none;rounded=0;orthogonalLoop=0;jettySize=0;html=0;strokeColor=#8898AD;strokeWidth=2;endArrow=block;endFill=1;endSize=10;exitX=0.25;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;noEdgeStyle=1;curved=1;" target="OTA_DOWNLOADING" value="未收齐 / 可重试错误">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-45" as="offset" />
+            <Array as="points">
+              <mxPoint x="805" y="160" />
+              <mxPoint x="965" y="160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="download-complete" edge="1" parent="1" source="OTA_DOWNLOADING" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#58769A;strokeWidth=2;endArrow=block;endFill=1;endSize=10;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" target="OTA_WAIT_UPDATE" value="收齐 size 且写入完成&#xa;发送 0x44 0x55 0x66">
+          <mxGeometry relative="1" x="-0.1111" y="95" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="download-abort" edge="1" parent="1" source="OTA_DOWNLOADING" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#BC706B;strokeWidth=2;endArrow=block;endFill=1;endSize=10;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" target="OTA_FINISHED" value="不可恢复错误 / 重试耗尽">
+          <mxGeometry relative="1" x="-0.30000000000000004" as="geometry">
+            <mxPoint x="-110" y="-26" as="offset" />
+            <Array as="points">
+              <mxPoint x="805" y="430" />
+              <mxPoint x="260" y="430" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ignore-update-request" edge="1" parent="1" source="OTA_WAIT_UPDATE" style="edgeStyle=none;rounded=0;orthogonalLoop=0;jettySize=0;html=0;strokeColor=#8898AD;strokeWidth=2;endArrow=block;endFill=1;endSize=10;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.25;entryY=1;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;noEdgeStyle=1;curved=1;" target="OTA_WAIT_UPDATE" value="无效请求 / 无数据">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="43" as="offset" />
+            <Array as="points">
+              <mxPoint x="965" y="715" />
+              <mxPoint x="805" y="715" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="update-request" edge="1" parent="1" source="OTA_WAIT_UPDATE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=0;strokeColor=#58769A;strokeWidth=2;endArrow=block;endFill=1;endSize=10;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;fontFamily=Microsoft YaHei;fontColor=#253247;fontSize=16;labelBackgroundColor=#FFFFFF;align=center;verticalAlign=middle;" target="OTA_FINISHED" value="更新请求&#xa;接收 0x77 0x88 0x99">
+          <mxGeometry relative="1" x="-0.0164" y="-35" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

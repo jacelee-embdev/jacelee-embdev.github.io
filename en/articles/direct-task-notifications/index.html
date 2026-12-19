@@ -1,0 +1,363 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Direct task notifications · Jace Lee</title><meta name="description" content="Use notification state and value to signal a task."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Direct task notifications · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/direct-task-notifications/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/direct-task-notifications/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/direct-task-notifications/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/direct-task-notifications/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>Direct task notifications</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">5 min read</span></div>
+      
+      <div class="note fallback"><p>Use notification state and value to signal a task.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#s10-1" data-anchor="s10-1">10.1　任务通知简介</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是任务通知？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">任务通知的优势与劣势</a><a href="#s10-2" data-anchor="s10-2">10.2　任务通知值与通知状态</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">任务通知值</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">任务通知状态</a><a href="#s10-3" data-anchor="s10-3">10.3　任务通知常用 API</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">发送通知函数</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">接收通知函数</a><a href="#s10-4" data-anchor="s10-4">10.4　任务通知常用 API 实验</a></details>
+      <div class="reading" lang="zh-CN">
+<h2 id="s10-1">10.1　任务通知简介<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">什么是任务通知？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>任务通知是 FreeRTOS 中一种点对点直接发送给特定任务的轻量级通信机制，如果说队列和信号量是通过第三方‘邮箱’间接存取，那么任务通知就是‘面对面’直接递交：<strong>它完全省去了创建中间对象的环节，点对点地将消息或信号直接存入目标任务控制块（TCB）自带的 32 位变量中</strong>.</p>
+<h3 id="sec-1-2">任务通知的优势与劣势<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>
+<p>优：简单总结就是两个字：<strong>快</strong> 和 <strong>省</strong></p>
+<ul>
+<li>
+<p><strong>极致省内存（轻量）：</strong> 既然是“自带”的属性，就不需要像队列或信号量那样，额外消耗 RAM 去创建庞大的中间对象结构体</p>
+</li>
+<li>
+<p><strong>极速响应（高效）：</strong> 因为不需要经过中间环节的代码逻辑（比如判断队列满不满、遍历等待列表等），直接操作目标任务的 TCB，解除阻塞的速度比传统通信机制快很多（官方数据约快 45%）</p>
+</li>
+</ul>
+</li>
+<li>
+<p>劣：代价就是牺牲了<strong>灵活性</strong>和<strong>容量</strong></p>
+<ul>
+<li>
+<p><strong>必须“实名制”发送（无法多对多）：</strong> 只能“点对点”。发送方必须明确知道接收方的任务句柄（Task Handle），无法像队列那样实现“一个发送，多个任务谁抢到算谁的”或者广播</p>
+</li>
+<li>
+<p><strong>无法排队缓冲（容量极其有限）：</strong> 毕竟只有一个 32 位的值，它不能像队列那样把几条消息排好队。如果发送频率太快，接收任务来不及处理，新的消息就极易<strong>覆盖</strong>掉旧的消息（除非作为计数信号量使用）</p>
+</li>
+</ul>
+</li>
+</ul>
+
+<h2 id="s10-2">10.2　任务通知值与通知状态<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><strong>通知状态</strong>决定了任务现在该干嘛（是在死等消息，还是有未读消息），而<strong>通知值</strong>里面装着别人发过来的具体内容</p>
+<h3 id="sec-2-1">任务通知值<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>
+<p><strong>本质：</strong> 就是一个 32 位的无符号整型变量（<code>uint32_t</code>）。</p>
+</li>
+<li>
+<p><strong>作用：</strong> 它是真正用来装“数据”或“信号”的地方。</p>
+</li>
+<li>
+<p><strong>特点：</strong> 它的玩法非常多变。你可以让它每次加 1（当计数器用），可以单独改变它的某一个 bit（当事件标志组用），可以直接覆盖它的值（传数据用），或者干脆不理会它的值，只当个唤醒信号用。</p>
+</li>
+</ul>
+<h3 id="sec-2-2">任务通知状态<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>
+<p><strong>本质：</strong> 一个内部状态标志，用来记录当前任务对通知的“接收情况”。</p>
+</li>
+<li>
+<p><strong>它的三种核心状态：</strong></p>
+<ol>
+<li>
+<p><strong>未等待 （Not Waiting）：</strong> 任务的初始默认状态。此时任务正在执行自己的代码，没有在专门等谁给它发消息。</p>
+</li>
+<li>
+<p><strong>等待中 （Waiting）：</strong> 任务主动调用了接收通知的函数，但消息还没来。此时任务会进入<strong>阻塞态</strong>，把 CPU 交出去，直到消息到来或者超时。</p>
+</li>
+<li>
+<p><strong>已接收/挂起 （Received/Pending）：</strong> 别的任务或中断已经把通知发过来了，但当前任务<strong>还没来得及去读它</strong>.这就像手机 App 上的“未读红点”，提示任务赶紧去处理。任务读取完毕后，状态通常会重置回“未等待”</p>
+</li>
+</ol>
+</li>
+</ul>
+
+<h2 id="s10-3">10.3　任务通知常用 API<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　4</summary><div class="row"><div><h3><a href="/en/labs/notification-binary/">Binary notifications</a></h3><p class="minor">Clear the full notification count on receipt.</p></div><div class="targets link"><a href="/en/labs/notification-binary/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/016_Task_Notification_As_Binary_Semaphore" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/notification-counting/">Counting notifications</a></h3><p class="minor">Consume one notification at a time.</p></div><div class="targets link"><a href="/en/labs/notification-counting/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/017_Task_Notification_As_Counting_Semaphore" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/notification-mailbox/">Notification mailbox</a></h3><p class="minor">Keep only the latest value in a single-slot mailbox.</p></div><div class="targets link"><a href="/en/labs/notification-mailbox/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/018_Task_Notification_As_Mailbox" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/notification-bits/">Notification bits</a></h3><p class="minor">Distinguish two button events by their bit positions.</p></div><div class="targets link"><a href="/en/labs/notification-bits/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/019_Task_Notification_As_Event_Group" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-3-1">发送通知函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-3-1-1">基础发送:发送任务通知（<code>xTaskNotify</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>这个函数的作用就是“找到目标任务，把数据按指定方式塞进它的 32 位通知值里，并更新它的状态”</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTaskNotify</span><span class="hljs-params">( TaskHandle_t xTaskToNotify, 
+                                        <span class="hljs-type">uint32_t</span> ulValue, 
+                                        eNotifyAction eAction )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTaskToNotify</code>：目标任务的句柄，可通过 <code>xTaskCreate()</code> 或 <code>xTaskGetHandle()</code> 获取。</p>
+</li>
+<li>
+<p><code>ulValue</code>：根据 <code>eAction</code> 决定用途的 32 位值：</p>
+<ul>
+<li>
+<p>当 <code>eAction = eSetBits</code> 时，按位设置（如 <code>0x03</code> 表示设置 bit0 和 bit1）。</p>
+</li>
+<li>
+<p>当 <code>eAction = eSetValueWithOverwrite</code> 时，直接覆盖通知值为 <code>ulValue</code>.</p>
+</li>
+<li>
+<p>其他模式下可能被忽略。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><code>eAction</code>：枚举类型，定义通知值的更新逻辑：</p>
+<ul>
+<li>
+<p><code>eNoAction</code>：仅触发通知，不修改通知值。</p>
+</li>
+<li>
+<p><code>eSetBits</code>：按位或操作（类似事件组）。</p>
+</li>
+<li>
+<p><code>eIncrement</code>：通知值自增 1（模拟计数信号量）。</p>
+</li>
+<li>
+<p><code>eSetValueWithOverwrite</code>：强制覆盖通知值。</p>
+</li>
+<li>
+<p><code>eSetValueWithoutOverwrite</code>：仅在通知未被处理时覆盖。</p>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code> : 通知发送成功。</p>
+</li>
+<li>
+<p><code>pdFAIL</code> : 通知发送失败(仅在动作设为不覆盖且目标任务已有未读通知时发生)</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TASK_NOTIFICATIONS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-1-2">简化发送:发送任务通知(轻量级信号量)（<code>xTaskNotifyGive</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>向目标任务发送通知, 并将其通知值加 1, 常用于替代二值或计数信号量以提高效率</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTaskNotifyGive</span><span class="hljs-params">( TaskHandle_t xTaskToNotify )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xTaskToNotify</code> : 接收通知的任务句柄。</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li><code>pdPASS</code> : 通知发送成功(此函数内部强制递增通知值, 必定成功).</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TASK_NOTIFICATIONS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-1-3">在中断中发送任务通知（<code>xTaskNotifyFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>它是 <code>xTaskNotify</code> 的中断专供版,当你在中断中不仅需要唤醒任务，还需要传递具体的数据或多个标志位时使用</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTaskNotifyFromISR</span><span class="hljs-params">( TaskHandle_t xTaskToNotify,
+                                                       <span class="hljs-type">uint32_t</span> ulValue,
+                                                       eNotifyAction eAction,
+                                                       BaseType_t *pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTaskToNotify</code>：目标任务的句柄。</p>
+</li>
+<li>
+<p><code>ulValue</code>：需要发送的通知值。</p>
+</li>
+<li>
+<p><code>eAction</code>：通知值的更新方式（同上）。</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>：标记是否需要唤醒高优先级任务的指针。如果在函数内部被设为 <code>pdTRUE</code>，中断退出前应执行一次上下文切换</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code> : 通知发送成功。</p>
+</li>
+<li>
+<p><code>pdFAIL</code> : 通知发送失败。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TASK_NOTIFICATIONS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-1-4">在中断中发送任务通知(轻量级信号量)（<code>vTaskNotifyGiveFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><code>xTaskNotifyGive</code> 的中断专供版</p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskNotifyGiveFromISR</span><span class="hljs-params">( TaskHandle_t xTaskToNotify,
+                                                 BaseType_t *pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xTaskToNotify</code> : 接收通知的任务句柄。</p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code> : 标记是否唤醒高优先级任务的指针。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：无</p>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TASK_NOTIFICATIONS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-3-2">接收通知函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-3-2-1">通用模式的接收:等待任务通知（<code>xTaskNotifyWait</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>这个函数的作用是“让当前任务检查自己的 TCB，如果有新通知就读取那个 32 位的值；如果没有，就进入阻塞态死等或等一会”</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTaskNotifyWait</span><span class="hljs-params">( <span class="hljs-type">uint32_t</span> ulBitsToClearOnEntry,
+                                                <span class="hljs-type">uint32_t</span> ulBitsToClearOnExit,
+                                                <span class="hljs-type">uint32_t</span> *pulNotificationValue,
+                                                TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>ulBitsToClearOnEntry</code>：进入等待<strong>前</strong>，需要将通知值清零的位掩码（通常填 <code>0x00</code>，即不清零）</p>
+</li>
+<li>
+<p><code>ulBitsToClearOnExit</code>：成功接收并退出<strong>前</strong>，需要将通知值清零的位掩码（常填 <code>0xFFFFFFFF</code> 清空所有位，或 <code>0x00</code> 保持原值）</p>
+</li>
+<li>
+<p><code>pulNotificationValue</code>：用于保存接收到的 32 位通知值的指针</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：最大阻塞等待时间（例如填 <code>portMAX_DELAY</code> 表示一直死等）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：成功接收到通知</p>
+</li>
+<li>
+<p><code>pdFALSE</code>：等待超时，未收到通知</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TASK_NOTIFICATIONS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h4 id="sec-3-2-2">信号量模式的接收:获取任务通知(轻量级信号量)（<code>ulTaskNotifyTake</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>专门用于接收类似二值或计数信号量方式发送的任务通知, 并在成功获取后将通知值清零或递减 1。任务调用此函数会阻塞等待，直到通知值大于 0 或等待超时。</p>
+<pre><code class="language-c"><span class="hljs-type">uint32_t</span> <span class="hljs-title function_">ulTaskNotifyTake</span><span class="hljs-params">( BaseType_t xClearCountOnExit,
+                                              TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xClearCountOnExit</code>：决定退出函数时如何处理通知值</p>
+</li>
+<li>
+<p>设为 <code>pdTRUE</code>：退出时通知值清零（类似获取<strong>二值信号量</strong>）</p>
+</li>
+<li>
+<p>设为 <code>pdFALSE</code>：退出时通知值减 1（类似获取<strong>计数型信号量</strong>）</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：阻塞等待的最大系统时钟节拍数（可以使用 <code>portMAX_DELAY</code> 死等)</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>返回操作前（被清零或减 1 之前）的任务通知值。如果因为超时而未等到通知，则返回 <code>0</code></li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TASK_NOTIFICATIONS</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+
+<h2 id="s10-4">10.4　任务通知常用 API 实验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>先对照工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/016_Task_Notification_As_Binary_Semaphore" target="_blank" rel="noopener noreferrer">016</a> 和 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/017_Task_Notification_As_Counting_Semaphore" target="_blank" rel="noopener noreferrer">017</a> 中 <code>ulTaskNotifyTake</code> 的第一个参数，区分一次清零和每次减 1。再对照 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/018_Task_Notification_As_Mailbox" target="_blank" rel="noopener noreferrer">018</a> 和 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/019_Task_Notification_As_Event_Group" target="_blank" rel="noopener noreferrer">019</a>，查看同一个通知值怎样用于传递最新数据或记录多个事件位。</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/016_Task_Notification_As_Binary_Semaphore" target="_blank" rel="noopener noreferrer">016_Task_Notification_As_Binary_Semaphore</a></td>
+<td>接收通知时将计数清零，模拟二值信号量</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/016_Task_Notification_As_Binary_Semaphore/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/016_Task_Notification_As_Binary_Semaphore/Drivers/BSP/freertos_test/freertos_test.c#L33" title="task1" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/016_Task_Notification_As_Binary_Semaphore/Drivers/BSP/freertos_test/freertos_test.c#L57" title="task2" target="_blank" rel="noopener noreferrer">task2</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/017_Task_Notification_As_Counting_Semaphore" target="_blank" rel="noopener noreferrer">017_Task_Notification_As_Counting_Semaphore</a></td>
+<td>每次接收通知只减 1，保留其余计数</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/017_Task_Notification_As_Counting_Semaphore/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/017_Task_Notification_As_Counting_Semaphore/Drivers/BSP/freertos_test/freertos_test.c#L23" title="task1" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/017_Task_Notification_As_Counting_Semaphore/Drivers/BSP/freertos_test/freertos_test.c#L47" title="task2" target="_blank" rel="noopener noreferrer">task2</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/018_Task_Notification_As_Mailbox" target="_blank" rel="noopener noreferrer">018_Task_Notification_As_Mailbox</a></td>
+<td>用覆盖写入方式发送最新数值，模拟单槽邮箱</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/018_Task_Notification_As_Mailbox/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/018_Task_Notification_As_Mailbox/Drivers/BSP/freertos_test/freertos_test.c#L20" title="task1" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/018_Task_Notification_As_Mailbox/Drivers/BSP/freertos_test/freertos_test.c#L46" title="task2" target="_blank" rel="noopener noreferrer">task2</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/019_Task_Notification_As_Event_Group" target="_blank" rel="noopener noreferrer">019_Task_Notification_As_Event_Group</a></td>
+<td>通过置位发送两类按键事件，接收端按位判断</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/019_Task_Notification_As_Event_Group/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/019_Task_Notification_As_Event_Group/Drivers/BSP/freertos_test/freertos_test.c#L27" title="task1" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/019_Task_Notification_As_Event_Group/Drivers/BSP/freertos_test/freertos_test.c#L55" title="task2" target="_blank" rel="noopener noreferrer">task2</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/event-groups/" class="link">Event groups <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/software-timers/" class="link">Software timers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#s10-1" data-anchor="s10-1">10.1　任务通知简介</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是任务通知？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">任务通知的优势与劣势</a><a href="#s10-2" data-anchor="s10-2">10.2　任务通知值与通知状态</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">任务通知值</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">任务通知状态</a><a href="#s10-3" data-anchor="s10-3">10.3　任务通知常用 API</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">发送通知函数</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">接收通知函数</a><a href="#s10-4" data-anchor="s10-4">10.4　任务通知常用 API 实验</a><b>Labs</b><a href="/en/labs/notification-binary/">Binary notifications</a><a href="/en/labs/notification-counting/">Counting notifications</a><a href="/en/labs/notification-mailbox/">Notification mailbox</a><a href="/en/labs/notification-bits/">Notification bits</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

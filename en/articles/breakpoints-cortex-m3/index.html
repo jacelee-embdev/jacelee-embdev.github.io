@@ -1,0 +1,103 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Breakpoints on Cortex-M3 · Jace Lee</title><meta name="description" content="Compare BKPT instructions with hardware breakpoints in the FPB unit."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Breakpoints on Cortex-M3 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/breakpoints-cortex-m3/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/breakpoints-cortex-m3/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/breakpoints-cortex-m3/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/breakpoints-cortex-m3/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
+      <h1>Breakpoints on Cortex-M3</h1>
+      <div class="tags"><a href="/en/articles/?tag=Cortex-M">Cortex-M</a><a href="/en/articles/?tag=Cortex-M3">Cortex-M3</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Compare BKPT instructions with hardware breakpoints in the FPB unit.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">BKPT 指令断点</a><a href="#sec-2" data-anchor="sec-2">FPB 硬件断点</a></details>
+      <div class="reading" lang="zh-CN"><p>Cortex-M3 中主要有两种断点机制：<strong>BKPT 指令断点</strong>和<strong>基于 FPB 地址比较器的硬件断点</strong>。</p>
+<h2 id="sec-1">BKPT 指令断点<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>
+<p><code>BKPT #imm8</code> 是一条 16 位 Thumb 指令，执行后会产生 <strong>Debug Event</strong>。其响应取决于当前调试配置：</p>
+<pre><code class="language-text">BKPT
+ │
+ ├─ C_DEBUGEN = 1
+ │      ↓
+ │    HALT
+ │
+ └─ C_DEBUGEN = 0
+        │
+        ├─ MON_EN = 1
+        │      ↓
+        │  Debug Monitor Exception
+        │
+        └─ MON_EN = 0
+               ↓
+           HardFault
+</code></pre>
+</li>
+<li>
+<p>Debug Monitor 属于 <strong>可编程优先级异常</strong> ，因此在当前存在更高优先级异常时，可能不能立即响应。</p>
+</li>
+</ul>
+</blockquote>
+<p>BKPT 与软件断点</p>
+<blockquote>
+<p>软件断点通常通过把原指令临时替换成<code>BKPT</code>实现。</p>
+<pre><code class="language-text">原程序：
+A → B → C
+
+设置断点：
+A → BKPT → C
+
+命中后：
+恢复 B
+   ↓
+返回原 BKPT 地址
+   ↓
+执行 B → C
+</code></pre>
+<p>因此 Debug Monitor 返回时，会回到 <strong>BKPT 本身的地址</strong>，而不是直接进入下一条指令。</p>
+</blockquote>
+<h2 id="sec-2">FPB 硬件断点<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>
+<p>当程序存储器不能直接修改时，可以使用 FPB（Flash Patch and Breakpoint）产生硬件断点。</p>
+</li>
+<li>
+<p>基本原理：</p>
+<pre><code class="language-text">CPU Fetch Address
+       ↓
+FPB Comparator
+       ↓
+地址匹配？
+   │
+   ├─ Yes → Debug Event
+   └─ No  → 正常执行
+</code></pre>
+</li>
+<li>
+<p>特点：</p>
+<ul>
+<li>不修改原程序指令；</li>
+<li>通过硬件地址比较器监视取指地址；</li>
+<li>地址匹配时产生断点事件。</li>
+</ul>
+</li>
+</ul>
+</blockquote>
+<p>硬件断点数量有限</p>
+<blockquote>
+<p>FPB 依赖真实的 <strong>Hardware Comparator</strong>，因此硬件断点数量受比较器数量限制。</p>
+<p>Cortex-M3 配置为：</p>
+<ul>
+<li>6 个指令地址比较器；</li>
+<li>2 个文字地址比较器。</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/cortex-m3-debug-events/" class="link">Cortex-M3 debug events <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/accessing-core-registers-during-debugging/" class="link">Accessing core registers during debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">BKPT 指令断点</a><a href="#sec-2" data-anchor="sec-2">FPB 硬件断点</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

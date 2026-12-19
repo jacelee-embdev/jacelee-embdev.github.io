@@ -1,0 +1,47 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Serial communication fundamentals · Jace Lee</title><meta name="description" content="Meet UART and USART and examine the basic serial link."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Serial communication fundamentals · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/serial-communication-fundamentals/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/serial-communication-fundamentals/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/serial-communication-fundamentals/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/serial-communication-fundamentals/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>Serial communication fundamentals</h1>
+      <div class="tags"><a href="/en/articles/?tag=UART">UART</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Meet UART and USART and examine the basic serial link.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">UART/USART</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">UART/USART<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>UART：Universal Asynchronous Receiver/Transmitter（通用异步收发器）</p>
+<p>USART：Universal Synchronous/Asynchronous Receiver/Transmitter（通用同步/异步收发器）</p>
+<p>UART/USART通信帧组成</p>
+<ul>
+<li><strong>1 bit 起始位: 低电平 <code>0</code></strong> 串口空闲时保持高电平，发送开始时突然拉低，接收方据此判断一帧数据开始。</li>
+<li><strong>8 bits 数据位</strong>:</li>
+<li><strong>1 bit 校验位</strong>: 没有固定电平,它根据 8 位数据中 <code>1</code> 的数量计算：
+<ul>
+<li>偶校验：使“数据位＋校验位”中 <code>1</code> 的总数为偶数 (8E1)</li>
+<li>奇校验：使“数据位＋校验位”中 <code>1</code> 的总数为奇数 (8O1)</li>
+<li>N（无校验）：没有校验位，因此 8N1 中不存在校验位电平 (8N1)</li>
+</ul>
+</li>
+<li><strong>1 bit 停止位:高电平 <code>1</code></strong> 表示本帧数据发送结束，同时让线路恢复到空闲状态。</li>
+</ul>
+<p>串口通信典型通信方式:UART+8N1+LSB 波形图(通常将 USART 配置成 UART 模式下工作)</p>
+<p><img data-no-lazy="" width="2865" height="1216" src="/media/serial-communication-fundamentals/uart_lsb.png.webp" data-original="/media/serial-communication-fundamentals/uart_lsb.png" alt="串口低位优先传输波形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>UART/USART 比较</p>
+<ul>
+<li>UART：只支持异步通信，使用 TX、RX，没有时钟线；双方依靠约定的波特率自行采样。</li>
+<li>USART：支持异步和同步通信。同步模式增加一根<strong>双方共用</strong>的 <strong>CK 时钟线</strong>，由一方提供时钟，另一方按时钟边沿采样，因此采样更准确、通信更稳定。USART 工作在异步模式时，与 UART 基本相同。</li>
+</ul>
+<p>如果让你做一个上位机，要求对接收到的数据进行波特率自适应，你会怎么做？</p>
+<p>此处仅记录问题，未记录解答。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ttl-stm32-logic-levels/" class="link">TTL and STM32 logic levels <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/comparing-uart-interrupt-dma-reception/" class="link">Comparing UART interrupt and DMA reception <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">UART/USART</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,134 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>.data、.bss、堆（Heap）与栈（Stack） · Jace Lee</title><meta name="description" content="对比已初始化变量、零初始化数据、动态分配和函数调用所需的空间。"><meta name="referrer" content="no-referrer"><meta property="og:title" content=".data、.bss、堆（Heap）与栈（Stack） · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/data-bss-heap-stack/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/data-bss-heap-stack/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/data-bss-heap-stack/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/data-bss-heap-stack/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>.data、.bss、堆（Heap）与栈（Stack）</h1>
+      <div class="tags"><a href="/articles/?tag=%E7%BC%96%E8%AF%91%E9%93%BE%E6%8E%A5">编译链接</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">.data 段（Data Segment）</a><a href="#sec-2" data-anchor="sec-2">.bss 段（Block Started by Symbol）</a><a href="#sec-3" data-anchor="sec-3">堆（Heap）</a><a href="#sec-4" data-anchor="sec-4">栈（Stack）</a><a href="#sec-5" data-anchor="sec-5">四者的对比与内存布局</a></details>
+      <div class="reading"><h2 id="sec-1">.data 段（Data Segment）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>用于存放具有非零初始值的全局变量和静态变量（可读写）。</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> g_speed = <span class="hljs-number">100</span>;
+<span class="hljs-type">static</span> <span class="hljs-type">int</span> s_count = <span class="hljs-number">3</span>;
+</code></pre>
+<p><strong>存储机制：</strong></p>
+<ul>
+<li>Flash：保存变量的初始值（LMA，加载地址）。</li>
+<li>RAM：存放运行时的变量（VMA，运行地址）。</li>
+<li>启动时：由启动代码将初始值从 Flash 拷贝至 RAM。</li>
+</ul>
+<p>因此，<code>.data</code> 段既占用 Flash 空间，也占用 RAM 空间。</p>
+<h2 id="sec-2">.bss 段（Block Started by Symbol）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>用于存放未显式初始化或初始化为 0 的全局变量和静态变量。</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> g_flag;
+<span class="hljs-type">static</span> <span class="hljs-type">int</span> s_count = <span class="hljs-number">0</span>;
+<span class="hljs-type">int</span> g_buf[<span class="hljs-number">100</span>] = {<span class="hljs-number">0</span>};
+</code></pre>
+<p><strong>存储机制：</strong></p>
+<ul>
+<li>Flash：无需保存对应的初始值数据。</li>
+<li>RAM：为变量分配存储空间。</li>
+<li>启动时：由启动代码对整个 <code>.bss</code> 段清零。</li>
+</ul>
+<p>其设计目的是避免在 Flash 中存储大量重复的零值，从而节省 Flash 空间。</p>
+<h2 id="sec-3">堆（Heap）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>堆是用于程序运行期间<strong>动态内存分配</strong>的 RAM 区域，由内存分配器负责管理。</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> *p = <span class="hljs-built_in">malloc</span>(<span class="hljs-number">64</span>);  <span class="hljs-comment">// 申请 64 字节</span>
+<span class="hljs-built_in">free</span>(p);             <span class="hljs-comment">// 释放内存</span>
+</code></pre>
+<p><strong>主要特点：</strong></p>
+<ul>
+<li>内存按需申请与释放。</li>
+<li>已分配内存的生命周期由程序控制。</li>
+<li>典型布局中，堆空间向高地址扩展。</li>
+<li>使用不当可能导致内存泄漏、内存碎片及分配失败。</li>
+</ul>
+<p>堆的具体位置、容量与分配机制取决于链接脚本和内存分配器的实现。</p>
+<h2 id="sec-4">栈（Stack）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>栈是用于保存<strong>函数运行现场</strong>的 RAM 区域，遵循 LIFO（Last In First Out，后进先出）原则。</p>
+<ol>
+<li>
+<p><strong>主要用途</strong></p>
+<ul>
+<li>保存部分局部变量和函数参数。</li>
+<li>保存函数调用时的返回地址。</li>
+<li>保存寄存器现场及异常上下文。</li>
+</ul>
+</li>
+<li>
+<p><strong>栈的增长方向</strong></p>
+<p>Cortex-M 采用满递减栈（Full Descending Stack），栈向低地址方向增长。</p>
+<p><img data-no-lazy="" width="798" height="319" src="/media/data-bss-heap-stack/stack_push_pop.png" alt="压栈与出栈时栈指针的移动方向" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>SP（Stack Pointer，栈指针）用于指示当前栈顶位置。在 Cortex-M 中，具体对应 MSP 或 PSP。</p>
+<p>函数调用层级过深、局部数组过大等情况可能导致栈溢出（Stack Overflow）。</p>
+</li>
+</ol>
+<h2 id="sec-5">四者的对比与内存布局<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>.data</th>
+<th>.bss</th>
+<th>Heap</th>
+<th>Stack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主要用途</td>
+<td>非零初始化变量</td>
+<td>零初始化变量</td>
+<td>动态内存分配</td>
+<td>函数运行现场</td>
+</tr>
+<tr>
+<td>空间分配</td>
+<td>链接时</td>
+<td>链接时</td>
+<td>运行时按需分配</td>
+<td>运行时按需占用</td>
+</tr>
+<tr>
+<td>启动操作</td>
+<td>拷贝初始值</td>
+<td>清零</td>
+<td>按实现初始化</td>
+<td>初始化 SP</td>
+</tr>
+<tr>
+<td>生命周期</td>
+<td>整个程序运行期间</td>
+<td>整个程序运行期间</td>
+<td>申请至释放</td>
+<td>对应函数调用或异常处理期间</td>
+</tr>
+<tr>
+<td>占用 Flash 数据空间</td>
+<td>是</td>
+<td>否</td>
+<td>否</td>
+<td>否</td>
+</tr>
+<tr>
+<td>占用 RAM</td>
+<td>是</td>
+<td>是</td>
+<td>是</td>
+<td>是</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="741" height="380" src="/media/data-bss-heap-stack/heap_stack_layout.png" alt="RAM 内数据段、堆与栈的分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32-memory-map/" class="link">STM32 内存映射（Memory Mapping） <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32-startup-files-boot-flow/" class="link">STM32启动文件与启动流程 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">.data 段（Data Segment）</a><a href="#sec-2" data-anchor="sec-2">.bss 段（Block Started by Symbol）</a><a href="#sec-3" data-anchor="sec-3">堆（Heap）</a><a href="#sec-4" data-anchor="sec-4">栈（Stack）</a><a href="#sec-5" data-anchor="sec-5">四者的对比与内存布局</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

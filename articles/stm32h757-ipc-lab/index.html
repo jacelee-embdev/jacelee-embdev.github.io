@@ -1,0 +1,176 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验：IPC · Jace Lee</title><meta name="description" content="跟踪数据从 Cortex-M4 写入共享内存、再由 Cortex-M7 读取的过程。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="实验：IPC · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32h757-ipc-lab/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32h757-ipc-lab/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32h757-ipc-lab/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/stm32h757-ipc-lab/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>实验：IPC</h1>
+      <div class="tags"><a href="/articles/?tag=IPC">IPC</a><a href="/articles/?tag=%E5%8F%8C%E6%A0%B8">双核</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 2 分钟</span></div>
+      <div class="tags series-links">相关专题 <a href="/topics/dual-core-ipc/#entry-stm32h757-ipc-lab" class="link" data-series="dual-core-ipc">STM32H757 双核通信</a></div>
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">实验目的</a><a href="#sec-2" data-anchor="sec-2">实验步骤</a><a href="#sec-3" data-anchor="sec-3">参考结果</a></details>
+      <div class="reading"><h2 id="sec-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>利用 STM32H757XIH6 的共享内存和硬件信号量（HSEM），实现 Cortex-M4（CM4）向 Cortex-M7（CM7）的单向核间通信（IPC）。通过硬件信号量释放中断通知接收端读取数据，并通过 USART1 输出接收结果，验证双核之间的数据传递与同步机制。</p>
+<h2 id="sec-2">实验步骤<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>分配硬件信号量</p>
+<p>根据实际需求，为不同功能分配独立的硬件信号量，避免资源冲突。</p>
+<p>以 STM32H757 为例，其内部提供了 32 个硬件信号量，编号为 0～31。</p>
+<table>
+<thead>
+<tr>
+<th><strong>信号量</strong></th>
+<th><strong>用途</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HSEM 0</td>
+<td>双核启动同步</td>
+</tr>
+<tr>
+<td>HSEM 1</td>
+<td>核间通信通知</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/stm32h757-ipc-lab/hsem_allocation.xlsx" download="">下载硬件信号量分配与通信字段原表（Excel）</a></p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">define</span> HSEM_ID_IPC (<span class="hljs-number">1U</span>)</span>
+</code></pre>
+</li>
+<li>
+<p>指定共享内存地址</p>
+<p>选择一块两个内核均可访问的 RAM 空间，并确保双方使用相同的物理内存区域。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">define</span> IPC_SHARED_ADDR (<span class="hljs-number">0x38001000U</span>L)</span>
+</code></pre>
+<p>配置时需要注意：</p>
+<ul>
+<li>两个内核均具有访问权限。</li>
+<li>避免与其他变量的内存空间冲突。</li>
+<li>开启 D-Cache 时需要处理缓存一致性问题。</li>
+</ul>
+</li>
+<li>
+<p>定义通信数据格式</p>
+<p>双方约定统一的数据结构，确保发送端与接收端按照相同的格式解析数据。</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">uint32_t</span> magic;
+    <span class="hljs-type">uint32_t</span> sequence;
+    <span class="hljs-type">uint32_t</span> payload;
+} <span class="hljs-type">ipc_packet_t</span>;
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><strong>字段</strong></th>
+<th><strong>含义</strong></th>
+<th><strong>本实验取值</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>magic</td>
+<td>帧标识，供 CM7 校验</td>
+<td>固定为 0x434D344D</td>
+</tr>
+<tr>
+<td>sequence</td>
+<td>发送序号，用于观察是否跳号</td>
+<td>从 1 开始递增</td>
+</tr>
+<tr>
+<td>payload</td>
+<td>实际传递的数据</td>
+<td>1000 + sequence</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>开启 HSEM 外设时钟</p>
+<p>HSEM 属于 MCU 内部的硬件外设，使用前需要确保其外设时钟已经开启。</p>
+<pre><code class="language-c">__HAL_RCC_HSEM_CLK_ENABLE();
+</code></pre>
+</li>
+<li>
+<p>配置 HSEM 中断及通知</p>
+<p>接收端进行以下配置。</p>
+<ol>
+<li>
+<p><strong>开启指定信号量的释放通知</strong></p>
+<pre><code class="language-c">HAL_HSEM_ActivateNotification(__HAL_HSEM_SEMID_TO_MASK(HSEM_ID_IPC));
+</code></pre>
+</li>
+<li>
+<p><strong>配置 NVIC 中断优先级并使能中断</strong></p>
+<pre><code class="language-c">HAL_NVIC_SetPriority(HSEM1_IRQn, <span class="hljs-number">5</span>, <span class="hljs-number">0</span>);
+HAL_NVIC_EnableIRQ(HSEM1_IRQn);
+</code></pre>
+</li>
+<li>
+<p><strong>编写中断服务函数</strong></p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">HSEM1_IRQHandler</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    HAL_HSEM_IRQHandler();
+}
+</code></pre>
+</li>
+<li>
+<p><strong>实现中断回调函数</strong></p>
+<pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">HAL_HSEM_FreeCallback</span><span class="hljs-params">(<span class="hljs-type">uint32_t</span> SemMask)</span>
+{
+    <span class="hljs-keyword">if</span> (SemMask &amp; __HAL_HSEM_SEMID_TO_MASK(HSEM_ID_IPC))
+    {
+        HAL_HSEM_ActivateNotification(
+            __HAL_HSEM_SEMID_TO_MASK(HSEM_ID_IPC));
+
+        g_ipc_rx_pending = <span class="hljs-number">1U</span>;
+    }
+}
+</code></pre>
+</li>
+</ol>
+<p>回调函数主要负责重新激活通知，并设置接收标志位，具体的数据处理放在主循环中完成。</p>
+</li>
+<li>
+<p>实现数据收发</p>
+<ol>
+<li>
+<p>发送端</p>
+<ol>
+<li>获取硬件信号量。</li>
+<li>将数据写入共享内存。</li>
+<li>执行内存屏障 <code>__DMB()</code>。</li>
+<li>释放硬件信号量，通知接收端。</li>
+</ol>
+</li>
+<li>
+<p>接收端</p>
+<ol>
+<li>响应硬件信号量释放中断。</li>
+<li>进入回调函数，设置接收标志位。</li>
+<li>主循环检测并清除接收标志位。</li>
+<li>执行内存屏障 <code>__DMB()</code>。</li>
+<li>读取共享内存，校验并处理数据。</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+<h2 id="sec-3">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/dual-core-ipc/">双核共享内存与硬件信号量</a></h3><p class="minor">用硬件信号量协调 CM4 向 CM7 的共享数据传递。</p></div><div class="targets link"><a href="/labs/dual-core-ipc/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/016_CM4_to_CM7_Shared_Memory_HSEM_IPC" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/016_CM4_to_CM7_Shared_Memory_HSEM_IPC" target="_blank" rel="noopener noreferrer">016_CM4_to_CM7_Shared_Memory_HSEM_IPC</a></p>
+<p>CM4 约每秒写入一条共享内存消息并释放 HSEM 1，CM7 收到通知后校验消息标识，通过 USART1 输出序号和载荷。</p>
+</blockquote>
+</div>
+      <div class="note series" data-topic="dual-core-ipc" hidden><a href="/topics/dual-core-ipc/#entry-stm32h757-ipc-lab" class="link">STM32H757 双核通信　·　5 / 5</a>
+   <div class="neighbors"><a href="/articles/stm32h757-ipc/?topic=dual-core-ipc"><small>上一篇</small><span>IPC</span></a><a href="/labs/dual-core-ipc/">进入实验 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32h757-ipc/" class="link">IPC <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/working-is42s32800j-sdram/" class="link">SDRAM——IS42S32800J <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">实验目的</a><a href="#sec-2" data-anchor="sec-2">实验步骤</a><a href="#sec-3" data-anchor="sec-3">参考结果</a><b>实验工程</b><a href="/labs/dual-core-ipc/">双核共享内存与硬件信号量</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

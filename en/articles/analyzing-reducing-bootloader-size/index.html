@@ -1,0 +1,132 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Analyzing and reducing bootloader size · Jace Lee</title><meta name="description" content="Use Keil Build Viewer to inspect resource use and identify opportunities to shrink the image."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Analyzing and reducing bootloader size · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/analyzing-reducing-bootloader-size/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/analyzing-reducing-bootloader-size/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/analyzing-reducing-bootloader-size/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/analyzing-reducing-bootloader-size/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>Analyzing and reducing bootloader size</h1>
+      <div class="tags"><a href="/en/articles/?tag=Bootloader">Bootloader</a><a href="/en/articles/?tag=OTA">OTA</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Use Keil Build Viewer to inspect resource use and identify opportunities to shrink the image.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">目的</a><a href="#sec-2" data-anchor="sec-2">方法</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">代码结构优化</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">函数优化</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">变量优化</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">编译优化</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">数据存储优化</a><a href="#sec-2-6" class="subheading" data-anchor="sec-2-6">遵循代码规范</a><a href="#sec-3" data-anchor="sec-3">资源占用分析工具:Keil Build Viewer</a><a href="#sec-4" data-anchor="sec-4">工程源码</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>为实现后续 Bootloader 的标准化和功能扩展，在完成常规功能后，需要优化代码及内存占用。本工程为 Bootloader 分配了 <strong>32 KB 的 Flash 空间</strong>，应控制程序大小并留出余量，满足当前需求和后续扩展。</p>
+<h2 id="sec-2">方法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-2-1">代码结构优化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li><strong>冗余代码清理</strong>
+<ul>
+<li>删除不再使用、功能重复的代码，以及移植库中不需要的功能。</li>
+<li>对功能相似的代码进行整合，减少重复实现。</li>
+</ul>
+</li>
+<li><strong>算法与逻辑优化</strong>
+<ul>
+<li>对校验、加密等占用较大的部分，在满足功能与安全要求的前提下，考虑使用更精简的算法。</li>
+<li>简化复杂的条件判断和分支逻辑，如多层嵌套的 <code>if-else</code>、<code>switch-case</code>。</li>
+</ul>
+</li>
+</ol>
+<h3 id="sec-2-2">函数优化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li><strong>合理控制函数参数传递</strong>
+<ul>
+<li>减少不必要的参数及按值传递的数据量，避免直接传递大型结构体。</li>
+<li>需要传递较多数据时，可使用指针传递地址，减少数据复制和可能的栈空间开销。</li>
+</ul>
+</li>
+</ol>
+<h3 id="sec-2-3">变量优化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li><strong>减少不必要的全局变量</strong>
+<ul>
+<li>只在函数内使用的数据，可考虑改为局部变量，减少长期占用的 RAM。</li>
+<li>大型数组或结构体不宜盲目改为局部变量，应检查栈容量，避免栈溢出。</li>
+</ul>
+</li>
+<li><strong>选择合适的数据类型</strong>
+<ul>
+<li>根据数据范围定义变量。例如，取值范围为 <code>0～255</code> 的存储数据可使用 <code>uint8_t</code>，避免不必要地使用 <code>uint32_t</code>。</li>
+<li>实际空间收益还需结合内存对齐和编译结果判断。</li>
+</ul>
+</li>
+</ol>
+<h3 id="sec-2-4">编译优化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li><strong>启用编译器优化选项</strong>
+<ul>
+<li>比较不同优化等级下的程序大小，选择适合当前工程的配置。</li>
+<li><code>-O3</code> 不保证程序最小，应以实际编译结果为准。可结合编译器提供的空间优化选项使用。</li>
+</ul>
+</li>
+<li><strong>裁剪库函数</strong>
+<ul>
+<li>分析标准库和第三方库的使用情况，只保留实际需要的功能，减少库代码占用。</li>
+</ul>
+</li>
+</ol>
+<h3 id="sec-2-5">数据存储优化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li><strong>合理规划数据布局</strong>
+<ul>
+<li>在满足对齐要求的前提下，让相关数据紧凑排列，减少填充和未使用的空洞。</li>
+<li>固定长度的数据可按顺序组织存放；布局调整后检查实际占用。</li>
+</ul>
+</li>
+</ol>
+<h3 id="sec-2-6">遵循代码规范<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>按统一规范编写代码，便于阅读、分析和后续维护。</p>
+<h2 id="sec-3">资源占用分析工具:Keil Build Viewer<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>下载工具</p>
+<p>打开 <a href="https://github.com/DinoHaw/keil-build-viewer/releases" target="_blank" rel="noopener noreferrer">Keil Build Viewer</a>，下载 <code>keil-build-viewer.exe</code>。</p>
+</li>
+<li>
+<p>放入工程目录</p>
+<p>将工具放到与 <code>.uvprojx</code> 工程文件相同的目录中，一般为 <code>MDK-ARM</code> 文件夹。</p>
+</li>
+<li>
+<p>配置编译后运行</p>
+<p>在 Keil 中打开 <strong>Options for Target → User</strong>，在 <strong>After Build/Rebuild</strong> 区域勾选 <strong>Run #1</strong>，并填写：</p>
+<pre><code class="language-powershell">.\keil<span class="hljs-literal">-build-viewer</span>.exe
+</code></pre>
+</li>
+<li>
+<p>编译并查看结果</p>
+<p>编译工程后，工具会自动运行，在编译输出窗口显示 <strong>Flash、RAM 占用情况</strong>，以及相较上次编译的占用变化。</p>
+<p><img data-no-lazy="" width="1133" height="922" src="/media/analyzing-reducing-bootloader-size/bootloader_size.png" alt="Bootloader 编译空间统计" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-4">工程源码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/bootloader-optimization/">Bootloader compiler settings</a></h3><p class="minor">Compare flash footprint at different optimization levels.</p></div><div class="targets link"><a href="/en/labs/bootloader-optimization/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/045_Bootloader_Compiler_Optimization" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>工程源码:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/045_Bootloader_Compiler_Optimization" target="_blank" rel="noopener noreferrer">OTA性能优化_空间优化</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/045_Bootloader_Compiler_Optimization" target="_blank" rel="noopener noreferrer">045_Bootloader_Compiler_Optimization</a></td>
+<td>调整 Bootloader 编译优化等级，比较空间占用</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/045_Bootloader_Compiler_Optimization/03_Firmware/01_Bootloader/MDK-ARM/STM32F411CEU6_SPL.uvprojx#L317" title="Bootloader / <Optim>4" target="_blank" rel="noopener noreferrer">STM32F411CEU6_SPL.uvprojx</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/045_Bootloader_Compiler_Optimization/03_Firmware/01_Bootloader/Core/Src/main.c#L47" title="Bootloader / main" target="_blank" rel="noopener noreferrer">main.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/testing-application-bootloader-coordination/" class="link">Testing application and bootloader coordination <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/designing-bootloader-side-ota-update/" class="link">Designing the bootloader side of an OTA update <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">目的</a><a href="#sec-2" data-anchor="sec-2">方法</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">代码结构优化</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">函数优化</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">变量优化</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">编译优化</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">数据存储优化</a><a href="#sec-2-6" class="subheading" data-anchor="sec-2-6">遵循代码规范</a><a href="#sec-3" data-anchor="sec-3">资源占用分析工具:Keil Build Viewer</a><a href="#sec-4" data-anchor="sec-4">工程源码</a><b>Labs</b><a href="/en/labs/bootloader-optimization/">Bootloader compiler settings</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

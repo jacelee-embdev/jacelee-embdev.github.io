@@ -1,0 +1,215 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32 Flash编程 · Jace Lee</title><meta name="description" content="结合 Flash 的组织方式与编程单位，梳理 Bootloader 写入固件的顺序。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="STM32 Flash编程 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32-flash-programming/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32-flash-programming/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32-flash-programming/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/stm32-flash-programming/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>STM32 Flash编程</h1>
+      <div class="tags"><a href="/articles/?tag=Flash">Flash</a><a href="/articles/?tag=STM32">STM32</a><a href="/articles/?tag=%E7%BC%96%E8%AF%91%E9%93%BE%E6%8E%A5">编译链接</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">Flash 编程的基本概念</a><a href="#sec-2" data-anchor="sec-2">Flash 的基本操作</a><a href="#sec-3" data-anchor="sec-3">Flash 的组织结构与操作单位</a><a href="#sec-4" data-anchor="sec-4">Flash 编程的基本流程</a><a href="#sec-5" data-anchor="sec-5">Flash 编程与 Bootloader 的关系</a><a href="#sec-6" data-anchor="sec-6">实验：Flash编程实战</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">实验目的</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">参考结果</a></details>
+      <div class="reading"><h2 id="sec-1">Flash 编程的基本概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是 Flash 编程?</strong></p>
+<p>Flash 编程是指通过 Flash 控制器，按照硬件规定的操作流程，将程序或数据写入 Flash 存储器。</p>
+<p>主要应用场景：</p>
+<ul>
+<li>Bootloader、IAP、OTA 固件升级；</li>
+<li>用户参数、设备配置信息的持久化存储；</li>
+<li>应用程序的烧录与更新。</li>
+</ul>
+</li>
+<li>
+<p><strong>Flash 与 RAM 的区别</strong></p>
+<p>Flash 与 RAM 在操作上的主要区别在于：<strong>Flash 可以直接读取，但擦除与写入必须遵循硬件规定。</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>对比项</strong></th>
+<th><strong>RAM</strong></th>
+<th><strong>Flash</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存储特性</td>
+<td>易失性</td>
+<td>非易失性</td>
+</tr>
+<tr>
+<td>读取方式</td>
+<td>按地址直接读取</td>
+<td>按地址直接读取</td>
+</tr>
+<tr>
+<td>写入方式</td>
+<td>按地址直接写入</td>
+<td>遵循 Flash 编程规则</td>
+</tr>
+<tr>
+<td>擦除操作</td>
+<td>不需要</td>
+<td>改写前通常需要</td>
+</tr>
+<tr>
+<td>主要用途</td>
+<td>程序运行、临时数据</td>
+<td>程序镜像、持久化数据</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/stm32-flash-programming/ram_flash_properties.png" target="_blank" rel="noopener">查看原图《RAM 与 Flash 存储和读写特性对照》</a></p>
+</li>
+</ol>
+<h2 id="sec-2">Flash 的基本操作<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>读取（Read）</strong></p>
+<p>Flash 被映射到 MCU 的地址空间中，CPU 可以通过指针直接访问指定地址，无须解锁。</p>
+</li>
+<li>
+<p><strong>擦除（Erase）</strong></p>
+<p>将指定区域恢复至初始状态，使该区域的所有数据位恢复为 <code>1</code>，即每个字节为 <code>0xFF</code>。</p>
+<p>擦除操作以页（Page）或扇区（Sector）为单位，不能单独擦除某个字节。</p>
+</li>
+<li>
+<p><strong>写入（Program）</strong></p>
+<p>按照芯片规定的编程单位，将数据写入 Flash。</p>
+<p>Flash 的位变化具有方向性：</p>
+<p><img data-no-lazy="" width="744" height="257" src="/media/stm32-flash-programming/erase_program_bits.png" alt="擦除与编程引起的存储位变化" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>因此，Flash 改写数据时通常需要<strong>先擦除、后写入</strong>，同时遵循芯片对重复编程的限制。</p>
+</li>
+</ol>
+<h2 id="sec-3">Flash 的组织结构与操作单位<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>擦除单位</strong></p>
+<p>Page（页）和 Sector（扇区）在这里均表示 Flash 的基本擦除区域，不同系列的组织方式和大小可能不同。</p>
+</li>
+<li>
+<p><strong>编程单位</strong></p>
+<p>编程单位表示 Flash 按常规方式执行一次编程操作的数据粒度，与 CPU 的字长不一定相同。</p>
+<p>以两个具体型号为例：</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>STM32F103ZET6</th>
+<th>STM32H757XIH6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>擦除单位</td>
+<td>Page</td>
+<td>Sector</td>
+</tr>
+<tr>
+<td>擦除粒度</td>
+<td>2 KiB</td>
+<td>128 KiB</td>
+</tr>
+<tr>
+<td>编程单位</td>
+<td>Half-word</td>
+<td>Flash word</td>
+</tr>
+<tr>
+<td>编程粒度</td>
+<td>16 bit</td>
+<td>256 bit（32 Byte）</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>地址与对齐</strong></p>
+<p>Flash 编程需要明确三个要素：</p>
+<ul>
+<li><strong>目标地址</strong>：数据写入什么位置。</li>
+<li><strong>擦除范围</strong>：一次擦除会影响多大的存储区域。</li>
+<li><strong>编程对齐</strong>：写入地址及实际编程长度必须满足硬件要求。</li>
+</ul>
+<p>由于擦除粒度通常远大于编程粒度，修改少量已有数据时，可能需要先备份整个擦除区域，再擦除并重新写入。</p>
+</li>
+</ol>
+<h2 id="sec-4">Flash 编程的基本流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="760" height="222" src="/media/stm32-flash-programming/flash_write_sequence.png" alt="Flash 解锁、擦除、写入、校验与上锁" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>作用</th>
+<th>HAL 接口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unlock</td>
+<td>解锁 Flash 控制器</td>
+<td><code>HAL_FLASH_Unlock()</code></td>
+</tr>
+<tr>
+<td>Erase</td>
+<td>擦除目标区域</td>
+<td><code>HAL_FLASHEx_Erase()</code></td>
+</tr>
+<tr>
+<td>Program</td>
+<td>按编程单位写入数据</td>
+<td><code>HAL_FLASH_Program()</code></td>
+</tr>
+<tr>
+<td>Verify</td>
+<td>读回数据并校验</td>
+<td>自行实现</td>
+</tr>
+<tr>
+<td>Lock</td>
+<td>防止意外擦写</td>
+<td><code>HAL_FLASH_Lock()</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-5">Flash 编程与 Bootloader 的关系<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>Flash 分区</strong></p>
+<p>Bootloader 开发通常需要对 Flash 进行逻辑分区，使不同功能的数据独立存储，并避免擦写时相互影响。</p>
+<p><img data-no-lazy="" width="748" height="396" src="/media/stm32-flash-programming/boot_app_parameter_regions.png" alt="引导区、应用区与参数区的划分" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>固件文件与 Flash 编程</strong></p>
+<ul>
+<li><code>.bin</code>：提供原始程序镜像，需要额外指定写入地址。</li>
+<li><code>.hex</code>：包含程序数据、地址及校验信息，需要解析后写入。</li>
+<li>Flash 编程：负责将镜像数据实际写入指定的存储区域。</li>
+</ul>
+</li>
+<li>
+<p><strong>不同场景下的编程执行者</strong></p>
+<ul>
+<li>调试器烧录：由下载工具及其 Flash 编程算法完成擦写。</li>
+<li>IAP / OTA 升级：由 MCU 内运行的升级程序（通常为 Bootloader）完成擦写。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-6">实验：Flash编程实战<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/h757-internal-flash/">片内 Flash 读写验证</a></h3><p class="minor">核对擦除、写入和读回的数据。</p></div><div class="targets link"><a href="/labs/h757-internal-flash/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/030_Internal_Flash_Erase_Write_Read_Verify" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h3 id="sec-6-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>在 STM32H757 的 CM7 上，使用 HAL 库对片内 Flash 进行解锁、扇区擦除、数据写入、上锁和读回校验。通过 USART1 输出各阶段的执行结果，理解 Flash 的擦除粒度、写入粒度以及数据读写校验的基本方法。</p>
+<h3 id="sec-6-2">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/030_Internal_Flash_Erase_Write_Read_Verify" target="_blank" rel="noopener noreferrer">030_Internal_Flash_Erase_Write_Read_Verify</a></p>
+<p>CM7 每次启动通过检查后擦除片内 Flash Bank 1 的第 7 扇区（128 KiB），写入并读回校验前 32 字节，通过 USART1 输出逐字比对结果。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/data-bss-heap-stack/" class="link">.data、.bss、堆（Heap）与栈（Stack） <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32-memory-map/" class="link">STM32 内存映射（Memory Mapping） <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">Flash 编程的基本概念</a><a href="#sec-2" data-anchor="sec-2">Flash 的基本操作</a><a href="#sec-3" data-anchor="sec-3">Flash 的组织结构与操作单位</a><a href="#sec-4" data-anchor="sec-4">Flash 编程的基本流程</a><a href="#sec-5" data-anchor="sec-5">Flash 编程与 Bootloader 的关系</a><a href="#sec-6" data-anchor="sec-6">实验：Flash编程实战</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">实验目的</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">参考结果</a><b>实验工程</b><a href="/labs/h757-internal-flash/">片内 Flash 读写验证</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,190 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中断延迟的捕获原理 · Jace Lee</title><meta name="description" content="在波形上标出请求和响应的时刻，测量中断延迟。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="中断延迟的捕获原理 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/capture-interrupt-latency/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/capture-interrupt-latency/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/capture-interrupt-latency/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/capture-interrupt-latency/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>中断延迟的捕获原理</h1>
+      <div class="tags"><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><a href="/articles/?tag=%E9%98%9F%E5%88%97">队列</a><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">约 3 分钟</span></div>
+      <div class="tags series-links">相关专题 <a href="/topics/queue-latency/#entry-capture-interrupt-latency" class="link" data-series="queue-latency">FreeRTOS 队列与中断</a></div>
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">中断延迟</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">为什么需要关注中断延迟?</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">中断延迟的测量</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">中断延迟为什么会变化</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">NVIC 中断进入流程</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">CPU 进入异常时内部发生了什么</a><a href="#sec-1-6" class="subheading" data-anchor="sec-1-6">中断延迟的优化方向</a></details>
+      <div class="reading"><h2 id="sec-1">中断延迟<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>中断延迟：从中断请求产生，到 CPU 真正进入中断服务函数之间所经历的时间。</li>
+<li>中断请求产生 → CPU 响应异常 → 进入 Handler 模式 / 中断服务函数</li>
+</ul>
+<p>中断延迟<strong>不是一个固定常数</strong>。</p>
+<p>系统运行过程中，它会受到当前运行状态影响，因此不同时刻测量得到的结果可能不同，例如：</p>
+<ul>
+<li>当前是否处于中断屏蔽/临界区；</li>
+<li>是否已有更高优先级中断正在执行；</li>
+<li>中断向量访问是否产生等待。</li>
+</ul>
+<p>因此实际性能分析不能只靠理论计算，还需要进行运行时测量。</p>
+</blockquote>
+<h3 id="sec-1-1">为什么需要关注中断延迟?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<p><strong>延迟过长，会导致实时响应不及时，甚至直接丢失数据。</strong></p>
+<p>中断延迟直接关系到：系统实时性； 外设响应速度；是否能够及时接收数据。</p>
+</blockquote>
+<h3 id="sec-1-2">中断延迟的测量<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>硬件测量</p>
+<blockquote>
+<p>推荐方式：<strong>中断源信号 + ISR 中操作 GPIO + 逻辑分析仪</strong></p>
+<p>例如：</p>
+<ol>
+<li>
+<p>GPIO 外部信号产生中断；</p>
+</li>
+<li>
+<p>用逻辑分析仪记录中断请求产生时刻；</p>
+</li>
+<li>
+<p>进入 ISR 后立即翻转/置位另一个 GPIO；</p>
+</li>
+<li>
+<p>测量两个时刻之间的时间差。</p>
+<p>这就是实际的中断延迟。</p>
+<p>GPIO 通常位于较高速的总线上，因此操作速度快，适合做这种测量。<strong>内核内部的 ETM Trace 会更快</strong>。</p>
+</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>日志测量</p>
+<blockquote>
+<p>在代码中记录时间戳，例如：<strong>进入中断记录一次 → 退出时再记录一次。</strong></p>
+<p>但不推荐把它作为高精度实时测量的主要手段，因为：</p>
+<ul>
+<li>记录数据需要额外运算；</li>
+<li>串口打印速度慢；</li>
+<li>测量行为本身可能干扰被测过程。</li>
+</ul>
+</blockquote>
+</li>
+</ol>
+<h3 id="sec-1-3">中断延迟为什么会变化<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>中断屏蔽 / 临界区</p>
+<blockquote>
+<ul>
+<li>如果 CPU 当前处于屏蔽中断状态，即使中断请求已经产生，也不能马上响应。</li>
+<li>临界区越长 → 中断被阻塞越久 → 中断延迟越大.</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>中断嵌套等待</p>
+<blockquote>
+<p>如果当前已经存在更高优先级中断：<strong>新中断产生 → 进入 Pending → 等待更高优先级中断处理结束 → 才得到响应</strong>。这段等待同样属于本次中断的延迟。</p>
+</blockquote>
+</li>
+<li>
+<p>中断向量查找与加载</p>
+<blockquote>
+<p>CPU 响应异常后，需要获取对应的中断向量。如果向量表位于 Flash：</p>
+<ul>
+<li>Flash 访问可能存在等待；</li>
+<li>随机访问可能出现额外等待；</li>
+</ul>
+<p>因而增加进入 ISR 的时间。</p>
+<p>可以将中断向量表重定位到 RAM，以降低向量访问等待时间。</p>
+</blockquote>
+</li>
+</ol>
+<h3 id="sec-1-4">NVIC 中断进入流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<pre><code class="language-text">外设中断标志产生
+            ↓
+向 NVIC 发出悬起请求
+            ↓
+NVIC 对应 Pending 位置位
+            ↓
+CPU 响应异常并进入 Handler 模式
+            ↓
+进入中断服务函数
+            ↓
+查询外设中断标志，确认中断源
+            ↓
+清除对应外设标志
+            ↓
+执行中断处理逻辑
+            ↓
+本次中断请求结束,退出中断服务函数
+</code></pre>
+</blockquote>
+<h3 id="sec-1-5">CPU 进入异常时内部发生了什么<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<ol>
+<li>主要包括：
+<ul>
+<li>当前线程上下文<strong>压栈</strong>；</li>
+<li><strong>取中断向量</strong>；</li>
+<li>总线访问与<strong>总线仲裁</strong>；</li>
+<li>跳转到异常处理函数；</li>
+<li>开始获取异常处理程序指令。</li>
+</ul>
+</li>
+<li>两条总线:
+<ul>
+<li><strong>S-Bus</strong>：主要进行压栈</li>
+<li><strong>I-Code</strong>：进行向量/指令获取</li>
+<li>其中部分过程可以<strong>并行或重叠进行</strong>，而不是所有时间简单串行相加。</li>
+</ul>
+</li>
+<li>中断延迟近似关系<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>≈</mo><mtext>中断屏蔽时间</mtext><mo>+</mo><mtext>中断嵌套时间</mtext><mo>+</mo><mtext>S-Bus压栈时间</mtext><mo>+</mo><mrow><mo fence="true">(</mo><mtext>I-Code取向量时间</mtext><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">T \approx \text{中断屏蔽时间} + \text{中断嵌套时间} + \text{S-Bus压栈时间} + \left(\text{I-Code取向量时间}\right)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">中断屏蔽时间</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">中断嵌套时间</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord">S-Bus</span><span class="mord cjk_fallback">压栈时间</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;">(</span><span class="mord text"><span class="mord">I-Code</span><span class="mord cjk_fallback">取向量时间</span></span><span class="mclose delimcenter" style="top:0em;">)</span></span></span></span></span></eq></li>
+</ol>
+</blockquote>
+<h3 id="sec-1-6">中断延迟的优化方向<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>减少中断阻塞时间</p>
+<blockquote>
+<p><strong>尽量缩短中断被屏蔽的时间</strong>。也就是控制临界区长度，避免长时间阻止实时中断响应。</p>
+</blockquote>
+</li>
+<li>
+<p>合理规划中断优先级和嵌套</p>
+<blockquote>
+<p>如果高优先级中断长期占用 CPU，低优先级中断的延迟就会增加。因此,合理规划中断优先级和嵌套.</p>
+</blockquote>
+</li>
+<li>
+<p>优化中断向量访问</p>
+<blockquote>
+<p><strong>将中断向量表从 Flash 重定位到 RAM</strong>。减少随机访问 Flash 时产生的等待时间。</p>
+</blockquote>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/012_FreeRTOS_Interrupt_Response_Comparison" target="_blank" rel="noopener noreferrer">012_FreeRTOS_Interrupt_Response_Comparison</a></td>
+<td>对比两种队列方式中的中断测量位置</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/012_FreeRTOS_Interrupt_Response_Comparison/Core/Inc/main.h#L68" title="INT_TRACE_Pin" target="_blank" rel="noopener noreferrer">main.h</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/012_FreeRTOS_Interrupt_Response_Comparison/BSP/key/src/bsp_key_queue_value.c#L332" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">bsp_key_queue_value.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/queue-isr-latency/">FreeRTOS 队列传值与传指针的中断耗时对比</a></h3><p class="minor">改变结构体大小，用逻辑分析仪对比两种入队方式的中断耗时。</p></div><div class="targets link"><a href="/labs/queue-isr-latency/">关联笔记 3</a><a href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB001_INT_ResponseTime_Compare" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div class="note series" data-topic="queue-latency" hidden><a href="/topics/queue-latency/#entry-capture-interrupt-latency" class="link">FreeRTOS 队列与中断　·　4 / 5</a>
+   <div class="neighbors"><a href="/articles/queue-zero-copy/?topic=queue-latency"><small>上一篇</small><span>二级指针与队列零拷贝</span></a><a href="/articles/measure-interrupt-latency/?topic=queue-latency"><small>下一篇</small><span>中断延迟的测量与优化实验</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/measure-interrupt-latency/" class="link">中断延迟的测量与优化实验 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/j-link-programs-device/" class="link">J-Link 程序下载原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">中断延迟</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">为什么需要关注中断延迟?</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">中断延迟的测量</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">中断延迟为什么会变化</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">NVIC 中断进入流程</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">CPU 进入异常时内部发生了什么</a><a href="#sec-1-6" class="subheading" data-anchor="sec-1-6">中断延迟的优化方向</a><b>实验工程</b><a href="/labs/queue-isr-latency/">FreeRTOS 队列传值与传指针的中断耗时对比</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

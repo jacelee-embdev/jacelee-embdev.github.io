@@ -1,0 +1,100 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>二级指针与队列零拷贝 · Jace Lee</title><meta name="description" content="当队列里只放地址时，数据存在哪里，谁负责管理它的生命周期？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="二级指针与队列零拷贝 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/queue-zero-copy/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/queue-zero-copy/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/queue-zero-copy/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/queue-zero-copy/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
+      <h1>二级指针与队列零拷贝</h1>
+      <div class="tags"><a href="/articles/?tag=%E6%8C%87%E9%92%88">指针</a><a href="/articles/?tag=%E9%98%9F%E5%88%97">队列</a><a href="/articles/?tag=%E9%9B%B6%E6%8B%B7%E8%B4%9D">零拷贝</a><span class="minor">约 2 分钟</span></div>
+      <div class="tags series-links">相关专题 <a href="/topics/queue-latency/#entry-queue-zero-copy" class="link" data-series="queue-latency">FreeRTOS 队列与中断</a></div>
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">普通队列传输的问题</a><a href="#sec-2" data-anchor="sec-2">优化思路：队列中只传指针</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">发送与接收过程</a><a href="#sec-3" data-anchor="sec-3">近似零拷贝与真正零拷贝</a></details>
+      <div class="reading"><p>主要解决一个问题：</p>
+<blockquote>
+<p>队列传递较大数据时，发送和接收都需要进行一次内存拷贝，如何降低数据拷贝带来的开销？</p>
+</blockquote>
+<h2 id="sec-1">普通队列传输的问题<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>普通队列传递的是<strong>数据本身</strong>。</p>
+<p>如：key_result ,假设 <code>key_result</code> 大小为 <strong>12 字节</strong>：</p>
+<pre><code class="language-text">发送：拷贝 12 B
+接收：拷贝 12 B
+----------------
+总计：拷贝 24 B
+</code></pre>
+<p>如果数据扩大到 48 B，则总共需要拷贝 96 B。因此，数据越大，队列内部两次 <code>memcpy</code> 带来的开销越明显，影响 IO / 数据传输效率。</p>
+</blockquote>
+<h2 id="sec-2">优化思路：队列中只传指针<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>不再传：key_result ,而是传：p_key_result.其中：p_key_result = &amp;key_result;</p>
+<p>当前环境(32位宽)下指针为 4 B，因此：</p>
+<pre><code class="language-text">发送：拷贝 4 B
+接收：拷贝 4 B
+----------------
+总计：拷贝 8 B
+</code></pre>
+<p>即队列只传递 <code>key_result</code> 的地址，原始结构体本身不进入队列。这种方式称为 <strong>近似零拷贝</strong>。</p>
+</blockquote>
+<h3 id="sec-2-1">发送与接收过程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<pre><code class="language-text">--------------------【发送阶段】--------------------
+Button
+  ↓
+key_result
+  ↓
+p_key_result = &amp;key_result
+  ↓
+xQueueSend(key_queue, &amp;p_key_result, 0)
+  ↓
+
+--------------------【队列内部处理阶段】--------------------
+
+队列内部 memcpy:拷贝 p_key_result 的值（4 B）
+  ↓
+队列保存 key_result 的地址
+  ↓
+
+--------------------【接收阶段】--------------------
+xQueueReceive(key_queue, &amp;p_key_result_rx, portMAX_DELAY)
+  ↓
+队列内部 memcpy:将队列中的指针值拷贝到 p_key_result_rx（4 B）
+  ↓
+p_key_result_rx 指向 key_result
+  ↓
+p_key_result_rx-&gt;成员
+</code></pre>
+</blockquote>
+<h2 id="sec-3">近似零拷贝与真正零拷贝<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>本节方案仍然存在两次复制：p_tx → Queue → p_rx</li>
+<li>真正零拷贝:使用<strong>全局共享数据 + 标志位通知</strong>的方式，连指针也不通过队列传递</li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/012_FreeRTOS_Interrupt_Response_Comparison" target="_blank" rel="noopener noreferrer">012_FreeRTOS_Interrupt_Response_Comparison</a></td>
+<td>比较队列中传指针和传值的实现</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/012_FreeRTOS_Interrupt_Response_Comparison/BSP/key/src/bsp_key_queue_pointer.c#L118" title="key_task_entry" target="_blank" rel="noopener noreferrer">bsp_key_queue_pointer.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/012_FreeRTOS_Interrupt_Response_Comparison/BSP/key/src/bsp_key_queue_value.c#L117" title="key_task_entry" target="_blank" rel="noopener noreferrer">bsp_key_queue_value.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/queue-isr-latency/">FreeRTOS 队列传值与传指针的中断耗时对比</a></h3><p class="minor">改变结构体大小，用逻辑分析仪对比两种入队方式的中断耗时。</p></div><div class="targets link"><a href="/labs/queue-isr-latency/">关联笔记 3</a><a href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB001_INT_ResponseTime_Compare" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div class="note series" data-topic="queue-latency" hidden><a href="/topics/queue-latency/#entry-queue-zero-copy" class="link">FreeRTOS 队列与中断　·　3 / 5</a>
+   <div class="neighbors"><a href="/articles/message-queues/?topic=queue-latency"><small>上一篇</small><span>消息队列的工作原理</span></a><a href="/articles/capture-interrupt-latency/?topic=queue-latency"><small>下一篇</small><span>中断延迟的捕获原理</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/message-queues/" class="link">消息队列的工作原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/interrupt-latency-zero-copy-queues-q/" class="link">中断延迟与零拷贝队列知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">普通队列传输的问题</a><a href="#sec-2" data-anchor="sec-2">优化思路：队列中只传指针</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">发送与接收过程</a><a href="#sec-3" data-anchor="sec-3">近似零拷贝与真正零拷贝</a><b>实验工程</b><a href="/labs/queue-isr-latency/">FreeRTOS 队列传值与传指针的中断耗时对比</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,292 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADC 模数转换 · Jace Lee</title><meta name="description" content="比较规则组和注入组，理解采样时间、通道顺序与转换结果的关系。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="ADC 模数转换 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/analog-digital-conversion-adc/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/analog-digital-conversion-adc/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/analog-digital-conversion-adc/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/analog-digital-conversion-adc/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>ADC 模数转换</h1>
+      <div class="tags"><a href="/articles/?tag=ADC">ADC</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">ADC 介绍</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是 ADC？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">ADC 工作原理 · 逐次逼近型</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">ADC 特性参数</a><a href="#sec-2" data-anchor="sec-2">ADC 框图</a><a href="#sec-3" data-anchor="sec-3">ADC 的一些细节</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">输入通道</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">规则组与注入组</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">转换方法</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">触发转换方法</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">转换时间</a><a href="#sec-3-6" class="subheading" data-anchor="sec-3-6">中断及事件</a><a href="#sec-3-7" class="subheading" data-anchor="sec-3-7">校准</a><a href="#sec-3-8" class="subheading" data-anchor="sec-3-8">单次转换与连续转换</a><a href="#sec-3-9" class="subheading" data-anchor="sec-3-9">扫描模式</a><a href="#sec-4" data-anchor="sec-4">ADC 寄存器</a><a href="#sec-5" data-anchor="sec-5">ADC 库函数</a></details>
+      <div class="reading"><h2 id="sec-1">ADC 介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">什么是 ADC？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>什么是ADC?<strong>模数转换器</strong>。</p>
+</li>
+<li>
+<p><strong>ADC 的作用：</strong> 就是把连续变化的<strong>模拟电压信号</strong>，翻译成单片机能听懂的<strong>数字数值</strong>。</p>
+</li>
+<li>
+<p><strong>核心概念</strong></p>
+<ol>
+<li>
+<p>分辨率:把 0V到 3.3V的电压范围，切分成了 2^12= 4096份,<strong>数值范围：</strong> 转换出来的结果是 <code>0</code> 到 <code>4095</code> 之间的整数</p>
+</li>
+<li>
+<p>参考电压:通常参考电压就是电源电压 <strong>3.3V</strong></p>
+</li>
+<li>
+<p>采样率 :ADC 不是每时每刻都在测，而是每隔一小段时间“拍一张快照”</p>
+</li>
+</ol>
+</li>
+</ol>
+<h3 id="sec-1-2">ADC 工作原理 · 逐次逼近型<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="1200" height="608" src="/media/analog-digital-conversion-adc/successive_approximation_adc.png" alt="逐次逼近型 ADC 的比较与转换过程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-3">ADC 特性参数<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="1015" height="413" src="/media/analog-digital-conversion-adc/adc_characteristics.png" alt="ADC 分辨率、转换范围与采样率" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">ADC 框图<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="1397" height="696" src="/media/analog-digital-conversion-adc/adc_block_diagram.png" alt="ADC 输入通道、转换组和数据寄存器框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">ADC 的一些细节<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-3-1">输入通道<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>总共 2 个 ADC（ADC1，ADC2），每个 ADC 有 18 个转换通道: 16 个外部通道、 2 个内部通道（温度传感器、内部参考电压）</p>
+<p><img data-no-lazy="" width="909" height="776" src="/media/analog-digital-conversion-adc/adc_channel_mapping.png" alt="ADC1、ADC2 输入通道与引脚对应表" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h3 id="sec-3-2">规则组与注入组<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="1037" height="500" src="/media/analog-digital-conversion-adc/adc_conversion_groups.png" alt="ADC 规则组与注入组的特性对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-3-3">转换方法<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" width="830" height="572" src="/media/analog-digital-conversion-adc/adc_regular_sequence.png" alt="ADC 规则序列寄存器 SQR 的字段与转换顺序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="909" height="250" src="/media/analog-digital-conversion-adc/adc_injected_sequence.png" alt="ADC 注入序列寄存器 JSQR 的字段与转换顺序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>注入序列的转换顺序是从JSQx[ 4 : 0 ]（x=4-JL[1:0]）开始。<strong>只有当JL=4的时候，注入通道的转换顺序才会按照JSQ1、JSQ2、JSQ3、JSQ4的顺序执行。</strong></p>
+<ol>
+<li>
+<p><strong>通道 (Channel)</strong> 是物理引脚。</p>
+</li>
+<li>
+<p><strong>序号 (Rank)</strong> 是排队的位置。</p>
+</li>
+<li>
+<p>你需要把 <strong>Channel</strong> 填入 <strong>Rank</strong> 的格子里</p>
+</li>
+</ol>
+<h3 id="sec-3-4">触发转换方法<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>软件触发</p>
+<ol>
+<li>
+<p><strong>原理：</strong> 你在代码里写一行命令，ADC 就开始测一次</p>
+</li>
+<li>
+<p><strong>操作方式：</strong></p>
+<ul>
+<li>
+<p>设置 <code>ADC_CR2</code> 寄存器的 <code>SWSTART</code> 位。</p>
+</li>
+<li>
+<p><strong>HAL 库代码：</strong> 调用 <code>HAL_ADC_Start(&amp;hadc1);</code></p>
+</li>
+</ul>
+</li>
+</ol>
+</li>
+<li>
+<p>外部触发</p>
+<ol>
+<li>
+<p>定时器触发 —— 最精准</p>
+</li>
+<li>
+<p>外部中断触发</p>
+</li>
+</ol>
+</li>
+</ol>
+<h3 id="sec-3-5">转换时间<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>概念:<strong>转换时间</strong> 是指 ADC 从开始测量电压到最终输出数字结果所消耗的总时间</p>
+</li>
+<li>
+<p>核心公式：</p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>总转换时间</mtext><mo>=</mo><mtext>采样时间</mtext><mo>+</mo><mn>12.5</mn><mtext>个周期</mtext></mrow><annotation encoding="application/x-tex">总转换时间 = 采样时间 + 12.5 个周期</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord cjk_fallback">总转换时间</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord cjk_fallback">采样时间</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">12.5</span><span class="mord cjk_fallback">个周期</span></span></span></span></eq></p>
+</li>
+<li>
+<p>转换步骤</p>
+<ol>
+<li>
+<p>采样时间</p>
+<p>开关闭合,给内部电容  C_ADC  充电</p>
+<p><strong>STM32F103 的选项：</strong> <code>1.5</code>, <code>7.5</code>, <code>13.5</code>, <code>28.5</code>, <code>41.5</code>, <code>55.5</code>, <code>71.5</code>, <code>239.5</code> 个周期</p>
+</li>
+<li>
+<p>转换时间,逐次逼近，把电压变成数字.<strong>耗时：</strong> <strong>固定,12.5 个时钟周期</strong></p>
+</li>
+</ol>
+<p><img data-no-lazy="" width="1155" height="804" src="/media/analog-digital-conversion-adc/adc_conversion_time.png" alt="ADC 采样周期与总转换时间计算示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h3 id="sec-3-6">中断及事件<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>三大中断 (CPU 要处理的事)</p>
+<p><em>作用：通知 CPU 某个状态发生了，需要代码介入。</em></p>
+<ul>
+<li>
+<p><strong>EOC (转换结束):</strong> 规则组 转换完成。</p>
+<ul>
+<li><em>作用：</em> 通知 CPU 来读数据。</li>
+</ul>
+</li>
+<li>
+<p><strong>JEOC (注入组转换结束):</strong> 注入组 转换完成。</p>
+<ul>
+<li><em>作用：</em> 通知 CPU 紧急数据已测好。</li>
+</ul>
+</li>
+<li>
+<p><strong>AWD (模拟看门狗):</strong> 电压越界警报。</p>
+<ul>
+<li><em>作用：</em> <strong>异常报警</strong>。只有电压超出设定范围时才打断 CPU，平时静默。</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>两大事件流 (硬件自动做的事)</p>
+<p><em>作用：ADC 作为中间人，接收信号或发送信号，无需 CPU 参与。</em></p>
+<ul>
+<li>
+<p><strong>输入事件 (触发转换):</strong> <strong>别人叫 ADC 干活</strong></p>
+<ul>
+<li>
+<p><em>来源：</em> 定时器 或 外部引脚。</p>
+</li>
+<li>
+<p><em>动作：</em> 信号一来，ADC 立刻开始转换。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>输出事件 (DMA 请求):</strong> <strong>ADC 叫 DMA 干活</strong></p>
+<ul>
+<li>
+<p><em>去向：</em> DMA 控制器。</p>
+</li>
+<li>
+<p><em>动作：</em> 转换一完，自动叫 DMA 把数据搬走。</p>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<h3 id="sec-3-7">校准<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><strong>本质：</strong> 消除芯片制造工艺导致的<strong>内部电容误差</strong></p>
+</li>
+<li>
+<p><strong>作用：</strong> 让 ADC 在输入 0V 时读数归零，并提高整体测量的线性度</p>
+</li>
+<li>
+<p>黄金时序</p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>上电初始化&nbsp;(Init)</mtext><mo>→</mo><mstyle mathcolor="red"><mtext>执行校准&nbsp;(Calibration)</mtext><mo>→</mo><mtext>开启转换&nbsp;(Start)</mtext></mstyle></mrow><annotation encoding="application/x-tex">\text{上电初始化 (Init)} \rightarrow \color{red}{\text{执行校准 (Calibration)}} \rightarrow \text{开启转换 (Start)}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord cjk_fallback">上电初始化</span><span class="mord">&nbsp;(Init)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord" style="color:red;"><span class="mord text" style="color:red;"><span class="mord cjk_fallback" style="color:red;">执行校准</span><span class="mord" style="color:red;">&nbsp;(Calibration)</span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel" style="color:red;">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text" style="color:red;"><span class="mord cjk_fallback" style="color:red;">开启转换</span><span class="mord" style="color:red;">&nbsp;(Start)</span></span></span></span></span></eq></p>
+</li>
+</ol>
+<h3 id="sec-3-8">单次转换与连续转换<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>单次转换:只测一次,测完就睡</p>
+</li>
+<li>
+<p>连续转换:连续测量, 源源不断地产生数据(这种模式产生数据极快，需<strong>配合 DMA 使用</strong>，否则 CPU 来不及读)</p>
+</li>
+</ol>
+<h3 id="sec-3-9">扫描模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>解决了 <strong>“怎么一次性测量好几个通道”</strong> 这一问题的</p>
+</li>
+<li>
+<p>但是！<strong>规则组的数据寄存器 (ADC_DR) 只有一个！开启扫描模式时，必须配合 DMA。</strong></p>
+</li>
+</ol>
+<h2 id="sec-4">ADC 寄存器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>控制寄存器：CR1 和 CR2</p>
+<ol>
+<li>
+<p>ADC_CR1 (主要管配置和中断)</p>
+</li>
+<li>
+<p>ADC_CR2 (主要管启动、触发和 DMA) —— 最重要！</p>
+</li>
+</ol>
+</li>
+<li>
+<p>状态寄存器：SR</p>
+</li>
+<li>
+<p>数据寄存器：DR</p>
+</li>
+<li>
+<p>采样时间寄存器：SMPR1 和 SMPR2</p>
+</li>
+<li>
+<p>序列寄存器：SQR1, SQR2, SQR3</p>
+</li>
+</ol>
+<h2 id="sec-5">ADC 库函数<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>必不可少的准备</p>
+<ol>
+<li>
+<p>HAL_ADC_Init <strong>初始化</strong></p>
+</li>
+<li>
+<p>HAL_ADC_ConfigChannel <strong>通道配置</strong></p>
+</li>
+<li>
+<p>HAL_ADCEx_Calibration_Start <strong>校准</strong></p>
+</li>
+</ol>
+</li>
+<li>
+<p>核心函数</p>
+<p><img data-no-lazy="" width="1011" height="495" src="/media/analog-digital-conversion-adc/adc_hal_functions.png" alt="ADC 的 HAL 库函数、参数及应用场景" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/44_ADC_Single_Channel" target="_blank" rel="noopener noreferrer">44_ADC_Single_Channel</a></td>
+<td>读取 ADC 单通道采样值</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/44_ADC_Single_Channel/Users/main.c#L7" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/44_ADC_Single_Channel/Drivers/BSP/adc/adc.c#L11" title="adc_init" target="_blank" rel="noopener noreferrer">adc.c</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/45_ADC_Single_Channel_DMA" target="_blank" rel="noopener noreferrer">45_ADC_Single_Channel_DMA</a></td>
+<td>用 DMA 保存单通道采样结果</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/45_ADC_Single_Channel_DMA/Users/main.c#L9" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/45_ADC_Single_Channel_DMA/Drivers/BSP/adc/adc.c#L115" title="adc_dma_init" target="_blank" rel="noopener noreferrer">adc.c</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/46_ADC_Multi_Channel_DMA" target="_blank" rel="noopener noreferrer">46_ADC_Multi_Channel_DMA</a></td>
+<td>扩展到多通道采样</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/46_ADC_Multi_Channel_DMA/Users/main.c#L9" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/46_ADC_Multi_Channel_DMA/Drivers/BSP/adc/adc.c#L98" title="adc_channel_config" target="_blank" rel="noopener noreferrer">adc.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　3</summary><div class="row"><div><h3><a href="/labs/adc-single/">ADC 单通道采样</a></h3><p class="minor">读取 ADC 单通道采样值。</p></div><div class="targets link"><a href="/labs/adc-single/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/44_ADC_Single_Channel" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/adc-single-dma/">ADC 单通道 DMA 采样</a></h3><p class="minor">用 DMA 保存单通道采样结果。</p></div><div class="targets link"><a href="/labs/adc-single-dma/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/45_ADC_Single_Channel_DMA" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/adc-scan-dma/">ADC 多通道 DMA 采样</a></h3><p class="minor">核对多个 ADC 通道的配置顺序与 DMA 采样结果。</p></div><div class="targets link"><a href="/labs/adc-scan-dma/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/46_ADC_Multi_Channel_DMA" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/direct-memory-access-dma/" class="link">DMA 直接存储器访问 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/window-watchdog-wwdg/" class="link">WWDG 窗口看门狗 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">ADC 介绍</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是 ADC？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">ADC 工作原理 · 逐次逼近型</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">ADC 特性参数</a><a href="#sec-2" data-anchor="sec-2">ADC 框图</a><a href="#sec-3" data-anchor="sec-3">ADC 的一些细节</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">输入通道</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">规则组与注入组</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">转换方法</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">触发转换方法</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">转换时间</a><a href="#sec-3-6" class="subheading" data-anchor="sec-3-6">中断及事件</a><a href="#sec-3-7" class="subheading" data-anchor="sec-3-7">校准</a><a href="#sec-3-8" class="subheading" data-anchor="sec-3-8">单次转换与连续转换</a><a href="#sec-3-9" class="subheading" data-anchor="sec-3-9">扫描模式</a><a href="#sec-4" data-anchor="sec-4">ADC 寄存器</a><a href="#sec-5" data-anchor="sec-5">ADC 库函数</a><b>实验工程</b><a href="/labs/adc-single/">ADC 单通道采样</a><a href="/labs/adc-single-dma/">ADC 单通道 DMA 采样</a><a href="/labs/adc-scan-dma/">ADC 多通道 DMA 采样</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

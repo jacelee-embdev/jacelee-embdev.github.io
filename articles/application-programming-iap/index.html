@@ -1,0 +1,285 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IAP · Jace Lee</title><meta name="description" content="用 Make 生成二进制镜像，再跟踪应用内编程的升级步骤。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="IAP · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/application-programming-iap/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/application-programming-iap/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/application-programming-iap/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/application-programming-iap/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>IAP</h1>
+      <div class="tags"><a href="/articles/?tag=IAP">IAP</a><a href="/articles/?tag=Bootloader">Bootloader</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">IAP 升级</a><a href="#sec-2" data-anchor="sec-2">IAP 与 BIN 文件</a><a href="#sec-3" data-anchor="sec-3">使用 Makefile 制作 BIN 文件</a></details>
+      <div class="reading"><h2 id="sec-1">IAP 升级<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是 IAP?</strong></p>
+<p>IAP（In-Application Programming，应用内编程）是指 MCU 通过自身正在运行的程序，对 Flash 进行重新编程。</p>
+<p>设备交付后，可以通过 UART、USB、CAN、以太网等已有通信接口接收新固件，实现固件升级，无需拆机连接调试器。</p>
+</li>
+<li>
+<p><strong>IAP 与调试器下载的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>调试器下载</th>
+<th>IAP 升级</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>控制主体</td>
+<td>外部烧录工具</td>
+<td>MCU 内部程序</td>
+</tr>
+<tr>
+<td>通信方式</td>
+<td>SWD、JTAG 等</td>
+<td>UART、USB、CAN 等</td>
+</tr>
+<tr>
+<td>擦写范围</td>
+<td>可覆盖整片 Flash</td>
+<td>通常只更新 APP 区</td>
+</tr>
+<tr>
+<td>适用场景</td>
+<td>开发调试、产线初烧</td>
+<td>产品维护、现场升级</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>为什么通常由 Bootloader 执行 IAP</strong></p>
+<p>APP 承载业务逻辑，Bootloader 负责固件升级和程序引导。</p>
+<p>两者占用独立的 Flash 擦除扇区，具有以下优势。</p>
+<ul>
+<li>更新 APP 时不会擦除正在执行的升级程序。</li>
+<li>Bootloader 可以长期保留，APP 独立迭代。</li>
+<li>即使升级中途断电，仍可重新进入 Bootloader 升级。</li>
+</ul>
+</li>
+<li>
+<p><strong>IAP 升级流程</strong></p>
+<ol>
+<li><strong>进入 Bootloader</strong>。根据按键、升级标志或 APP 有效性判断是否进入升级模式。</li>
+<li><strong>接收固件</strong>。通过通信接口接收上位机发送的新 APP 固件。</li>
+<li><strong>写入 Flash</strong>。擦除目标扇区，分块写入固件，完成 CRC 等完整性校验。</li>
+<li><strong>启动新 APP</strong>。校验通过后，根据 APP 向量表设置 MSP，跳转至 <code>Reset_Handler</code>。校验失败则等待重新升级。</li>
+</ol>
+</li>
+</ol>
+<h2 id="sec-2">IAP 与 BIN 文件<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>为什么 IAP 通常使用 BIN 文件?</strong></p>
+<table>
+<thead>
+<tr>
+<th>文件格式</th>
+<th>文件内容</th>
+<th>Bootloader 处理方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ELF / AXF</td>
+<td>程序、段信息、符号及调试信息等</td>
+<td>解析 ELF 结构</td>
+</tr>
+<tr>
+<td>HEX</td>
+<td>地址、数据、校验等文本记录</td>
+<td>逐条解析记录</td>
+</tr>
+<tr>
+<td>BIN</td>
+<td>原始二进制镜像</td>
+<td>按偏移写入 Flash</td>
+</tr>
+</tbody>
+</table>
+<p>对于固定分区的 IAP 方案，BIN 文件通常体积较小、处理简单，可以降低 Bootloader 的实现复杂度。</p>
+</li>
+<li>
+<p><strong>BIN 文件与 APP 链接地址的关系</strong></p>
+<p>原始 BIN 文件不携带烧写基地址，Bootloader 根据预先约定的 APP 起始地址计算写入位置。</p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi>F</mi><mi>l</mi><mi>a</mi><mi>s</mi><mi>h</mi><mi>A</mi><mi>d</mi><mi>d</mi><mi>r</mi><mi>e</mi><mi>s</mi><mi>s</mi></mrow><mo>=</mo><mtext>APP&nbsp;Base</mtext><mo>+</mo><mtext>Offset</mtext></mrow><annotation encoding="application/x-tex">{Flash Address}=\text{APP Base}+\text{Offset}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">a</span><span class="mord mathnormal">s</span><span class="mord mathnormal">h</span><span class="mord mathnormal">A</span><span class="mord mathnormal">dd</span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mord mathnormal">ess</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord">APP&nbsp;Base</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">Offset</span></span></span></span></span></eq></p>
+<p>以 STM32H757XIH6 为例，假设 Bank 1 分配给 M7，Bank 2 留给 M4。</p>
+<table>
+<thead>
+<tr>
+<th><strong>分区</strong></th>
+<th><strong>起始地址</strong></th>
+<th><strong>容量</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bootloader</td>
+<td>0x08000000</td>
+<td>128 KiB</td>
+</tr>
+<tr>
+<td>M7 APP</td>
+<td>0x08020000</td>
+<td>896 KiB</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>BIN 文件的内容映射</strong></p>
+<p>当 APP 向量表位于镜像开头时，映射关系如下。</p>
+<table>
+<thead>
+<tr>
+<th>BIN 文件偏移</th>
+<th>Flash 存放地址</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0x00</code></td>
+<td><code>0x08020000</code></td>
+<td>MSP 初值</td>
+</tr>
+<tr>
+<td><code>0x04</code></td>
+<td><code>0x08020004</code></td>
+<td>Reset_Handler 入口地址</td>
+</tr>
+<tr>
+<td><code>0x08</code> 起</td>
+<td><code>0x08020008</code> 起</td>
+<td>其余异常和中断向量</td>
+</tr>
+<tr>
+<td>后续位置</td>
+<td>对应偏移地址</td>
+<td>代码、常量、初始化数据等</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<p><strong>BIN 决定写入什么，Bootloader 决定写入哪里，链接脚本决定程序按照什么地址运行。</strong></p>
+<h2 id="sec-3">使用 Makefile 制作 BIN 文件<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>生成原理</strong></p>
+<table>
+<thead>
+<tr>
+<th>开发环境</th>
+<th>链接产物</th>
+<th>转换工具</th>
+<th>最终产物</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keil MDK</td>
+<td><code>.axf</code></td>
+<td><code>fromelf</code></td>
+<td><code>.bin</code></td>
+</tr>
+<tr>
+<td>VS Code + Makefile + GCC</td>
+<td><code>.elf</code></td>
+<td><code>arm-none-eabi-objcopy</code></td>
+<td><code>.bin</code></td>
+</tr>
+</tbody>
+</table>
+<p>两种方式的基本原理相同，都是在链接完成后，从可执行文件中提取需要写入 Flash 的二进制镜像。</p>
+</li>
+<li>
+<p><strong>配置 APP 链接地址</strong></p>
+<p>在 M7 APP 工程的 <code>.ld</code> 链接脚本中，修改 <code>MEMORY</code> 内对应的 Flash 区域。</p>
+<pre><code class="language-ld">FLASH (rx) : ORIGIN = 0x08020000, LENGTH = 896K
+</code></pre>
+<p>同时确保以下配置相互匹配:</p>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>示例值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>APP 链接起始地址</td>
+<td><code>0x08020000</code></td>
+</tr>
+<tr>
+<td>Bootloader 的 APP_ADDR</td>
+<td><code>0x08020000</code></td>
+</tr>
+<tr>
+<td>APP 向量表地址 VTOR</td>
+<td><code>0x08020000</code></td>
+</tr>
+<tr>
+<td>向量表偏移量 VECT_TAB_OFFSET</td>
+<td><code>0x00020000</code></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>配置 Makefile</strong></p>
+<p>先在 APP 工程的 Makefile 中搜索 <code>.bin</code>。部分 CubeMX 生成的 Makefile 已经包含 BIN 生成规则，可以直接使用。如果没有，则补充以下规则:</p>
+<pre><code class="language-makefile"><span class="hljs-section">all: <span class="hljs-variable">$(BUILD_DIR)</span>/<span class="hljs-variable">$(TARGET)</span>.bin</span>
+
+<span class="hljs-variable">$(BUILD_DIR)</span>/<span class="hljs-variable">$(TARGET)</span>.bin: <span class="hljs-variable">$(BUILD_DIR)</span>/<span class="hljs-variable">$(TARGET)</span>.elf
+	arm-none-eabi-objcopy -O binary <span class="hljs-string">"<span class="hljs-variable">$&lt;</span>"</span> <span class="hljs-string">"<span class="hljs-variable">$@</span>"</span>
+</code></pre>
+<ul>
+<li><code>-O binary</code> 指定输出为原始二进制格式。</li>
+<li><code>$&lt;</code> 表示输入的 ELF 文件。</li>
+<li><code>$@</code> 表示输出的 BIN 文件。</li>
+</ul>
+<p>命令行以 Tab 缩进。通过依赖关系保证 ELF 链接完成后再生成 BIN，避免使用上一次构建的旧固件。</p>
+</li>
+<li>
+<p><strong>编译生成</strong></p>
+<p>在 VS Code 终端进入 APP 工程的 Makefile 所在目录，执行：</p>
+<pre><code class="language-shell">make <span class="hljs-attr">-j16</span> all
+</code></pre>
+<p>假设 <code>BUILD_DIR = build</code>、<code>TARGET = app</code>，构建后将得到：</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build/app.elf</code></td>
+<td>调试、程序分析</td>
+</tr>
+<tr>
+<td><code>build/app.bin</code></td>
+<td>IAP 固件升级</td>
+</tr>
+</tbody>
+</table>
+<p>后续通过 IAP 上位机发送 <strong>APP 工程生成的 <code>.bin</code> 文件</strong>即可。</p>
+</li>
+</ol>
+<blockquote>
+<p>虽然 BIN 文件不记录烧写基地址，但其中的复位向量等内容已经在链接阶段确定。改变 APP 分区后，必须重新链接并生成 BIN 文件。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/bootloader-partitions-application-startup/" class="link">Bootloader 的分区设计与 APP 启动机制 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/bootloader-does/" class="link">Bootloader 概念 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">IAP 升级</a><a href="#sec-2" data-anchor="sec-2">IAP 与 BIN 文件</a><a href="#sec-3" data-anchor="sec-3">使用 Makefile 制作 BIN 文件</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,200 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootloader partitions and application startup · Jace Lee</title><meta name="description" content="Plan a flash layout, check the application image and relocate the vector table."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Bootloader partitions and application startup · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/bootloader-partitions-application-startup/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloader-partitions-application-startup/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloader-partitions-application-startup/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/bootloader-partitions-application-startup/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>Bootloader partitions and application startup</h1>
+      <div class="tags"><a href="/en/articles/?tag=Bootloader">Bootloader</a><span class="minor">4 min read</span></div>
+      
+      <div class="note fallback"><p>Plan a flash layout, check the application image and relocate the vector table.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Bootloader 与 APP 的基本架构</a><a href="#sec-2" data-anchor="sec-2">Flash 分区规划</a><a href="#sec-3" data-anchor="sec-3">使用 SCT 文件实现分区</a><a href="#sec-4" data-anchor="sec-4">APP 的有效性校验</a><a href="#sec-5" data-anchor="sec-5">中断向量表重定位</a><a href="#sec-6" data-anchor="sec-6">Bootloader 跳转 APP</a><a href="#sec-7" data-anchor="sec-7">Bootloader 整体运行机制</a><a href="#sec-8" data-anchor="sec-8">实验：Bootloader 的分区设计与 APP 启动机制</a><a href="#sec-8-1" class="subheading" data-anchor="sec-8-1">实验目的</a><a href="#sec-8-2" class="subheading" data-anchor="sec-8-2">参考结果</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">Bootloader 与 APP 的基本架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>两个独立的程序</strong></p>
+<p>Bootloader 和 APP 是两个独立的工程，分别具有自己的链接脚本、启动文件、中断向量表和固件。</p>
+<ul>
+<li>Bootloader：负责启动引导、固件校验、固件升级和程序跳转。</li>
+<li>APP：负责具体的业务功能。</li>
+</ul>
+</li>
+<li>
+<p><strong>分区的目的</strong></p>
+<p>在 Flash 中划分独立的存储区域，使 Bootloader 与 APP 能够共存，避免烧录或升级 APP 时破坏 Bootloader，从而保留设备的启动和故障恢复能力。</p>
+<p>分区本质上是对 Flash 地址空间的软件规划，并没有改变 Flash 的硬件结构。</p>
+</li>
+</ol>
+<h2 id="sec-2">Flash 分区规划<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>Flash 的基本结构</strong></p>
+<p>STM32H757XIH6 具有 2 MB Flash，分为两个 Bank，每个 Bank 包含 8 个 Sector，每个 Sector 为 128 KB。</p>
+</li>
+<li>
+<p><strong>分区方案</strong></p>
+<p>以 CM7 负责 Bootloader 和 APP、Bank 2 预留给 CM4 为例：</p>
+<p><img data-no-lazy="" width="751" height="548" src="/media/bootloader-partitions-application-startup/dual_core_flash_partition.png" alt="双核片内 Flash 的引导区、应用区及预留区" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>分区原则</strong></p>
+<ul>
+<li>Bootloader 放置在内核配置的启动地址处。</li>
+<li>各程序的 Flash 区域不得重叠。</li>
+<li>分区边界必须考虑 Flash 擦除单位，避免擦除 APP 时破坏 Bootloader。</li>
+<li>Bootloader 应为后续升级、通信和校验功能预留空间。</li>
+</ul>
+<p>STM32H757 以 Sector 为擦除单位，因此不能直接沿用 STM32F103 的 64 KB 分区方案。</p>
+</li>
+</ol>
+<h2 id="sec-3">使用 SCT 文件实现分区<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>Flash 地址规划</strong></p>
+<p>通过 <code>.sct</code> 分散加载文件告知链接器各程序的存储位置、执行位置和空间大小，使两个工程生成各自独立的固件。</p>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>Bootloader</th>
+<th>CM7 APP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash 加载地址</td>
+<td><code>0x08000000</code></td>
+<td><code>0x08020000</code></td>
+</tr>
+<tr>
+<td>RO 执行地址</td>
+<td><code>0x08000000</code></td>
+<td><code>0x08020000</code></td>
+</tr>
+<tr>
+<td>Flash 区域大小</td>
+<td><code>0x20000</code></td>
+<td><code>0xE0000</code></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>RAM 空间规划</strong></p>
+<p>Bootloader 与同一内核的 APP 不同时运行，因此可以复用 RAM 空间。但 STM32H757 采用双核架构，仍需考虑 CM7 与 CM4 之间的 RAM 分配。</p>
+</li>
+<li>
+<p><strong>地址一致性</strong></p>
+<p>APP 的链接基址、烧录基址、升级写入基址以及向量表基址应保持一致。</p>
+<p>SCT 文件只负责链接阶段的地址规划，不负责运行时的向量表重定位，也不提供 Flash 硬件写保护。</p>
+</li>
+</ol>
+<h2 id="sec-4">APP 的有效性校验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>校验的目的</strong></p>
+<p>在跳转之前判断 APP 是否具备基本的启动条件，避免执行空白 Flash 或异常固件。</p>
+</li>
+<li>
+<p><strong>校验对象</strong></p>
+<p>APP 向量表的前两个表项包含程序启动所需的关键信息。</p>
+<p><img data-no-lazy="" width="755" height="352" src="/media/bootloader-partitions-application-startup/app_vector_entries.png" alt="应用向量表中的初始栈指针与异常入口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>基础校验方法</strong></p>
+<ul>
+<li><strong>MSP 校验</strong>：判断初始栈指针是否位于合法的 RAM 栈区域，并满足栈对齐要求。</li>
+<li><strong>Reset_Handler 校验</strong>：判断实际复位入口地址是否位于 APP 代码区域。</li>
+<li><strong>Thumb 状态校验</strong>：判断复位向量的最低位是否为 1，因为 Cortex-M 仅支持 Thumb 指令集。</li>
+</ul>
+</li>
+<li>
+<p><strong>固件完整性校验</strong></p>
+<p>向量表校验只能判断 APP 是否具备基本启动条件，不能保证整个固件的完整性。实际开发中还可以通过 CRC、Hash、数字签名等机制进行进一步验证。</p>
+</li>
+</ol>
+<h2 id="sec-5">中断向量表重定位<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>重定位的原因</strong></p>
+<p>Bootloader 和 APP 分别拥有自己的中断向量表。程序跳转后，CPU 不会自动切换向量表，如果不进行重定位，CPU 仍可能执行 Bootloader 的中断服务函数。</p>
+</li>
+<li>
+<p><strong>VTOR 寄存器</strong></p>
+<p>VTOR（Vector Table Offset Register，向量表偏移寄存器）位于 SCB 中，用于指定当前内核的向量表基地址。</p>
+<p>CPU 查找第 <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span></eq> 号异常对应的向量表项时：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mtext>vector</mtext></msub><mo>=</mo><mi>V</mi><mi>T</mi><mi>O</mi><mi>R</mi><mo>+</mo><mi>n</mi><mo>×</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">A_{\text{vector}}=VTOR+n\times4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">A</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">vector</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span></eq></p>
+<p>随后读取该表项中保存的异常处理函数地址。</p>
+<p><img data-no-lazy="" width="760" height="320" src="/media/bootloader-partitions-application-startup/vector_relocation.png" alt="向量表基址从引导区重定位到应用区" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>重定位的本质</strong></p>
+<p>重定位不是搬运中断向量表，而是修改 VTOR 寄存器，使 CPU 指向另一张已经存在的向量表。</p>
+<p>可以在 Bootloader 跳转前设置，也可以在 APP 启动初始化阶段设置，需保证最终地址正确且满足对齐要求。</p>
+</li>
+</ol>
+<h2 id="sec-6">Bootloader 跳转 APP<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>跳转的本质</strong></p>
+<p>通过软件模拟内核复位时的关键启动操作，将程序执行权从 Bootloader 交给 APP。</p>
+<p>主要涉及三个寄存器：</p>
+<table>
+<thead>
+<tr>
+<th>寄存器</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MSP</td>
+<td>切换主栈</td>
+</tr>
+<tr>
+<td>PC</td>
+<td>切换程序执行位置</td>
+</tr>
+<tr>
+<td>VTOR</td>
+<td>切换中断向量表</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>运行环境的清理</strong></p>
+<p>软件跳转不等于硬件复位，Bootloader 遗留的运行状态可能影响 APP。因此跳转前需要处理：</p>
+<ul>
+<li>中断、SysTick 及 NVIC 挂起状态。</li>
+<li>已启动的外设和 DMA。</li>
+<li>内核状态、时钟、Cache 和 MPU 等配置。</li>
+</ul>
+</li>
+<li>
+<p><strong>跳转流程</strong></p>
+<p><img data-no-lazy="" width="589" height="668" src="/media/bootloader-partitions-application-startup/app_jump_sequence.png" alt="读取向量表、清理环境并跳转到应用入口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>跳转的目标不是 APP 的 Flash 基址，而是向量表第二项所保存的 <code>Reset_Handler</code> 地址。APP 接管控制权后，执行自身的启动初始化流程，并在适当时机恢复中断。</p>
+</li>
+</ol>
+<h2 id="sec-7">Bootloader 整体运行机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="740" height="684" src="/media/bootloader-partitions-application-startup/boot_validation.png" alt="升级请求与应用校验决定启动路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><strong>总结：</strong> Flash 分区解决程序共存问题，SCT 文件解决地址分配问题，APP 校验解决启动合法性问题，MSP、PC 和 VTOR 的切换解决程序控制权交接问题。</p>
+<h2 id="sec-8">实验：Bootloader 的分区设计与 APP 启动机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/cm7-bootloader/">CM7 bootloader handoff</a></h3><p class="minor">Verify partition boundaries and application startup.</p></div><div class="targets link"><a href="/en/labs/cm7-bootloader/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/031_CM7_Bootloader_Jump_to_APP" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-8-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在 STM32H757 上，设计 Bootloader 与双核 APP 的片内 Flash 分区，通过修改链接脚本和中断向量表偏移，实现 CM7 从 Bootloader 跳转至 APP，并由 CM7 APP 唤醒 CM4。通过 USART1 输出各阶段的运行日志，理解应用程序入口检查、主栈指针设置、中断向量表重定位以及双核启动同步机制。</p>
+<h3 id="sec-8-2">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/031_CM7_Bootloader_Jump_to_APP" target="_blank" rel="noopener noreferrer">031_CM7_Bootloader_Jump_to_APP</a></p>
+<p>CM7 Bootloader 检查应用的初始栈指针和复位向量后跳转到 CM7 APP，后者唤醒 CM4，双核通过 USART1 输出运行日志。</p>
+</blockquote>
+<p><img data-no-lazy="" width="5764" height="11940" src="/media/bootloader-partitions-application-startup/memory_layout.png.webp" data-original="/media/bootloader-partitions-application-startup/memory_layout.png" alt="STM32H757 双核存储分布与固件分区详图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><a href="/media/bootloader-partitions-application-startup/memory_layout.drawio" download="">下载双核存储分布图源文件（Draw.io）</a></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/application-programming-iap/" class="link">In-application programming (IAP) <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/bootloader-does/" class="link">What a bootloader does <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Bootloader 与 APP 的基本架构</a><a href="#sec-2" data-anchor="sec-2">Flash 分区规划</a><a href="#sec-3" data-anchor="sec-3">使用 SCT 文件实现分区</a><a href="#sec-4" data-anchor="sec-4">APP 的有效性校验</a><a href="#sec-5" data-anchor="sec-5">中断向量表重定位</a><a href="#sec-6" data-anchor="sec-6">Bootloader 跳转 APP</a><a href="#sec-7" data-anchor="sec-7">Bootloader 整体运行机制</a><a href="#sec-8" data-anchor="sec-8">实验：Bootloader 的分区设计与 APP 启动机制</a><a href="#sec-8-1" class="subheading" data-anchor="sec-8-1">实验目的</a><a href="#sec-8-2" class="subheading" data-anchor="sec-8-2">参考结果</a><b>Labs</b><a href="/en/labs/cm7-bootloader/">CM7 bootloader handoff</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,85 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Git 安装与 Gitee 的 SSH 配置 · Jace Lee</title><meta name="description" content="配置 Git 和 Gitee 的 SSH 连接，准备管理本地工程版本。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Git 安装与 Gitee 的 SSH 配置 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/installing-git-setting-up-ssh-gitee/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/installing-git-setting-up-ssh-gitee/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/installing-git-setting-up-ssh-gitee/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/installing-git-setting-up-ssh-gitee/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=7">工程实践与工具</a></div>
+      <h1>Git 安装与 Gitee 的 SSH 配置</h1>
+      <div class="tags"><a href="/articles/?tag=Git">Git</a><a href="/articles/?tag=%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7">开发工具</a><span class="minor">约 1 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">Git 与 Git 安装</a><a href="#sec-2" data-anchor="sec-2">Gitee 注册与公钥配置</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">Gitee 账号注册与登录</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">SSH 协议</a></details>
+      <div class="reading"><p><img data-no-lazy="" width="888" height="696" src="/media/installing-git-setting-up-ssh-gitee/conventional_commits.png" alt="约定式提交规范示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-1">Git 与 Git 安装<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>什么是 Git，以及为什么要使用 Git?</p>
+<blockquote>
+<p>Git 是一个<strong>记录代码版本、支持多人协作和随时回退的分布式版本控制工具</strong>，使用它是为了让开发过程<strong>可追踪、可恢复、可协作</strong>。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-2">Gitee 注册与公钥配置<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-2-1">Gitee 账号注册与登录<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><a href="https://gitee.com/" target="_blank" rel="noopener noreferrer">前往 Gitee 注册或登录</a></p>
+<h3 id="sec-2-2">SSH 协议<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><a href="https://help.gitee.com/base/account/SSH%E5%85%AC%E9%92%A5%E8%AE%BE%E7%BD%AE" target="_blank" rel="noopener noreferrer">Gitee建仓 SSH 指导文档</a></p>
+<ol>
+<li>
+<p>什么是 SSH 协议？它能干什么？</p>
+<blockquote>
+<p>SSH 是一种用于<strong>安全远程连接计算机</strong>的网络协议。</p>
+<p>它主要可以：</p>
+<ul>
+<li>远程登录服务器并执行命令；</li>
+<li>安全传输文件；</li>
+<li>对通信内容进行加密，防止数据被窃听或篡改。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>SSH 中的公钥和私钥是什么？</p>
+<blockquote>
+<p>公钥和私钥是一对配套的密钥。</p>
+<ul>
+<li><strong>私钥</strong>：由自己保存，不能泄露；</li>
+<li><strong>公钥</strong>：可以交给对方，用于验证身份。</li>
+</ul>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>密钥</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>客户端私钥</td>
+<td>客户端向服务端证明“我是合法用户”</td>
+</tr>
+<tr>
+<td>客户端公钥</td>
+<td>放在服务器上，用来验证客户端私钥</td>
+</tr>
+<tr>
+<td>服务端私钥</td>
+<td>服务端向客户端证明“我是真正的服务器”</td>
+</tr>
+<tr>
+<td>服务端公钥</td>
+<td>客户端用来验证服务器身份</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=7" class="link">工程实践与工具 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/git-configuration-first-commit/" class="link">Git 配置与首次提交 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/git-ignore-rules-everyday-commands/" class="link">Git 忽略规则与常用命令 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">Git 与 Git 安装</a><a href="#sec-2" data-anchor="sec-2">Gitee 注册与公钥配置</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">Gitee 账号注册与登录</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">SSH 协议</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,129 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中断处理与 FreeRTOS 队列知识问答 · Jace Lee</title><meta name="description" content="中断产生的事件怎样交给任务处理？讨论队列发送和任务切换。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="中断处理与 FreeRTOS 队列知识问答 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/interrupt-handling-freertos-queues-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/interrupt-handling-freertos-queues-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/interrupt-handling-freertos-queues-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/interrupt-handling-freertos-queues-q/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
+      <h1>中断处理与 FreeRTOS 队列知识问答</h1>
+      <div class="tags"><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><a href="/articles/?tag=%E9%98%9F%E5%88%97">队列</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">软中断有什么用处？</a><a href="#sec-2" data-anchor="sec-2">除了调试过程中可以使用软中断，还有什么时候可以使用软中断？</a><a href="#sec-3" data-anchor="sec-3">什么是丢中断?为什么会丢中断?</a><a href="#sec-4" data-anchor="sec-4">中断的悬起状态是什么时候恢复的?</a><a href="#sec-5" data-anchor="sec-5">为什么中断要快进快出?</a><a href="#sec-6" data-anchor="sec-6">要满足中断快进快出,有想在中断产生后向线程发送通知,怎么才能快速通知?</a><a href="#sec-7" data-anchor="sec-7">处理器异常时，在压栈后，LR 寄存器起什么作用？</a><a href="#sec-8" data-anchor="sec-8">处理器异常时，在压栈后，栈中的 LR 和返回地址分别存的是什么值？谁是被打断程序的 PC 的值？谁是被打断程序的 LR 的值？</a><a href="#sec-9" data-anchor="sec-9">FreeRTOS 最高能管理优先级（NVIC里）多高的中断？如何调整 FreeRTOS 能管理的最高中断优先级的等级？</a><a href="#sec-10" data-anchor="sec-10">为什么只有优先级不高于 configMAX_SYSCALL_INTERRUPT_PRIORITY 的中断，才能调用 FreeRTOS 的中断 API？</a><a href="#sec-11" data-anchor="sec-11">队列里面只能传一个4个字节的变量，我们一般来传要读取的变量的首地址，请问，如果要传一个结构体该怎么传?</a><a href="#sec-12" data-anchor="sec-12">结构体指针如果要访问结构体成员应该怎么访问？用箭头还是&quot;.&quot;?</a><a href="#sec-13" data-anchor="sec-13">直接在当前 .c 文件里写 extern，和通过 #include 头文件获得这个变量的 extern 声明，有什么区别？</a></details>
+      <div class="reading"><h2 id="sec-1">软中断有什么用处？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li><strong>任务调度与同步</strong>：可触发任务切换，协调多个任务执行，例如 RTOS 使用 PendSV 完成任务切换。</li>
+<li><strong>事件通知</strong>：软件可以主动通知系统处理某个事件，不必等待真实硬件中断。</li>
+<li><strong>异常处理</strong>：发现异常情况时，可通过软件触发相应处理流程，进行错误处理或系统恢复。</li>
+<li><strong>便于测试</strong>：无需真实外设事件，也能测试中断配置和 ISR 是否正常。</li>
+</ul>
+</blockquote>
+<h2 id="sec-2">除了调试过程中可以使用软中断，还有什么时候可以使用软中断？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ol>
+<li><strong>实时操作系统</strong>：实现系统调用、信号量操作、消息传递和任务阻塞、唤醒等功能。</li>
+<li><strong>驱动程序开发</strong>：处理异步事件，以及数据接收完成后的解析、校验和缓存刷新等操作。</li>
+<li><strong>用户自定义逻辑</strong>：按照预定时间或事件顺序，触发复杂计算、传感器数据处理等功能。</li>
+</ol>
+</blockquote>
+<h2 id="sec-3">什么是丢中断?为什么会丢中断?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p><strong>丢中断</strong>是指外设已经产生了中断事件，但 CPU 没有对其中一次或多次事件进行相应处理。</p>
+<p>主要原因是：</p>
+<p><em>中断信号持续时间太短</em>:如果脉冲宽度不满足硬件检测要求，CPU 或中断控制器可能根本检测不到。</p>
+<p><em>中断悬起位只能记录一次</em>:当中断已经处于悬起状态时，如果又产生了多个中断脉冲，悬起位仍然只是 1，无法记录具体发生了多少次，因此多个中断会被合并成一次。</p>
+<p>中断被屏蔽或长时间无法响应:</p>
+</blockquote>
+<h2 id="sec-4">中断的悬起状态是什么时候恢复的?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>当 CPU <strong>响应中断并进入中断服务函数时</strong>，NVIC 通常会自动清除该中断的悬起状态，使其从 <strong>Pending（悬起）</strong> 变为 <strong>Active（活动）</strong>。</p>
+<p>但需要注意：</p>
+<ul>
+<li>NVIC 清除的是<strong>悬起状态</strong>；</li>
+<li>外设产生中断的<strong>中断标志位</strong>通常还需要在中断服务函数中由软件清除；</li>
+<li>如果中断源没有被清除，或者处理中又产生了新的中断，中断会再次进入悬起状态。</li>
+</ul>
+</blockquote>
+<h2 id="sec-5">为什么中断要快进快出?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>因为中断服务函数执行时，会占用 CPU，并可能阻塞同级或更低优先级中断。</p>
+<p>如果中断处理时间过长，可能会导致：</p>
+<ul>
+<li>其他中断响应延迟，影响系统实时性。</li>
+<li>新的中断事件来不及处理，造成丢中断。</li>
+<li>普通任务长时间得不到运行。</li>
+<li>中断嵌套过多，增加栈溢出的风险。</li>
+</ul>
+<p><strong>中断快进快出，是为了减少中断占用时间，提高系统的实时性和稳定性。</strong></p>
+</blockquote>
+<h2 id="sec-6">要满足中断快进快出,有想在中断产生后向线程发送通知,怎么才能快速通知?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>可以在中断服务函数中使用操作系统提供的 <strong>FromISR 接口</strong>，向线程发送通知，然后立即退出中断。</p>
+<ul>
+<li><strong>任务通知</strong>：如 <code>vTaskNotifyGiveFromISR()</code></li>
+<li><strong>信号量</strong>：如 <code>xSemaphoreGiveFromISR()</code></li>
+<li><strong>消息队列</strong>：如 <code>xQueueSendFromISR()</code></li>
+</ul>
+</blockquote>
+<h2 id="sec-7">处理器异常时，在压栈后，LR 寄存器起什么作用？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ol>
+<li>CPU 自动把现场压栈，如 <code>R0~R3、R12、LR、PC、xPSR</code>。</li>
+<li>随后 CPU 将一个特殊的 <strong><code>EXC_RETURN</code> 值写入 LR</strong>。</li>
+<li>异常处理结束执行 <code>BX LR</code> 时，CPU 发现 LR 是 <code>EXC_RETURN</code>，就会自动进行<strong>异常返回</strong>：
+<ul>
+<li>判断从 <strong>MSP 还是 PSP</strong> 恢复现场；</li>
+<li>判断返回 <strong>Thread 模式还是 Handler 模式</strong>；</li>
+<li>恢复基本栈帧还是 FPU 扩展栈帧。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-8">处理器异常时，在压栈后，栈中的 LR 和返回地址分别存的是什么值？谁是被打断程序的 PC 的值？谁是被打断程序的 LR 的值？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>栈中的 <strong>LR</strong>:被打断程序原来的 <strong>LR（R14）值</strong></li>
+<li>返回地址:被打断程序异常返回后继续执行的地址，即栈中保存的 PC 值。</li>
+<li>谁是<strong>被</strong>打断程序的 PC 的值？栈中的 PC。</li>
+<li>谁是<strong>被</strong>打断程序的 LR 值？栈中的 LR。</li>
+</ul>
+</blockquote>
+<h2 id="sec-9">FreeRTOS 最高能管理优先级（NVIC里）多高的中断？如何调整 FreeRTOS 能管理的最高中断优先级的等级？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>FreeRTOS 能调用中断 API 的最高中断优先级由 <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code> 决定；比它优先级更高的中断不能调用 FreeRTOS API，要调整这个界限就修改该宏。</p>
+</blockquote>
+<h2 id="sec-10">为什么只有优先级不高于 <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code> 的中断，才能调用 FreeRTOS 的中断 API？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>因为 FreeRTOS 通过 <code>BASEPRI</code> 和 <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code> 保护内核临界区；只有能够被 FreeRTOS 屏蔽的中断才能安全调用 <code>FromISR</code> API，更高优先级的中断不能调用。</p>
+</blockquote>
+<h2 id="sec-11">队列里面只能传一个4个字节的变量，我们一般来传要读取的变量的首地址，请问，如果要传一个结构体该怎么传?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p><strong>传结构体指针</strong>:先用一个指针变量保存结构体地址，再把这个“指针变量的地址”传给 <code>xQueueSend()</code>。</p>
+<pre><code class="language-c">xQueueCreate(<span class="hljs-number">10</span>,<span class="hljs-number">4</span>);
+
+Message_t *p = &amp;msg;
+xQueueSend(queue, &amp;p, <span class="hljs-number">0</span>);
+</code></pre>
+</blockquote>
+<h2 id="sec-12">结构体指针如果要访问结构体成员应该怎么访问？用箭头还是"."?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p><strong>结构体变量访问成员用 <code>.</code>，结构体指针访问成员用 <code>-&gt;</code>。</strong></p>
+</blockquote>
+<h2 id="sec-13">直接在当前 <code>.c</code> 文件里写 <code>extern</code>，和通过 <code>#include</code> 头文件获得这个变量的 <code>extern</code> 声明，有什么区别？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>直接使用 <code>extern</code>，是在当前文件中手动声明其他文件定义的变量；头文件包含，则是把 <code>extern</code> 声明放在头文件中，再通过 <code>#include</code> 引入。两者最终引用的是同一个变量，区别主要是声明的位置和工程管理方式。</p>
+<p>真正的区别在于：</p>
+<ul>
+<li><strong>直接 <code>extern</code></strong>：不需要包含对应头文件，在当前 <code>.c</code> 文件里自己手动声明。</li>
+<li><strong>头文件包含</strong>：把 <code>extern</code> 声明统一写在 <code>.h</code> 中，需要使用时 <code>#include</code> 该头文件，更便于统一管理。</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/interrupt-safe-freertos-apis/" class="link">FreeRTOS 中断安全接口 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/message-queues/" class="link">消息队列的工作原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">软中断有什么用处？</a><a href="#sec-2" data-anchor="sec-2">除了调试过程中可以使用软中断，还有什么时候可以使用软中断？</a><a href="#sec-3" data-anchor="sec-3">什么是丢中断?为什么会丢中断?</a><a href="#sec-4" data-anchor="sec-4">中断的悬起状态是什么时候恢复的?</a><a href="#sec-5" data-anchor="sec-5">为什么中断要快进快出?</a><a href="#sec-6" data-anchor="sec-6">要满足中断快进快出,有想在中断产生后向线程发送通知,怎么才能快速通知?</a><a href="#sec-7" data-anchor="sec-7">处理器异常时，在压栈后，LR 寄存器起什么作用？</a><a href="#sec-8" data-anchor="sec-8">处理器异常时，在压栈后，栈中的 LR 和返回地址分别存的是什么值？谁是被打断程序的 PC 的值？谁是被打断程序的 LR 的值？</a><a href="#sec-9" data-anchor="sec-9">FreeRTOS 最高能管理优先级（NVIC里）多高的中断？如何调整 FreeRTOS 能管理的最高中断优先级的等级？</a><a href="#sec-10" data-anchor="sec-10">为什么只有优先级不高于 configMAX_SYSCALL_INTERRUPT_PRIORITY 的中断，才能调用 FreeRTOS 的中断 API？</a><a href="#sec-11" data-anchor="sec-11">队列里面只能传一个4个字节的变量，我们一般来传要读取的变量的首地址，请问，如果要传一个结构体该怎么传?</a><a href="#sec-12" data-anchor="sec-12">结构体指针如果要访问结构体成员应该怎么访问？用箭头还是&quot;.&quot;?</a><a href="#sec-13" data-anchor="sec-13">直接在当前 .c 文件里写 extern，和通过 #include 头文件获得这个变量的 extern 声明，有什么区别？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

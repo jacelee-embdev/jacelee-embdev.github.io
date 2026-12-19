@@ -1,0 +1,92 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>看门狗与新固件首次启动保护 · Jace Lee</title><meta name="description" content="新版本第一次启动失败时，看门狗怎样帮助系统恢复？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="看门狗与新固件首次启动保护 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/watchdog-protection-first-firmware-boot/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/watchdog-protection-first-firmware-boot/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/watchdog-protection-first-firmware-boot/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/watchdog-protection-first-firmware-boot/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>看门狗与新固件首次启动保护</h1>
+      <div class="tags"><a href="/articles/?tag=%E7%9C%8B%E9%97%A8%E7%8B%97">看门狗</a><a href="/articles/?tag=OTA">OTA</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">目的</a><a href="#sec-2" data-anchor="sec-2">WDT 基础</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">看门狗基本概念</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">主要意义</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">看门狗类型</a><a href="#sec-3" data-anchor="sec-3">WDT 在 OTA 中的应用</a><a href="#sec-4" data-anchor="sec-4">工程源码</a></details>
+      <div class="reading"><h2 id="sec-1">目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>在 OTA 升级等场景中，即使软件完整性校验通过，也可能出现程序异常、卡死等问题。</p>
+<p>加入看门狗机制（Watchdog）后，可以持续监控系统运行状态：</p>
+<ul>
+<li>程序正常运行 → 定期“喂狗”</li>
+<li>程序异常、未及时喂狗 → 看门狗触发复位或其他恢复措施</li>
+</ul>
+<p>作用：提高软件更新后的<strong>稳定性、可靠性和故障恢复能力</strong>。</p>
+<h2 id="sec-2">WDT 基础<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-2-1">看门狗基本概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>看门狗（Watchdog Timer，WDT）本质上是一个<strong>定时器</strong>。系统需要在规定时间内不断重置计时器，即“喂狗”。如果超时没有喂狗，通常说明程序可能出现：</p>
+<ul>
+<li>死循环</li>
+<li>跑飞</li>
+<li>内存溢出</li>
+<li>线程/任务卡死</li>
+</ul>
+<p>此时看门狗会触发<strong>系统复位或预设故障处理</strong>。</p>
+<h3 id="sec-2-2">主要意义<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><strong>提高系统可靠性</strong></p>
+<p>自动处理程序失控问题，降低系统长期死机的概率，适合工业控制、汽车电子等高可靠性场景。</p>
+</li>
+<li>
+<p><strong>实现故障检测与恢复</strong></p>
+<p>系统异常时及时发现并自动重启，避免故障长期持续或造成更严重后果。</p>
+</li>
+</ol>
+<h3 id="sec-2-3">看门狗类型<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>硬件看门狗</p>
+<p>独立硬件电路或芯片内部模块实现。</p>
+<p>特点：不依赖系统软件;可靠性较高;软件完全崩溃时仍可工作</p>
+<p>一般通过控制 <strong>Reset</strong> 引脚完成系统复位。</p>
+</li>
+<li>
+<p>软件看门狗</p>
+<p>通过软件代码实现定时监控。</p>
+<p>特点：灵活，可自定义超时时间和处理方式;依赖系统软件正常运行;系统严重故障时自身也可能失效</p>
+<p>常见形式：<strong>独立看门狗、窗口看门狗</strong>。</p>
+</li>
+</ol>
+<h2 id="sec-3">WDT 在 OTA 中的应用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="3840" height="2160" src="/media/watchdog-protection-first-firmware-boot/wdt_first_boot.png.webp" data-original="/media/watchdog-protection-first-firmware-boot/wdt_first_boot.png" alt="看门狗与首次启动验证流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>源文件:<a href="/media/watchdog-protection-first-firmware-boot/wdt_first_boot.drawio" download="">看门狗与首次启动验证流程（draw.io 源文件）</a></li>
+</ul>
+<h2 id="sec-4">工程源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/ota-watchdog-confirm/">看门狗与首次启动确认</a></h3><p class="minor">看门狗保护新固件首次运行，APP 确认启动。</p></div><div class="targets link"><a href="/labs/ota-watchdog-confirm/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/047_OTA_IWDG_Boot_Confirmation" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>工程源码:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/047_OTA_IWDG_Boot_Confirmation" target="_blank" rel="noopener noreferrer">OTA性能优化_防变砖保护</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/047_OTA_IWDG_Boot_Confirmation" target="_blank" rel="noopener noreferrer">047_OTA_IWDG_Boot_Confirmation</a></td>
+<td>看门狗保护新固件首次运行，APP 确认启动</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/047_OTA_IWDG_Boot_Confirmation/03_Firmware/01_Bootloader/Tasks/Bootloader/bootloader.c#L664" title="Bootloader / IWDG_Init" target="_blank" rel="noopener noreferrer">bootloader.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/047_OTA_IWDG_Boot_Confirmation/03_Firmware/01_Bootloader/Core/Src/iwdg.c#L46" title="Bootloader / IWDG_Init" target="_blank" rel="noopener noreferrer">iwdg.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/047_OTA_IWDG_Boot_Confirmation/03_Firmware/02_APP1/Core/Src/main.c#L113" title="APP1 / ee_write_bytes" target="_blank" rel="noopener noreferrer">main.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/crc-checks-ota-update/" class="link">CRC 在 OTA 升级中的应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/speeding-up-jump-application/" class="link">应用快速跳转与启动速度优化 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">目的</a><a href="#sec-2" data-anchor="sec-2">WDT 基础</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">看门狗基本概念</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">主要意义</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">看门狗类型</a><a href="#sec-3" data-anchor="sec-3">WDT 在 OTA 中的应用</a><a href="#sec-4" data-anchor="sec-4">工程源码</a><b>实验工程</b><a href="/labs/ota-watchdog-confirm/">看门狗与首次启动确认</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

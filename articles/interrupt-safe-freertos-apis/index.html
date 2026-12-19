@@ -1,0 +1,86 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreeRTOS 中断安全接口 · Jace Lee</title><meta name="description" content="比较在按键中断中调用普通 API 和 FromISR 接口的表现。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="FreeRTOS 中断安全接口 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/interrupt-safe-freertos-apis/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/interrupt-safe-freertos-apis/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/interrupt-safe-freertos-apis/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/interrupt-safe-freertos-apis/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
+      <h1>FreeRTOS 中断安全接口</h1>
+      <div class="tags"><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">FreeRTOS 中断安全 API 讲解</a></details>
+      <div class="reading"><h2 id="sec-1">FreeRTOS 中断安全 API 讲解<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>未使用中断安全 API 之前的现象</p>
+<blockquote>
+<p>在按键中断回调函数中，直接调用普通队列发送 API，例如：xQueueSend();</p>
+<p>按下按键后出现以下现象：</p>
+<ol>
+<li>程序进入按键中断和队列发送函数。</li>
+<li>队列接收任务没有正常运行。</li>
+<li>程序卡在 <code>xQueueGenericSend()</code> 内部，无法继续向下执行。</li>
+<li>系统最终表现为停转或死机。</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>使用中断安全 API 之后的现象</p>
+<blockquote>
+<p>将普通 API 修改为中断安全版本：xQueueSendFromISR();</p>
+<p>修改后：</p>
+<ol>
+<li>队列发送函数能够正常返回。</li>
+<li>队列接收任务成功解除阻塞。</li>
+<li>接收任务能够正常获得队列数据。</li>
+<li>系统不再出现卡死现象。</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>背后原因分析</p>
+<blockquote>
+<p>队列接收任务原本阻塞在 <code>xQueueReceive()</code> 上。</p>
+<p>当中断发送队列数据后：</p>
+<pre><code class="language-text">队列产生数据
+→ 接收任务解除阻塞
+→ 接收任务进入就绪状态
+→ 系统准备进行任务切换
+</code></pre>
+<p>普通的 <code>xQueueSend()</code> 是为任务上下文设计的。它发现有更高优先级任务被唤醒后，会执行 Yield，尝试触发任务切换。FreeRTOS 的任务切换通常通过 PendSV 中断完成。<strong>但是当前程序仍处于按键中断中，PendSV 的优先级又低于按键中断，因此 PendSV 只能等待当前中断退出后再运行。</strong> 普通 API 在中断中执行了不适合中断上下文的调度和临界区操作，最终导致程序卡死。</p>
+<p><code>FromISR</code> API 是专门为中断设计的：</p>
+<ol>
+<li>不会在中断中阻塞。</li>
+<li>使用适合中断环境的处理方式。</li>
+<li>通过 <code>pxHigherPriorityTaskWoken</code> 记录是否有高优先级任务被唤醒。</li>
+<li><strong>当前中断退出后，再由 PendSV 完成任务切换。</strong></li>
+</ol>
+</blockquote>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/009_FreeRTOS_Button_EXTI_V1" target="_blank" rel="noopener noreferrer">009_FreeRTOS_Button_EXTI_V1</a></td>
+<td>按键中断回调通过 FromISR 接口发送消息</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/009_FreeRTOS_Button_EXTI_V1/BSP/key/src/bsp_key.c#L182" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">bsp_key.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/button-isr-v1/">FreeRTOS 按键中断 V1</a></h3><p class="minor">按键中断回调通过 FromISR 接口发送消息。</p></div><div class="targets link"><a href="/labs/button-isr-v1/">关联笔记 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/009_FreeRTOS_Button_EXTI_V1" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/interrupt-handling-freertos-queues-q/" class="link">中断处理与 FreeRTOS 队列知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/c-types-freertos-task-switches-q/" class="link">C 语言类型与 FreeRTOS 任务切换知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">FreeRTOS 中断安全 API 讲解</a><b>实验工程</b><a href="/labs/button-isr-v1/">FreeRTOS 按键中断 V1</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

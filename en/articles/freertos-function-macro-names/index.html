@@ -1,0 +1,52 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreeRTOS function and macro names · Jace Lee</title><meta name="description" content="Decode the naming conventions used in kernel functions and configuration macros."><meta name="referrer" content="no-referrer"><meta property="og:title" content="FreeRTOS function and macro names · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/freertos-function-macro-names/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/freertos-function-macro-names/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/freertos-function-macro-names/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/freertos-function-macro-names/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>FreeRTOS function and macro names</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Decode the naming conventions used in kernel functions and configuration macros.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">FreeRTOS 命名约定</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">数据类型</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">变量命名规范</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">函数命名规范</a><a href="#sec-2" data-anchor="sec-2">FreeRTOS 宏命名</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">FreeRTOS 命名约定<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">数据类型<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p>FreeRTOS 使用自定义类型以确保在不同架构（如 16位、32位单片机）下的一致性。</p>
+<ul>
+<li>BaseType_t</li>
+<li>TickType_t</li>
+</ul>
+</blockquote>
+<h3 id="sec-1-2">变量命名规范<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p>变量名通常由“类型前缀 + 实际含义名称”组成。pxList</p>
+</blockquote>
+<h3 id="sec-1-3">函数命名规范<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p>函数名具有高度结构化：<code>返回类型前缀</code> + <code>定义模块</code> + <code>功能名称</code>。vTaskDelay</p>
+</blockquote>
+<h2 id="sec-2">FreeRTOS 宏命名<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><strong>格式</strong>：<code>小写前缀</code> + <code>大写宏命名</code><em>(例如：<strong><code>portMAX_DELAY</code></strong>)</em></p>
+<ul>
+<li><strong>小写前缀</strong>：主要来自于<strong>模块标识</strong>，指明该宏定义在哪个具体的源文件或功能模块中。</li>
+<li><strong>大写部分</strong>：宏的<strong>主体名称</strong>，采用全大写形式，用于描述该宏代表的具体数值、状态或功能动作。</li>
+</ul>
+<p><strong>分类示例与出处</strong>：</p>
+<ul>
+<li>(a) <strong>port</strong>：<code>portMAX_DELAY</code> —— 定义于 <code>portmacro.h</code> (与底层移植/端口相关)</li>
+<li>(b) <strong>task</strong>：<code>taskENTER_CRITICAL()</code> —— 定义于 <code>task.h</code> (与任务管理相关)</li>
+<li>(c) <strong>config</strong>：<code>configUSE_PREEMPTION</code> —— 定义于 <code>FreeRTOSConfig.h</code> (与系统配置相关)</li>
+<li>(d) <strong>pd</strong>：<code>pdTRUE</code> —— 定义于 <code>projdefs.h</code> (工程通用定义)</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/real-time-operating-systems-task-switching/" class="link">Real-time operating systems and task switching <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/thread-safety-printf/" class="link">Thread safety in printf <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">FreeRTOS 命名约定</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">数据类型</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">变量命名规范</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">函数命名规范</a><a href="#sec-2" data-anchor="sec-2">FreeRTOS 宏命名</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

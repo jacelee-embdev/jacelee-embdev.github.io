@@ -1,0 +1,278 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dual-core low-power management · Jace Lee</title><meta name="description" content="Coordinate entry into low-power modes and wake-up on the STM32H757."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Dual-core low-power management · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/dual-core-low-power-management/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/dual-core-low-power-management/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/dual-core-low-power-management/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/dual-core-low-power-management/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Dual-core low-power management</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">4 min read</span></div>
+      
+      <div class="note fallback"><p>Coordinate entry into low-power modes and wake-up on the STM32H757.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">低功耗的基本概念</a><a href="#sec-2" data-anchor="sec-2">STM32 的低功耗模式</a><a href="#sec-3" data-anchor="sec-3">STM32H757 的双核低功耗管理</a><a href="#sec-4" data-anchor="sec-4">低功耗的进入与唤醒</a><a href="#sec-5" data-anchor="sec-5">低功耗的关键配置</a><a href="#sec-6" data-anchor="sec-6">实验：Low Power</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">实验目的</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">参考结果</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">低功耗的基本概念<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>低功耗是指在满足系统功能和性能要求的前提下，通过软硬件配置，尽可能减少 MCU 在运行、空闲和休眠状态下的电能消耗。</p>
+<p>主要目的：延长设备续航、减少发热、降低供电需求。</p>
+<ol>
+<li>
+<p><strong>功耗计算</strong></p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mi>U</mi><mo>×</mo><mi>I</mi></mrow><annotation encoding="application/x-tex">P=U\times I</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">U</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">I</span></span></span></span></eq></p>
+<p>因此，降低功耗主要从两个方面入手：</p>
+<ul>
+<li><strong>降低电压</strong>：调整内核供电电压（VOS）。</li>
+<li><strong>降低电流</strong>：降低时钟频率、关闭无用外设、进入低功耗模式。</li>
+</ul>
+</li>
+<li>
+<p><strong>功耗的主要来源</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>功耗来源</strong></th>
+<th><strong>主要影响因素</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU 与总线</td>
+<td>CPU 运行状态、工作频率</td>
+</tr>
+<tr>
+<td>时钟树</td>
+<td>HSI、HSE、PLL 等时钟的运行</td>
+</tr>
+<tr>
+<td>外设</td>
+<td>USART、SPI、ADC、TIM 等外设的运行</td>
+</tr>
+<tr>
+<td>存储器</td>
+<td>Flash、SRAM 的访问及数据保持</td>
+</tr>
+<tr>
+<td>GPIO 与外部电路</td>
+<td>引脚浮空、LED、外部芯片等</td>
+</tr>
+<tr>
+<td>唤醒源</td>
+<td>RTC、EXTI 等唤醒相关电路</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/dual-core-low-power-management/power_consumption_sources.png" target="_blank" rel="noopener">查看原图《CPU、时钟、外设与存储器的功耗来源》</a></p>
+</li>
+</ol>
+<h2 id="sec-2">STM32 的低功耗模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>STM32 通过不同程度地关闭 CPU、时钟和供电，实现不同等级的低功耗。</p>
+<p><img data-no-lazy="" width="751" height="482" src="/media/dual-core-low-power-management/power_wakeup_tradeoff.png" alt="四种功耗模式的功耗与唤醒时间关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>模式</strong></th>
+<th><strong>CPU</strong></th>
+<th><strong>时钟</strong></th>
+<th><strong>RAM</strong></th>
+<th><strong>唤醒后</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run（运行）</td>
+<td>运行</td>
+<td>正常运行</td>
+<td>保持</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Sleep（睡眠）</td>
+<td>停止</td>
+<td>外设时钟可运行</td>
+<td>保持</td>
+<td>继续执行</td>
+</tr>
+<tr>
+<td>Stop（停止）</td>
+<td>停止</td>
+<td>大部分关闭</td>
+<td>保持*</td>
+<td>继续执行，恢复时钟</td>
+</tr>
+<tr>
+<td>Standby（待机）</td>
+<td>掉电</td>
+<td>大部分关闭</td>
+<td>通常丢失</td>
+<td>类似复位启动</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/dual-core-low-power-management/power_mode_retention.png" target="_blank" rel="noopener">查看原图《不同模式下的时钟、内存保持和唤醒行为》</a></p>
+<p>休眠程度越深，通常功耗越低、唤醒时间越长、保留的运行状态越少。</p>
+<h2 id="sec-3">STM32H757 的双核低功耗管理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>STM32H757 不仅可以控制整个芯片的低功耗状态，还可以分别管理 CPU 和电源域的低功耗状态。</p>
+<ol>
+<li>
+<p><strong>三个电源域</strong></p>
+<p><img data-no-lazy="" width="759" height="489" src="/media/dual-core-low-power-management/power_domain_blocks.png" alt="双核芯片三个电源域及其主要模块" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>三个电源域可以分别进行时钟门控及低功耗状态管理，而不必让整个 MCU 同时进入休眠。</p>
+</li>
+<li>
+<p><strong>低功耗管理的三个层级</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>管理层级</strong></th>
+<th><strong>模式</strong></th>
+<th><strong>含义</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU 级</td>
+<td>CSleep</td>
+<td>CPU 时钟停止</td>
+</tr>
+<tr>
+<td>CPU 级</td>
+<td>CStop</td>
+<td>CPU 子系统时钟停止</td>
+</tr>
+<tr>
+<td>电源域级</td>
+<td>DStop</td>
+<td>电源域总线时钟停止</td>
+</tr>
+<tr>
+<td>电源域级</td>
+<td>DStandby</td>
+<td>电源域掉电</td>
+</tr>
+<tr>
+<td>系统级</td>
+<td>Stop</td>
+<td>系统时钟停止</td>
+</tr>
+<tr>
+<td>系统级</td>
+<td>Standby</td>
+<td>系统核心供电关闭</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/dual-core-low-power-management/power_control_levels.png" target="_blank" rel="noopener">查看原图《内核、电源域与系统三级低功耗管理》</a></p>
+</li>
+</ol>
+<h2 id="sec-4">低功耗的进入与唤醒<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>WFI 与 WFE 指令</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>指令</strong></th>
+<th><strong>全称</strong></th>
+<th><strong>含义</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WFI</td>
+<td>Wait For Interrupt</td>
+<td>等待中断</td>
+</tr>
+<tr>
+<td>WFE</td>
+<td>Wait For Event</td>
+<td>等待事件</td>
+</tr>
+<tr>
+<td>SEV</td>
+<td>Send Event</td>
+<td>发送事件</td>
+</tr>
+</tbody>
+</table>
+<p>WFI、WFE 是 Cortex-M 内核提供的指令，用于暂停 CPU 的执行，等待满足条件的中断或事件。</p>
+<p>具体进入 Sleep 还是更深的低功耗模式，由内核的 <code>SLEEPDEEP</code> 位及 STM32 的 PWR 等相关配置共同决定。</p>
+</li>
+<li>
+<p><strong>不同模式的进入与退出</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>模式</strong></th>
+<th><strong>进入方式</strong></th>
+<th><strong>常见唤醒源</strong></th>
+<th><strong>唤醒后操作</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sleep</td>
+<td>WFI / WFE</td>
+<td>中断、事件</td>
+<td>继续执行程序</td>
+</tr>
+<tr>
+<td>Stop</td>
+<td>配置 PWR，执行 WFI / WFE</td>
+<td>EXTI、RTC、部分外设</td>
+<td>必要时恢复时钟树</td>
+</tr>
+<tr>
+<td>Standby</td>
+<td>配置 PWR，进入深度休眠</td>
+<td>WKUP 引脚、RTC 等</td>
+<td>重新启动程序</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/dual-core-low-power-management/power_mode_wakeup.png" target="_blank" rel="noopener">查看原图《低功耗模式的进入方式与唤醒源》</a></p>
+</li>
+</ol>
+<h2 id="sec-5">低功耗的关键配置<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>电压调节（VOS）</strong></p>
+<p>VOS（Voltage Scaling）用于调节 MCU 的内核供电电压。</p>
+<p>STM32H757 支持：</p>
+<ul>
+<li>VOS0 ~ VOS3：运行模式下的电压调节。</li>
+<li>SVOS3 ~ SVOS5：Stop 模式下的电压调节。</li>
+</ul>
+<p>电压越低，通常允许的最高运行频率越低，功耗也越低。</p>
+</li>
+<li>
+<p><strong>时钟门控（Clock Gating）</strong></p>
+<p>通过 RCC 关闭不使用的外设时钟，减少不必要的动态功耗。</p>
+<pre><code class="language-c">__HAL_RCC_XXX_CLK_DISABLE();
+</code></pre>
+</li>
+<li>
+<p><strong>GPIO 与外部电路</strong></p>
+<p>未使用的 GPIO 可以配置为模拟输入或明确的上拉、下拉状态，避免浮空产生额外功耗。同时，应关闭不必要的 LED、传感器及外部芯片。</p>
+</li>
+<li>
+<p><strong>SysTick 与唤醒源</strong></p>
+<p>进入低功耗前，应根据需要暂停 SysTick，避免周期性中断导致频繁唤醒。</p>
+<pre><code class="language-c">HAL_SuspendTick();
+HAL_ResumeTick();
+</code></pre>
+</li>
+</ol>
+<h2 id="sec-6">实验：Low Power<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/cm7-stop/">CM7 stop mode</a></h3><p class="minor">Wake the core with an external interrupt.</p></div><div class="targets link"><a href="/en/labs/cm7-stop/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/014_CM7_STOP_EXTI_Button_Wakeup" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-6-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在 STM32H757XIH6 上，使用 PA8 的 EXTI8 上升沿中断控制 CM7 进入和退出 D1 域 STOP 模式。通过 USART1 观察周期日志在进入 STOP 后暂停，并在唤醒、恢复系统时钟后继续输出。</p>
+<h3 id="sec-6-2">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/014_CM7_STOP_EXTI_Button_Wakeup" target="_blank" rel="noopener noreferrer">014_CM7_STOP_EXTI_Button_Wakeup</a></p>
+<p>CM7 通过 PA8 按键中断进入 D1 域 STOP，再次按键唤醒后恢复系统时钟和 USART1 日志。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/sdram-organization-timing/" class="link">SDRAM organization and timing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/working-is42s32800j-sdram/" class="link">Working with IS42S32800J SDRAM <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">低功耗的基本概念</a><a href="#sec-2" data-anchor="sec-2">STM32 的低功耗模式</a><a href="#sec-3" data-anchor="sec-3">STM32H757 的双核低功耗管理</a><a href="#sec-4" data-anchor="sec-4">低功耗的进入与唤醒</a><a href="#sec-5" data-anchor="sec-5">低功耗的关键配置</a><a href="#sec-6" data-anchor="sec-6">实验：Low Power</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">实验目的</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">参考结果</a><b>Labs</b><a href="/en/labs/cm7-stop/">CM7 stop mode</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

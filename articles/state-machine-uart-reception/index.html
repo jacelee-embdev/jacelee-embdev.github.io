@@ -1,0 +1,150 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>串口接收状态机 · Jace Lee</title><meta name="description" content="根据接收状态图，观察数据到达后处理步骤怎样切换。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="串口接收状态机 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/state-machine-uart-reception/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/state-machine-uart-reception/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/state-machine-uart-reception/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/state-machine-uart-reception/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>串口接收状态机</h1>
+      <div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=%E7%8A%B6%E6%80%81%E6%9C%BA">状态机</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">串口状态机</a></details>
+      <div class="reading"><h2 id="sec-1">串口状态机<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>串口接收本质上是<strong>逐字节接收</strong>，而实际通信通常需要解析一整帧数据，因此需要状态机根据当前收到的字节判断：<strong>帧头 → 数据段 → 校验段 → 帧尾 → 完整帧处理.</strong> 状态变量 <code>state</code> 用来表示“当前解析到哪一步”。</p>
+</blockquote>
+<ol>
+<li>
+<p>固定格式数据帧</p>
+<p>实际传感器通常使用类似：</p>
+<pre><code class="language-text">FF FE | LEN | DATA0 | DATA1 | DATA2 | DATA3 | CHECK | QUALITY | AA
+</code></pre>
+</li>
+</ol>
+<ul>
+<li><code>FF FE</code>：帧头</li>
+<li><code>LEN</code>：数据长度/字节数</li>
+<li><code>DATA0~DATA3</code>：有效数据</li>
+<li><code>CHECK</code>：校验和</li>
+<li><code>QUALITY</code>：其他附加字段</li>
+<li><code>AA</code>：帧尾</li>
+</ul>
+<p>状态机的基本任务就是：<strong>找帧头 → 收完整帧 → 检查帧尾 → 校验 → 提取数据。</strong></p>
+<p>该固定帧示例使用 <code>FE</code> 作为包头、<code>AA</code> 作为结尾，并通过中间的数据位和校验和判断数据是否有效。</p>
+<p>校验和:完整帧通常不是“看见帧尾就直接使用”，而是：<strong>帧头正确 + 长度正确 + 帧尾正确 + 校验正确 → 数据有效。</strong></p>
+<pre><code class="language-c"><span class="hljs-comment">//帧格式：FF FE len data0 data1 data2 data3 check quality AA</span>
+<span class="hljs-comment">//len = 4 check = data0 + data1 + data2 + data3</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdint.h&gt;</span></span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">enum</span>
+{</span>
+    WAIT_FF,
+    WAIT_FE,
+    WAIT_LEN,
+    READ_DATA,
+    READ_CHECK,
+    READ_QUALITY,
+    WAIT_AA
+} <span class="hljs-type">uart_state_t</span>;
+
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">uint8_t</span> len;
+    <span class="hljs-type">uint8_t</span> data[<span class="hljs-number">4</span>];
+    <span class="hljs-type">uint8_t</span> check;
+    <span class="hljs-type">uint8_t</span> quality;
+} <span class="hljs-type">uart_frame_t</span>;
+
+
+<span class="hljs-type">uart_state_t</span> uart_state = WAIT_FF;
+<span class="hljs-type">uart_frame_t</span> uart_frame = {<span class="hljs-number">0</span>};
+
+<span class="hljs-type">uint8_t</span> uart_index = <span class="hljs-number">0</span>;
+<span class="hljs-type">uint8_t</span> uart_sum = <span class="hljs-number">0</span>;
+<span class="hljs-type">uint8_t</span> uart_frame_ready = <span class="hljs-number">0</span>;
+
+
+<span class="hljs-comment">/*
+    0 = 正常
+    1 = 长度错误
+    2 = 校验错误
+    3 = 帧尾错误
+*/</span>
+<span class="hljs-type">uint8_t</span> <span class="hljs-title function_">uart_parse</span><span class="hljs-params">(<span class="hljs-type">uint8_t</span> data)</span>
+{
+    <span class="hljs-keyword">switch</span>(uart_state)
+    {
+        <span class="hljs-keyword">case</span> WAIT_FF:
+            <span class="hljs-keyword">if</span>(data == <span class="hljs-number">0xFF</span>)
+                uart_state = WAIT_FE;
+            <span class="hljs-keyword">break</span>;
+
+        <span class="hljs-keyword">case</span> WAIT_FE:
+            <span class="hljs-keyword">if</span>(data == <span class="hljs-number">0xFE</span>)
+                uart_state = WAIT_LEN;
+            <span class="hljs-keyword">else</span>
+                uart_state = WAIT_FF;
+            <span class="hljs-keyword">break</span>;
+
+        <span class="hljs-keyword">case</span> WAIT_LEN:
+            <span class="hljs-keyword">if</span>(data != <span class="hljs-number">4</span>)
+            {
+                uart_state = WAIT_FF;
+                <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+            }
+
+            uart_frame.len = data;
+            uart_index = <span class="hljs-number">0</span>;
+            uart_sum = <span class="hljs-number">0</span>;
+            uart_state = READ_DATA;
+            <span class="hljs-keyword">break</span>;
+
+        <span class="hljs-keyword">case</span> READ_DATA:
+            uart_frame.data[uart_index++] = data;
+            uart_sum += data;
+
+            <span class="hljs-keyword">if</span>(uart_index == <span class="hljs-number">4</span>)
+                uart_state = READ_CHECK;
+            <span class="hljs-keyword">break</span>;
+
+        <span class="hljs-keyword">case</span> READ_CHECK:
+            uart_frame.check = data;
+
+            <span class="hljs-keyword">if</span>(uart_frame.check != uart_sum)
+            {
+                uart_state = WAIT_FF;
+                <span class="hljs-keyword">return</span> <span class="hljs-number">2</span>;
+            }
+
+            uart_state = READ_QUALITY;
+            <span class="hljs-keyword">break</span>;
+
+        <span class="hljs-keyword">case</span> READ_QUALITY:
+            uart_frame.quality = data;
+            uart_state = WAIT_AA;
+            <span class="hljs-keyword">break</span>;
+
+        <span class="hljs-keyword">case</span> WAIT_AA:
+            uart_state = WAIT_FF;
+
+            <span class="hljs-keyword">if</span>(data != <span class="hljs-number">0xAA</span>)
+                <span class="hljs-keyword">return</span> <span class="hljs-number">3</span>;
+
+            uart_frame_ready = <span class="hljs-number">1</span>;
+            <span class="hljs-keyword">break</span>;
+    }
+
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}
+</code></pre>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/uart-frame-boundary/" class="link">串口不定长接收方法 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ring-buffer/" class="link">环形缓冲区的设计与实现 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">串口状态机</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

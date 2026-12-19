@@ -1,0 +1,311 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>嵌入式代码排版与注释规范 · Jace Lee</title><meta name="description" content="统一缩进、空行和注释位置，让代码结构更容易辨认。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="嵌入式代码排版与注释规范 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/formatting-commenting-embedded-code/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/formatting-commenting-embedded-code/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/formatting-commenting-embedded-code/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/formatting-commenting-embedded-code/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>嵌入式代码排版与注释规范</h1>
+      <div class="tags"><a href="/articles/?tag=%E7%BC%96%E7%A0%81%E8%A7%84%E8%8C%83">编码规范</a><a href="/articles/?tag=C">C</a><span class="minor">约 5 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">排版与布局</a><a href="#sec-2" data-anchor="sec-2">注释</a></details>
+      <div class="reading"><h2 id="sec-1">排版与布局<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>缩进</p>
+<blockquote>
+<p>统一缩进 4 个空格，1 Tab 等于 4 Spaces</p>
+</blockquote>
+</li>
+<li>
+<p>代码幅宽部分</p>
+<blockquote>
+<p>代码的宽度不得超过 80 列,若函数传参太长,可换行参数.条件判断式同理</p>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">uint8_t</span> <span class="hljs-title function_">aht21_read_temp</span><span class="hljs-params">(<span class="hljs-type">bsp_aht21_driver_t</span> * <span class="hljs-type">const</span> paht21_instance,
+                                                   <span class="hljs-type">float</span> * <span class="hljs-type">const</span> temp,
+                                                   <span class="hljs-type">float</span> * <span class="hljs-type">const</span> humi)</span>;
+</code></pre>
+<pre><code class="language-c">log_d(<span class="hljs-string">"aht21_init start"</span>);
+<span class="hljs-keyword">if</span>( <span class="hljs-literal">NULL</span> == paht21_instance-&gt;piic_driver_instance      ||
+    <span class="hljs-literal">NULL</span> == paht21_instance-&gt;piic_driver_instance-&gt;pfiic_init)
+{
+    log_e(<span class="hljs-string">"piic_driver_instance is NULL"</span>);
+}
+</code></pre>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-2">注释<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>Start</strong>:每个文件应含有注释及对应版本</p>
+<blockquote>
+<pre><code class="language-c"><span class="hljs-comment">/******************************************************************************
+ * Copyright (C) 2024 EternalChip, Inc.(Gmbh) or its affiliates.
+ *
+ * All Rights Reserved.
+ *
+ * @file ec_bsp_aht21_driver.h
+ *
+ * @par dependencies
+ * - ec_bsp_aht21_reg.h
+ * - stdio.h
+ * - stdint.h
+ *
+ * @author Jack | R&amp;D Dept. | EternalChip 立芯嵌入式
+ *
+ * @brief Provide the HAL APIs of AHT21 and corresponding operations.
+ *
+ * Processing flow:
+ *
+ * Call directly.
+ *
+ * @version V1.0 2023-12-03
+ *
+ * @note 1 tab == 4 spaces!
+ *
+ ******************************************************************************/</span>
+</code></pre>
+<pre><code class="language-text">文件头注释
+├── 版权和许可信息
+├── 文件名称
+├── 依赖文件
+├── 作者信息
+├── 文件功能简介
+├── 使用方法或处理流程
+├── 版本信息
+└── 注意事项
+
+/******************************************************************************
+ * Copyright (C) 2026 JesMicro.
+ *
+ * All Rights Reserved.
+ *
+ * @file ec_bsp_aht21_driver.h
+ *
+ * @par dependencies
+ * - ec_bsp_aht21_reg.h
+ * - stdio.h
+ * - stdint.h
+ *
+ * @author Jace | Development Dept. | JesMicro
+ *
+ * @brief Provide the HAL APIs of AHT21 and corresponding operations.
+ *
+ * Processing flow:
+ *
+ * Call directly.
+ *
+ * @version V1.0 2026-07-22
+ *
+ * @note 1 tab == 4 spaces!
+ *
+ ******************************************************************************/
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>头文件包含部分</p>
+<blockquote>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">ifndef</span> __JM_BSP_AHT21_DRIVER_H__  <span class="hljs-comment">//Avoid repeated including same files later</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> __JM_BSP_AHT21_DRIVER_H__</span>
+
+<span class="hljs-comment">/****************************** Includes ******************************/</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"jm_bsp_aht21_reg.h"</span>     <span class="hljs-comment">// 包含自己的寄存器.h文件一定是在最开始</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdint.h&gt;</span>                       <span class="hljs-comment">// 编译器提供的通用库包含部分</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdio.h&gt;</span></span>
+
+<span class="hljs-comment">/****************************** Includes ******************************/</span>
+</code></pre>
+<p><strong>头文件自包含原则：</strong> 头文件应包含自身声明所依赖的头文件，不依赖使用方事先包含其他头文件。</p>
+<ul>
+<li>
+<p>若 <code>b.h</code> 的接口使用了 <code>a.h</code> 中定义的类型、宏等，应在 <strong><code>b.h</code> 包含 <code>a.h</code></strong>，然后在 <code>b.c</code> 包含 <code>b.h</code>。</p>
+</li>
+<li>
+<p>若只有 <code>b.c</code> 的实现使用 <code>a.h</code>，则<strong>只在 <code>b.c</code> 包含 <code>a.h</code></strong>，无须在 <code>b.h</code> 包含。</p>
+<pre><code class="language-c"><span class="hljs-comment">/* 情况一：b.h 接口依赖 a.h */</span>
+<span class="hljs-comment">/* b.h */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"a.h"</span></span>
+<span class="hljs-comment">/* b.c */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"b.h"</span></span>
+
+<span class="hljs-comment">/* 情况二：仅 b.c 实现依赖 a.h */</span>
+<span class="hljs-comment">/* b.c */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"b.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"a.h"</span></span>
+</code></pre>
+</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>定义与枚举部分</p>
+<blockquote>
+<pre><code class="language-c"><span class="hljs-comment">/****************************** Defines ******************************/</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> OS_SUPPORTING</span>
+
+<span class="hljs-comment">/* 函数返回状态枚举             */</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">enum</span>
+{</span>
+    AHT21_OK             = <span class="hljs-number">0</span>,                                    <span class="hljs-comment">/* Operation completed successfully.        */</span>
+    AHT21_ERROR          = <span class="hljs-number">1</span>,                                 <span class="hljs-comment">/* Run-time error without case matched    */</span>
+    AHT21_ERRORTIMEOUT   = <span class="hljs-number">2</span>,                        <span class="hljs-comment">/* Operation failed with timeout                 */</span>
+    AHT21_ERRORRESOURCE  = <span class="hljs-number">3</span>,                      <span class="hljs-comment">/* Resource not available.                          */</span>
+    AHT21_ERRORPARAMETER = <span class="hljs-number">4</span>,                     <span class="hljs-comment">/* Parameter error.                                      */</span>
+    AHT21_ERRORNOMEMORY  = <span class="hljs-number">5</span>,                    <span class="hljs-comment">/* Out of memory.                                       */</span>
+    AHT21_ERRORISR       = <span class="hljs-number">6</span>,                              <span class="hljs-comment">/* Not allowed in ISR context                     */</span>
+    AHT21_RESERVED       = <span class="hljs-number">0x7FFFFFFF</span>            <span class="hljs-comment">/* Reserved                                                 */</span>
+} <span class="hljs-type">aht21_status_t</span>;
+
+<span class="hljs-comment">/****************************** Defines ******************************/</span>
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>声明部分</p>
+<blockquote>
+<pre><code class="language-c"><span class="hljs-comment">//****************************** Declaring ******************************//</span>
+
+<span class="hljs-comment">/* From Core层：   IIC 接口        */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">ifndef</span> HARDWARE_IIC</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">uint8_t</span> (*pf_iic_init)        (<span class="hljs-type">void</span> *);      <span class="hljs-comment">// IIC初始化函数</span>
+    <span class="hljs-type">uint8_t</span> (*pf_iic_deinit)      (<span class="hljs-type">void</span> *);      <span class="hljs-comment">// IIC反初始化函数</span>
+    <span class="hljs-type">void</span>    (*pf_iic_start)       (<span class="hljs-type">void</span> *);      <span class="hljs-comment">// IIC起始信号函数</span>
+    <span class="hljs-type">void</span>    (*pf_iic_stop)        (<span class="hljs-type">void</span> *);      <span class="hljs-comment">// IIC停止信号函数</span>
+    <span class="hljs-type">uint8_t</span> (*pf_iic_wait_ack)    (<span class="hljs-type">void</span> *);      <span class="hljs-comment">// IIC等待确认信号</span>
+    <span class="hljs-type">void</span>    (*pf_iic_send_ack)    (<span class="hljs-type">void</span> *);      <span class="hljs-comment">// IIC发送确认信号</span>
+    <span class="hljs-type">void</span>    (*pf_iic_send_no_ack) (<span class="hljs-type">void</span> *);      <span class="hljs-comment">// IIC发送非确认信号</span>
+    <span class="hljs-type">void</span>    (*pf_iic_send_byte)   (<span class="hljs-type">void</span> *, <span class="hljs-type">uint8_t</span>); <span class="hljs-comment">// IIC发送一个字节</span>
+    <span class="hljs-type">uint8_t</span> (*pf_iic_receive_byte)(<span class="hljs-type">void</span> *);      <span class="hljs-comment">// IIC接收一个字节</span>
+
+    <span class="hljs-type">void</span> (*taskENTER_CRITICAL)(<span class="hljs-type">void</span>);             <span class="hljs-comment">// 进入临界区</span>
+    <span class="hljs-type">void</span> (*taskEXIT_CRITICAL)(<span class="hljs-type">void</span>);              <span class="hljs-comment">// 退出临界区</span>
+}<span class="hljs-type">iic_driver_interface_t</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span> <span class="hljs-comment">//End of NO_HARDWARE_IIC</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> HARDWARE_IIC</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">uint8_t</span> (*pf_iic_init)        (<span class="hljs-type">void</span> *);       <span class="hljs-comment">// IIC初始化函数</span>
+    <span class="hljs-type">uint8_t</span> (*pf_iic_deinit)      (<span class="hljs-type">void</span> *);       <span class="hljs-comment">// IIC反初始化函数</span>
+    <span class="hljs-type">void</span> (*pf_iic_send_ack)       (<span class="hljs-type">void</span> *);       <span class="hljs-comment">// IIC发送确认信号</span>
+    <span class="hljs-type">void</span> (*pf_iic_send_no_ack)    (<span class="hljs-type">void</span> *);       <span class="hljs-comment">// IIC发送非确认信号</span>
+    <span class="hljs-type">void</span> (*pf_iic_send_byte)(<span class="hljs-type">void</span> *, <span class="hljs-type">uint8_t</span>);    <span class="hljs-comment">// IIC发送一个字节</span>
+    <span class="hljs-type">uint8_t</span> (*pf_iic_receive_byte)(<span class="hljs-type">void</span> *);       <span class="hljs-comment">// IIC接收一个字节</span>
+}<span class="hljs-type">iic_driver_interface_t</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span> <span class="hljs-comment">//End of HARDWARE_IIC</span></span>
+
+<span class="hljs-comment">/* From Core层： 时基系统          */</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">uint32_t</span> (*pf_get_tick_count)(<span class="hljs-type">void</span>); <span class="hljs-comment">// 获取系统Tick数</span>
+}<span class="hljs-type">timebase_interface_t</span>;
+
+<span class="hljs-comment">/* From  OS层： 操作系统延时函数接口    */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> OS_SUPPORTING</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">void</span> (*rtos_yield)(<span class="hljs-type">const</span> <span class="hljs-type">uint32_t</span>);                       <span class="hljs-comment">// OS的非阻塞</span>
+}<span class="hljs-type">yield_interface_t</span>;
+
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span> <span class="hljs-comment">//End of OS_SUPPORTING</span></span>
+
+<span class="hljs-comment">/*  aht21_hal_driver 实例对象结构体   */</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    ....
+}<span class="hljs-type">bsp_aht21_driver_t</span>;
+
+<span class="hljs-comment">/*  aht21_hal_driver 构造函数      */</span>
+<span class="hljs-type">uint8_t</span> <span class="hljs-title function_">aht21_inst</span><span class="hljs-params">(                         <span class="hljs-comment">// 构造aht21实例</span>
+                    <span class="hljs-type">bsp_aht21_driver_t</span> *     <span class="hljs-type">const</span> p_aht21_instance,
+                    <span class="hljs-type">iic_driver_interface_t</span> * <span class="hljs-type">const</span> p_iic_driver_instance,
+                    <span class="hljs-type">timebase_interface_t</span> *   <span class="hljs-type">const</span> p_timebase_instance,
+                    <span class="hljs-type">yield_interface_t</span> *      <span class="hljs-type">const</span> p_yield_instance)</span>;
+
+<span class="hljs-comment">//****************************** Declaring ******************************//</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span> <span class="hljs-comment">/* __JM_BSP_AHT21_DRIVER_H__ */</span></span>
+</code></pre>
+<p><strong>跨文件共享变量（<code>extern</code>）</strong></p>
+<ul>
+<li>
+<p>在变量所属模块的 <code>.c</code> 文件中<strong>定义一次</strong>，在该模块对应的 <code>.h</code> 文件中用 <code>extern</code> <strong>声明</strong>。</p>
+</li>
+<li>
+<p>其他模块通过包含该 <code>.h</code> 文件使用变量，避免在使用方重复编写 <code>extern</code> 声明。</p>
+</li>
+<li>
+<p>仅供当前 <code>.c</code> 文件使用的全局变量应使用 <code>static</code>，无须对外声明。</p>
+<pre><code class="language-c"><span class="hljs-comment">/* a.h：对外声明 */</span>
+<span class="hljs-keyword">extern</span> <span class="hljs-type">uint8_t</span> g_update_request;
+
+<span class="hljs-comment">/* a.c：唯一的定义 */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"a.h"</span></span>
+<span class="hljs-type">uint8_t</span> g_update_request = <span class="hljs-number">0</span>;
+
+<span class="hljs-comment">/* b.c：通过模块头文件访问 */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"b.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"a.h"</span></span>
+
+<span class="hljs-type">void</span> <span class="hljs-title function_">b_process</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-keyword">if</span> (<span class="hljs-number">0</span> != g_update_request)
+    {
+        <span class="hljs-comment">/* 处理更新请求 */</span>
+    }
+}
+</code></pre>
+</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>函数部分</p>
+<blockquote>
+<p>函数必须有注释</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief Instantiates the bsp_led_handler_t target.
+ *
+ * Steps:
+ * 1. Adds Core interfaces into bsp_led_driver instance target.
+ * 2. Adds OS interfaces into bsp_led_driver instance target.
+ * 3. Adds timebase interfaces into bsp_led_driver instance target.
+ *
+ * @param[in] self       : Pointer to the target of handler.
+ * @param[in] os_delay   : Pointer to the os_delay_interface.
+ * @param[in] os_queue   : Pointer to the os_queue_interface.
+ * @param[in] os_critical : Pointer to the os_critical_interface.
+ * @param[in] os_thread  : Pointer to the os_thread_interface.
+ * @param[in] time_base  : Pointer to the time_base_interface.
+ *
+ * @return led_handler_status_t : Status of the function.
+ *
+ * */</span>
+<span class="hljs-type">led_handler_status_t</span> <span class="hljs-title function_">led_handler_inst</span> <span class="hljs-params">(
+                    <span class="hljs-type">bsp_led_handler_t</span>     * <span class="hljs-type">const</span>     self,
+#ifdef OS_SUPPORTING
+                    <span class="hljs-type">os_delay_t</span>             * <span class="hljs-type">const</span>   os_delay,
+                    <span class="hljs-type">handler_os_queue_t</span>    * <span class="hljs-type">const</span>   os_queue,
+                    <span class="hljs-type">handler_os_critical_t</span> * <span class="hljs-type">const</span> os_critical,
+                    <span class="hljs-type">handler_os_thread_t</span>   * <span class="hljs-type">const</span>   os_thread,
+#endif <span class="hljs-comment">//OS_SUPPORTING</span>
+                    <span class="hljs-type">handler_time_base_ms_t</span> * <span class="hljs-type">const</span> time_base \)</span>;
+</code></pre>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/embedded-coding-conventions-study-resources/" class="link">嵌入式编码规范与学习资料 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/naming-identifiers-embedded-software/" class="link">嵌入式标识符命名规范 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">排版与布局</a><a href="#sec-2" data-anchor="sec-2">注释</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

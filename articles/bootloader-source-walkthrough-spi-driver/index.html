@@ -1,0 +1,96 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootloader 源码分析：SPI 驱动 · Jace Lee</title><meta name="description" content="从头文件声明进入底层实现，跟踪一次 SPI 接口调用。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Bootloader 源码分析：SPI 驱动 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/bootloader-source-walkthrough-spi-driver/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloader-source-walkthrough-spi-driver/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloader-source-walkthrough-spi-driver/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/bootloader-source-walkthrough-spi-driver/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>Bootloader 源码分析：SPI 驱动</h1>
+      <div class="tags"><a href="/articles/?tag=Bootloader">Bootloader</a><a href="/articles/?tag=SPI">SPI</a><a href="/articles/?tag=%E9%A9%B1%E5%8A%A8%E8%AE%BE%E8%AE%A1">驱动设计</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">spi.c/.h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">spi.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">spi.h</a></details>
+      <div class="reading"><h2 id="sec-1">spi.c/.h<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ul>
+<li>源码:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/02_Core/Peripherals/SPI/spi.c#L77" target="_blank" rel="noopener noreferrer">spi.c</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/02_Core/Peripherals/SPI/spi.h" target="_blank" rel="noopener noreferrer">spi.h</a></li>
+</ul>
+<p>SPI 模块负责 <strong>SPI1 初始化、通信速度调整，以及单字节和多字节传输</strong>。在系统中承担单片机与外部 <strong>W25Q64 Flash</strong> 之间的通信，为上层驱动实现固件暂存、备份和读取提供底层支持。</p>
+<h3 id="sec-1-1">spi.c<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><code>SPI_ConfigClock()</code></p>
+<p>开启 GPIOA 和 SPI1 时钟。</p>
+</li>
+<li>
+<p><code>SPI_InitCsGpio()</code></p>
+<p>将 PA4 片选引脚配置为推挽输出、上拉。</p>
+</li>
+<li>
+<p><code>SPI_InitSpi1()</code></p>
+<p>初始化时钟、片选和 SPI 引脚（PA5/SCK、PA6/MISO、PA7/MOSI）；配置为全双工主机、模式 0、8 位、最高位先传、256 分频、软件 NSS，最后使能 SPI1 并交换一次 <code>0xFF</code>。</p>
+</li>
+<li>
+<p><code>SPI_SetSpeed()</code></p>
+<p>修改 SPI1 的 CR1 寄存器分频字段，调整通信速度。</p>
+</li>
+<li>
+<p><code>SPI_ReadWriteByte()</code></p>
+<p>等待 TXE 后发送一个字节，再等待 RXNE 并读取一个字节；阻塞轮询，无超时。</p>
+</li>
+<li>
+<p><code>SPI_WriteBytes()</code></p>
+<p>逐字节发送数据，并读取、丢弃同步收到的数据；通过毫秒计数检查超时。</p>
+</li>
+<li>
+<p><code>SPI_ReadBytes()</code></p>
+<p>逐字节发送缓冲区原有数据，再将收到的数据写回同一缓冲区；通过毫秒计数检查超时。</p>
+</li>
+</ol>
+<h3 id="sec-1-2">spi.h<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p><code>void SPI_InitSpi1(void);</code></p>
+<p>按预设的引脚和通信参数初始化 SPI1，无参数、无返回值。</p>
+</li>
+<li>
+<p><code>void SPI_SetSpeed(uint8_t baud_rate_prescaler);</code></p>
+<p>调整 SPI1 时钟分频；参数使用 <code>SPI_BaudRatePrescaler_8</code> 等标准库宏。</p>
+</li>
+<li>
+<p><code>uint8_t SPI_ReadWriteByte(uint8_t write_data);</code></p>
+<p>发送一个字节，同时接收一个字节；返回收到的数据。</p>
+</li>
+<li>
+<p><code>int SPI_WriteBytes(uint8_t *p_write_data, uint16_t data_size, uint32_t timeout);</code></p>
+<p>发送缓冲区中的多个字节；返回 <code>0</code> 表示完成，<code>-1</code> 表示超时。</p>
+</li>
+<li>
+<p><code>int SPI_ReadBytes(uint8_t *p_read_data, uint16_t data_size, uint32_t timeout);</code></p>
+<p>接收多个字节并覆盖原缓冲区；返回 <code>0</code> 表示完成，<code>-1</code> 表示超时。</p>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">052_Encrypted_OTA_Integrated_Project</a></td>
+<td>Bootloader · SPI 驱动</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/02_Core/Peripherals/SPI/spi.c#L77" title="Bootloader / SPI_InitSpi1" target="_blank" rel="noopener noreferrer">spi.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/encrypted-ota-integration/">加密 OTA 固件升级综合实验</a></h3><p class="minor">对照 APP 和 Bootloader，验证固件接收、升级与异常恢复。</p></div><div class="targets link"><a href="/labs/encrypted-ota-integration/">关联笔记 32</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/bootloader-source-walkthrough-usart-driver/" class="link">Bootloader 源码分析：USART 驱动 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/bootloader-source-walkthrough-internal-flash/" class="link">Bootloader 源码分析：片内 Flash 驱动 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">spi.c/.h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">spi.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">spi.h</a><b>实验工程</b><a href="/labs/encrypted-ota-integration/">加密 OTA 固件升级综合实验</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

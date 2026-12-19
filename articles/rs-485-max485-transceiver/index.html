@@ -1,0 +1,451 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RS485 · Jace Lee</title><meta name="description" content="对比 UART、RS-232 和 RS-485，理解收发器在总线通信中的作用。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="RS485 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/rs-485-max485-transceiver/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/rs-485-max485-transceiver/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/rs-485-max485-transceiver/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/rs-485-max485-transceiver/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>RS485</h1>
+      <div class="tags"><a href="/articles/?tag=RS485">RS485</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 7 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">产生背景与基础认识</a><a href="#sec-2" data-anchor="sec-2">RS-485 工作原理</a><a href="#sec-3" data-anchor="sec-3">RS-485 通信特性</a><a href="#sec-4" data-anchor="sec-4">UART、RS-232 与 RS-485 对比</a><a href="#sec-5" data-anchor="sec-5">MAX485 收发器</a><a href="#sec-6" data-anchor="sec-6">RS-485 总线设计</a><a href="#sec-7" data-anchor="sec-7">STM32 中的 RS-485 开发</a><a href="#sec-8" data-anchor="sec-8">实验：RS485</a><a href="#sec-8-1" class="subheading" data-anchor="sec-8-1">实验目的</a><a href="#sec-8-2" class="subheading" data-anchor="sec-8-2">参考结果</a></details>
+      <div class="reading"><h2 id="sec-1">产生背景与基础认识<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>产生背景</strong></p>
+<p>MCU 的 UART 通常采用单端逻辑电平进行通信，例如 STM32 的 3.3 V 逻辑电平，适合板内或短距离通信，但直接用于远距离、强电磁干扰的工业环境时，通信可靠性较差。</p>
+<p>为满足不同环境下的串行通信需求，逐渐形成了 RS-232、RS-422、RS-485 等电气接口标准。</p>
+<table>
+<thead>
+<tr>
+<th>标准</th>
+<th>主要设计思想</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RS-232</td>
+<td>增大信号电压摆幅，提高通信可靠性</td>
+</tr>
+<tr>
+<td>RS-422</td>
+<td>引入差分信号，提高抗干扰能力</td>
+</tr>
+<tr>
+<td>RS-485</td>
+<td>采用差分信号，并支持多驱动器共享总线</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>什么是 RS-485?</strong></p>
+<p>RS-485 是一种串行通信物理层电气标准，规定了差分信号、电气特性以及驱动器和接收器的相关要求。</p>
+<p>它主要解决工业环境下的远距离、抗干扰、多设备通信问题，广泛应用于工业控制、PLC、传感器、变频器及仪器仪表。</p>
+</li>
+<li>
+<p><strong>UART、RS-485、Modbus 的关系</strong></p>
+<p><img data-no-lazy="" width="1127" height="379" src="/media/rs-485-max485-transceiver/serial_protocol_layers.png" alt="应用协议、UART 和 RS-485 的分工" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>三者分别负责不同的工作：</p>
+<ul>
+<li>UART：如何将字节转换为串行比特流。</li>
+<li>RS-485：如何以电气信号可靠地传输比特流。</li>
+<li>Modbus RTU：如何组织数据以及设备之间如何交互。</li>
+</ul>
+<p>因此，RS-485 本身并不规定设备地址、数据帧格式和主从通信规则。</p>
+</li>
+</ol>
+<h2 id="sec-2">RS-485 工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>单端信号与差分信号</strong></p>
+<p>RS-232 与 RS-485 最本质的区别，在于电气信号的传输方式。</p>
+<p><img data-no-lazy="" width="1129" height="448" src="/media/rs-485-max485-transceiver/differential_signaling.png" alt="单端信号和差分信号的参考电压对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>单端信号：通过信号线相对于参考地的电压表示逻辑状态。</li>
+<li>差分信号：通过两根信号线之间的电压差表示逻辑状态。</li>
+</ul>
+<p>RS-485 使用 A、B 两根差分信号线，接收器通过判断两线的电压差来恢复数据。</p>
+</li>
+<li>
+<p><strong>差分信号的抗干扰原理</strong></p>
+<p>A、B 两根信号线通常采用双绞线布线，使两根线受到的外部电磁干扰尽可能一致。</p>
+<p>假设两根信号线受到相同的共模干扰 <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">V_n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></eq>：</p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>V</mi><mi>A</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><mo>=</mo><msub><mi>V</mi><mi>A</mi></msub><mo>+</mo><msub><mi>V</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">V'_A=V_A+V_n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0272em;vertical-align:-0.2753em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-2.4247em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2753em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></eq></p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>V</mi><mi>B</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><mo>=</mo><msub><mi>V</mi><mi>B</mi></msub><mo>+</mo><msub><mi>V</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">V'_B=V_B+V_n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0272em;vertical-align:-0.2753em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-2.4247em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2753em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></eq></p>
+<p>接收器实际检测的差分电压为：</p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>V</mi><mi>A</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><mo>−</mo><msubsup><mi>V</mi><mi>B</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><mo>=</mo><mo stretchy="false">(</mo><msub><mi>V</mi><mi>A</mi></msub><mo>+</mo><msub><mi>V</mi><mi>n</mi></msub><mo stretchy="false">)</mo><mo>−</mo><mo stretchy="false">(</mo><msub><mi>V</mi><mi>B</mi></msub><mo>+</mo><msub><mi>V</mi><mi>n</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">V'_A-V'_B=(V_A+V_n)-(V_B+V_n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0272em;vertical-align:-0.2753em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-2.4247em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2753em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0272em;vertical-align:-0.2753em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.7519em;"><span style="top:-2.4247em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2753em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">n</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></eq></p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><menclose notation="box"><mstyle scriptlevel="0" displaystyle="false"><mstyle scriptlevel="0" displaystyle="false"><mstyle scriptlevel="0" displaystyle="true"><mrow><msubsup><mi>V</mi><mi>A</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><mo>−</mo><msubsup><mi>V</mi><mi>B</mi><mo mathvariant="normal" lspace="0em" rspace="0em">′</mo></msubsup><mo>=</mo><msub><mi>V</mi><mi>A</mi></msub><mo>−</mo><msub><mi>V</mi><mi>B</mi></msub></mrow></mstyle></mstyle></mstyle></menclose></mrow><annotation encoding="application/x-tex">\boxed{V'_A-V'_B=V_A-V_B}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.7289em;vertical-align:-0.587em;"></span><span class="mord"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1419em;"><span style="top:-3.7289em;"><span class="pstrut" style="height:3.7289em;"></span><span class="boxpad"><span class="mord"><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-2.453em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8019em;"><span style="top:-2.453em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">′</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.247em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.1419em;"><span class="pstrut" style="height:3.7289em;"></span><span class="stretchy fbox" style="height:1.7289em;border-style:solid;border-width:0.04em;"></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.587em;"><span></span></span></span></span></span></span></span></span></eq></p>
+<p>理想情况下，共模干扰在差分运算过程中被抵消，原始信号得以保留。这就是 RS-485 相较于 RS-232 具有更强抗干扰能力的核心原因。</p>
+</li>
+<li>
+<p><strong>差分电平的判断</strong></p>
+<p>以 MAX485 收发器的引脚定义为例：</p>
+<table>
+<thead>
+<tr>
+<th>分电压</th>
+<th>接收器输出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>A</mi></msub><mo>−</mo><msub><mi>V</mi><mi>B</mi></msub><mo>≥</mo><mn>200</mn><mtext> </mtext><mtext>mV</mtext></mrow><annotation encoding="application/x-tex">V_A-V_B\geq200\,\text{mV}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">200</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">mV</span></span></span></span></span></eq></td>
+<td>逻辑 1</td>
+</tr>
+<tr>
+<td><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>A</mi></msub><mo>−</mo><msub><mi>V</mi><mi>B</mi></msub><mo>≤</mo><mo>−</mo><mn>200</mn><mtext> </mtext><mtext>mV</mtext></mrow><annotation encoding="application/x-tex">V_A-V_B\leq-200\,\text{mV}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">200</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord text"><span class="mord">mV</span></span></span></span></span></eq></td>
+<td>逻辑 0</td>
+</tr>
+<tr>
+<td>两者之间</td>
+<td>普通接收器不保证输出状态</td>
+</tr>
+</tbody>
+</table>
+<p>注意：±200 mV 是接收器的判定阈值，并非驱动器实际输出的差分电压。不同标准文档、芯片及设备的 A/B 命名可能存在差异，实际接线应以器件手册为准。</p>
+</li>
+</ol>
+<h2 id="sec-3">RS-485 通信特性<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>半双工与全双工</strong></p>
+<p>RS-485 可以实现半双工和全双工通信，其中两线制半双工最为常见。</p>
+<p><img data-no-lazy="" width="1147" height="441" src="/media/rs-485-max485-transceiver/duplex_wiring.png" alt="半双工与全双工使用的差分线对" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>半双工</th>
+<th>全双工</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>差分信号线</td>
+<td>2 根</td>
+<td>4 根</td>
+</tr>
+<tr>
+<td>收发方式</td>
+<td>分时收发</td>
+<td>同时收发</td>
+</tr>
+<tr>
+<td>方向控制</td>
+<td>需要</td>
+<td>点对点时通常不需要</td>
+</tr>
+<tr>
+<td>应用情况</td>
+<td>最常见</td>
+<td>相对较少</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>多节点通信</strong></p>
+<p>RS-485 支持多个设备共享同一条总线，标准驱动能力为 32 个单位负载（Unit Load），采用低负载收发器可以连接更多设备。</p>
+<p>两线制总线中，同一时刻通常只允许一个设备驱动总线，避免多个驱动器产生电气冲突。</p>
+</li>
+<li>
+<p><strong>传输距离与速率</strong></p>
+<p>RS-485 在低速、合适线缆等条件下，通信距离可达约 1200 m。</p>
+<p>传输速率与传输距离相互制约，速率越高，通常允许的通信距离越短。实际性能取决于收发器、线缆和通信环境。</p>
+</li>
+</ol>
+<h2 id="sec-4">UART、RS-232 与 RS-485 对比<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>里的 UART 特指 MCU 直接输出逻辑电平的常规串口通信。</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>MCU UART</th>
+<th>RS-232</th>
+<th>RS-485</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>信号类型</td>
+<td>单端</td>
+<td>单端</td>
+<td>差分</td>
+</tr>
+<tr>
+<td>电平形式</td>
+<td>3.3 V / 5 V 逻辑电平</td>
+<td>正负电压</td>
+<td>A/B 差分电压</td>
+</tr>
+<tr>
+<td>逻辑 1</td>
+<td>高电平</td>
+<td>负电压</td>
+<td>由差分极性决定</td>
+</tr>
+<tr>
+<td>逻辑 0</td>
+<td>低电平</td>
+<td>正电压</td>
+<td>由差分极性决定</td>
+</tr>
+<tr>
+<td>常用信号线</td>
+<td>TX、RX</td>
+<td>TX、RX</td>
+<td>A、B</td>
+</tr>
+<tr>
+<td>通信方式</td>
+<td>全双工</td>
+<td>全双工</td>
+<td>半双工 / 全双工</td>
+</tr>
+<tr>
+<td>通信拓扑</td>
+<td>点对点</td>
+<td>点对点</td>
+<td>多节点总线</td>
+</tr>
+<tr>
+<td>典型通信距离</td>
+<td>短距离</td>
+<td>约 15 m</td>
+<td>最远约 1200 m（低速条件）</td>
+</tr>
+<tr>
+<td>抗干扰能力</td>
+<td>较弱</td>
+<td>较强</td>
+<td>强</td>
+</tr>
+<tr>
+<td>典型转换芯片</td>
+<td>无</td>
+<td>MAX232</td>
+<td>MAX485</td>
+</tr>
+<tr>
+<td>应用场景</td>
+<td>板内通信</td>
+<td>设备间串口通信</td>
+<td>工业总线通信</td>
+</tr>
+</tbody>
+</table>
+<p><strong>三者在常规串口应用中可以使用相同的 UART 字符帧格式，其主要区别在于物理信号的传输方式。</strong></p>
+<h2 id="sec-5">MAX485 收发器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>芯片介绍</strong></p>
+<p>MAX485 是 Maxim 推出的一款经典 RS-485 半双工收发器，内部主要由驱动器（Driver）和接收器（Receiver）组成。</p>
+<p>其核心功能是实现 MCU 单端逻辑电平与 RS-485 差分电平之间的双向转换，不负责数据帧解析和上层协议处理。</p>
+<p><img data-no-lazy="" width="1124" height="381" src="/media/rs-485-max485-transceiver/max485_transceiver.png" alt="STM32 通过 MAX485 连接差分总线" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>引脚组成</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>类别</strong></th>
+<th><strong>引脚</strong></th>
+<th><strong>功能</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据引脚</td>
+<td>DI（4）</td>
+<td>驱动器输入，连接 UART TX</td>
+</tr>
+<tr>
+<td>数据引脚</td>
+<td>RO（1）</td>
+<td>接收器输出，连接 UART RX</td>
+</tr>
+<tr>
+<td>控制引脚</td>
+<td>DE（3）</td>
+<td>发送使能，高电平有效</td>
+</tr>
+<tr>
+<td>控制引脚</td>
+<td>RE̅（2）</td>
+<td>接收使能，低电平有效</td>
+</tr>
+<tr>
+<td>总线引脚</td>
+<td>A（6）</td>
+<td>差分信号端</td>
+</tr>
+<tr>
+<td>总线引脚</td>
+<td>B（7）</td>
+<td>差分信号端</td>
+</tr>
+<tr>
+<td>电源引脚</td>
+<td>VCC（8）</td>
+<td>5 V 供电</td>
+</tr>
+<tr>
+<td>电源引脚</td>
+<td>GND（5）</td>
+<td>电源地</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/rs-485-max485-transceiver/max485_pin_functions.png" target="_blank" rel="noopener">查看原图《MAX485 信号、控制与电源引脚说明》</a></p>
+</li>
+<li>
+<p><strong>收发方向控制</strong></p>
+<p>DE 与 RE̅ 分别控制内部驱动器和接收器的使能状态。</p>
+<table>
+<thead>
+<tr>
+<th>DE</th>
+<th>RE̅</th>
+<th>工作状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>0</td>
+<td>仅接收</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>仅发送</td>
+</tr>
+<tr>
+<td>1</td>
+<td>0</td>
+<td>驱动器和接收器同时使能，可监听自身发送</td>
+</tr>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>驱动器和接收器均关闭</td>
+</tr>
+</tbody>
+</table>
+<p>实际开发中，通常将 DE 和 RE̅ 连接在一起，通过一个 GPIO 控制收发方向。</p>
+<ul>
+<li>GPIO = 1：发送模式，占用总线。</li>
+<li>GPIO = 0：接收模式，驱动器进入高阻态，释放总线。</li>
+</ul>
+</li>
+<li>
+<p><strong>同类芯片</strong></p>
+<table>
+<thead>
+<tr>
+<th>芯片</th>
+<th>供电电压</th>
+<th>主要特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MAX485</td>
+<td>5 V</td>
+<td>经典 RS-485 半双工收发器</td>
+</tr>
+<tr>
+<td>MAX3485</td>
+<td>3.3 V</td>
+<td>适合 3.3 V MCU</td>
+</tr>
+<tr>
+<td>SP3485</td>
+<td>3.3 V</td>
+<td>同类半双工收发器</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<p>对于 STM32，使用 MAX485 时需要注意 RO 输出电平与 MCU 引脚的兼容性；使用 3.3 V 收发器则更加方便。</p>
+<h2 id="sec-6">RS-485 总线设计<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>总线拓扑</strong></p>
+<p>通常采用线性总线拓扑，所有设备并联在同一对 A/B 差分信号线上。</p>
+<p><img data-no-lazy="" width="1135" height="363" src="/media/rs-485-max485-transceiver/terminated_bus.png" alt="多节点总线与两端终端电阻" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>终端电阻（Termination Resistor）</strong></p>
+<p>通常在总线的两个物理末端分别跨接一个 120 Ω 电阻，用于匹配线缆的特性阻抗，减少信号反射。</p>
+<p>不是每个设备都需要接入终端电阻。</p>
+</li>
+<li>
+<p><strong>偏置电阻（Bias Resistor）</strong></p>
+<p>当所有设备都释放总线时，A/B 差分电压可能处于不确定状态。</p>
+<p>通过上拉、下拉偏置电阻，或者使用具有相应失效保护（Fail-safe）功能的收发器，可以使总线空闲时的接收输出保持确定状态。</p>
+</li>
+<li>
+<p><strong>参考地与隔离</strong></p>
+<p>差分通信不依赖某一根信号线相对于地的电压来判断逻辑，但收发器仍然存在共模电压范围限制。</p>
+<p>因此，非隔离设备通常需要合理连接信号参考地；在地电位差较大、干扰较强的工业环境中，可以采用隔离型 RS-485 收发电路。</p>
+</li>
+</ol>
+<h2 id="sec-7">STM32 中的 RS-485 开发<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>基本配置</strong></p>
+<p>在 STM32CubeMX 中，使用普通 UART 异步通信配合外部 RS-485 收发器即可实现通信。</p>
+<ul>
+<li>UART：配置波特率、数据位、停止位和校验方式。</li>
+<li>GPIO：控制 MAX485 的 DE 和 RE̅。</li>
+</ul>
+<p>也可以利用支持 RS-485 DE 功能的 USART 外设，由硬件自动控制发送使能信号。</p>
+</li>
+<li>
+<p><strong>收发流程</strong></p>
+<p><img data-no-lazy="" width="1171" height="335" src="/media/rs-485-max485-transceiver/transmit_enable_timing.png" alt="发送使能与串口发送完成标志的切换时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>发送完成的判断</strong></p>
+<p>RS-485 编程中最重要的细节是：必须等待 UART 真正发送完成，才能关闭驱动器、释放总线。</p>
+<table>
+<thead>
+<tr>
+<th>标志位</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TXE</td>
+<td>发送数据寄存器为空，但数据可能仍在移位发送</td>
+</tr>
+<tr>
+<td>TC</td>
+<td>数据已经完全发送，包括最后一个停止位</td>
+</tr>
+</tbody>
+</table>
+<p>因此，手动控制 DE 时，应以 <strong>TC（Transmission Complete）</strong> 作为发送完成的判断依据，而不是 TXE 或单纯的 DMA 搬运完成标志。过早切换会截断数据，过晚切换则可能影响其他设备的响应。</p>
+</li>
+</ol>
+<h2 id="sec-8">实验：RS485<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/rs485/">RS485 双端收发</a></h3><p class="minor">验证 USART6 与 LPUART1 的双端通信。</p></div><div class="targets link"><a href="/labs/rs485/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/024_USART6_LPUART1_RS485_Send_Receive" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h3 id="sec-8-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>在 STM32H757 的 CM7 上，用 GPIO 控制 RS-485 收发方向，通过 USART6 发送测试字节，理解半双工通信如何在发送和接收之间切换。</p>
+<h3 id="sec-8-2">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/024_USART6_LPUART1_RS485_Send_Receive" target="_blank" rel="noopener noreferrer">024_USART6_LPUART1_RS485_Send_Receive</a></p>
+<p>CM7 通过 GPIO 切换 RS‑485 收发方向，默认由 USART6 周期发送测试字节，可通过条件编译切换到 USART6 与 LPUART1 的双向收发校验。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/can-bus-operation-frame-structure/" class="link">CAN 通信协议（Controller Area Network） <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ethernet-fundamentals/" class="link">Ethernet基础 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">产生背景与基础认识</a><a href="#sec-2" data-anchor="sec-2">RS-485 工作原理</a><a href="#sec-3" data-anchor="sec-3">RS-485 通信特性</a><a href="#sec-4" data-anchor="sec-4">UART、RS-232 与 RS-485 对比</a><a href="#sec-5" data-anchor="sec-5">MAX485 收发器</a><a href="#sec-6" data-anchor="sec-6">RS-485 总线设计</a><a href="#sec-7" data-anchor="sec-7">STM32 中的 RS-485 开发</a><a href="#sec-8" data-anchor="sec-8">实验：RS485</a><a href="#sec-8-1" class="subheading" data-anchor="sec-8-1">实验目的</a><a href="#sec-8-2" class="subheading" data-anchor="sec-8-2">参考结果</a><b>实验工程</b><a href="/labs/rs485/">RS485 双端收发</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

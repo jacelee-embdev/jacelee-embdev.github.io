@@ -1,0 +1,240 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Designing a UART device class in C · Jace Lee</title><meta name="description" content="Put data and operations together in a complete serial device implementation."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Designing a UART device class in C · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/designing-uart-device-class-c/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/designing-uart-device-class-c/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/designing-uart-device-class-c/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/designing-uart-device-class-c/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Designing a UART device class in C</h1>
+      <div class="tags"><a href="/en/articles/?tag=UART">UART</a><a href="/en/articles/?tag=C">C</a><span class="minor">5 min read</span></div>
+      
+      <div class="note fallback"><p>Put data and operations together in a complete serial device implementation.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">UART设备类的完整实现</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">设计思路</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">定义 UART 设备类（uart_device.h）</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">实现 UART 设备类（uart_device.c）</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">构造函数：创建 UART 对象</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">UART 对象的创建与使用（main.c）</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">UART设备类的完整实现<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">设计思路<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>传统串口驱动通常针对不同外设分别编写初始化、发送等函数，容易产生重复代码。</p>
+<p>面向对象封装的核心是：将串口的硬件资源、配置参数和操作方法统一封装为 <code>UART_Device</code> 类型。 每个串口对应一个独立对象，不同对象共用同一套方法，通过 <code>self</code> 指针区分操作的硬件。</p>
+<p>实现流程：结构体封装 → 函数指针定义方法 → <code>self</code> 绑定对象 → 构造函数创建对象 → 调用方法。</p>
+<h3 id="sec-1-2">定义 UART 设备类（uart_device.h）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>通过结构体封装串口的数据成员和方法成员。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">ifndef</span> UART_DEVICE_H</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> UART_DEVICE_H</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"stm32f4xx.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdint.h&gt;</span></span>
+
+<span class="hljs-comment">// 前向声明</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">UART_Device</span> <span class="hljs-title">UART_Device</span>;</span>
+
+<span class="hljs-comment">// UART 设备类</span>
+<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">UART_Device</span>
+{</span>
+    <span class="hljs-comment">// 数据成员</span>
+    USART_TypeDef* hw;       <span class="hljs-comment">// 外设寄存器基地址</span>
+    <span class="hljs-type">uint32_t</span> baudrate;       <span class="hljs-comment">// 波特率</span>
+    <span class="hljs-type">uint8_t</span> tx_buffer[<span class="hljs-number">256</span>];  <span class="hljs-comment">// 发送缓冲区</span>
+    <span class="hljs-type">uint8_t</span> rx_buffer[<span class="hljs-number">256</span>];  <span class="hljs-comment">// 接收缓冲区</span>
+
+    <span class="hljs-comment">// 方法成员（函数指针）</span>
+    <span class="hljs-type">void</span> (*init)(UART_Device* self);
+    <span class="hljs-type">void</span> (*send)(UART_Device* self, <span class="hljs-type">const</span> <span class="hljs-type">char</span>* data, <span class="hljs-type">uint16_t</span> len);
+    <span class="hljs-type">int</span> (*recv)(UART_Device* self, <span class="hljs-type">char</span>* buffer, <span class="hljs-type">uint16_t</span> max_len);
+    <span class="hljs-type">void</span> (*deinit)(UART_Device* self);
+};
+
+<span class="hljs-comment">// 构造函数声明</span>
+UART_Device* <span class="hljs-title function_">UART_Device_Create</span><span class="hljs-params">(USART_TypeDef* hw, <span class="hljs-type">uint32_t</span> baudrate)</span>;
+
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+</code></pre>
+<p>关键点：</p>
+<ul>
+<li>数据封装： <code>hw</code> 保存硬件寄存器基地址，<code>baudrate</code> 保存配置参数，两个缓冲区分别用于发送和接收数据。</li>
+<li>方法封装： 通过函数指针定义 <code>init</code>、<code>send</code>、<code>recv</code>、<code>deinit</code>，由构造函数绑定具体实现。</li>
+<li>前向声明： 提前定义 <code>UART_Device</code> 类型别名，使结构体内部的函数指针能够使用 <code>UART_Device*</code>。</li>
+<li><code>self</code> 指针： 相当于手动模拟 C++ 的 <code>this</code> 指针，调用方法时显式传入对象地址，使同一函数能够操作不同对象。</li>
+</ul>
+<p>例如：</p>
+<pre><code class="language-c">uart1-&gt;send(uart1, <span class="hljs-string">"Hello"</span>, <span class="hljs-number">5</span>);
+uart2-&gt;send(uart2, <span class="hljs-string">"World"</span>, <span class="hljs-number">5</span>);
+</code></pre>
+<p>两次调用可以执行相同的 <code>uart_send_impl()</code>，但由于 <code>self</code> 不同，最终访问的硬件寄存器也不同。</p>
+<h3 id="sec-1-3">实现 UART 设备类（uart_device.c）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p>初始化方法 <code>uart_init_impl()</code></p>
+<p>初始化流程：使能外设时钟 → 配置波特率 → 设置串口参数 → 清空缓冲区。</p>
+<p>下面以 USART1、USART2 为例，假设 PCLK2 = 84 MHz、PCLK1 = 42 MHz，采用 16 倍过采样。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"uart_device.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdlib.h&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string.h&gt;</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> UART1_PCLK_HZ <span class="hljs-number">84000000U</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> UART2_PCLK_HZ <span class="hljs-number">42000000U</span></span>
+
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">uart_init_impl</span><span class="hljs-params">(UART_Device* self)</span>
+{
+    <span class="hljs-type">uint32_t</span> pclk;
+
+    <span class="hljs-comment">// 1. 使能对应串口时钟</span>
+    <span class="hljs-keyword">if</span> (self-&gt;hw == USART1)
+    {
+        RCC-&gt;APB2ENR |= RCC_APB2ENR_USART1EN;
+        pclk = UART1_PCLK_HZ;
+    }
+    <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (self-&gt;hw == USART2)
+    {
+        RCC-&gt;APB1ENR |= RCC_APB1ENR_USART2EN;
+        pclk = UART2_PCLK_HZ;
+    }
+    <span class="hljs-keyword">else</span>
+    {
+        <span class="hljs-keyword">return</span>;
+    }
+
+    <span class="hljs-comment">// 2. 配置波特率（16 倍过采样）</span>
+    self-&gt;hw-&gt;CR1 = <span class="hljs-number">0</span>;
+    self-&gt;hw-&gt;BRR = (pclk + self-&gt;baudrate / <span class="hljs-number">2U</span>)
+                    / self-&gt;baudrate;
+
+    <span class="hljs-comment">// 3. 配置 8 位数据、无校验、1 位停止位</span>
+    self-&gt;hw-&gt;CR2 = <span class="hljs-number">0</span>;
+    self-&gt;hw-&gt;CR3 = <span class="hljs-number">0</span>;
+
+    self-&gt;hw-&gt;CR1 = USART_CR1_UE |  <span class="hljs-comment">// 使能 USART</span>
+                    USART_CR1_TE |  <span class="hljs-comment">// 使能发送</span>
+                    USART_CR1_RE;   <span class="hljs-comment">// 使能接收</span>
+
+    <span class="hljs-comment">// 4. 清空缓冲区</span>
+    <span class="hljs-built_in">memset</span>(self-&gt;tx_buffer, <span class="hljs-number">0</span>, <span class="hljs-keyword">sizeof</span>(self-&gt;tx_buffer));
+    <span class="hljs-built_in">memset</span>(self-&gt;rx_buffer, <span class="hljs-number">0</span>, <span class="hljs-keyword">sizeof</span>(self-&gt;rx_buffer));
+}
+</code></pre>
+<p>通过 <code>self-&gt;hw</code> 访问当前对象对应的串口寄存器，通过 <code>self-&gt;baudrate</code> 获取其波特率配置。</p>
+<p>在 16 倍过采样模式下，<code>BRR</code> 的设置需按照实际外设时钟 <code>PCLK</code> 与目标波特率计算。USART1 使用 APB2 时钟，USART2 使用 APB1 时钟。</p>
+</li>
+<li>
+<p>发送方法 <code>uart_send_impl()</code></p>
+<p>采用轮询方式发送数据，通过状态寄存器 <code>SR</code> 判断发送状态。</p>
+<pre><code class="language-c"><span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">uart_send_impl</span><span class="hljs-params">(
+    UART_Device* self,
+    <span class="hljs-type">const</span> <span class="hljs-type">char</span>* data,
+    <span class="hljs-type">uint16_t</span> len)</span>
+{
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">uint16_t</span> i = <span class="hljs-number">0</span>; i &lt; len; i++)
+    {
+        <span class="hljs-comment">// 1. 等待发送数据寄存器为空</span>
+        <span class="hljs-keyword">while</span> (!(self-&gt;hw-&gt;SR &amp; USART_SR_TXE))
+        {
+        }
+
+        <span class="hljs-comment">// 2. 写入发送数据寄存器</span>
+        self-&gt;hw-&gt;DR = (<span class="hljs-type">uint8_t</span>)data[i];
+    }
+
+    <span class="hljs-comment">// 3. 等待最后一个数据发送完成</span>
+    <span class="hljs-keyword">while</span> (!(self-&gt;hw-&gt;SR &amp; USART_SR_TC))
+    {
+    }
+}
+</code></pre>
+<p>两个关键状态标志位：</p>
+<ul>
+<li><code>TXE</code>：发送数据寄存器为空，表示可以写入下一个数据。</li>
+<li><code>TC</code>：传输完成，表示最后一帧数据已发送完毕。</li>
+</ul>
+<p>该方法直接操作数据寄存器 <code>DR</code>，未使用结构体中的 <code>tx_buffer</code>。实际项目可以结合缓冲区、中断或 DMA 实现非阻塞发送。</p>
+</li>
+</ol>
+<h3 id="sec-1-4">构造函数：创建 UART 对象<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>构造函数 <code>UART_Device_Create()</code> 负责完成三个步骤：</p>
+<ol>
+<li>
+<p>分配内存： 使用 <code>malloc()</code> 为 UART 对象申请空间。</p>
+</li>
+<li>
+<p>初始化数据成员： 保存硬件地址、波特率，并清空缓冲区。</p>
+</li>
+<li>
+<p>绑定方法： 将结构体中的函数指针指向具体实现函数。</p>
+<pre><code class="language-c">UART_Device* <span class="hljs-title function_">UART_Device_Create</span><span class="hljs-params">(
+    USART_TypeDef* hw,
+    <span class="hljs-type">uint32_t</span> baudrate)</span>
+{
+    <span class="hljs-comment">// 1. 检查参数并分配内存</span>
+    <span class="hljs-keyword">if</span> ((hw != USART1 &amp;&amp; hw != USART2) || baudrate == <span class="hljs-number">0</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">NULL</span>;
+
+    UART_Device* dev = (UART_Device*)<span class="hljs-built_in">malloc</span>(<span class="hljs-keyword">sizeof</span>(UART_Device));
+
+    <span class="hljs-keyword">if</span> (dev == <span class="hljs-literal">NULL</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">NULL</span>;
+
+    <span class="hljs-comment">// 2. 初始化数据成员</span>
+    dev-&gt;hw = hw;
+    dev-&gt;baudrate = baudrate;
+
+    <span class="hljs-built_in">memset</span>(dev-&gt;tx_buffer, <span class="hljs-number">0</span>, <span class="hljs-keyword">sizeof</span>(dev-&gt;tx_buffer));
+    <span class="hljs-built_in">memset</span>(dev-&gt;rx_buffer, <span class="hljs-number">0</span>, <span class="hljs-keyword">sizeof</span>(dev-&gt;rx_buffer));
+
+    <span class="hljs-comment">// 3. 绑定方法</span>
+    dev-&gt;init = uart_init_impl;
+    dev-&gt;send = uart_send_impl;
+
+    <span class="hljs-comment">// 接收与反初始化方法暂未实现</span>
+    dev-&gt;recv = <span class="hljs-literal">NULL</span>;
+    dev-&gt;deinit = <span class="hljs-literal">NULL</span>;
+
+    <span class="hljs-comment">// 4. 返回对象指针</span>
+    <span class="hljs-keyword">return</span> dev;
+}
+</code></pre>
+<p>构造函数与初始化方法的区别：</p>
+</li>
+</ol>
+<ul>
+<li><code>UART_Device_Create()</code>：创建软件对象，设置成员并绑定函数指针。</li>
+<li><code>uart_init_impl()</code>：操作硬件寄存器，完成串口外设初始化。</li>
+</ul>
+<p>构造函数返回的 <code>UART_Device*</code> 就是后续访问对象成员和调用方法的入口。</p>
+<h3 id="sec-1-5">UART 对象的创建与使用（main.c）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>通过同一个构造函数创建不同串口对象，并调用相同的方法完成初始化与发送。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"uart_device.h"</span></span>
+
+<span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 1. 创建 UART 对象</span>
+    UART_Device* uart1 = UART_Device_Create(USART1, <span class="hljs-number">115200</span>);
+    UART_Device* uart2 = UART_Device_Create(USART2, <span class="hljs-number">9600</span>);
+
+    <span class="hljs-keyword">if</span> (uart1 == <span class="hljs-literal">NULL</span> || uart2 == <span class="hljs-literal">NULL</span>)
+    {
+        <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>) {}
+    }
+
+    <span class="hljs-comment">// 2. 初始化串口</span>
+    uart1-&gt;init(uart1);
+    uart2-&gt;init(uart2);
+
+    <span class="hljs-comment">// 3. 发送数据</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">char</span> msg1[] = <span class="hljs-string">"hello from uart1\r\n"</span>;
+    <span class="hljs-type">const</span> <span class="hljs-type">char</span> msg2[] = <span class="hljs-string">"hello from uart2\r\n"</span>;
+
+    uart1-&gt;send(uart1, msg1, <span class="hljs-keyword">sizeof</span>(msg1) - <span class="hljs-number">1</span>);
+    uart2-&gt;send(uart2, msg2, <span class="hljs-keyword">sizeof</span>(msg2) - <span class="hljs-number">1</span>);
+
+    <span class="hljs-keyword">while</span> (<span class="hljs-number">1</span>)
+    {
+    }
+}
+</code></pre>
+<p><img data-no-lazy="" width="763" height="408" src="/media/designing-uart-device-class-c/uart_instances.png" alt="UART 实例与共享发送接口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>两个对象的数据独立，而 <code>init</code> 和 <code>send</code> 函数指针可以指向相同的实现函数。增加新的串口对象时，无需为其重新编写一套操作函数。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/simulating-this-pointer-c/" class="link">Simulating a this pointer in C <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/hiding-implementation-details-opaque-pointers/" class="link">Hiding implementation details with opaque pointers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">UART设备类的完整实现</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">设计思路</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">定义 UART 设备类（uart_device.h）</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">实现 UART 设备类（uart_device.c）</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">构造函数：创建 UART 对象</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">UART 对象的创建与使用（main.c）</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

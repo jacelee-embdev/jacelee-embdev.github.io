@@ -1,0 +1,332 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Event groups · Jace Lee</title><meta name="description" content="Set, clear and wait for combinations of event bits."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Event groups · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/event-groups/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/event-groups/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/event-groups/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/event-groups/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
+      <h1>Event groups</h1>
+      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">4 min read</span></div>
+      
+      <div class="note fallback"><p>Set, clear and wait for combinations of event bits.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#s9-1" data-anchor="s9-1">9.1　事件标志组介绍</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是事件标志组？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">事件标志组的作用是什么？</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">事件标志组与信号量的对比</a><a href="#s9-2" data-anchor="s9-2">9.2　事件标志组 API</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">创建事件标志组（xEventGroupCreate）</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">设置事件标志位（xEventGroupSetBits）</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">等待事件标志位（xEventGroupWaitBits）</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">清除事件标志位（xEventGroupClearBits）</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">在中断中设置事件标志位（xEventGroupSetBitsFromISR）</a><a href="#sec-2-6" class="subheading" data-anchor="sec-2-6">在中断中清除事件标志位（xEventGroupClearBitsFromISR）</a><a href="#s9-3" data-anchor="s9-3">9.3　事件标志组其他常用 API</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">获取事件组的值（xEventGroupGetBits）</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">同步事件组（xEventGroupSync）</a><a href="#s9-4" data-anchor="s9-4">9.4　事件标志组 API 实验</a></details>
+      <div class="reading" lang="zh-CN">
+<h2 id="s9-1">9.1　事件标志组介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">什么是事件标志组？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>事件标志组本质是一个整数变量（具体位宽受 <code>configUSE_16_BIT_TICKS</code> 宏配置影响）。</p>
+<ul>
+<li>
+<p><strong>按位管理</strong>：变量的每一个 Bit 代表一个独立的事件。</p>
+</li>
+<li>
+<p><strong>状态表示</strong>：Bit 置 1 表示事件<em>已发生</em>；清 0 表示<em>未发生</em>.</p>
+</li>
+<li>
+<p><strong>追踪容量</strong>：单组最多支持独立管理 24 个事件。</p>
+</li>
+</ul>
+<h3 id="sec-1-2">事件标志组的作用是什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>主要用于实现<strong>多事件同步</strong>，允许任务在阻塞状态下等待多个事件的组合。</p>
+<ul>
+<li>
+<p><strong>逻辑或 （OR）</strong>：指定事件集中<strong>任意</strong>一个发生，任务即被唤醒（常用于<em>异常聚合处理</em>）。</p>
+</li>
+<li>
+<p><strong>逻辑与 （AND）</strong>：指定事件集中<strong>全部</strong>事件发生，任务才被唤醒（常用于<em>多条件前置校验</em>）。</p>
+</li>
+</ul>
+<h3 id="sec-1-3">事件标志组与信号量的对比<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" width="1130" height="531" src="/media/event-groups/event_groups_vs_semaphores.png" alt="事件标志组与信号量对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s9-2">9.2　事件标志组 API<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/event-group/">Event groups</a></h3><p class="minor">Wait for two button events before clearing the bits.</p></div><div class="targets link"><a href="/en/labs/event-group/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/015_Event_Group" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-2-1">创建事件标志组（<code>xEventGroupCreate</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>动态分配内存并<strong>初始化</strong>事件标志组</p>
+<pre><code class="language-c">EventGroupHandle_t <span class="hljs-title function_">xEventGroupCreate</span><span class="hljs-params">( <span class="hljs-type">void</span> )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：无</p>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p>非 <code>NULL</code> : 事件标志组创建成功, 返回其句柄</p>
+</li>
+<li>
+<p><code>NULL</code> : 内存堆栈不足, 创建失败。</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configSUPPORT_DYNAMIC_ALLOCATION</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-2">设置事件标志位（<code>xEventGroupSetBits</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在一个事件标志组中设置(置位)一个或多个事件标志位</p>
+<pre><code class="language-c">EventBits_t <span class="hljs-title function_">xEventGroupSetBits</span><span class="hljs-params">( EventGroupHandle_t xEventGroup,
+                                                        <span class="hljs-type">const</span> EventBits_t uxBitsToSet )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xEventGroup</code> : 事件标志组句柄</p>
+</li>
+<li>
+<p><code>uxBitsToSet</code> : 指定要设置的事件标志位</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li><strong>置位后</strong>的事件标志组当前值的事件标志组当前值</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h3 id="sec-2-3">等待事件标志位（<code>xEventGroupWaitBits</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>阻塞等待事件标志组中的一个或多个事件标志位被设置</p>
+<pre><code class="language-c">EventBits_t <span class="hljs-title function_">xEventGroupWaitBits</span><span class="hljs-params">( EventGroupHandle_t xEventGroup,
+                                                     <span class="hljs-type">const</span> EventBits_t uxBitsToWaitFor,
+                                                     <span class="hljs-type">const</span> BaseType_t xClearOnExit,
+                                                     <span class="hljs-type">const</span> BaseType_t xWaitForAllBits,
+                                                     TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xEventGroup</code>：目标事件标志组句柄</p>
+</li>
+<li>
+<p><code>uxBitsToWaitFor</code>：需要等待的<strong>位掩码</strong></p>
+</li>
+<li>
+<p><code>xClearOnExit</code>：唤醒后是否<strong>自动清除</strong>触发位（<code>pdTRUE</code> 或 <code>pdFALSE</code>）</p>
+</li>
+<li>
+<p><code>xWaitForAllBits</code>：触发逻辑（<code>pdTRUE</code> 为<strong>逻辑与</strong>，<code>pdFALSE</code> 为<strong>逻辑或</strong>）</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：<strong>阻塞时间</strong>（单位：Tick，如 <code>portMAX_DELAY</code>）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>返回唤醒时或超时后的事件状态值</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h3 id="sec-2-4">清除事件标志位（<code>xEventGroupClearBits</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在一个事件标志组中清除一个或多个事件标志位</p>
+<pre><code class="language-c">EventBits_t <span class="hljs-title function_">xEventGroupClearBits</span><span class="hljs-params">( EventGroupHandle_t xEventGroup,
+                                                          <span class="hljs-type">const</span> EventBits_t uxBitsToClear )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xEventGroup</code>：目标事件标志组句柄</p>
+</li>
+<li>
+<p><code>uxBitsToClear</code>：需要清零的<strong>掩码值</strong></p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li><strong>清零前</strong>的事件标志组当前值</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h3 id="sec-2-5">在中断中设置事件标志位（<code>xEventGroupSetBitsFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>中断服务函数中将指定的事件位置为有效。为保证中断极速响应，实际置位操作会被推迟到系统的守护任务中执行</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xEventGroupSetBitsFromISR</span><span class="hljs-params">( EventGroupHandle_t xEventGroup,
+                                                                  <span class="hljs-type">const</span> EventBits_t uxBitsToSet,
+                                                                  BaseType_t *pxHigherPriorityTaskWoken )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xEventGroup</code>：目标事件标志组句柄</p>
+</li>
+<li>
+<p><code>uxBitsToSet</code>：需要置位的<strong>掩码值</strong></p>
+</li>
+<li>
+<p><code>pxHigherPriorityTaskWoken</code>：标记是否<strong>唤醒高优先级任务</strong>的指针</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已推迟到守护任务队列）</p>
+</li>
+<li>
+<p><code>pdFALSE</code>：命令<strong>发送失败</strong>（定时器命令队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 和 <code>INCLUDE_xTimerPendFunctionCall</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="sec-2-6">在中断中清除事件标志位（<code>xEventGroupClearBitsFromISR</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在<strong>中断服务函数</strong>中将指定的事件位<strong>清零</strong>.与置位 API 类似，实际操作会被推迟到系统守护任务中执行</p>
+<pre><code class="language-c">BaseType_t <span class="hljs-title function_">xEventGroupClearBitsFromISR</span><span class="hljs-params">( EventGroupHandle_t xEventGroup,
+                                                                        <span class="hljs-type">const</span> EventBits_t uxBitsToClear )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xEventGroup</code>：目标事件标志组句柄</p>
+</li>
+<li>
+<p><code>uxBitsToClear</code>：需要清零的<strong>掩码值</strong>（例如 <code>1 &lt;&lt; 0</code>）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>
+<p><code>pdPASS</code>：命令<strong>发送成功</strong>（已成功加入定时器命令队列）</p>
+</li>
+<li>
+<p><code>pdFALSE</code>：命令<strong>发送失败</strong>（队列已满）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：</p>
+<ul>
+<li><code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_TIMERS</code> 和 <code>INCLUDE_xTimerPendFunctionCall</code> 配置为 <code>1</code></li>
+</ul>
+</li>
+</ul>
+
+<h2 id="s9-3">9.3　事件标志组其他常用 API<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　2</summary><div class="row"><div><h3><a href="/en/labs/event-bits/">Reading event bits</a></h3><p class="minor">Check current button events using bit masks.</p></div><div class="targets link"><a href="/en/labs/event-bits/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/028_Event_Group_Utility_APIs_1" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/event-sync/">Task synchronization</a></h3><p class="minor">Synchronize two button tasks with the main task.</p></div><div class="targets link"><a href="/en/labs/event-sync/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/029_Event_Group_Utility_APIs_2" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-3-1">获取事件组的值（<code>xEventGroupGetBits</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>获取当前事件组的值</p>
+<pre><code class="language-c">EventBits_t <span class="hljs-title function_">xEventGroupGetBits</span><span class="hljs-params">( EventGroupHandle_t xEventGroup )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li><code>xEventGroup</code>：要获取其值的事件组句柄</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>回当前事件组的事件位值（<code>EventBits_t</code> 类型）</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<h3 id="sec-3-2">同步事件组（<code>xEventGroupSync</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>同步多个任务到事件组（原子操作：先设置指定的事件位，然后等待指定的事件位）</p>
+<pre><code class="language-c">EventBits_t <span class="hljs-title function_">xEventGroupSync</span><span class="hljs-params">( EventGroupHandle_t xEventGroup,
+                             <span class="hljs-type">const</span> EventBits_t uxBitsToSet,
+                             <span class="hljs-type">const</span> EventBits_t uxBitsToWaitFor,
+                             TickType_t xTicksToWait )</span>;
+</code></pre>
+<ul>
+<li>
+<p><strong>参数</strong>：</p>
+<ul>
+<li>
+<p><code>xEventGroup</code>：要操作的事件组句柄</p>
+</li>
+<li>
+<p><code>uxBitsToSet</code>：到达同步点时，该任务需要设置的事件位（表示自己已就绪）</p>
+</li>
+<li>
+<p><code>uxBitsToWaitFor</code>：需要等待同步的其他事件位（表示等待其他任务就绪）</p>
+</li>
+<li>
+<p><code>xTicksToWait</code>：等待的超时时间（以 Tick 为单位）</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>返回值</strong>：</p>
+<ul>
+<li>返回函数退出时（同步成功或超时）事件组的事件位值</li>
+</ul>
+</li>
+<li>
+<p><strong>配置项</strong>：无</p>
+</li>
+</ul>
+<p>如果把事件组比作一个公告板，<code>xEventGroupGetBits</code> 就像是你路过公告板时瞥了一眼上面的信息就直接走开了；而 <code>xEventGroupSync</code> 就像是你不仅要在公告板上贴上“我已经到了”的纸条，还必须站在那里等，直到你的队友们也都贴上了“已到”的纸条，你们才能一起离开去执行任务</p>
+<p><img data-no-lazy="" width="1070" height="687" src="/media/event-groups/event_group_get_bits_vs_sync.png" alt="事件组位值读取与多任务同步对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s9-4">9.4　事件标志组 API 实验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/015_Event_Group" target="_blank" rel="noopener noreferrer">015</a> 等待两个事件位同时置位并在满足条件后清位。工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/028_Event_Group_Utility_APIs_1" target="_blank" rel="noopener noreferrer">028</a> 直接读取事件位，<a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/029_Event_Group_Utility_APIs_2" target="_blank" rel="noopener noreferrer">029</a> 则用 <code>xEventGroupSync</code> 让三个任务到达同一个同步点。</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/015_Event_Group" target="_blank" rel="noopener noreferrer">015_Event_Group</a></td>
+<td>两个按键分别置位，接收任务等待两个事件同时满足后清位</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/015_Event_Group/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/015_Event_Group/Drivers/BSP/freertos_test/freertos_test.c#L31" title="task1" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/015_Event_Group/Drivers/BSP/freertos_test/freertos_test.c#L60" title="task2" target="_blank" rel="noopener noreferrer">task2</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/028_Event_Group_Utility_APIs_1" target="_blank" rel="noopener noreferrer">028_Event_Group_Utility_APIs_1</a></td>
+<td>读取事件组当前值，按位检查按键事件</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/028_Event_Group_Utility_APIs_1/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/028_Event_Group_Utility_APIs_1/Drivers/BSP/freertos_test/freertos_test.c#L60" title="task2" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/028_Event_Group_Utility_APIs_1/Drivers/BSP/freertos_test/freertos_test.c#L31" title="task1" target="_blank" rel="noopener noreferrer">task1</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/029_Event_Group_Utility_APIs_2" target="_blank" rel="noopener noreferrer">029_Event_Group_Utility_APIs_2</a></td>
+<td>使用三个事件位同步两个按键任务与主任务</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/029_Event_Group_Utility_APIs_2/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/029_Event_Group_Utility_APIs_2/Drivers/BSP/freertos_test/freertos_test.c#L33" title="task1" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/029_Event_Group_Utility_APIs_2/Drivers/BSP/freertos_test/freertos_test.c#L56" title="task2" target="_blank" rel="noopener noreferrer">task2</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/029_Event_Group_Utility_APIs_2/Drivers/BSP/freertos_test/freertos_test.c#L79" title="task_main" target="_blank" rel="noopener noreferrer">task_main</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/queue-sets/" class="link">Queue sets <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/direct-task-notifications/" class="link">Direct task notifications <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#s9-1" data-anchor="s9-1">9.1　事件标志组介绍</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是事件标志组？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">事件标志组的作用是什么？</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">事件标志组与信号量的对比</a><a href="#s9-2" data-anchor="s9-2">9.2　事件标志组 API</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">创建事件标志组（xEventGroupCreate）</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">设置事件标志位（xEventGroupSetBits）</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">等待事件标志位（xEventGroupWaitBits）</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">清除事件标志位（xEventGroupClearBits）</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">在中断中设置事件标志位（xEventGroupSetBitsFromISR）</a><a href="#sec-2-6" class="subheading" data-anchor="sec-2-6">在中断中清除事件标志位（xEventGroupClearBitsFromISR）</a><a href="#s9-3" data-anchor="s9-3">9.3　事件标志组其他常用 API</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">获取事件组的值（xEventGroupGetBits）</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">同步事件组（xEventGroupSync）</a><a href="#s9-4" data-anchor="s9-4">9.4　事件标志组 API 实验</a><b>Labs</b><a href="/en/labs/event-group/">Event groups</a><a href="/en/labs/event-bits/">Reading event bits</a><a href="/en/labs/event-sync/">Task synchronization</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

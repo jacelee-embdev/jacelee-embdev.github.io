@@ -1,0 +1,67 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>UART hardware reception and DMA capture · Jace Lee</title><meta name="description" content="Trace received data through UART hardware, DMA and interrupt notifications."><meta name="referrer" content="no-referrer"><meta property="og:title" content="UART hardware reception and DMA capture · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/uart-hardware-reception-dma-capture/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/uart-hardware-reception-dma-capture/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/uart-hardware-reception-dma-capture/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/uart-hardware-reception-dma-capture/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>UART hardware reception and DMA capture</h1>
+      <div class="tags"><a href="/en/articles/?tag=DMA">DMA</a><a href="/en/articles/?tag=UART">UART</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Trace received data through UART hardware, DMA and interrupt notifications.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">阶段三：UART 硬件接收</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">接收缓冲区大小</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">硬件校验与错误检测</a><a href="#sec-2" data-anchor="sec-2">阶段四：中断/DMA 数据采集与通知</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">IDLE 的作用</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">DMA 搬运</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">DMA + 空闲中断 + 半满/全满中断</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">中断优先级与任务调度</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">阶段三：UART 硬件接收<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">接收缓冲区大小<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>STM32 硬件 FIFO 默认只有 1 字节，部分芯片支持配置 FIFO 深度。</li>
+<li>在芯片支持的情况下，可以增大硬件接收 FIFO。</li>
+</ul>
+<h3 id="sec-1-2">硬件校验与错误检测<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>开启奇偶校验。</li>
+<li>部分 MCU 支持通过帧错误相关标志位自动检测异常，例如 <code>FE</code>、<code>NE</code>、<code>ORE</code> 等。</li>
+</ul>
+<h2 id="sec-2">阶段四：中断/DMA 数据采集与通知<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>UART 和 DMA 是两个独立外设，因此可以分别产生中断。</p>
+<p>UART + DMA 接收主要涉及：</p>
+<ul>
+<li>DMA Half Transfer</li>
+<li>DMA Transfer Complete</li>
+<li>UART IDLE</li>
+</ul>
+<p>例如 DMA Buffer = 32 Byte：</p>
+<ul>
+<li>15 Byte：通常进入 IDLE</li>
+<li>17 Byte：Half → IDLE</li>
+<li>33 Byte：Half → Full → IDLE</li>
+</ul>
+<h3 id="sec-2-1">IDLE 的作用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>对于不定长串口数据：UART 在一段时间没有检测到新的起始位后，可以认为当前这批数据暂时发送结束，从而触发 IDLE。</p>
+<p>因此：<strong>IDLE 很适合辅助处理不定长数据接收。</strong></p>
+<h3 id="sec-2-2">DMA 搬运<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>DMA 的任务：<code>UART数据寄存器 → 内存Buffer</code>, 需要特别注意 DMA 模式。</p>
+<h4 id="sec-2-2-1">Normal<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>Buffer 写满后停止。如果没有及时重新启动 DMA：<strong>后续数据可能直接丢失。</strong></p>
+<h4 id="sec-2-2-2">Circular<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>Buffer 写满后从头继续写。风险：<strong>DMA 可能覆盖 APP 尚未处理的数据。</strong> 因此 Circular 并不等于天然安全。</p>
+<h3 id="sec-2-3">DMA + 空闲中断 + 半满/全满中断<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>利用 DMA 减少 CPU 干预。</li>
+<li>使用空闲中断及时解包，避免一整包数据滞留在 DMA 缓冲区。</li>
+<li>半满和全满中断可以更早触发处理。</li>
+<li>部分高性能芯片支持双缓冲 DMA，可以进一步优化。</li>
+</ul>
+<h3 id="sec-2-4">中断优先级与任务调度<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ul>
+<li>提高串口中断优先级，保证实时性，防止中断被打断或延迟处理，尤其是高频串口通信。</li>
+<li>FreeRTOS 下可以使用事件或消息队列通知后台任务处理。</li>
+<li>设置合理的线程优先级与时间片。</li>
+</ul>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/serial-protocol-layers-framing-transmission/" class="link">Serial protocol layers, framing and transmission <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/handing-off-serial-buffers-between-concurrent-tasks/" class="link">Handing off serial buffers between concurrent tasks <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">阶段三：UART 硬件接收</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">接收缓冲区大小</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">硬件校验与错误检测</a><a href="#sec-2" data-anchor="sec-2">阶段四：中断/DMA 数据采集与通知</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">IDLE 的作用</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">DMA 搬运</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">DMA + 空闲中断 + 半满/全满中断</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">中断优先级与任务调度</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

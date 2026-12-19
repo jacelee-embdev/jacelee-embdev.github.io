@@ -1,0 +1,89 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FreeRTOS 队列传输与内存拷贝 · Jace Lee</title><meta name="description" content="观察消息入队和出队时发生的内存复制。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="FreeRTOS 队列传输与内存拷贝 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/freertos-queue-transfers-memory-copies/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/freertos-queue-transfers-memory-copies/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/freertos-queue-transfers-memory-copies/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/freertos-queue-transfers-memory-copies/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
+      <h1>FreeRTOS 队列传输与内存拷贝</h1>
+      <div class="tags"><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><a href="/articles/?tag=%E9%98%9F%E5%88%97">队列</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">队列传输的底层机制与内存拷贝</a><a href="#sec-2" data-anchor="sec-2">队列的性能、安全性及优化方向</a></details>
+      <div class="reading"><h2 id="sec-1">队列传输的底层机制与内存拷贝<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>队列采用值传递</p>
+<blockquote>
+<p>FreeRTOS 普通队列本质上采用<strong>值传递</strong>。</p>
+<p>调用 <code>xQueueSend()</code> 时，虽然传入的是数据地址，但队列会根据创建时设置的 <code>item_size</code>，将该地址指向的数据完整拷贝到队列内部，而不是直接保存原始地址。</p>
+</blockquote>
+</li>
+<li>
+<p>两次内存拷贝</p>
+<blockquote>
+<p>一次完整的队列传输包含两次内存拷贝：</p>
+<pre><code class="language-text">发送端数据 → 队列内部空间 → 接收端缓冲区
+</code></pre>
+<ul>
+<li>发送时：将数据拷贝到队列内部。</li>
+<li>接收时：将队列中的数据拷贝到接收变量。</li>
+</ul>
+<p>例如，单个队列元素为 12 字节，则发送和接收总共需要拷贝 24 字节。</p>
+</blockquote>
+</li>
+</ol>
+<p><strong>配套练习</strong>　<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/006_FreeRTOS_Queue_LED_Control" target="_blank" rel="noopener noreferrer">006_FreeRTOS_Queue_LED_Control</a></p>
+<p>按键任务把按键状态送入 <code>key_queue</code>，默认任务取出状态并将 LED 命令送入 <code>led_queue</code>。分别观察两次收发，就能看到每个队列按自己的元素类型复制数据。</p>
+<h2 id="sec-2">队列的性能、安全性及优化方向<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>优点：</p>
+<blockquote>
+<p>队列中保存的是独立的数据副本，发送端修改原始变量不会影响队列中的数据，因此传输过程比较安全。</p>
+</blockquote>
+</li>
+<li>
+<p>缺点：</p>
+<blockquote>
+<p>队列需要额外的内存空间，并且发送和接收都需要进行数据拷贝。</p>
+<p>当传输大型结构体、数据包或一帧数据时，会增加内存占用和 CPU 开销。</p>
+</blockquote>
+</li>
+<li>
+<p>优化方向：传递指针</p>
+<blockquote>
+<p>为了减少大块数据拷贝，可以将实际数据存放在全局变量、静态内存或内存池中，队列只负责传递数据的指针。</p>
+<pre><code class="language-text">原始数据 ← 指针 → 队列 → 接收端
+</code></pre>
+<p>此时，队列实际拷贝的只是指针值，而不是完整的数据内容，可以大幅减少内存和拷贝开销。</p>
+<p>在接收指针时，需要传入指针变量的地址，因此会涉及<strong>二级指针</strong>。</p>
+<p>需要注意，这种方式仍会拷贝指针本身，并且必须保证原始数据在接收端使用期间始终有效。</p>
+</blockquote>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/006_FreeRTOS_Queue_LED_Control" target="_blank" rel="noopener noreferrer">006_FreeRTOS_Queue_LED_Control</a></td>
+<td>按键任务通过队列传递事件，LED 任务处理消息</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/006_FreeRTOS_Queue_LED_Control/BSP/key/src/bsp_key.c#L93" title="key_task_entry" target="_blank" rel="noopener noreferrer">bsp_key.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/006_FreeRTOS_Queue_LED_Control/BSP/led/src/bsp_led.c#L101" title="led_task_entry" target="_blank" rel="noopener noreferrer">bsp_led.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/006_FreeRTOS_Queue_LED_Control/Core/Src/freertos.c#L77" title="MX_FREERTOS_Init" target="_blank" rel="noopener noreferrer">freertos.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/queue-led/">队列控制 LED</a></h3><p class="minor">按键任务通过队列传递事件，LED 任务处理消息。</p></div><div class="targets link"><a href="/labs/queue-led/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/006_FreeRTOS_Queue_LED_Control" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/testing-clicks-long-presses-freertos/" class="link">FreeRTOS 按键单击与长按实验 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/c-types-freertos-task-switches-q/" class="link">C 语言类型与 FreeRTOS 任务切换知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">队列传输的底层机制与内存拷贝</a><a href="#sec-2" data-anchor="sec-2">队列的性能、安全性及优化方向</a><b>实验工程</b><a href="/labs/queue-led/">队列控制 LED</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

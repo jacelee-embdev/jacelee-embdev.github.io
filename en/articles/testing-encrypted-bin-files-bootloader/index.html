@@ -1,0 +1,96 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Testing encrypted BIN files in a bootloader · Jace Lee</title><meta name="description" content="Follow an encrypted firmware image through loading, decryption and startup."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Testing encrypted BIN files in a bootloader · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/testing-encrypted-bin-files-bootloader/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/testing-encrypted-bin-files-bootloader/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/testing-encrypted-bin-files-bootloader/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/testing-encrypted-bin-files-bootloader/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
+      <h1>Testing encrypted BIN files in a bootloader</h1>
+      <div class="tags"><a href="/en/articles/?tag=Bootloader">Bootloader</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Follow an encrypted firmware image through loading, decryption and startup.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">加密工具的使用</a><a href="#sec-2" data-anchor="sec-2">加密固件升级流程</a><a href="#sec-3" data-anchor="sec-3">Bootloader 代码待优化点</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">加密工具的使用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>选择加密算法：AES</strong></p>
+<p>指定使用 AES 对文件进行加密。</p>
+</li>
+<li>
+<p><strong>向量（IV）</strong></p>
+<p>用于配合 AES 的某些工作模式进行加密。图中是 <strong>16 个字符</strong>，通常对应 <strong>16 字节 IV</strong>。</p>
+</li>
+<li>
+<p><strong>密钥（Key）</strong></p>
+<p>AES 加密和解密最核心的参数。加密和解密时必须使用相同密钥。常见长度为 <strong>16、24、32 字节</strong>，分别对应 AES-128、AES-192、AES-256。</p>
+</li>
+<li>
+<p><strong>自定义附加信息</strong></p>
+<p>这是这个软件自己提供的附加字段，<strong>不属于 AES 标准加密参数本身</strong>。可以用来保存备注、标识等信息;它具体是否参与加密，需要看软件的实现或说明。</p>
+<p><img data-no-lazy="" width="767" height="751" src="/media/testing-encrypted-bin-files-bootloader/firmware_tool.png" alt="固件加密工具界面" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-2">加密固件升级流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>基于 STM32F4 SPL 的加密固件升级：Bootloader 通过串口 YMODEM 将加密固件下载到 <strong>B 备份区</strong>，校验大小后逐块解密，将 App 写入 <strong>A 运行区</strong>并回读验证，最后跳转到 A 区运行 App</p>
+<blockquote>
+<ul>
+<li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/036_Bootloader_AES_Firmware_Upgrade" target="_blank" rel="noopener noreferrer">工程源码</a></li>
+</ul>
+</blockquote>
+<h2 id="sec-3">Bootloader 代码待优化点<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>Boot 代码体积优化</p>
+<p>Bootloader 分配空间有限，删除冗余、非必要代码,减少不必要的内存占用,为后续新增功能预留空间</p>
+</li>
+<li>
+<p>启动速度优化</p>
+<p><strong>启动时间:上电 → App 开始运行</strong>所经历的时间。优化代码跳转逻辑,尽可能缩短从 Boot 启动到 App 运行的时间</p>
+</li>
+<li>
+<p>下载速度优化</p>
+<p>下载过程：<strong>上位机发送数据 → Boot 接收 → 解密 → 搬运至 App 运行区</strong></p>
+<p>主要影响因素：</p>
+<ul>
+<li>串口下载<strong>波特率</strong></li>
+<li>数据<strong>解密、搬运速度</strong></li>
+<li>Bootloader 的整体下载逻</li>
+</ul>
+</li>
+<li>
+<p>安全性优化</p>
+<p><strong>① 增加 CRC 校验</strong>
+当前代码缺少 CRC 校验，传输过程中发生数据错误时无法可靠识别。</p>
+<p><strong>② 解密后进行二次校验</strong>
+当前数据解密并搬运到运行区后，仅检查<strong>栈顶指针是否合法</strong>，校验不充分；解密后的数据还应再次确认完整性。</p>
+<p><strong>③ 增加看门狗超时处理</strong>
+若 App 数据异常但栈顶指针正常，跳转后可能直接死机且无法恢复，因此需要看门狗作为最后一层保护，避免产品“变砖”。</p>
+<p><strong>④ 增加回滚机制</strong>
+升级或运行出现异常时，应能够<strong>回退到上一版本的正常 App</strong>，保证设备仍可正常工作。</p>
+</li>
+</ol>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/036_Bootloader_AES_Firmware_Upgrade" target="_blank" rel="noopener noreferrer">036_Bootloader_AES_Firmware_Upgrade</a></td>
+<td>从备份区安装加密的应用固件</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/036_Bootloader_AES_Firmware_Upgrade/03_Firmware/01_Bootloader/Tasks/Bootloader/bootloader.c#L89" title="Bootloader / copy_backup_to_app" target="_blank" rel="noopener noreferrer">bootloader.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/036_Bootloader_AES_Firmware_Upgrade/03_Firmware/01_Bootloader/Middlewares_User/Ymodem/ymodem.c#L218" title="Bootloader / Ymodem_Receive" target="_blank" rel="noopener noreferrer">ymodem.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/encrypted-firmware/">Encrypted firmware installation</a></h3><p class="minor">Install an encrypted image from the staging partition.</p></div><div class="targets link"><a href="/en/labs/encrypted-firmware/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/036_Bootloader_AES_Firmware_Upgrade" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/testing-public-aes-interface/" class="link">Testing the public AES interface <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/encrypted-firmware-updates-external-flash/" class="link">Encrypted firmware updates with external flash <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">加密工具的使用</a><a href="#sec-2" data-anchor="sec-2">加密固件升级流程</a><a href="#sec-3" data-anchor="sec-3">Bootloader 代码待优化点</a><b>Labs</b><a href="/en/labs/encrypted-firmware/">Encrypted firmware installation</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

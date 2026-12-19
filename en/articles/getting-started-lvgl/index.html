@@ -1,0 +1,486 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Getting started with LVGL · Jace Lee</title><meta name="description" content="Explore the library’s structure, UI objects and rendering workflow."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Getting started with LVGL · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/getting-started-lvgl/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/getting-started-lvgl/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/getting-started-lvgl/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/getting-started-lvgl/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
+      <h1>Getting started with LVGL</h1>
+      <div class="tags"><a href="/en/articles/?tag=LVGL">LVGL</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">9 min read</span></div>
+      
+      <div class="note fallback"><p>Explore the library’s structure, UI objects and rendering workflow.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">LVGL 的基础认识</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">产生背景与发展脉络</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">基本概念与技术定位</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">功能与技术特点</a><a href="#sec-2" data-anchor="sec-2">LVGL 的架构与源码组成</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">整体软件架构</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">GitHub 仓库与核心源码组成</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">硬件解耦与跨平台设计</a><a href="#sec-3" data-anchor="sec-3">LVGL 的界面构建体系</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">对象与对象树</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">屏幕与控件</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">样式、主题与布局</a><a href="#sec-4" data-anchor="sec-4">LVGL 的工作原理与核心机制</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">时基与周期性运行机制</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">输入设备与事件处理</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">图形渲染与脏区域机制</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">绘制缓冲区与渲染模式</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">显示刷新机制</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">完整的人机交互流程</a><a href="#sec-5" data-anchor="sec-5">LVGL 的工程应用</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">裸机与 RTOS 下的运行方式</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">资源消耗与硬件加速</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">移植的本质与基本条件</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">LVGL 的基础认识<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">产生背景与发展脉络<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>嵌入式设备的图形界面不仅涉及像素绘制，还涉及控件管理、界面布局、触摸交互、动画以及画面刷新等功能。</p>
+<p>如果每个项目都独立实现这些功能，将产生大量重复开发工作。因此，逐渐出现了专门面向嵌入式设备的 GUI 图形库。</p>
+<p>LVGL 项目起源于 2016 年，原名 LittlevGL，后来逐渐发展为一套完整的嵌入式图形界面库。</p>
+<table>
+<thead>
+<tr>
+<th>年份</th>
+<th>版本号</th>
+<th>主要变化</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2016 年</td>
+<td>LittlevGL 早期版本</td>
+<td>项目起步，面向资源受限的嵌入式设备</td>
+</tr>
+<tr>
+<td>2020 年</td>
+<td>LVGL 7.x</td>
+<td>由 LittlevGL 更名为 LVGL，重构绘制引擎与样式系统</td>
+</tr>
+<tr>
+<td>2021 年</td>
+<td>LVGL 8.x</td>
+<td>重构对象体系，引入 Flex、Grid 布局，完善事件机制</td>
+</tr>
+<tr>
+<td>2024 年</td>
+<td>LVGL 9.x</td>
+<td>重构图形渲染架构，引入绘制任务与绘制单元机制，增强硬件加速能力</td>
+</tr>
+</tbody>
+</table>
+<h3 id="sec-1-2">基本概念与技术定位<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>LVGL（Light and Versatile Graphics Library，轻量级多功能图形库）是一个主要使用 C 语言编写、采用 MIT 许可证的开源 GUI 图形库。</p>
+<p>GUI（Graphical User Interface，图形用户界面）是通过图形、文字、控件等可视化元素实现人机交互的界面形式。</p>
+<p>LVGL 的本质是一个运行在处理器上的软件库，负责组织界面、处理交互以及将抽象的界面对象转换为实际像素数据。</p>
+<p>它不是操作系统，也不是专门针对某种显示屏的驱动程序。</p>
+<h3 id="sec-1-3">功能与技术特点<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>功能</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>控件管理</td>
+<td>提供按钮、标签、滑块、图表等控件</td>
+</tr>
+<tr>
+<td>图形渲染</td>
+<td>绘制文字、图像、线条、圆角、阴影等</td>
+</tr>
+<tr>
+<td>样式管理</td>
+<td>管理颜色、字体、透明度等外观属性</td>
+</tr>
+<tr>
+<td>界面布局</td>
+<td>自动组织控件的位置与大小</td>
+</tr>
+<tr>
+<td>事件处理</td>
+<td>实现点击、长按、滚动等交互行为</td>
+</tr>
+<tr>
+<td>动画系统</td>
+<td>实现界面切换、移动、渐变等动态效果</td>
+</tr>
+<tr>
+<td>设备管理</td>
+<td>统一管理显示设备与输入设备</td>
+</tr>
+</tbody>
+</table>
+<p>LVGL 的主要技术特点：</p>
+<ul>
+<li><strong>轻量化：</strong> 面向资源受限的嵌入式设备。</li>
+<li><strong>跨平台：</strong> 支持 MCU、MPU 等不同硬件平台。</li>
+<li><strong>可裁剪：</strong> 根据实际需求启用或关闭功能模块。</li>
+<li><strong>硬件解耦：</strong> 核心图形逻辑不依赖特定显示硬件。</li>
+<li><strong>硬件加速：</strong> 支持利用 DMA2D、GPU 等硬件加速部分绘制操作。</li>
+</ul>
+<p>主要应用于工业控制面板、智能家居、仪器仪表、可穿戴设备、车载界面等领域。</p>
+<h2 id="sec-2">LVGL 的架构与源码组成<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-2-1">整体软件架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>LVGL 位于应用层与底层硬件驱动层之间，通常作为嵌入式系统的中间件（Middleware）。</p>
+<p><img data-no-lazy="" width="1134" height="631" src="/media/getting-started-lvgl/lvgl_layer_stack.png" alt="LVGL 应用、图形库、驱动和硬件分层" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>应用程序决定显示什么、如何响应用户操作；LVGL 负责界面组织、交互处理和图形生成；底层驱动负责与具体硬件交互。</p>
+<h3 id="sec-2-2">GitHub 仓库与核心源码组成<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>官方仓库：<a href="https://github.com/lvgl/lvgl?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">https://github.com/lvgl/lvgl</a></p>
+<p>以 LVGL 9.x 的典型源码组织为例,其中，<code>src/</code> 是 LVGL 的核心，其主要目录如下：</p>
+<p><img data-no-lazy="" width="1113" height="976" src="/media/getting-started-lvgl/lvgl_repository_tree.png" alt="LVGL 源码仓库目录与主要文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>目录</strong></th>
+<th><strong>主要职责</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>core/</code></td>
+<td>基础对象、对象树、界面刷新</td>
+</tr>
+<tr>
+<td><code>widgets/</code></td>
+<td>各类 GUI 控件</td>
+</tr>
+<tr>
+<td><code>draw/</code></td>
+<td>图形绘制、渲染及硬件加速</td>
+</tr>
+<tr>
+<td><code>display/</code></td>
+<td>显示设备管理</td>
+</tr>
+<tr>
+<td><code>indev/</code></td>
+<td>输入设备管理</td>
+</tr>
+<tr>
+<td><code>layouts/</code></td>
+<td>Flex、Grid 等布局</td>
+</tr>
+<tr>
+<td><code>themes/</code></td>
+<td>界面主题</td>
+</tr>
+<tr>
+<td><code>font/</code></td>
+<td>字体管理与处理</td>
+</tr>
+<tr>
+<td><code>misc/</code></td>
+<td>样式、事件、动画、定时器等通用功能</td>
+</tr>
+<tr>
+<td><code>tick/</code></td>
+<td>系统时基</td>
+</tr>
+<tr>
+<td><code>stdlib/</code></td>
+<td>内存分配等基础库功能</td>
+</tr>
+<tr>
+<td><code>osal/</code></td>
+<td>操作系统抽象层</td>
+</tr>
+<tr>
+<td><code>drivers/</code></td>
+<td>平台与设备驱动</td>
+</tr>
+<tr>
+<td><code>libs/</code></td>
+<td>扩展功能与第三方库集成</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/getting-started-lvgl/lvgl_source_modules.png" target="_blank" rel="noopener">查看原图《LVGL 核心源码各目录的功能》</a></p>
+<h3 id="sec-2-3">硬件解耦与跨平台设计<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>LVGL 通过统一的软件接口抽象底层硬件：</p>
+<ul>
+<li>显示接口：负责交付绘制完成的像素数据。</li>
+<li>输入接口：负责获取输入设备的数据。</li>
+<li>时间接口：负责获取系统运行时间。</li>
+<li>系统接口：负责适配操作系统、内存管理等功能。</li>
+</ul>
+<p>这种设计使 LVGL 的核心界面代码能够在不同硬件平台上复用，而不必重新实现整个 GUI 系统。</p>
+<h2 id="sec-3">LVGL 的界面构建体系<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-3-1">对象与对象树<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>Object 是 LVGL 构建图形界面的基本单位，通常通过 <code>lv_obj_t</code> 类型的指针进行管理。</p>
+<p>每个对象具有位置、大小、样式、状态、事件等属性。</p>
+<p>LVGL 采用面向对象的设计思想，通过 C 语言实现对象的封装、继承以及父子关系管理，并将界面组织成树状结构。</p>
+<p><img data-no-lazy="" width="1123" height="511" src="/media/getting-started-lvgl/widget_object_tree.png" alt="界面控件与父子对象树的对应关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>子对象依附于父对象，父对象的位置、可见性和生命周期等变化会影响其子对象。</p>
+<h3 id="sec-3-2">屏幕与控件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>Screen 是没有父对象的根对象，用于承载一个完整的界面页面。一个显示设备可以管理多个 Screen，并通过切换 Screen 实现页面切换。</p>
+<p>Widget 是具有特定功能的 GUI 对象。</p>
+<table>
+<thead>
+<tr>
+<th>控件</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Label</td>
+<td>文本显示</td>
+</tr>
+<tr>
+<td>Button</td>
+<td>按钮操作</td>
+</tr>
+<tr>
+<td>Image</td>
+<td>图像显示</td>
+</tr>
+<tr>
+<td>Slider</td>
+<td>滑动调节</td>
+</tr>
+<tr>
+<td>Switch</td>
+<td>开关控制</td>
+</tr>
+<tr>
+<td>Chart</td>
+<td>数据图表</td>
+</tr>
+<tr>
+<td>List</td>
+<td>列表显示</td>
+</tr>
+<tr>
+<td>Bar</td>
+<td>进度或数值显示</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="1133" height="392" src="/media/getting-started-lvgl/widget_gallery.png" alt="标签、按钮、滑块等常用控件示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-3-3">样式、主题与布局<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Style（样式）</td>
+<td>定义对象的颜色、边框、字体、圆角、透明度等外观属性</td>
+</tr>
+<tr>
+<td>Theme（主题）</td>
+<td>为不同类型的控件提供统一的默认样式</td>
+</tr>
+<tr>
+<td>Layout（布局）</td>
+<td>管理对象的位置、大小与排列方式</td>
+</tr>
+</tbody>
+</table>
+<p>常见布局方式包括：</p>
+<ul>
+<li>手动布局：直接指定对象的位置与大小。</li>
+<li>Flex 布局：沿水平或垂直方向自动排列对象。</li>
+<li>Grid 布局：通过行列网格组织对象。</li>
+</ul>
+<p>LVGL 将对象的功能、外观与空间排列相对分离，使界面具有更好的复用性和可维护性。</p>
+<h2 id="sec-4">LVGL 的工作原理与核心机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-4-1">时基与周期性运行机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>LVGL 内部具有自己的软件定时器系统，需要外部提供时间信息，并周期性地执行内部任务。</p>
+<table>
+<thead>
+<tr>
+<th>机制</th>
+<th>作用</th>
+<th>相关接口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tick（时基）</td>
+<td>获取系统经过的时间</td>
+<td><code>lv_tick_inc()</code> / <code>lv_tick_set_cb()</code></td>
+</tr>
+<tr>
+<td>Timer Handler（定时器处理器）</td>
+<td>执行到期的内部软件定时器</td>
+<td><code>lv_timer_handler()</code></td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="1125" height="339" src="/media/getting-started-lvgl/lvgl_timer_dispatch.png" alt="LVGL 时基与定时任务调度" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>Tick 负责让 LVGL 知道时间过去了多久，Timer Handler 则根据时间决定哪些任务需要执行。</p>
+<p><strong>前者提供时间依据，后者驱动 LVGL 实际运行，两者不能相互替代。</strong></p>
+<h3 id="sec-4-2">输入设备与事件处理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>LVGL 将触摸屏、鼠标、按键、编码器等硬件统一抽象为输入设备（Input Device）。</p>
+<p>底层驱动提供坐标、按压状态或按键值等数据，LVGL 根据这些数据定位目标对象，并识别相应的交互行为。</p>
+<table>
+<thead>
+<tr>
+<th>事件（Event）</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pressed</td>
+<td>对象被按下</td>
+</tr>
+<tr>
+<td>Released</td>
+<td>对象被释放</td>
+</tr>
+<tr>
+<td>Clicked</td>
+<td>对象被点击</td>
+</tr>
+<tr>
+<td>Long Pressed</td>
+<td>对象被长按</td>
+</tr>
+<tr>
+<td>Value Changed</td>
+<td>控件数值发生变化</td>
+</tr>
+</tbody>
+</table>
+<p>应用程序通过注册事件回调函数（Callback），实现对这些事件的响应。</p>
+<p>例如，点击按钮后启动电机、修改标签内容或切换界面。</p>
+<p>这种通过事件触发相应程序逻辑的方式，称为<strong>事件驱动（Event-driven）</strong>。</p>
+<p>动画机制同样依赖 LVGL 的时基与定时器，通过连续改变对象的位置、大小、透明度等属性，实现动态效果。</p>
+<h3 id="sec-4-3">图形渲染与脏区域机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>图形渲染（Rendering）是将对象、文字、样式等抽象描述转换为实际像素数据的过程。</p>
+<p>LVGL 9.x 采用绘制任务与绘制单元相结合的渲染架构：</p>
+<ul>
+<li>Draw Task（绘制任务）：描述需要完成的绘制操作。</li>
+<li>Draw Unit（绘制单元）：负责实际执行绘制任务，可以由 CPU 软件或图形加速硬件实现。</li>
+</ul>
+<p><img data-no-lazy="" width="1122" height="374" src="/media/getting-started-lvgl/render_engine_path.png" alt="对象树经渲染引擎和绘制单元写入缓冲区" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>为了减少不必要的绘制操作，LVGL 采用脏区域机制（Invalidation）。</p>
+<p>当对象发生变化时，将受影响的区域标记为需要重新绘制的区域，随后在刷新过程中进行区域合并及渲染，而不必每次重新计算整个界面。</p>
+<p><img data-no-lazy="" width="1126" height="391" src="/media/getting-started-lvgl/dirty_region_tracking.png" alt="控件内容变化后标记待刷新区域" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>脏区域机制能够减少 CPU 运算、像素传输和内存带宽消耗。</p>
+<h3 id="sec-4-4">绘制缓冲区与渲染模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>先需要区分两种缓冲区：</p>
+<table>
+<thead>
+<tr>
+<th>缓冲区</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Draw Buffer（绘制缓冲区）</td>
+<td>存放 LVGL 渲染生成的像素数据</td>
+</tr>
+<tr>
+<td>Framebuffer（帧缓冲区）</td>
+<td>存放完整的待显示图像，供显示控制器读取</td>
+</tr>
+</tbody>
+</table>
+<p>两者可以是独立的内存区域，也可以根据显示架构共用同一块内存。</p>
+<p>LVGL 9.x 提供三种主要渲染模式：</p>
+<table>
+<thead>
+<tr>
+<th>模式</th>
+<th>缓冲区要求</th>
+<th>绘制方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PARTIAL</td>
+<td>可小于整屏</td>
+<td>分块绘制需要更新的区域</td>
+</tr>
+<tr>
+<td>DIRECT</td>
+<td>整屏大小</td>
+<td>在对应位置直接绘制需要更新的区域</td>
+</tr>
+<tr>
+<td>FULL</td>
+<td>整屏大小</td>
+<td>每次刷新时重新绘制整个画面</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="1116" height="542" src="/media/getting-started-lvgl/partial_rendering.png" alt="局部渲染模式分块传输更新区域" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1122" height="547" src="/media/getting-started-lvgl/direct_rendering.png" alt="直接渲染模式在整屏缓冲区更新局部内容" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1123" height="547" src="/media/getting-started-lvgl/full_rendering.png" alt="全量渲染模式重绘整个屏幕" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>绘制缓冲区还可以采用单缓冲或双缓冲：</p>
+<ul>
+<li><strong>单缓冲：</strong> 绘制与刷新使用同一块缓冲区，需要等待其释放后才能复用。</li>
+<li><strong>双缓冲：</strong> 一块缓冲区用于绘制，另一块用于异步传输或显示，实现流水线式处理。</li>
+</ul>
+<p>双绘制缓冲不一定等于双帧缓冲；后者通过在合适的帧边界切换显示缓冲区，还可以减少画面撕裂。</p>
+<h3 id="sec-4-5">显示刷新机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>LVGL 完成像素绘制后，通过 Flush Callback（刷新回调函数）将像素数据交付给底层显示系统。</p>
+<p>主要涉及两个接口：</p>
+<table>
+<thead>
+<tr>
+<th>接口</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lv_display_set_flush_cb()</code></td>
+<td>注册显示刷新回调函数</td>
+</tr>
+<tr>
+<td><code>lv_display_flush_ready()</code></td>
+<td>通知 LVGL 本次刷新操作已经完成，缓冲区可以按规则继续使用</td>
+</tr>
+</tbody>
+</table>
+<p>层驱动可以将像素传输至显示屏内部显存，也可以写入外部帧缓冲区或切换帧缓冲地址。</p>
+<p>如果采用异步 DMA 传输，应在传输真正完成后再通知 LVGL，防止缓冲区被提前覆盖。</p>
+<p>需要区分：<strong>LVGL 的界面刷新是更新图像内容，而显示控制器的屏幕刷新是按照硬件时序呈现图像。</strong></p>
+<h3 id="sec-4-6">完整的人机交互流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" width="1107" height="373" src="/media/getting-started-lvgl/input_refresh_cycle.png" alt="触摸事件驱动对象更新及屏幕刷新" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>例如，用户点击界面中的开关按钮，LVGL 识别点击事件，应用程序执行对应控制逻辑并修改控件状态，LVGL 随后重新渲染受影响的区域，将更新后的图像交付给显示系统。</p>
+<h2 id="sec-5">LVGL 的工程应用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-5-1">裸机与 RTOS 下的运行方式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>LVGL 不依赖操作系统，既可以运行在裸机环境中，也可以与 FreeRTOS、Linux 等操作系统配合使用。</p>
+<p><img data-no-lazy="" width="1195" height="681" src="/media/getting-started-lvgl/bare_metal_rtos.png" alt="裸机主循环与实时系统图形任务的运行方式" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>LVGL 默认不是线程安全的。在 RTOS 环境下，通常由独立 GUI 任务统一管理界面，其他任务通过消息队列等机制与其通信；也可以通过互斥锁保护 LVGL 的访问。</p>
+<h3 id="sec-5-2">资源消耗与硬件加速<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<table>
+<thead>
+<tr>
+<th>系统资源</th>
+<th>主要用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash</td>
+<td>存放 LVGL 库代码、字体、图像等资源</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td>存放对象、绘制缓冲区、帧缓冲区及运行数据</td>
+</tr>
+<tr>
+<td>CPU</td>
+<td>执行界面逻辑、事件处理与软件渲染</td>
+</tr>
+<tr>
+<td>内存带宽</td>
+<td>支持图像绘制、数据搬运与显示输出</td>
+</tr>
+<tr>
+<td>DMA2D / GPU</td>
+<td>加速部分像素填充、复制、混合等操作</td>
+</tr>
+</tbody>
+</table>
+<p>LVGL 可以完全通过 CPU 实现软件渲染，硬件加速并不是其运行的必要条件。</p>
+<p>在高分辨率或复杂界面的应用中，可以利用图形加速器、外部 SDRAM、双缓冲等机制提高显示性能。</p>
+<h3 id="sec-5-3">移植的本质与基本条件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>LVGL 移植（Porting）的本质，是将通用 GUI 图形库与具体的硬件及软件运行环境建立连接。</p>
+<p>主要包括：</p>
+<ul>
+<li>库集成：将 LVGL 源码及配置文件纳入工程。</li>
+<li>显示适配：提供显示设备、绘制缓冲区和刷新接口。</li>
+<li>输入适配：提供触摸屏、按键等输入接口（可选）。</li>
+<li>时间适配：提供系统时基和周期性运行机制。</li>
+<li>系统适配：根据需求适配操作系统、内存管理及硬件加速。</li>
+</ul>
+<p>移植通常不需要修改 LVGL 的核心实现，而是通过配置与适配接口建立运行环境。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/touchscreen-driver-development/" class="link">Touchscreen driver development <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/driving-rgb-lcd/" class="link">Driving an RGB LCD <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">LVGL 的基础认识</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">产生背景与发展脉络</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">基本概念与技术定位</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">功能与技术特点</a><a href="#sec-2" data-anchor="sec-2">LVGL 的架构与源码组成</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">整体软件架构</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">GitHub 仓库与核心源码组成</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">硬件解耦与跨平台设计</a><a href="#sec-3" data-anchor="sec-3">LVGL 的界面构建体系</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">对象与对象树</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">屏幕与控件</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">样式、主题与布局</a><a href="#sec-4" data-anchor="sec-4">LVGL 的工作原理与核心机制</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">时基与周期性运行机制</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">输入设备与事件处理</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">图形渲染与脏区域机制</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">绘制缓冲区与渲染模式</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">显示刷新机制</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">完整的人机交互流程</a><a href="#sec-5" data-anchor="sec-5">LVGL 的工程应用</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">裸机与 RTOS 下的运行方式</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">资源消耗与硬件加速</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">移植的本质与基本条件</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

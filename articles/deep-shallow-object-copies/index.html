@@ -1,0 +1,182 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>对象的深拷贝与浅拷贝 · Jace Lee</title><meta name="description" content="复制一个带指针的对象后，新旧对象是否仍在访问同一块数据？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="对象的深拷贝与浅拷贝 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/deep-shallow-object-copies/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/deep-shallow-object-copies/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/deep-shallow-object-copies/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/deep-shallow-object-copies/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>对象的深拷贝与浅拷贝</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E5%AF%B9%E8%B1%A1%E5%B0%81%E8%A3%85">对象封装</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">深拷贝与浅拷贝的基本概念</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">浅拷贝的实现与问题</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">深拷贝的实现</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">深拷贝与浅拷贝的使用示例</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">深拷贝与浅拷贝的区别</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">嵌入式开发中的应用</a></details>
+      <div class="reading"><h2 id="sec-1">深拷贝与浅拷贝的基本概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>在 C 语言中，当结构体包含指针成员时，直接复制结构体只会复制指针保存的地址，而不会自动复制指针所指向的数据。</p>
+<ul>
+<li>浅拷贝（Shallow Copy）： 复制对象各成员的值，其中指针成员只复制地址，因此两个对象可能共享同一块内存。</li>
+<li>深拷贝（Deep Copy）： 除复制普通成员外，还为需要独立保存的指针数据分配新内存，并复制其内容，使两个对象的数据相互独立。</li>
+</ul>
+<p>以 <code>Person</code> 结构体为例：</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> 
+{</span>
+    <span class="hljs-type">char</span> *name;  <span class="hljs-comment">// 指向字符串的指针</span>
+    <span class="hljs-type">int</span> age;     <span class="hljs-comment">// 普通成员</span>
+} Person;
+</code></pre>
+<p>其中，<code>age</code> 可以直接复制，而 <code>name</code> 是否需要重新分配内存，是深拷贝与浅拷贝的主要区别。</p>
+<h3 id="sec-1-1">浅拷贝的实现与问题<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>浅拷贝实现</p>
+<pre><code class="language-c">Person <span class="hljs-title function_">shallow_copy</span><span class="hljs-params">(Person *src)</span>
+{
+    Person dest;
+
+    dest.name = src-&gt;name;  <span class="hljs-comment">// 复制地址</span>
+    dest.age = src-&gt;age;    <span class="hljs-comment">// 复制普通成员</span>
+
+    <span class="hljs-keyword">return</span> dest;
+}
+</code></pre>
+<p>浅拷贝后的两个结构体虽然是不同的对象，但它们的 <code>name</code> 指针指向同一块内存。直接使用 <code>Person p2 = p1;</code> 也会产生相同的成员复制效果。</p>
+</li>
+<li>
+<p>浅拷贝的潜在问题</p>
+</li>
+</ol>
+<ul>
+<li>数据相互影响： 通过任一指针修改共享内存中的字符串内容，另一个对象读取到的数据也会随之变化。</li>
+<li>悬空指针： 如果 <code>p1.name</code> 指向的动态内存被释放，<code>p2.name</code> 仍保存原地址，但该地址已不再有效。</li>
+<li>重复释放（Double Free）： 如果两个对象分别对共享的内存调用 <code>free()</code>，就会造成未定义行为。</li>
+</ul>
+<p>因此，浅拷贝需要明确共享数据的使用规则和内存所有权，避免重复释放或访问已经失效的内存。</p>
+<h3 id="sec-1-2">深拷贝的实现<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>深拷贝通过 <code>malloc()</code> 为目标对象分配独立内存，再通过 <code>strcpy()</code> 复制原有数据。</p>
+<pre><code class="language-c">Person <span class="hljs-title function_">deep_copy</span><span class="hljs-params">(Person *src)</span>
+{
+    Person dest;
+    dest.age = src-&gt;age;
+
+    <span class="hljs-comment">// 1. 计算字符串所需空间</span>
+    <span class="hljs-type">size_t</span> len = <span class="hljs-built_in">strlen</span>(src-&gt;name) + <span class="hljs-number">1</span>;
+
+    <span class="hljs-comment">// 2. 分配新的内存</span>
+    dest.name = <span class="hljs-built_in">malloc</span>(len);
+
+    <span class="hljs-comment">// 3. 复制字符串内容</span>
+    <span class="hljs-keyword">if</span> (dest.name != <span class="hljs-literal">NULL</span>)
+    {
+        <span class="hljs-built_in">strcpy</span>(dest.name, src-&gt;name);
+    }
+
+    <span class="hljs-keyword">return</span> dest;
+}
+</code></pre>
+<p>关键步骤：</p>
+<ol>
+<li><code>strlen(src-&gt;name) + 1</code>：计算字符串长度，并为结束符 <code>\0</code> 预留空间。</li>
+<li><code>malloc(len)</code>：为目标对象分配独立的字符串存储空间。</li>
+<li><code>strcpy()</code>：将源对象的字符串内容复制到新内存中。</li>
+</ol>
+<h3 id="sec-1-3">深拷贝与浅拷贝的使用示例<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<pre><code class="language-c"><span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 1. 创建原对象</span>
+    Person p1;
+    p1.name = <span class="hljs-built_in">malloc</span>(<span class="hljs-number">10</span>);
+    <span class="hljs-keyword">if</span> (p1.name == <span class="hljs-literal">NULL</span>) <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+
+    <span class="hljs-built_in">strcpy</span>(p1.name, <span class="hljs-string">"张三"</span>);
+    p1.age = <span class="hljs-number">25</span>;
+
+    <span class="hljs-comment">// 2. 浅拷贝</span>
+    Person p2 = shallow_copy(&amp;p1);
+
+    <span class="hljs-comment">// 3. 深拷贝</span>
+    Person p3 = deep_copy(&amp;p1);
+    <span class="hljs-keyword">if</span> (p3.name == <span class="hljs-literal">NULL</span>)
+    {
+        <span class="hljs-built_in">free</span>(p1.name);
+        <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+    }
+
+    <span class="hljs-comment">// 4. 修改原对象的数据</span>
+    <span class="hljs-built_in">strcpy</span>(p1.name, <span class="hljs-string">"李四"</span>);
+
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"p1: %s\n"</span>, p1.name);
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"p2: %s\n"</span>, p2.name);
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"p3: %s\n"</span>, p3.name);
+
+    <span class="hljs-comment">// 5. 释放各自拥有的内存</span>
+    <span class="hljs-built_in">free</span>(p1.name);
+    <span class="hljs-built_in">free</span>(p3.name);
+
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}
+</code></pre>
+<h3 id="sec-1-4">深拷贝与浅拷贝的区别<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th><strong>对比项目</strong></th>
+<th><strong>浅拷贝</strong></th>
+<th><strong>深拷贝</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指针成员</td>
+<td>复制指针地址</td>
+<td>为所指数据建立独立副本</td>
+</tr>
+<tr>
+<td>数据关系</td>
+<td>共享同一块内存</td>
+<td>使用独立内存</td>
+</tr>
+<tr>
+<td>修改影响</td>
+<td>共享数据会相互影响</td>
+<td>互不影响</td>
+</tr>
+<tr>
+<td>内存开销</td>
+<td>较小</td>
+<td>较大</td>
+</tr>
+<tr>
+<td>拷贝开销</td>
+<td>较低</td>
+<td>较高</td>
+</tr>
+<tr>
+<td>资源管理</td>
+<td>需要明确共享和所有权</td>
+<td>各自管理独立资源</td>
+</tr>
+</tbody>
+</table>
+<p><strong>选择原则</strong>： 如果只需要临时读取数据，并且能够保证共享数据的生命周期和有效性，可以采用浅拷贝；如果需要独立修改、长期保存或者分别管理对象的生命周期，则更适合使用深拷贝。</p>
+<h3 id="sec-1-5">嵌入式开发中的应用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>传感器数据缓冲</p>
+<p>传感器持续采集新数据，而显示模块处理速度较慢时，可以复制一份独立数据，避免原始缓冲区更新影响尚未处理的数据。</p>
+</li>
+<li>
+<p>配置参数备份</p>
+<p>用户修改设备配置前，可以对原配置进行深拷贝，保证备份数据不会随着当前配置的修改而改变。</p>
+</li>
+<li>
+<p>FreeRTOS 消息队列</p>
+<p>FreeRTOS 队列在发送消息时，会将指定长度的队列项数据复制到队列存储区，接收时再复制出来。但如果队列项包含指针，复制的是指针值，不会自动复制指针所指向的动态内存，因此仍需考虑缓冲区的生命周期。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/singleton-pattern-c/" class="link">C 语言单例模式 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/optimizing-structure-layout-alignment/" class="link">内存对齐与结构体布局优化 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">深拷贝与浅拷贝的基本概念</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">浅拷贝的实现与问题</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">深拷贝的实现</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">深拷贝与浅拷贝的使用示例</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">深拷贝与浅拷贝的区别</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">嵌入式开发中的应用</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

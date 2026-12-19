@@ -1,0 +1,345 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Programming internal flash on STM32H7 · Jace Lee</title><meta name="description" content="Relate flash organization to read, erase and program operations."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Programming internal flash on STM32H7 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/programming-internal-flash-stm32h7/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/programming-internal-flash-stm32h7/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/programming-internal-flash-stm32h7/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/programming-internal-flash-stm32h7/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Programming internal flash on STM32H7</h1>
+      <div class="tags"><a href="/en/articles/?tag=Flash">Flash</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><a href="/en/articles/?tag=STM32H7">STM32H7</a><span class="minor">5 min read</span></div>
+      
+      <div class="note fallback"><p>Relate flash organization to read, erase and program operations.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Flash 基础认识</a><a href="#sec-2" data-anchor="sec-2">Flash 的存储结构</a><a href="#sec-3" data-anchor="sec-3">Flash 的读、擦、写原理</a><a href="#sec-4" data-anchor="sec-4">Flash 编程流程</a><a href="#sec-5" data-anchor="sec-5">Flash 的工程管理</a><a href="#sec-6" data-anchor="sec-6">STM32H7 Flash 的使用注意事项</a><a href="#sec-7" data-anchor="sec-7">Option Bytes 与 Flash 保护</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">Flash 基础认识<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是 Flash</strong></p>
+<p>Flash（闪存）是一种非易失性存储器（Non-volatile Memory），掉电后仍能保留数据。</p>
+<p>单片机内部的 Flash 属于 NOR Flash 类型，支持通过内存地址直接读取数据和执行指令，但擦除、写入必须通过 Flash 控制器完成。</p>
+</li>
+<li>
+<p><strong>主要用途</strong></p>
+<ul>
+<li>程序存储：存放 Bootloader、应用程序、常量等。</li>
+<li>参数保存：存放设备配置、校准参数、序列号等。</li>
+<li>固件升级：存放待升级固件，实现 IAP、OTA 等功能。</li>
+</ul>
+</li>
+<li>
+<p><strong>与 RAM 的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>Flash</th>
+<th>RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>掉电保存</td>
+<td>支持</td>
+<td>不支持</td>
+</tr>
+<tr>
+<td>数据读取</td>
+<td>直接寻址</td>
+<td>直接寻址</td>
+</tr>
+<tr>
+<td>数据写入</td>
+<td>存在擦写限制</td>
+<td>可直接修改</td>
+</tr>
+<tr>
+<td>写入速度</td>
+<td>较慢</td>
+<td>较快</td>
+</tr>
+<tr>
+<td>擦写寿命</td>
+<td>有限</td>
+<td>无 Flash 式擦写寿命限制</td>
+</tr>
+<tr>
+<td>主要用途</td>
+<td>程序、持久化数据</td>
+<td>程序运行时数据</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-2">Flash 的存储结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>STM32H757 内部 Flash 的基本参数</strong></p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>STM32H757XIH6</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>总容量</td>
+<td>2 MB</td>
+</tr>
+<tr>
+<td>Bank（存储体）</td>
+<td>2 个，每个 1 MB</td>
+</tr>
+<tr>
+<td>Sector（扇区）</td>
+<td>16 个，每个 128 KB</td>
+</tr>
+<tr>
+<td>Flash Word（闪存字）</td>
+<td>256 bit，即 32 字节</td>
+</tr>
+<tr>
+<td>最小擦除单位</td>
+<td>Sector（128 KB）</td>
+</tr>
+<tr>
+<td>标准编程单位</td>
+<td>Flash Word（32 字节）</td>
+</tr>
+<tr>
+<td>ECC 校验</td>
+<td>每 256 bit 数据对应 10 bit ECC</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>存储结构与地址映射</strong></p>
+<p><img data-no-lazy="" width="743" height="359" src="/media/programming-internal-flash-stm32h7/flash_bank_sectors.png" alt="STM32H757 片内 Flash 双存储区与扇区分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>双 Bank 机制</strong></p>
+<p>两个 Bank 具有相对独立的擦写机制，支持 Read While Write（RWW，边读边写）。</p>
+<p>例如，CPU 可以在 Bank 1 中执行程序，同时对 Bank 2 进行擦写。这种设计有利于实现固件在线升级。</p>
+</li>
+</ol>
+<h2 id="sec-3">Flash 的读、擦、写原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>读、擦、写操作</strong></p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>操作单位</th>
+<th>基本原理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read（读取）</td>
+<td>支持字节读取</td>
+<td>CPU 通过内存映射直接访问</td>
+</tr>
+<tr>
+<td>Erase（擦除）</td>
+<td>最小为 128 KB</td>
+<td>将存储位恢复为 1</td>
+</tr>
+<tr>
+<td>Program（编程）</td>
+<td>标准为 32 字节</td>
+<td>将需要修改的存储位由 1 变为 0</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>为什么需要先擦除再写入？</strong></p>
+<p>Flash 通过改变存储单元中的电荷状态来保存数据，其物理特性决定了编程只能将数据位由 1 变为 0，而从 0 恢复为 1 则需要执行擦除操作。</p>
+<p><img data-no-lazy="" width="745" height="192" src="/media/programming-internal-flash-stm32h7/flash_bit_transitions.png" alt="Flash 擦除和编程前后的位状态" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>已经擦除且尚未编程的区域可以直接写入，不需要再次擦除。</p>
+</li>
+<li>
+<p><strong>为什么不能像 RAM 一样修改单个字节？</strong></p>
+<p>因为 Flash 的擦除粒度远大于读取和编程粒度。</p>
+<p>例如，需要修改一个已写入的字节，同时保留所在扇区的其他数据，通常需要：</p>
+<p>读取并备份扇区数据 → 在 RAM 中修改数据 → 擦除目标扇区 → 将数据重新写回 Flash。</p>
+<p>此外，H757 的 Flash 带有 ECC 校验机制，即使数据位仍满足 1 → 0 的条件，也不应随意对同一个 Flash Word 重复编程。</p>
+</li>
+</ol>
+<h2 id="sec-4">Flash 编程流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>标准操作流程</strong></p>
+<p><img data-no-lazy="" width="748" height="248" src="/media/programming-internal-flash-stm32h7/flash_program_sequence.png" alt="Flash 解锁、擦除、编程和校验流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>HAL 库常用 API</strong></p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HAL_FLASH_Unlock()</code></td>
+<td>解锁 Flash 控制器</td>
+</tr>
+<tr>
+<td><code>HAL_FLASHEx_Erase()</code></td>
+<td>擦除指定扇区或 Bank</td>
+</tr>
+<tr>
+<td><code>HAL_FLASH_Program()</code></td>
+<td>编程写入数据</td>
+</tr>
+<tr>
+<td><code>HAL_FLASH_GetError()</code></td>
+<td>获取 Flash 操作错误信息</td>
+</tr>
+<tr>
+<td><code>HAL_FLASH_Lock()</code></td>
+<td>上锁 Flash 控制器</td>
+</tr>
+</tbody>
+</table>
+<p>读取 Flash 不需要专门的 HAL 接口，直接通过指针访问对应地址即可。</p>
+</li>
+<li>
+<p><strong>编程接口</strong></p>
+<pre><code class="language-c">HAL_FLASH_Program(
+    FLASH_TYPEPROGRAM_FLASHWORD,
+    FlashAddress,
+    DataAddress
+);
+</code></pre>
+<ul>
+<li><code>FlashAddress</code>：Flash 目标地址，必须满足 32 字节对齐。</li>
+<li><code>DataAddress</code>：待写入数据的源地址，至少准备好 32 字节有效缓冲区，并满足 32 bit 对齐。</li>
+</ul>
+<p>注意：第三个参数传入的是数据的地址，而不是数据本身。</p>
+</li>
+</ol>
+<h2 id="sec-5">Flash 的工程管理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>Flash 分区</strong></p>
+<p>实际开发中，需要根据功能对内部 Flash 进行逻辑分区，而不是将整个 Flash 都用于存放应用程序。</p>
+<table>
+<thead>
+<tr>
+<th>分区</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bootloader</td>
+<td>程序引导、固件升级</td>
+</tr>
+<tr>
+<td>Application</td>
+<td>应用程序及常量</td>
+</tr>
+<tr>
+<td>Parameter</td>
+<td>用户配置、校准参数</td>
+</tr>
+<tr>
+<td>Download / Backup</td>
+<td>待升级固件、备份固件</td>
+</tr>
+</tbody>
+</table>
+<p>分区通常通过链接脚本和固定地址进行管理。需要独立擦除的分区应当按扇区边界划分，避免擦除参数时破坏程序代码。</p>
+</li>
+<li>
+<p><strong>掉电保护</strong></p>
+<p>Flash 擦写过程中突然掉电，可能导致数据损坏。常用的保护措施包括：</p>
+<ul>
+<li>A/B 双备份：将数据保存在可独立擦除的两个区域。</li>
+<li>CRC 校验：判断数据是否完整。</li>
+<li>版本号与有效标志：判断哪一份数据是最新的有效数据。</li>
+</ul>
+<p>先写入并校验新数据，再将其标记为有效，避免直接覆盖唯一一份有效数据。有效标志也需要遵守 Flash Word 的编程限制。</p>
+</li>
+<li>
+<p><strong>擦写寿命</strong></p>
+<p>Flash 的擦写次数有限，因此不适合频繁修改的数据。</p>
+<p>实际开发中，可以采用 RAM 缓冲、批量写入、磨损均衡等方式延长使用寿命。对于频繁更新的数据，也可以考虑外部 EEPROM 或 FRAM。</p>
+</li>
+</ol>
+<h2 id="sec-6">STM32H7 Flash 的使用注意事项<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>Flash Latency（等待周期）</strong></p>
+<p>Flash 的访问速度有限。当系统提高运行频率时，需要根据供电电压等级和 Flash 接口时钟合理配置等待周期（Wait States，WS），否则可能出现指令读取错误、HardFault 等问题。</p>
+</li>
+<li>
+<p><strong>Cache 一致性</strong></p>
+<p>Cortex-M7 开启 Cache 后，Flash 擦写完成时，Cache 中可能仍保留旧数据。</p>
+<ul>
+<li>数据区：必要时对受影响的 D-Cache 区域执行 Invalidate，再读取校验。</li>
+<li>代码区：更新程序后，执行新代码前需要考虑 I-Cache 失效处理。</li>
+<li>参数区：也可以通过 MPU 将其配置为 Non-cacheable。</li>
+</ul>
+</li>
+<li>
+<p><strong>擦写期间的程序执行</strong></p>
+<p>同一个 Bank 正在擦写时，对该 Bank 的读取和取指可能被阻塞。</p>
+<p>解决方法：</p>
+<ul>
+<li>在另一个 Bank 中执行程序。</li>
+<li>将相关擦写代码及必要的依赖代码放入 RAM 中执行（<code>.RamFunc</code>）。</li>
+</ul>
+</li>
+<li>
+<p><strong>双核访问管理</strong></p>
+<p>STM32H757 的 M7 和 M4 内核共享内部 Flash。</p>
+<p>当两个内核可能同时操作同一 Flash 资源时，需要通过 HSEM 等机制进行访问协调，防止擦写冲突。不同 Bank 在硬件上支持并行操作，并非任何时候都只能由一个内核操作 Flash。</p>
+</li>
+</ol>
+<h2 id="sec-7">Option Bytes 与 Flash 保护<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>Option Bytes（选项字节）是内部 Flash 中专门用于保存芯片系统配置的非易失性区域，并非普通的用户数据存储区。</p>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RDP（Readout Protection）</td>
+<td>读出保护，防止固件被非法读取</td>
+</tr>
+<tr>
+<td>WRP（Write Protection）</td>
+<td>写保护，防止指定区域被误擦写</td>
+</tr>
+<tr>
+<td>PCROP</td>
+<td>专有代码读出保护</td>
+</tr>
+<tr>
+<td>BOR（Brown-out Reset）</td>
+<td>配置欠压复位阈值</td>
+</tr>
+<tr>
+<td>Bank Swap</td>
+<td>交换两个 Bank 的地址映射</td>
+</tr>
+</tbody>
+</table>
+<p>Option Bytes 通常在复位时加载，修改部分保护配置可能触发复位或 Flash 擦除，需要谨慎操作。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/running-code-ram/" class="link">Running code from RAM <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32h757xih6-boot-sequence/" class="link">STM32H757XIH6 boot sequence <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Flash 基础认识</a><a href="#sec-2" data-anchor="sec-2">Flash 的存储结构</a><a href="#sec-3" data-anchor="sec-3">Flash 的读、擦、写原理</a><a href="#sec-4" data-anchor="sec-4">Flash 编程流程</a><a href="#sec-5" data-anchor="sec-5">Flash 的工程管理</a><a href="#sec-6" data-anchor="sec-6">STM32H7 Flash 的使用注意事项</a><a href="#sec-7" data-anchor="sec-7">Option Bytes 与 Flash 保护</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,85 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scatter loading and memory partitions · Jace Lee</title><meta name="description" content="Read an SCT file and relate execution regions to flash and SRAM."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Scatter loading and memory partitions · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/scatter-loading-memory-partitions/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/scatter-loading-memory-partitions/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/scatter-loading-memory-partitions/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/scatter-loading-memory-partitions/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
+      <h1>Scatter loading and memory partitions</h1>
+      <div class="tags"><a href="/en/articles/?tag=SCT">SCT</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Read an SCT file and relate execution regions to flash and SRAM.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">分散加载简介</a><a href="#sec-2" data-anchor="sec-2">SCT 文件结构</a><a href="#sec-3" data-anchor="sec-3">Flash 与 SRAM 的执行速度</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">分散加载简介<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>分散加载（Scatter Loading）：通过链接器的 <code>.sct</code> 文件，指定程序中代码和数据在存储器中的存放位置及运行地址。</p>
+<ul>
+<li>文件格式：<code>.sct</code>（Scatter File），主要用于 ARM Keil MDK 工具链。</li>
+<li>核心作用：控制函数、常量、变量等在 Flash、SRAM 中的地址布局。</li>
+<li>典型应用：Bootloader/App 分区、函数搬运至 SRAM 执行、指定变量地址、优化内存分配。</li>
+<li>编译链接流程：<code>源文件（.c/.s）→ 目标文件（.o）→ 链接器（.sct）→ AXF(elf) → HEX/BIN</code></li>
+</ul>
+<h2 id="sec-2">SCT 文件结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>SCT 主要由两级区域构成：</p>
+<ol>
+<li>
+<p>加载域（Load Region，LR）：指定程序映像的加载地址及最大容量，通常位于 Flash。</p>
+</li>
+<li>
+<p>执行域（Execution Region，ER）：指定代码或数据运行时的地址及最大容量，可位于 Flash 或 SRAM。</p>
+<p>一个加载域可以包含多个执行域。</p>
+</li>
+<li>
+<p>基本结构</p>
+<pre><code class="language-text">LR_IROM1 0x08000000 0x00080000 {    ; 加载域：Flash 512KB
+
+    ER_IROM1 0x08000000 0x00080000 { ; 执行域：Flash
+        *.o (RESET, +First)
+        *(InRoot$$Sections)
+        .ANY (+RO)
+        .ANY (+XO)
+    }
+
+    RW_IRAM1 0x20000000 0x00020000 { ; 执行域：SRAM 128KB
+        .ANY (+RW +ZI)
+    }
+}
+</code></pre>
+</li>
+<li>
+<p>关键概念</p>
+</li>
+</ol>
+<ul>
+<li>LR（Load Region）：加载域，指定程序映像的存储地址。</li>
+<li>ER（Execution Region）：执行域，指定代码和数据的运行地址。</li>
+<li>RO：只读代码和数据，通常位于 Flash。</li>
+<li>XO：仅执行代码，通常位于 Flash。</li>
+<li>RW：已初始化的可读写数据，启动时从 Flash 复制到 SRAM。</li>
+<li>ZI：零初始化数据，启动时在 SRAM 中清零。</li>
+</ul>
+<ol>
+<li>关键语法</li>
+</ol>
+<ul>
+<li><code>0x08000000</code> / <code>0x20000000</code>：Flash / SRAM 起始地址。</li>
+<li><code>0x00080000</code> / <code>0x00020000</code>：区域大小（512 KB / 128 KB）。</li>
+<li><code>+First</code>：指定节优先放置。</li>
+<li><code>InRoot$$Sections</code>：必须放在根执行域的节。</li>
+<li><code>.ANY</code>：匹配尚未分配的输入节。</li>
+<li><code>;</code>：注释符号。</li>
+</ul>
+<h2 id="sec-3">Flash 与 SRAM 的执行速度<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ul>
+<li>Flash：STM32F411 配备 ART Accelerator，支持指令预取和分支缓存，加快指令执行。</li>
+<li>SRAM：可以直接执行代码，但执行速度不一定高于 Flash。</li>
+<li>影响因素：总线访问路径、Flash 等待周期、ART 缓存命中情况、指令跳转及测试方法。</li>
+</ul>
+<p>结论：SRAM 不一定比 Flash 执行得快，必须结合具体代码测试。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/comparing-function-execution-flash-sram/" class="link">Comparing function execution in flash and SRAM <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/sct-file-structure-selector-syntax/" class="link">SCT file structure and selector syntax <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">分散加载简介</a><a href="#sec-2" data-anchor="sec-2">SCT 文件结构</a><a href="#sec-3" data-anchor="sec-3">Flash 与 SRAM 的执行速度</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

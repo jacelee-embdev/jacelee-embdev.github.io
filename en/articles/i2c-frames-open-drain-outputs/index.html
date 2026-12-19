@@ -1,0 +1,99 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>I²C frames and open-drain outputs · Jace Lee</title><meta name="description" content="Relate the frame sequence to the electrical design of the bus."><meta name="referrer" content="no-referrer"><meta property="og:title" content="I²C frames and open-drain outputs · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/i2c-frames-open-drain-outputs/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/i2c-frames-open-drain-outputs/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/i2c-frames-open-drain-outputs/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/i2c-frames-open-drain-outputs/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>I²C frames and open-drain outputs</h1>
+      <div class="tags"><a href="/en/articles/?tag=I%C2%B2C">I²C</a><span class="minor">3 min read</span></div>
+      
+      <div class="note fallback"><p>Relate the frame sequence to the electrical design of the bus.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">IIC 通信帧</a><a href="#sec-2" data-anchor="sec-2">为什么IIC通信用开漏输出?</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">IIC 通信帧<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>通信帧组成</p>
+<p>一个完整的 IIC 通信过程，一般包括：<strong>起始信号,地址帧,应答位,数据帧,停止信号</strong></p>
+<p><img data-no-lazy="" width="1811" height="405" src="/media/i2c-frames-open-drain-outputs/i2c_frame.png" alt="I2C 完整通信帧" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>地址帧</p>
+<p>地址帧由 <strong>7 位地址 + 1 位读写位（R/W）</strong> 组成。<strong>R/W = 1</strong>：主机读从机。<strong>R/W = 0</strong>：主机写从机。</p>
+<p><img data-no-lazy="" width="1797" height="646" src="/media/i2c-frames-open-drain-outputs/i2c_byte.png" alt="I2C 字节与应答时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>应答位</p>
+<p>主机发送完地址帧后，从机要给出应答。</p>
+<p><strong>SDA 被拉低</strong>：表示 <strong>应答（ACK）</strong>。<strong>SDA 保持高电平</strong>：表示 <strong>无应答（NACK）</strong>。</p>
+</li>
+<li>
+<p>数据帧</p>
+<p>数据帧一般是 <strong>8 位数据</strong>，也就是 <strong>1 个字节</strong>。这个字节通常可以是：命令,寄存器地址,具体数据</p>
+</li>
+</ol>
+<h2 id="sec-2">为什么IIC通信用开漏输出?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>没有开漏输出，就没有线与；</p>
+<p>没有线与，就没有应答；</p>
+<p>没有线与，就没有多主仲裁；</p>
+<p><img data-no-lazy="" width="1509" height="1180" src="/media/i2c-frames-open-drain-outputs/gpio_open_drain.png" alt="GPIO 开漏输出连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ol>
+<li>
+<p>推挽输出与开漏输出</p>
+<p>推挽输出（Push-Pull）</p>
+<p>由 P-MOS 和 N-MOS 共同控制输出电平：</p>
+<ul>
+<li>输出高电平： P-MOS 导通，N-MOS 截止，引脚主动连接 VDD。</li>
+<li>输出低电平： P-MOS 截止，N-MOS 导通，引脚主动连接 GND。</li>
+</ul>
+<p><strong>问题</strong>： 当多个设备共用一条总线时，如果一个设备输出高电平，另一个输出低电平，就会形成电源到地的低阻抗通路，造成输出冲突，严重时可能损坏器件。</p>
+<p>开漏输出（Open-Drain）</p>
+<p>只通过 N-MOS 控制输出，引脚不能主动输出高电平：</p>
+<ul>
+<li>输出 0： N-MOS 导通，主动将总线拉低。</li>
+<li>输出 1： N-MOS 截止，引脚进入高阻态，由外部上拉电阻将总线拉高。</li>
+</ul>
+<p>因此，多个设备可以共同连接一条总线，通过主动拉低或释放总线进行通信，避免推挽输出之间的高低电平冲突。</p>
+</li>
+<li>
+<p>线与（Wired-AND）</p>
+<p>线与是开漏输出配合上拉电阻实现的硬件逻辑：只要任意设备拉低总线，总线就为低电平；只有所有设备都释放总线，总线才为高电平。</p>
+<p>这种机制使 I²C 总线上的多个设备能够安全地共享 SDA，并共同控制 SCL。</p>
+</li>
+<li>
+<p>为什么线与能够实现 ACK/NACK？</p>
+<p>I²C 每传输 8 bit 数据后，由接收方在第 9 个时钟周期产生应答。</p>
+<ol>
+<li>发送方释放 SDA，不再主动控制数据线。</li>
+<li>接收方通过 SDA 表示应答状态：主动拉低为 ACK，保持释放为 NACK。</li>
+<li>发送方在第 9 个 SCL 高电平期间读取 SDA，判断应答结果。</li>
+</ol>
+<p>关键在于：<strong>发送方释放 SDA 后，接收方才能安全地控制同一条数据线，而不会产生电平冲突</strong>。</p>
+</li>
+<li>
+<p>多主仲裁（Multi-Master Arbitration）</p>
+<p>当多个主机同时发起通信时，I²C 通过 SCL 时钟同步与 SDA 逐位仲裁，决定由哪个主机继续占用总线。</p>
+</li>
+<li>
+<p>SCL 时钟同步</p>
+<p>多个主机通过线与机制共同控制 SCL。当一个主机释放 SCL，而另一个仍将其拉低时，总线保持低电平。</p>
+<p>因此，同步后的 SCL 低电平周期由最长的低电平周期决定，高电平周期由最短的高电平周期决定。</p>
+</li>
+<li>
+<p>SDA 逐位仲裁</p>
+<p>多个主机在 SCL 高电平期间，将自己发送的数据与 SDA 实际电平比较：</p>
+<p>发送 1，读取到 0： 表明其他主机正在拉低 SDA，本主机仲裁失败，退出发送。</p>
+<p>发送 0，读取到 0： 数据一致，继续参与仲裁。</p>
+<p>发送数据始终一致： 仲裁继续，直到出现不同的数据位。</p>
+<p>例如，Master A 发送 <code>1</code>、Master B 发送 <code>0</code>，总线实际为 <code>0</code>，则 A 退出仲裁，B 继续发送。</p>
+<p><strong>仲裁的本质：0 优先于 1，逐位比较，失败者主动退出，获胜者的数据不会因仲裁而被破坏</strong>。 仲裁不是依靠谁先拉低 SCL，也不是通过人为设置不同的 START 保持时间来确定优先级。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/i2c-signals-bus-release/" class="link">I²C signals and bus release <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/software-i2c-bus-timing-q/" class="link">Software I²C and bus timing Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">IIC 通信帧</a><a href="#sec-2" data-anchor="sec-2">为什么IIC通信用开漏输出?</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

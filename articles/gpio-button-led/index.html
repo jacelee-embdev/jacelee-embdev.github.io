@@ -1,0 +1,208 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GPIO 输入输出与按键点灯 · Jace Lee</title><meta name="description" content="对比输入与输出模式，再用一个按键控制 LED。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="GPIO 输入输出与按键点灯 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/gpio-button-led/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/gpio-button-led/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/gpio-button-led/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/gpio-button-led/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>GPIO 输入输出与按键点灯</h1>
+      <div class="tags"><a href="/articles/?tag=GPIO">GPIO</a><a href="/articles/?tag=%E6%8C%89%E9%94%AE">按键</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">GPIO 的基本概念</a><a href="#sec-2" data-anchor="sec-2">GPIO 输入模式</a><a href="#sec-3" data-anchor="sec-3">GPIO 输出模式</a><a href="#sec-4" data-anchor="sec-4">GPIO 工作模式总结</a><a href="#sec-5" data-anchor="sec-5">实验：按键点灯</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">硬件原理</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">按键控制 LED 实验</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">参考结果</a></details>
+      <div class="reading"><h2 id="sec-1">GPIO 的基本概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>GPIO（General Purpose Input/Output），即<strong>通用输入输出接口</strong>，是 MCU 与外部电路交互最基础、最常用的外设之一。</p>
+<p>GPIO 主要具有三类功能：</p>
+<ul>
+<li><strong>输入：</strong> 读取外部引脚的高、低电平，如按键状态、传感器数字信号。</li>
+<li><strong>输出：</strong> 主动控制引脚输出高、低电平，如 LED、蜂鸣器、继电器控制。</li>
+<li><strong>功能复用：</strong> 将引脚交给片内外设使用，如 UART、SPI、I2C、PWM 等。</li>
+</ul>
+<p>GPIO 的工作模式决定引脚如何接收、输出信号，以及是否由片内外设控制。</p>
+<h2 id="sec-2">GPIO 输入模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>浮空输入</p>
+<p>引脚不配置内部上拉或下拉电阻，直接读取外部输入电平。</p>
+<ul>
+<li>有外部信号驱动时，可以正常读取高、低电平。</li>
+<li>无外部信号驱动时，引脚处于悬空状态，电平不确定，容易受到干扰。</li>
+</ul>
+<p><strong>关键点：</strong> 浮空输入本身不提供默认电平，需要外部电路保证信号稳定。</p>
+</li>
+<li>
+<p>上拉输入与下拉输入</p>
+<p>通过上拉或下拉电阻，为引脚提供一个确定的默认电平，避免悬空。</p>
+<p>上下拉电阻的作用是<strong>在没有外部有效驱动时稳定引脚电平</strong>，而不是强制引脚始终保持高电平或低电平。</p>
+</li>
+<li>
+<p>模拟模式</p>
+<p>数字输入只判断高、低电平，而模拟模式允许引脚接入连续变化的模拟电压信号。</p>
+<ul>
+<li>常用于 ADC 模拟信号采样。</li>
+<li>配置为模拟模式后，数字输入输出相关电路通常会被关闭，以降低功耗及数字噪声干扰。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-3">GPIO 输出模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>推挽输出（Push-Pull）</p>
+<p>推挽输出可以<strong>主动驱动高电平，也可以主动驱动低电平</strong>。</p>
+<ul>
+<li>输出 1：通过内部上拉侧晶体管驱动高电平。</li>
+<li>输出 0：通过内部下拉侧晶体管驱动低电平。</li>
+<li>常用于 LED 控制等普通数字输出场景。</li>
+</ul>
+</li>
+<li>
+<p>开漏输出（Open-Drain）</p>
+<p>开漏输出只能主动拉低引脚，不能主动驱动高电平。</p>
+<ul>
+<li>输出 0：内部下拉晶体管导通，将引脚拉至低电平。</li>
+<li>输出 1：内部晶体管关闭，引脚处于高阻态。</li>
+<li>需要上拉电阻才能在释放引脚后形成稳定的高电平。</li>
+</ul>
+<p>开漏输出常用于 I2C、SMBus、单总线等通信场景。</p>
+<p><strong>推挽与开漏的核心区别：</strong> 推挽能够主动驱动高、低电平；开漏只能主动拉低，释放后依靠上拉电阻形成高电平。</p>
+</li>
+<li>
+<p>GPIO 复用模式</p>
+<p>复用模式下，引脚不再由普通 GPIO 输出控制逻辑直接控制，而是交给芯片内部的其他外设控制。</p>
+<ol>
+<li>
+<p>复用推挽输出</p>
+<p>引脚由片内外设控制，底层仍采用推挽输出结构，可以主动驱动高、低电平。</p>
+<p>常见应用：USART、SPI、PWM 等外设的输出信号。</p>
+</li>
+<li>
+<p>复用开漏输出</p>
+<p>引脚由片内外设控制，底层采用开漏输出结构，只能主动拉低或释放引脚。</p>
+<p>常见应用：I2C 等需要开漏信号的通信接口。</p>
+</li>
+</ol>
+</li>
+</ol>
+<h2 id="sec-4">GPIO 工作模式总结<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>GPIO 常见的八种配置形式可以归纳为四种输入模式与四种输出模式。</p>
+<table>
+<thead>
+<tr>
+<th><strong>分类</strong></th>
+<th><strong>工作模式</strong></th>
+<th><strong>核心特点</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td>浮空输入</td>
+<td>不提供默认电平</td>
+</tr>
+<tr>
+<td>输入</td>
+<td>上拉输入</td>
+<td>默认高电平</td>
+</tr>
+<tr>
+<td>输入</td>
+<td>下拉输入</td>
+<td>默认低电平</td>
+</tr>
+<tr>
+<td>输入</td>
+<td>模拟模式</td>
+<td>接入模拟信号</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>推挽输出</td>
+<td>主动驱动高、低电平</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>开漏输出</td>
+<td>主动拉低，释放为高阻态</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>复用推挽</td>
+<td>片内外设控制，推挽驱动</td>
+</tr>
+<tr>
+<td>输出</td>
+<td>复用开漏</td>
+<td>片内外设控制，开漏驱动</td>
+</tr>
+</tbody>
+</table>
+<p>实际配置 GPIO 时，需要区分三个维度：<strong>引脚用途（输入、输出、复用或模拟）、电平配置（上下拉）、输出驱动方式（推挽或开漏）</strong>。</p>
+<p>这三者共同决定 GPIO 的实际工作行为。</p>
+<h2 id="sec-5">实验：按键点灯<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/h757-gpio/">STM32H757 按键点灯</a></h3><p class="minor">读取按键输入，观察 LED 输出的变化。</p></div><div class="targets link"><a href="/labs/h757-gpio/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/003_Key_Control_LED" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h3 id="sec-5-1">硬件原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>STM32H757XIH6 开发板的 LED 和按键引脚分配如下：</p>
+<table>
+<thead>
+<tr>
+<th><strong>GPIO</strong></th>
+<th><strong>对应功能</strong></th>
+<th><strong>有效电平</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PA3</td>
+<td>LED0（绿色）</td>
+<td>低电平</td>
+</tr>
+<tr>
+<td>PB1</td>
+<td>LED1（蓝色）</td>
+<td>低电平</td>
+</tr>
+<tr>
+<td>PA8</td>
+<td>KEY0（按键）</td>
+<td>高电平</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>LED：</strong> GPIO 输出低电平时点亮，输出高电平时熄灭。</li>
+<li><strong>KEY0：</strong> 按下时通过 R28（10kΩ）连接到 3.3V，PA8 读取高电平；松开时通过内部下拉电阻保持低电平。</li>
+</ul>
+<h3 id="sec-5-2">按键控制 LED 实验<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>GPIO 配置</p>
+<ul>
+<li><strong>PA3、PB1：</strong> 推挽输出、无上下拉、低速，初始高电平。</li>
+<li><strong>PA8：</strong> 输入模式、内部下拉。</li>
+<li><strong>内核分配：</strong> 以上 GPIO 均分配给 Cortex-M7。</li>
+</ul>
+</li>
+<li>
+<p>按键检测与 LED 控制</p>
+<pre><code class="language-c"><span class="hljs-keyword">if</span>( GPIO_PIN_SET== HAL_GPIO_ReadPin(KEY0_GPIO_Port,KEY0_Pin))
+    {
+      HAL_Delay(<span class="hljs-number">25</span>);
+      HAL_GPIO_TogglePin(LED1_Blue_GPIO_Port,LED1_Blue_Pin);
+      HAL_GPIO_TogglePin(LED0_Greens_GPIO_Port,LED0_Greens_Pin);
+      <span class="hljs-built_in">printf</span>(<span class="hljs-string">"[CM7] System Running...\r\n"</span>); 
+    }
+</code></pre>
+</li>
+</ol>
+<h3 id="sec-5-3">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/003_Key_Control_LED" target="_blank" rel="noopener noreferrer">003_Key_Control_LED</a></p>
+<p>CM7 轮询 KEY0，按住时反复翻转绿灯和蓝灯，并通过 USART1 输出日志。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32h757-dual-core/" class="link">STM32H757XIH6 双核单片机介绍 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/interrupt-priorities-external-interrupts/" class="link">中断 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">GPIO 的基本概念</a><a href="#sec-2" data-anchor="sec-2">GPIO 输入模式</a><a href="#sec-3" data-anchor="sec-3">GPIO 输出模式</a><a href="#sec-4" data-anchor="sec-4">GPIO 工作模式总结</a><a href="#sec-5" data-anchor="sec-5">实验：按键点灯</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">硬件原理</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">按键控制 LED 实验</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">参考结果</a><b>实验工程</b><a href="/labs/h757-gpio/">STM32H757 按键点灯</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,101 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hardware and software architecture for button control · Jace Lee</title><meta name="description" content="Map the control requirements to hardware and software components."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Hardware and software architecture for button control · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/hardware-software-architecture-button-control/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/hardware-software-architecture-button-control/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/hardware-software-architecture-button-control/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/hardware-software-architecture-button-control/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
+      <h1>Hardware and software architecture for button control</h1>
+      <div class="tags"><a href="/en/articles/?tag=C%20%26%20architecture">C &amp; architecture</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Map the control requirements to hardware and software components.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">架构设计</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">硬件架构</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">软件架构</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">架构设计<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">硬件架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>开发板：WeAct STM32F411CEU6 开发板。</li>
+<li>按键输入：Key1 为 PA0，Key2 为 PA1，均采用上拉输入。</li>
+<li>LED 输出：PC13，低电平点亮，上电初始化为点亮状态。</li>
+<li>调试接口：USART1，115200，8N1，TX 为 PA9，RX 为 PA10。</li>
+</ol>
+<h3 id="sec-1-2">软件架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>使用 FreeRTOS 操作系统和 HAL 库进行软件开发。</li>
+<li>按键采用 GPIO 外部中断，通过下降沿检测按下，通过上升沿检测释放。</li>
+<li>软件由外部中断处理和三个 RTOS 线程组成：
+<ul>
+<li>HAL_GPIO_EXTI_Callback()：记录按键边沿和 Tick 时间。</li>
+<li>key_task：处理按键事件并识别短按、长按。</li>
+<li>defaultTask：将 Key1 识别结果转换为 LED 命令。</li>
+<li>led_Task：执行 LED 翻转或闪烁命令。</li>
+</ul>
+</li>
+<li>任务优先级：led_Task（High）＞ defaultTask（Normal）＞ key_task（Low）。</li>
+<li>key_task 使用队列阻塞等待；led_Task 闪烁时使用 vTaskDelay()。</li>
+</ol>
+<h4 id="sec-1-2-1">队列设计<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<ol>
+<li>s_key_edge_queue
+<ul>
+<li>数据流向：外部中断 → key_task</li>
+<li>数据类型：key_press_event_t</li>
+<li>数据内容：按键编号、边沿类型、Tick 时间</li>
+<li>队列长度：10</li>
+</ul>
+</li>
+<li>g_key_queue
+<ul>
+<li>数据流向：key_task → defaultTask</li>
+<li>数据类型：key_event_t</li>
+<li>数据内容：Key1 的短按或长按结果</li>
+<li>队列长度：10</li>
+</ul>
+</li>
+<li>g_led_queue
+<ul>
+<li>数据流向：defaultTask → led_Task</li>
+<li>数据类型：led_command_t</li>
+<li>数据内容：LED 翻转或闪烁命令</li>
+<li>队列长度：10</li>
+</ul>
+</li>
+</ol>
+<h4 id="sec-1-2-2">软件架构关系<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<pre><code class="language-text">Key1 PA0 / Key2 PA1
+↓
+EXTI0_IRQHandler / EXTI1_IRQHandler
+↓
+HAL_GPIO_EXTI_Callback
+↓
+s_key_edge_queue
+↓
+key_task
+├─ Key1 → g_key_queue → defaultTask → g_led_queue → led_Task → PC13 LED
+└─ Key2 → USART1 日志
+</code></pre>
+<hr>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/010_FreeRTOS_Button_EXTI_V2" target="_blank" rel="noopener noreferrer">010_FreeRTOS_Button_EXTI_V2</a></td>
+<td>初始化任务与按键事件队列</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/010_FreeRTOS_Button_EXTI_V2/Core/Src/freertos.c#L77" title="MX_FREERTOS_Init" target="_blank" rel="noopener noreferrer">freertos.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/010_FreeRTOS_Button_EXTI_V2/BSP/key/src/bsp_key.c#L57" title="key_init" target="_blank" rel="noopener noreferrer">bsp_key.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/button-isr-v2/">Button interrupts V2</a></h3><p class="minor">Separate edge detection, button recognition and LED control.</p></div><div class="targets link"><a href="/en/labs/button-isr-v2/">Notes 4</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/010_FreeRTOS_Button_EXTI_V2" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/designing-button-interrupts-tasks/" class="link">Designing button interrupts and tasks <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/c-structure-alignment-q/" class="link">C structure alignment Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">架构设计</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">硬件架构</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">软件架构</a><b>Labs</b><a href="/en/labs/button-isr-v2/">Button interrupts V2</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

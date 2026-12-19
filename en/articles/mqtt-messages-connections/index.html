@@ -1,0 +1,261 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MQTT messages and connections · Jace Lee</title><meta name="description" content="Explore QoS, keep-alive traffic and last wills with OneNET connection examples."><meta name="referrer" content="no-referrer"><meta property="og:title" content="MQTT messages and connections · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/mqtt-messages-connections/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/mqtt-messages-connections/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/mqtt-messages-connections/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/mqtt-messages-connections/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>MQTT messages and connections</h1>
+      <div class="tags"><a href="/en/articles/?tag=MQTT">MQTT</a><span class="minor">7 min read</span></div>
+      
+      <div class="note fallback"><p>Explore QoS, keep-alive traffic and last wills with OneNET connection examples.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">MQTT 简介</a><a href="#sec-2" data-anchor="sec-2">MQTT 报文</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">报文结构</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">固定报头</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">可变报头</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">有效载荷</a><a href="#sec-3" data-anchor="sec-3">QoS 服务质量</a><a href="#sec-4" data-anchor="sec-4">MQTT 心跳机制</a><a href="#sec-5" data-anchor="sec-5">MQTT 遗嘱</a><a href="#mqtt-connect" data-anchor="mqtt-connect">报文案例 · OneNET 配置与连接</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">OneNET 配置</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">CONNECT 报文</a><a href="#sec-6-3" class="subheading" data-anchor="sec-6-3">CONNACK 报文</a><a href="#mqtt-publish" data-anchor="mqtt-publish">报文案例 · 订阅、发布与心跳</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">SUBSCRIBE 报文</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">SUBACK 报文</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">UNSUBSCRIBE 报文</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">UNSUBACK 报文</a><a href="#sec-7-5" class="subheading" data-anchor="sec-7-5">PUBLISH 报文</a><a href="#sec-7-6" class="subheading" data-anchor="sec-7-6">PINGREQ 与 PINGRESP</a></details>
+      <div class="reading" lang="zh-CN"><p><a href="/media/mqtt-messages-connections/mqtt_principles_and_examples.pdf" target="_blank" rel="noopener">MQTT 原理及案例（PDF）</a></p>
+<p><a href="/media/mqtt-messages-connections/mqtt_protocol_chinese.pdf" target="_blank" rel="noopener">MQTT 协议中文原版（PDF）</a></p>
+<h2 id="sec-1">MQTT 简介<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>MQTT（Message Queuing Telemetry Transport，消息队列遥测传输）协议是基于TCP/IP 协议栈构建的异步通信消息协议，是一种<strong>轻量级</strong>的、<strong>客户端服务端架构</strong>的、<strong>发布/订阅模式</strong>的消息传输协议。</p>
+<p>在 MQTT协议通讯中，最重要的两个角色是服务端和客户端。客户端向一「主题」「发布」消息，服务端处理并推送给「订阅」了该「主题」的其他客户端。</p>
+<p><img data-no-lazy="" width="758" height="483" src="/media/mqtt-messages-connections/mqtt_publish_subscribe_analogy.png" alt="用短视频平台说明 MQTT 发布与订阅" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">MQTT 报文<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-2-1">报文结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p><strong>固定报头</strong>,所有MQTT报文都有.</p>
+</li>
+<li>
+<p><strong>可变报头</strong>,部分MQTT报文有.</p>
+</li>
+<li>
+<p><strong>有效载荷/消息体</strong>,部分MQTT报文有.</p>
+</li>
+</ol>
+<p><img data-no-lazy="" width="1551" height="713" src="/media/mqtt-messages-connections/mqtt_packet_structure.png" alt="MQTT 固定报头、可变报头与有效载荷" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-2-2">固定报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" width="1084" height="192" src="/media/mqtt-messages-connections/mqtt_fixed_header.png" alt="MQTT 固定报头字段布局" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-2-2-1">消息类型<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<ol>
+<li>
+<p>byte 1的高四位(7-4),表示报文类型,有2^4=16种</p>
+<p><img data-no-lazy="" width="605" height="902" src="/media/mqtt-messages-connections/mqtt_control_packet_types.png" alt="MQTT 控制报文类型、编号与用途" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h4 id="sec-2-2-2">标志位<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>byte 1的低四位(3-0),表示MQTT的报文的分组类标识</p>
+<ul>
+<li>
+<p>DUP:发布消息的副本</p>
+</li>
+<li>
+<p>QoS:发布消息的服务质量</p>
+</li>
+<li>
+<p>RETAIN:发布保留标识</p>
+</li>
+</ul>
+<p><img data-no-lazy="" width="618" height="796" src="/media/mqtt-messages-connections/mqtt_packet_flags.png" alt="MQTT 各类控制报文的固定报头标志位" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-2-2-3">剩余长度<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p>此处笔记未记录，仅保留目录。</p>
+<h3 id="sec-2-3">可变报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>此处笔记未记录，仅保留目录。</p>
+<h3 id="sec-2-4">有效载荷<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>此处笔记未记录，仅保留目录。</p>
+<h2 id="sec-3">QoS 服务质量<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ul>
+<li>
+<p>QoS = 0：最多发一次</p>
+</li>
+<li>
+<p>QoS = 1：最少发一次</p>
+</li>
+<li>
+<p>QoS = 2：保证收一次</p>
+</li>
+</ul>
+<h2 id="sec-4">MQTT 心跳机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" width="1174" height="261" src="/media/mqtt-messages-connections/mqtt_keep_alive.png" alt="MQTT 客户端与服务端的心跳报文交互" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-5">MQTT 遗嘱<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>此处笔记未记录，仅保留目录。</p>
+
+<h2 id="mqtt-connect">报文案例 · OneNET 配置与连接<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/onenet-mqtt/">MQTT telemetry with OneNET</a></h3><p class="minor">Inspect connection, subscription, telemetry and keepalive messages.</p></div><div class="targets link"><a href="/en/labs/onenet-mqtt/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/59_OneNET_Temp_Humidity" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-6-1">OneNET 配置<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>此处笔记未记录，仅保留目录。</p>
+<h3 id="sec-6-2">CONNECT 报文<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><strong>固定报头+可变报头</strong>(协议名+协议级别+连接标志+保持连接)<strong>+有效载荷</strong></p>
+<h4 id="sec-6-2-1">固定报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1193" height="631" src="/media/mqtt-messages-connections/mqtt_connect_fixed_header.png" alt="CONNECT 固定报头与报文类型编码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-6-2-2">可变报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<ol>
+<li>
+<p><strong>协议名</strong></p>
+<p><img data-no-lazy="" width="1114" height="406" src="/media/mqtt-messages-connections/mqtt_connect_protocol_name.png" alt="CONNECT 协议名与长度编码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>协议级别</strong></p>
+<p><img data-no-lazy="" width="1153" height="311" src="/media/mqtt-messages-connections/mqtt_connect_protocol_level.png" alt="CONNECT 协议级别字段" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>连接标志</strong></p>
+<p><img data-no-lazy="" width="1103" height="300" src="/media/mqtt-messages-connections/mqtt_connect_flags.png" alt="CONNECT 连接标志位含义" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>保持连接</strong></p>
+<p><img data-no-lazy="" width="1158" height="745" src="/media/mqtt-messages-connections/mqtt_connect_keep_alive.png" alt="CONNECT 保持连接时间的编码示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h4 id="sec-6-2-3">有效载荷<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<blockquote>
+<p>示例已隐藏认证令牌，报文长度保留原稿数值。</p>
+</blockquote>
+<p><code>[(长度)设备ID+(长度)产品ID+(长度)token]</code></p>
+<p><strong>草稿</strong></p>
+<p>固定报头:10 xx</p>
+<p>可变报头:00 04 4D 51 54 54 04 C2 00 64</p>
+<p>设备ID:00 09 76 69 62 72 61 74 65 30 31</p>
+<p>产品ID:00 0A 39 50 37 47 32 47 36 4B 6B 77</p>
+<p>token:00 86 [认证令牌已隐藏]</p>
+<p>剩余长度未计算</p>
+<pre><code class="language-text">00 04 4D 51 54 54 04 C2 00 64 00 09 76 69 62 72 61 74 65 30 31 00 0A 39 50 37 47 32 47 36 4B 6B 77 00 86 [认证令牌已隐藏]
+</code></pre>
+<p>剩余长度已计算（A9 01，原始示例的长度）</p>
+<pre><code class="language-text">10 A9 01 00 04 4D 51 54 54 04 C2 00 64 00 09 76 69 62 72 61 74 65 30 31 00 0A 39 50 37 47 32 47 36 4B 6B 77 00 86 [认证令牌已隐藏]
+</code></pre>
+<h3 id="sec-6-3">CONNACK 报文<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-6-3-1">固定报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1143" height="438" src="/media/mqtt-messages-connections/mqtt_connack_fixed_header.png" alt="CONNACK 固定报头结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-6-3-2">可变报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1228" height="949" src="/media/mqtt-messages-connections/mqtt_connack_return_codes.png" alt="CONNACK 会话标志与连接返回码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="mqtt-publish">报文案例 · 订阅、发布与心跳<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/onenet-mqtt/">MQTT telemetry with OneNET</a></h3><p class="minor">Inspect connection, subscription, telemetry and keepalive messages.</p></div><div class="targets link"><a href="/en/labs/onenet-mqtt/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/59_OneNET_Temp_Humidity" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-7-1">SUBSCRIBE 报文<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>固定报头 + 可变报头 + 有效载荷</p>
+<h4 id="sec-7-1-1">固定报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1123" height="281" src="/media/mqtt-messages-connections/mqtt_subscribe_fixed_header.png" alt="SUBSCRIBE 固定报头结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-7-1-2">可变报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1113" height="375" src="/media/mqtt-messages-connections/mqtt_subscribe_packet_id.png" alt="SUBSCRIBE 报文标识符编码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-7-1-3">有效载荷<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1144" height="593" src="/media/mqtt-messages-connections/mqtt_subscribe_payload.png" alt="SUBSCRIBE 主题过滤器与请求的服务质量等级" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>ASCII：<code>$sys/9P7G2G6Kkw/vibrate01/thing/property/set</code></p>
+<p>HEX:<code>24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 73 65 74</code></p>
+<p>组装:固定报头+可变报头+(有效载荷长度)有效载荷+QoS(00)</p>
+<ul>
+<li>
+<p>固定报头:82 xx</p>
+</li>
+<li>
+<p>可变报头:00 0A</p>
+</li>
+<li>
+<p>有效载荷:<code>00 2C 24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 73 65 74 00</code></p>
+</li>
+<li>
+<p>成品:<code>82 31 00 0A 00 2C 24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 73 65 74 00</code></p>
+</li>
+</ul>
+<p>草稿:<code>00 0A 00 2C 24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 73 65 74 00</code></p>
+<h3 id="sec-7-2">SUBACK 报文<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-7-2-1">固定报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1107" height="224" src="/media/mqtt-messages-connections/mqtt_suback_fixed_header.png" alt="SUBACK 固定报头结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-7-2-2">可变报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1148" height="337" src="/media/mqtt-messages-connections/mqtt_suback_packet_id.png" alt="SUBACK 报文标识符与订阅请求的对应关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-7-2-3">有效载荷<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1155" height="700" src="/media/mqtt-messages-connections/mqtt_suback_return_codes.png" alt="SUBACK 订阅返回码与服务质量等级" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-7-3">UNSUBSCRIBE 报文<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-7-3-1">固定报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1123" height="84" src="/media/mqtt-messages-connections/mqtt_unsubscribe_header_encoding.png" alt="UNSUBSCRIBE 固定报头的类型和标志位编码说明" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="766" height="136" src="/media/mqtt-messages-connections/mqtt_unsubscribe_fixed_header.png" alt="UNSUBSCRIBE 固定报头位布局" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-7-3-2">可变报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1118" height="231" src="/media/mqtt-messages-connections/mqtt_unsubscribe_packet_id.png" alt="UNSUBSCRIBE 报文标识符编码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-7-3-3">有效载荷<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1101" height="389" src="/media/mqtt-messages-connections/mqtt_unsubscribe_payload.png" alt="UNSUBSCRIBE 有效载荷中的主题过滤器" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>ASCII：<code>$sys/9P7G2G6Kkw/vibrate01/thing/property/set</code></p>
+<p>HEX:<code>24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 73 65 74</code></p>
+<ul>
+<li>
+<p>固定报头:A2 xx</p>
+</li>
+<li>
+<p>可变报头:00 0B</p>
+</li>
+<li>
+<p>有效载荷:<code>00 2C 24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 73 65 74</code></p>
+</li>
+<li>
+<p>成品:<code>A2 30 00 0B 00 2C 24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 73 65 74</code></p>
+</li>
+</ul>
+<h3 id="sec-7-4">UNSUBACK 报文<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-7-4-1">固定报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1127" height="411" src="/media/mqtt-messages-connections/mqtt_unsuback_fixed_header.png" alt="UNSUBACK 固定报头与剩余长度" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-7-4-2">可变报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1115" height="317" src="/media/mqtt-messages-connections/mqtt_unsuback_packet_id.png" alt="UNSUBACK 报文标识符与取消订阅请求的对应关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-7-5">PUBLISH 报文<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h4 id="sec-7-5-1">固定报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1250" height="751" src="/media/mqtt-messages-connections/mqtt_publish_fixed_header.png" alt="PUBLISH 固定报头中的 DUP、QoS 和保留标志" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-7-5-2">可变报头<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<p><img data-no-lazy="" width="1202" height="931" src="/media/mqtt-messages-connections/mqtt_publish_variable_header.png" alt="PUBLISH 可变报头中的主题名与报文标识符" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h4 id="sec-7-5-3">有效载荷<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<ul>
+<li>
+<p>组装</p>
+</li>
+<li>
+<p>固定报头:30 xx</p>
+</li>
+<li>
+<p>可变报头:</p>
+<ul>
+<li>
+<p>ASCII：<code>$sys/9P7G2G6Kkw/vibrate01/thing/property/post</code></p>
+</li>
+<li>
+<p>HEX:<code>24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 70 6F 73 74</code></p>
+</li>
+<li>
+<p><code>00 2D 24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 70 6F 73 74</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p>有效载荷</p>
+<ul>
+<li>
+<p>ASCII：<code>{"id":"12523","version":"1.0","params":{"receive":{"vibrate_value":"6666"}}}</code></p>
+</li>
+<li>
+<p>HEX:<code>7B 22 69 64 22 3A 22 31 32 35 32 33 22 2C 22 76 65 72 73 69 6F 6E 22 3A 22 31 2E 30 22 2C 22 70 61 72 61 6D 73 22 3A 7B 22 72 65 63 65 69 76 65 22 3A 7B 22 76 69 62 72 61 74 65 5F 76 61 6C 75 65 22 3A 22 36 36 36 36 22 7D 7D 7D</code></p>
+</li>
+</ul>
+</li>
+<li>
+<p>组装（原稿已划去）</p>
+<pre><code class="language-text">30 7B 00 2D 24 73 79 73 2F 39 50 37 47 32 47 36 4B 6B 77 2F 76 69 62 72 61 74 65 30 31 2F 74 68 69 6E 67 2F 70 72 6F 70 65 72 74 79 2F 70 6F 73 74 7B 22 69 64 22 3A 22 31 32 35 32 33 22 2C 22 76 65 72 73 69 6F 6E 22 3A 22 31 2E 30 22 2C 22 70 61 72 61 6D 73 22 3A 7B 22 72 65 63 65 69 76 65 22 3A 7B 22 76 69 62 72 61 74 65 5F 76 61 6C 75 65 22 3A 22 36 36 36 36 22 7D 7D 7D
+</code></pre>
+</li>
+</ul>
+<h3 id="sec-7-6">PINGREQ 与 PINGRESP<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>此处笔记未记录，仅保留目录。</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/59_OneNET_Temp_Humidity" target="_blank" rel="noopener noreferrer">59_OneNET_Temp_Humidity</a></td>
+<td>组装 OneNET 连接报文，查看订阅、属性发布与心跳处理</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/59_OneNET_Temp_Humidity/Users/main.c#L9" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/59_OneNET_Temp_Humidity/Drivers/BSP/onenet/onenet.c#L88" title="mqtt_connect" target="_blank" rel="noopener noreferrer">onenet.c · 连接</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/59_OneNET_Temp_Humidity/Drivers/BSP/onenet/onenet.c#L242" title="mqtt_publish_data" target="_blank" rel="noopener noreferrer">onenet.c · 发布</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/59_OneNET_Temp_Humidity/Drivers/BSP/esp8266/esp8266.c#L300" title="esp8266_send_data" target="_blank" rel="noopener noreferrer">esp8266.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/59_OneNET_Temp_Humidity/Drivers/BSP/dht11/dht11.c#L74" title="dht11_read_data" target="_blank" rel="noopener noreferrer">dht11.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/59_OneNET_Temp_Humidity/Drivers/SYSTEM/uart1/uart1.c#L47" title="HAL_UART_MspInit" target="_blank" rel="noopener noreferrer">uart1.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/can-protocol-stm32-controller/" class="link">The CAN protocol and STM32 controller <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/spi-protocol/" class="link">The SPI protocol <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">MQTT 简介</a><a href="#sec-2" data-anchor="sec-2">MQTT 报文</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">报文结构</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">固定报头</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">可变报头</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">有效载荷</a><a href="#sec-3" data-anchor="sec-3">QoS 服务质量</a><a href="#sec-4" data-anchor="sec-4">MQTT 心跳机制</a><a href="#sec-5" data-anchor="sec-5">MQTT 遗嘱</a><a href="#mqtt-connect" data-anchor="mqtt-connect">报文案例 · OneNET 配置与连接</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">OneNET 配置</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">CONNECT 报文</a><a href="#sec-6-3" class="subheading" data-anchor="sec-6-3">CONNACK 报文</a><a href="#mqtt-publish" data-anchor="mqtt-publish">报文案例 · 订阅、发布与心跳</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">SUBSCRIBE 报文</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">SUBACK 报文</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">UNSUBSCRIBE 报文</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">UNSUBACK 报文</a><a href="#sec-7-5" class="subheading" data-anchor="sec-7-5">PUBLISH 报文</a><a href="#sec-7-6" class="subheading" data-anchor="sec-7-6">PINGREQ 与 PINGRESP</a><b>Labs</b><a href="/en/labs/onenet-mqtt/">MQTT telemetry with OneNET</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

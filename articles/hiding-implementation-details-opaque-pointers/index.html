@@ -1,0 +1,227 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>用不透明指针隐藏实现细节 · Jace Lee</title><meta name="description" content="在公共接口中只提供句柄，将对象布局留在实现文件中。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="用不透明指针隐藏实现细节 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/hiding-implementation-details-opaque-pointers/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/hiding-implementation-details-opaque-pointers/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/hiding-implementation-details-opaque-pointers/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/hiding-implementation-details-opaque-pointers/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>用不透明指针隐藏实现细节</h1>
+      <div class="tags"><a href="/articles/?tag=%E6%8C%87%E9%92%88">指针</a><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E5%AF%B9%E8%B1%A1%E5%B0%81%E8%A3%85">对象封装</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">不透明指针隐藏实现细节</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">不透明指针的基本思想</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">不透明指针的实现原理</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">实例：银行账户模块</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">对象生命周期与封装特点</a></details>
+      <div class="reading"><h2 id="sec-1">不透明指针隐藏实现细节<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">不透明指针的基本思想<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><strong>不透明指针（Opaque Pointer）</strong> 是一种隐藏结构体内部实现的封装方式。通过将结构体的声明与定义分离，使外部只能通过公开接口操作对象，而无法直接访问其内部成员。</p>
+<p>传统写法将完整结构体定义在头文件中，外部可以随意修改成员。使用不透明指针后，外部只能获取对象指针，并通过提供的函数进行操作。</p>
+<h3 id="sec-1-2">不透明指针的实现原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>头文件：前向声明</p>
+<pre><code class="language-c"><span class="hljs-comment">// door.h</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">Door</span> <span class="hljs-title">Door</span>;</span>
+
+Door* <span class="hljs-title function_">door_create</span><span class="hljs-params">(<span class="hljs-type">int</span> password)</span>;
+<span class="hljs-type">bool</span> <span class="hljs-title function_">door_open</span><span class="hljs-params">(Door* d, <span class="hljs-type">int</span> password)</span>;
+<span class="hljs-type">void</span> <span class="hljs-title function_">door_destroy</span><span class="hljs-params">(Door* d)</span>;
+</code></pre>
+<p><code>typedef struct Door Door;</code> 只声明了结构体类型，没有提供成员信息，因此 <code>Door</code> 在此处属于<strong>不完整类型（Incomplete Type）</strong>。</p>
+<p>外部可以声明 <code>Door*</code> 指针、传递对象地址，但不能直接访问成员，也不能对 <code>Door</code> 使用 <code>sizeof</code>。</p>
+</li>
+<li>
+<p>源文件：完整定义</p>
+<pre><code class="language-c"><span class="hljs-comment">// door.c</span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"door.h"</span></span>
+
+<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">Door</span> {</span>
+    <span class="hljs-type">int</span> password;
+    <span class="hljs-type">int</span> open_count;
+    <span class="hljs-type">bool</span> is_locked;
+};
+</code></pre>
+<p>完整的结构体定义只存在于 <code>.c</code> 文件中，因此其内部函数可以访问成员，而其他只包含头文件的源文件无法访问这些成员。</p>
+<p>原理： 编译器只需要知道指针类型，就能声明和传递指针；但要访问成员或计算结构体大小，必须知道结构体的完整定义。</p>
+</li>
+</ol>
+<h3 id="sec-1-3">实例：银行账户模块<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>接口声明（bank_account.h）</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">ifndef</span> __BANK_ACCOUNT_H__</span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> __BANK_ACCOUNT_H__</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdbool.h&gt;</span></span>
+
+<span class="hljs-comment">// 前向声明</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">BankAccount</span> <span class="hljs-title">BankAccount</span>;</span>
+
+<span class="hljs-comment">// 创建账户</span>
+BankAccount* <span class="hljs-title function_">account_create</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">char</span>* owner_name)</span>;
+
+<span class="hljs-comment">// 账户操作</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">account_deposit</span><span class="hljs-params">(BankAccount* account, <span class="hljs-type">double</span> amount)</span>;
+<span class="hljs-type">bool</span> <span class="hljs-title function_">account_withdraw</span><span class="hljs-params">(BankAccount* account, <span class="hljs-type">double</span> amount)</span>;
+<span class="hljs-type">double</span> <span class="hljs-title function_">account_get_balance</span><span class="hljs-params">(BankAccount* account)</span>;
+
+<span class="hljs-comment">// 销毁账户</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">account_destroy</span><span class="hljs-params">(BankAccount* account)</span>;
+
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span></span>
+</code></pre>
+<p>文件只提供 <code>BankAccount</code> 类型声明和公开接口，不暴露账户的内部数据结构。</p>
+</li>
+<li>
+<p>具体实现（bank_account.c）</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"bank_account.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdlib.h&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string.h&gt;</span></span>
+
+<span class="hljs-comment">// 结构体完整定义</span>
+<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">BankAccount</span> {</span>
+    <span class="hljs-type">char</span> owner_name[<span class="hljs-number">50</span>];
+    <span class="hljs-type">double</span> balance;
+    <span class="hljs-type">int</span> transaction_count;
+};
+
+<span class="hljs-comment">// 创建账户</span>
+BankAccount* <span class="hljs-title function_">account_create</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">char</span>* owner_name)</span>
+{
+    BankAccount* account =
+        (BankAccount*)<span class="hljs-built_in">malloc</span>(<span class="hljs-keyword">sizeof</span>(BankAccount));
+
+    <span class="hljs-keyword">if</span> (account == <span class="hljs-literal">NULL</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">NULL</span>;
+
+    <span class="hljs-built_in">strncpy</span>(account-&gt;owner_name, owner_name,
+            <span class="hljs-keyword">sizeof</span>(account-&gt;owner_name) - <span class="hljs-number">1</span>);
+
+    account-&gt;owner_name[<span class="hljs-keyword">sizeof</span>(account-&gt;owner_name) - <span class="hljs-number">1</span>] = <span class="hljs-string">'\0'</span>;
+    account-&gt;balance = <span class="hljs-number">0.0</span>;
+    account-&gt;transaction_count = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">return</span> account;
+}
+
+<span class="hljs-comment">// 存款</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">account_deposit</span><span class="hljs-params">(BankAccount* account, <span class="hljs-type">double</span> amount)</span>
+{
+    <span class="hljs-keyword">if</span> (account == <span class="hljs-literal">NULL</span> || amount &lt;= <span class="hljs-number">0</span>) <span class="hljs-keyword">return</span>;
+
+    account-&gt;balance += amount;
+    account-&gt;transaction_count++;
+}
+
+<span class="hljs-comment">// 取款</span>
+<span class="hljs-type">bool</span> <span class="hljs-title function_">account_withdraw</span><span class="hljs-params">(BankAccount* account, <span class="hljs-type">double</span> amount)</span>
+{
+    <span class="hljs-keyword">if</span> (account == <span class="hljs-literal">NULL</span> || amount &lt;= <span class="hljs-number">0</span>) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+    <span class="hljs-keyword">if</span> (account-&gt;balance &lt; amount) <span class="hljs-keyword">return</span> <span class="hljs-literal">false</span>;
+
+    account-&gt;balance -= amount;
+    account-&gt;transaction_count++;
+    <span class="hljs-keyword">return</span> <span class="hljs-literal">true</span>;
+}
+
+<span class="hljs-comment">// 查询余额</span>
+<span class="hljs-type">double</span> <span class="hljs-title function_">account_get_balance</span><span class="hljs-params">(BankAccount* account)</span>
+{
+    <span class="hljs-keyword">if</span> (account == <span class="hljs-literal">NULL</span>) <span class="hljs-keyword">return</span> <span class="hljs-number">0.0</span>;
+
+    <span class="hljs-keyword">return</span> account-&gt;balance;
+}
+
+<span class="hljs-comment">// 销毁账户</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">account_destroy</span><span class="hljs-params">(BankAccount* account)</span>
+{
+    <span class="hljs-built_in">free</span>(account);
+}
+</code></pre>
+<p>核心实现：</p>
+<ul>
+<li><code>account_create()</code>：通过 <code>malloc()</code> 分配对象内存，初始化成员并返回对象指针。</li>
+<li><code>account_deposit()</code>：检查存款金额，更新余额及交易次数。</li>
+<li><code>account_withdraw()</code>：检查金额与账户余额，满足条件才允许取款。</li>
+<li><code>account_get_balance()</code>：提供余额读取接口，避免外部直接访问内部成员。</li>
+<li><code>account_destroy()</code>：释放对象内存，结束对象生命周期。</li>
+</ul>
+<p>这些函数通过 <code>BankAccount* account</code> 参数识别并操作对应对象，与 C 语言模拟 <code>this</code> 指针的思路一致。</p>
+</li>
+<li>
+<p>外部调用（main.c）</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"bank_account.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdio.h&gt;</span></span>
+
+<span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 1. 创建账户</span>
+    BankAccount* my_account = account_create(<span class="hljs-string">"张三"</span>);
+    <span class="hljs-keyword">if</span> (my_account == <span class="hljs-literal">NULL</span>) <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+
+    <span class="hljs-comment">// 2. 存款</span>
+    account_deposit(my_account, <span class="hljs-number">1000.0</span>);
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"存款后余额: %.2f\n"</span>,
+           account_get_balance(my_account));
+
+    <span class="hljs-comment">// 3. 取款</span>
+    <span class="hljs-keyword">if</span> (account_withdraw(my_account, <span class="hljs-number">300.0</span>))
+    {
+        <span class="hljs-built_in">printf</span>(<span class="hljs-string">"取款成功, 余额: %.2f\n"</span>,
+               account_get_balance(my_account));
+    }
+
+    <span class="hljs-comment">// 4. 余额不足</span>
+    <span class="hljs-keyword">if</span> (!account_withdraw(my_account, <span class="hljs-number">5000.0</span>))
+    {
+        <span class="hljs-built_in">printf</span>(<span class="hljs-string">"余额不足, 无法取款\n"</span>);
+    }
+
+    <span class="hljs-comment">// 5. 销毁对象</span>
+    account_destroy(my_account);
+
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}
+</code></pre>
+</li>
+</ol>
+<h3 id="sec-1-4">对象生命周期与封装特点<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>对象通过统一接口完成 创建 → 操作 → 销毁 的生命周期管理。</p>
+<table>
+<thead>
+<tr>
+<th><strong>阶段</strong></th>
+<th><strong>对应接口</strong></th>
+<th><strong>主要作用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>创建</td>
+<td>account_create()</td>
+<td>分配内存、初始化成员</td>
+</tr>
+<tr>
+<td>操作</td>
+<td>account_deposit() 等</td>
+<td>通过公开接口访问对象</td>
+</tr>
+<tr>
+<td>销毁</td>
+<td>account_destroy()</td>
+<td>释放对象内存</td>
+</tr>
+</tbody>
+</table>
+<p>采用不透明指针具有以下优势：</p>
+<ul>
+<li>信息隐藏： 外部无法直接访问结构体成员，内部数据通过接口统一管理。</li>
+<li>降低耦合： 结构体成员可以调整，而不必改变外部调用方式。</li>
+<li>接口稳定： 只要公开接口不变，内部实现便可以独立维护。</li>
+<li>减少编译依赖： 内部结构体布局的变化通常不会要求重新编译只依赖公开头文件的源文件。</li>
+</ul>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/designing-uart-device-class-c/" class="link">UART 设备类的设计与实现 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/object-lifetime-construction-destruction/" class="link">对象生命周期与构造、析构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">不透明指针隐藏实现细节</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">不透明指针的基本思想</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">不透明指针的实现原理</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">实例：银行账户模块</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">对象生命周期与封装特点</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

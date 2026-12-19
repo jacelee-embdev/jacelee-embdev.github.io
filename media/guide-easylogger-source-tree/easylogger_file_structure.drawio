@@ -1,0 +1,315 @@
+<mxfile host="Electron" agent="Codex">
+  <diagram id="easylogger-core-detail-4k" name="EasyLogger 文件结构细览">
+    <mxGraphModel dx="4080" dy="2374" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=38;fontStyle=1;fontColor=#334155;" value="EasyLogger 工程文件结构" vertex="1">
+          <mxGeometry height="80" width="1400" x="880" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="root_repo" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F0F8;strokeColor=#B7CBDC;strokeWidth=2.4;fontColor=#29465F;fontSize=28;fontStyle=1;align=center;verticalAlign=middle;spacing=8;shadow=1;" value="EasyLogger-master/&#xa;工程根目录" vertex="1">
+          <mxGeometry height="130" width="430" x="650" y="1010" as="geometry" />
+        </mxCell>
+        <mxCell id="NEBOGfNWsUyGTaalLS67-20" edge="1" parent="1" source="dir_demo" style="rounded=1;orthogonalLoop=1;jettySize=auto;html=1;fillColor=#f5f5f5;strokeColor=#666666;" target="NEBOGfNWsUyGTaalLS67-19" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dir_demo" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FB;strokeColor=#C8D4DF;strokeWidth=2;fontColor=#40576B;fontSize=23;fontStyle=1;align=center;verticalAlign=middle;spacing=8;shadow=0;" value="demo/" vertex="1">
+          <mxGeometry height="90" width="320" x="710" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="dir_docs" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FB;strokeColor=#C8D4DF;strokeWidth=2;fontColor=#40576B;fontSize=23;fontStyle=1;align=center;verticalAlign=middle;spacing=8;shadow=0;" value="docs/" vertex="1">
+          <mxGeometry height="90" width="320" x="400" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="root_readme" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FB;strokeColor=#C8D4DF;strokeWidth=2;fontColor=#40576B;fontSize=23;fontStyle=1;align=center;verticalAlign=middle;spacing=8;shadow=0;" value="README.md&#xa;项目总说明" vertex="1">
+          <mxGeometry height="100" width="350" x="50" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="root_license" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FB;strokeColor=#C8D4DF;strokeWidth=2;fontColor=#40576B;fontSize=23;fontStyle=1;align=center;verticalAlign=middle;spacing=8;shadow=0;" value="LICENSE&#xa;MIT 许可证" vertex="1">
+          <mxGeometry height="100" width="290" x="1" y="710" as="geometry" />
+        </mxCell>
+        <mxCell id="root_gitattributes" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F8FB;strokeColor=#C8D4DF;strokeWidth=2;fontColor=#40576B;fontSize=23;fontStyle=1;align=center;verticalAlign=middle;spacing=8;shadow=0;" value=".gitattributes&#xa;Git 文件属性" vertex="1">
+          <mxGeometry height="100" width="300" x="1" y="990" as="geometry" />
+        </mxCell>
+        <mxCell id="dir_easylogger" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F1EDFC;strokeColor=#C4B8EA;strokeWidth=2.4;fontColor=#5D4B91;fontSize=27;fontStyle=1;align=center;verticalAlign=middle;spacing=8;shadow=1;" value="easylogger/" vertex="1">
+          <mxGeometry height="110" width="300" x="1150" y="1015" as="geometry" />
+        </mxCell>
+        <mxCell id="core_inc" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EDF8F3;strokeColor=#A9D8C3;strokeWidth=2.2;fontColor=#294F40;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;spacing=6;" value="inc/" vertex="1">
+          <mxGeometry height="80" width="210" x="1500" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="file_elog_h" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7FCF9;strokeColor=#B7DCCA;strokeWidth=2;fontColor=#315D4B;fontSize=20;align=center;verticalAlign=middle;spacing=7;" value="elog.h&#xa;公共 API、类型与日志宏" vertex="1">
+          <mxGeometry height="100" width="300" x="1770" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="file_elog_cfg_h" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7FCF9;strokeColor=#B7DCCA;strokeWidth=2;fontColor=#315D4B;fontSize=20;align=center;verticalAlign=middle;spacing=7;" value="elog_cfg.h&#xa;核心功能配置" vertex="1">
+          <mxGeometry height="100" width="300" x="1770" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="detail_elog_h" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5FBF8;strokeColor=#A8D6C1;strokeWidth=2.2;fontColor=#294F40;fontSize=19;align=left;verticalAlign=top;spacing=14;shadow=0;arcSize=12;" value="&lt;div style=&quot;line-height: 1.18; text-align: left; color: rgb(51, 65, 85);&quot;&gt;&lt;div style=&quot;font-weight: 700; color: rgb(46, 107, 85); margin-bottom: 2px;&quot;&gt;elog.h&lt;/div&gt;&lt;div style=&quot;font-weight: 600; margin-bottom: 5px;&quot;&gt;公共 API、类型与日志宏&lt;/div&gt;&lt;div style=&quot;margin-bottom:7px;color:#536273;&quot;&gt;&lt;b&gt;EasyLogger 公共头文件&lt;/b&gt;：定义日志级别、格式位、状态结构、日志宏与公共 API&lt;/div&gt;&lt;table style=&quot;width:100%;border-collapse:collapse;table-layout:fixed;&quot;&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td style=&quot;width:50%;vertical-align:top;padding:0 9px 0 0;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;日志级别&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_LVL_ASSERT = 0&lt;/span&gt;：断言级，最严重&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_LVL_ERROR = 1&lt;/span&gt;：错误级&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_LVL_WARN = 2&lt;/span&gt;：警告级&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_LVL_INFO = 3&lt;/span&gt;：信息级&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_LVL_DEBUG = 4&lt;/span&gt;：调试级&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_LVL_VERBOSE = 5&lt;/span&gt;：详细级&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;日志格式位&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_LVL&lt;/span&gt;：日志级别&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_TAG&lt;/span&gt;：日志标签&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_TIME&lt;/span&gt;：时间信息&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_P_INFO&lt;/span&gt;：进程信息&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_T_INFO&lt;/span&gt;：线程信息&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_DIR&lt;/span&gt;：源文件路径&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_FUNC&lt;/span&gt;：函数名&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_LINE&lt;/span&gt;：代码行号&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_ALL&lt;/span&gt;：组合全部格式位&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;日志输出宏&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_a/e/w/i/d/v(tag, ...)&lt;/span&gt;：带显式标签的六级日志宏&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;log_a/e/w/i/d/v(...)&lt;/span&gt;：使用 LOG_TAG 与 LOG_LVL&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_raw(...)&lt;/span&gt;：输出未格式化日志&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_ASSERT(expr)&lt;/span&gt;：EasyLogger 断言宏&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:50%;vertical-align:top;padding:0 0 0 9px;border-left:1px solid #D9E5DF;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;公共接口&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_init() / elog_deinit()&lt;/span&gt;：初始化与反初始化&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_start() / elog_stop()&lt;/span&gt;：启动与停止&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_output_enabled()&lt;/span&gt;：动态开关日志输出&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_fmt()&lt;/span&gt;：按级别设置输出格式&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_filter*()&lt;/span&gt;：设置级别、标签和关键词过滤&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_output() / elog_raw_output()&lt;/span&gt;：格式化与 RAW 输出入口&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_assert_set_hook()&lt;/span&gt;：注册断言钩子&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_find_lvl() / elog_find_tag()&lt;/span&gt;：解析日志级别与标签&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_hexdump()&lt;/span&gt;：十六进制数据转储&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_buf_enabled() / elog_flush()&lt;/span&gt;：缓冲输出接口&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_async_enabled() / elog_async_get_*()&lt;/span&gt;：异步输出接口&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;版本与核心类型&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_SW_VERSION&lt;/span&gt;：当前版本 2.2.99&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ElogFmtIndex&lt;/span&gt;：日志格式位枚举&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ElogTagLvlFilter&lt;/span&gt;：标签级别过滤项&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ElogFilter&lt;/span&gt;：全局过滤配置&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;EasyLogger&lt;/span&gt;：日志器运行状态&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ElogErrCode&lt;/span&gt;：错误码类型&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="690" width="1680" x="2100" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="detail_elog_cfg_h" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5FBF8;strokeColor=#A8D6C1;strokeWidth=2.2;fontColor=#294F40;fontSize=17;align=left;verticalAlign=top;spacing=14;shadow=0;arcSize=12;" value="&lt;div style=&quot;line-height: 1.18; text-align: left; color: rgb(51, 65, 85);&quot;&gt;&lt;div style=&quot;font-weight: 700; color: rgb(46, 107, 85); margin-bottom: 2px;&quot;&gt;elog_cfg.h&lt;/div&gt;&lt;div style=&quot;font-weight: 600; margin-bottom: 5px;&quot;&gt;核心功能配置&lt;/div&gt;&lt;div style=&quot;margin-bottom:7px;color:#536273;&quot;&gt;&lt;b&gt;EasyLogger 核心配置文件&lt;/b&gt;：控制输出级别、容量、过滤、颜色、格式、异步与缓冲模式&lt;/div&gt;&lt;table style=&quot;width:100%;border-collapse:collapse;table-layout:fixed;&quot;&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td style=&quot;width:50%;vertical-align:top;padding:0 9px 0 0;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;基础输出配置&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_OUTPUT_ENABLE&lt;/span&gt;：编译期开启日志输出&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_OUTPUT_LVL&lt;/span&gt;：静态最高输出级别&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_ASSERT_ENABLE&lt;/span&gt;：开启断言检查&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_LINE_BUF_SIZE&lt;/span&gt;：单行日志缓冲区大小&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_LINE_NUM_MAX_LEN&lt;/span&gt;：行号最大字符数&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_NEWLINE_SIGN&lt;/span&gt;：输出换行符&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;过滤容量&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FILTER_TAG_MAX_LEN&lt;/span&gt;：标签最大长度&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FILTER_KW_MAX_LEN&lt;/span&gt;：关键词最大长度&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FILTER_TAG_LVL_MAX_NUM&lt;/span&gt;：标签级别过滤项数量&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;颜色与格式&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_COLOR_ENABLE&lt;/span&gt;：开启 ANSI 彩色日志&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_COLOR_ASSERT ... VERBOSE&lt;/span&gt;：六个级别的颜色配置&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_USING_FUNC&lt;/span&gt;：允许输出函数名&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_USING_DIR&lt;/span&gt;：允许输出文件路径&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_FMT_USING_LINE&lt;/span&gt;：允许输出代码行号&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:50%;vertical-align:top;padding:0 0 0 9px;border-left:1px solid #D9E5DF;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;异步输出&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_ASYNC_OUTPUT_ENABLE&lt;/span&gt;：开启异步输出&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_ASYNC_OUTPUT_LVL&lt;/span&gt;：异步输出等级阈值&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_ASYNC_OUTPUT_BUF_SIZE&lt;/span&gt;：环形缓冲区大小&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_ASYNC_LINE_OUTPUT&lt;/span&gt;：尽量按完整日志行输出&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_ASYNC_OUTPUT_USING_PTHREAD&lt;/span&gt;：使用 POSIX 线程实现&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;普通缓冲输出&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_BUF_OUTPUT_ENABLE&lt;/span&gt;：开启普通缓冲输出&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ELOG_BUF_OUTPUT_BUF_SIZE&lt;/span&gt;：缓冲区大小&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="750" width="730" x="3060" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="e_root_demo" edge="1" parent="1" source="root_repo" style="rounded=1;html=1;strokeColor=#B9C7D3;strokeWidth=2.4;endArrow=none;endFill=0;" target="dir_demo">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_root_docs" edge="1" parent="1" source="root_repo" style="rounded=1;html=1;strokeColor=#B9C7D3;strokeWidth=2.4;endArrow=none;endFill=0;" target="dir_docs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_root_readme" edge="1" parent="1" source="root_repo" style="rounded=1;html=1;strokeColor=#B9C7D3;strokeWidth=2.4;endArrow=none;endFill=0;" target="root_readme">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_root_license" edge="1" parent="1" source="root_repo" style="rounded=1;html=1;strokeColor=#B9C7D3;strokeWidth=2.4;endArrow=none;endFill=0;" target="root_license">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_root_gitattributes" edge="1" parent="1" source="root_repo" style="rounded=1;html=1;strokeColor=#B9C7D3;strokeWidth=2.4;endArrow=none;endFill=0;" target="root_gitattributes">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_root_easylogger" edge="1" parent="1" source="root_repo" style="curved=1;rounded=1;html=1;strokeColor=#B7A8E1;strokeWidth=2.6;endArrow=none;endFill=0;" target="dir_easylogger">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1110" y="1070" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_easy_inc" edge="1" parent="1" source="dir_easylogger" style="rounded=0;html=1;strokeColor=#B7A8E1;strokeWidth=2.6;endArrow=none;endFill=0;edgeStyle=orthogonalEdgeStyle;curved=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;fontColor=light-dark(#91e8c5, #98b9ac);labelBackgroundColor=default;" target="core_inc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1270" y="340" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_easy_src" edge="1" parent="1" source="dir_easylogger" style="rounded=1;html=1;strokeColor=#B7A8E1;strokeWidth=2.6;endArrow=none;endFill=0;" target="core_src">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_easy_port" edge="1" parent="1" source="dir_easylogger" style="rounded=1;html=1;strokeColor=#B7A8E1;strokeWidth=2.6;endArrow=none;endFill=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="core_port">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_easy_plugins" edge="1" parent="1" source="dir_easylogger" style="rounded=1;html=1;strokeColor=#B7A8E1;strokeWidth=2.6;endArrow=none;endFill=0;" target="core_plugins">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_inc_h" edge="1" parent="1" source="core_inc" style="rounded=1;html=1;strokeColor=#8FCDB0;strokeWidth=2.3;endArrow=none;endFill=0;edgeStyle=entityRelationEdgeStyle;" target="file_elog_h">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_inc_cfg" edge="1" parent="1" source="core_inc" style="rounded=1;html=1;strokeColor=#8FCDB0;strokeWidth=2.3;endArrow=none;endFill=0;edgeStyle=entityRelationEdgeStyle;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" target="file_elog_cfg_h">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_detail_h" edge="1" parent="1" source="file_elog_h" style="rounded=1;html=1;strokeColor=#8FCDB0;strokeWidth=2.2;endArrow=none;endFill=0;jettySize=auto;orthogonalLoop=1;entryX=-0.001;entryY=0.363;entryDx=0;entryDy=0;entryPerimeter=0;" target="detail_elog_h">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_detail_cfg" edge="1" parent="1" source="file_elog_cfg_h" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8FCDB0;strokeWidth=2.2;endArrow=none;endFill=0;jettySize=auto;orthogonalLoop=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="detail_elog_cfg_h">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1930" y="760" />
+              <mxPoint x="3440" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="NEBOGfNWsUyGTaalLS67-8" connectable="0" parent="1" style="group;flipH=0;" value="" vertex="1">
+          <mxGeometry height="630" width="840" x="50" y="1220" as="geometry" />
+        </mxCell>
+        <mxCell id="core_plugins" parent="NEBOGfNWsUyGTaalLS67-8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3EFFB;strokeColor=#C7BAE8;strokeWidth=2.2;fontColor=#604D91;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;spacing=6;" value="plugins/" vertex="1">
+          <mxGeometry height="80" width="220" x="620" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="plugin_file" parent="NEBOGfNWsUyGTaalLS67-8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3EFFB;strokeColor=#C7BAE8;strokeWidth=2.2;fontColor=#604D91;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;spacing=6;" value="file/" vertex="1">
+          <mxGeometry height="75" width="180" x="370" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="plugin_flash" parent="NEBOGfNWsUyGTaalLS67-8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3EFFB;strokeColor=#C7BAE8;strokeWidth=2.2;fontColor=#604D91;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;spacing=6;container=1;" value="flash/" vertex="1">
+          <mxGeometry height="75" width="180" x="370" y="440" as="geometry" />
+        </mxCell>
+        <mxCell id="NEBOGfNWsUyGTaalLS67-3" connectable="0" parent="NEBOGfNWsUyGTaalLS67-8" style="group" value="" vertex="1">
+          <mxGeometry height="310" width="320" as="geometry" />
+        </mxCell>
+        <mxCell id="file_plugin_h" parent="NEBOGfNWsUyGTaalLS67-3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F5FD;strokeColor=#CFC4E9;strokeWidth=1.8;fontColor=#5F5380;fontSize=17.5;align=center;verticalAlign=middle;spacing=5;" value="elog_file.h&#xa;插件公共接口" vertex="1">
+          <mxGeometry height="70" width="320" as="geometry" />
+        </mxCell>
+        <mxCell id="file_plugin_cfg" parent="NEBOGfNWsUyGTaalLS67-3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F5FD;strokeColor=#CFC4E9;strokeWidth=1.8;fontColor=#5F5380;fontSize=17.5;align=center;verticalAlign=middle;spacing=5;" value="elog_file_cfg.h&#xa;文件名、大小与轮转配置" vertex="1">
+          <mxGeometry height="70" width="320" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="file_plugin_c" parent="NEBOGfNWsUyGTaalLS67-3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F5FD;strokeColor=#CFC4E9;strokeWidth=1.8;fontColor=#5F5380;fontSize=17.5;align=center;verticalAlign=middle;spacing=5;" value="elog_file.c&#xa;文件写入与日志轮转" vertex="1">
+          <mxGeometry height="70" width="320" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="file_plugin_port" parent="NEBOGfNWsUyGTaalLS67-3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F5FD;strokeColor=#CFC4E9;strokeWidth=1.8;fontColor=#5F5380;fontSize=17.5;align=center;verticalAlign=middle;spacing=5;" value="elog_file_port.c&#xa;文件插件锁与平台接口" vertex="1">
+          <mxGeometry height="70" width="320" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="NEBOGfNWsUyGTaalLS67-4" connectable="0" parent="NEBOGfNWsUyGTaalLS67-8" style="group" value="" vertex="1">
+          <mxGeometry height="310" width="320" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="NEBOGfNWsUyGTaalLS67-11" edge="1" parent="NEBOGfNWsUyGTaalLS67-4" source="flash_plugin_h" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.75;exitY=1;exitDx=0;exitDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="270" y="240" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="flash_plugin_h" parent="NEBOGfNWsUyGTaalLS67-4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F5FD;strokeColor=#CFC4E9;strokeWidth=1.8;fontColor=#5F5380;fontSize=17.5;align=center;verticalAlign=middle;spacing=5;" value="elog_flash.h&#xa;插件公共接口" vertex="1">
+          <mxGeometry height="70" width="320" as="geometry" />
+        </mxCell>
+        <mxCell id="flash_plugin_cfg" parent="NEBOGfNWsUyGTaalLS67-4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F5FD;strokeColor=#CFC4E9;strokeWidth=1.8;fontColor=#5F5380;fontSize=17.5;align=center;verticalAlign=middle;spacing=5;" value="elog_flash_cfg.h&#xa;RAM 缓冲配置" vertex="1">
+          <mxGeometry height="70" width="320" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="flash_plugin_c" parent="NEBOGfNWsUyGTaalLS67-4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F5FD;strokeColor=#CFC4E9;strokeWidth=1.8;fontColor=#5F5380;fontSize=17.5;align=center;verticalAlign=middle;spacing=5;" value="elog_flash.c&#xa;Flash 读写与缓冲管理&#xa;依赖 EasyFlash" vertex="1">
+          <mxGeometry height="70" width="320" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="flash_plugin_port" parent="NEBOGfNWsUyGTaalLS67-4" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8F5FD;strokeColor=#CFC4E9;strokeWidth=1.8;fontColor=#5F5380;fontSize=17.5;align=center;verticalAlign=middle;spacing=5;" value="elog_flash_port.c&#xa;Flash 插件输出与平台锁接口" vertex="1">
+          <mxGeometry height="70" width="320" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="e_plugins_file" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="core_plugins" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="plugin_file">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="270" />
+              <mxPoint x="580" y="168" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_plugins_flash" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="core_plugins" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="plugin_flash">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="350" />
+              <mxPoint x="580" y="478" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_plugin_file_h" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="plugin_file" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="file_plugin_h">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="168" />
+              <mxPoint x="355" y="35" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_plugin_file_cfg" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="plugin_file" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="file_plugin_cfg">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="168" />
+              <mxPoint x="355" y="115" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_plugin_file_c" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="plugin_file" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="file_plugin_c">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="168" />
+              <mxPoint x="355" y="195" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_plugin_file_port" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="plugin_file" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="file_plugin_port">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="168" />
+              <mxPoint x="355" y="275" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_plugin_flash_h" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="plugin_flash" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="flash_plugin_h">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="478" />
+              <mxPoint x="355" y="355" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_plugin_flash_cfg" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="plugin_flash" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="flash_plugin_cfg">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="478" />
+              <mxPoint x="355" y="435" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_plugin_flash_c" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="plugin_flash" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="flash_plugin_c">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="478" />
+              <mxPoint x="355" y="515" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_plugin_flash_port" edge="1" parent="NEBOGfNWsUyGTaalLS67-8" source="plugin_flash" style="curved=1;rounded=1;html=1;strokeColor=#B9A7DE;strokeWidth=2.2;endArrow=none;endFill=0;" target="flash_plugin_port">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="355" y="478" />
+              <mxPoint x="355" y="595" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="core_src" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCF0F4;strokeColor=#E4B0C0;strokeWidth=2.2;fontColor=#8A3F58;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;spacing=6;" value="src/" vertex="1">
+          <mxGeometry height="80" width="210" x="1500" y="1340" as="geometry" />
+        </mxCell>
+        <mxCell id="core_port" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7E7;strokeColor=#E7C27B;strokeWidth=2.2;fontColor=#77551A;fontSize=24;fontStyle=1;align=center;verticalAlign=middle;spacing=6;" value="port/" vertex="1">
+          <mxGeometry height="80" width="210" x="1500" y="890" as="geometry" />
+        </mxCell>
+        <mxCell id="file_elog_port_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFAF0;strokeColor=#EACB8D;strokeWidth=2;fontColor=#6E5422;fontSize=19;align=center;verticalAlign=middle;spacing=7;" value="elog_port.c&#xa;平台输出、锁、时间、进程与线程接口" vertex="1">
+          <mxGeometry height="110" width="330" x="1780" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="detail_elog_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7FA;strokeColor=#E5B3C4;strokeWidth=2.2;fontColor=#6C3D50;fontSize=18;align=left;verticalAlign=top;spacing=14;shadow=0;arcSize=12;" value="&lt;div style=&quot;line-height: 1.18; text-align: left; color: rgb(51, 65, 85);&quot;&gt;&lt;div style=&quot;font-weight: 700; color: rgb(138, 69, 96); margin-bottom: 2px;&quot;&gt;elog.c&lt;/div&gt;&lt;div style=&quot;font-weight: 600; margin-bottom: 5px;&quot;&gt;初始化、过滤、格式化与输出主线&lt;/div&gt;&lt;div style=&quot;margin-bottom:7px;color:#536273;&quot;&gt;&lt;b&gt;EasyLogger 核心实现文件&lt;/b&gt;：完成初始化、运行状态、过滤、格式化、同步控制和最终输出分派&lt;/div&gt;&lt;table style=&quot;width:100%;border-collapse:collapse;table-layout:fixed;&quot;&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td style=&quot;width:50%;vertical-align:top;padding:0 9px 0 0;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;生命周期&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ElogErrCode elog_init(void)&lt;/span&gt;：初始化移植层、异步模块与默认状态&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_deinit(void)&lt;/span&gt;：释放异步模块和移植层资源&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_start(void)&lt;/span&gt;：开启输出并启动选定输出模式&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_stop(void)&lt;/span&gt;：停止日志输出&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;输出状态与格式&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_output_enabled(bool)&lt;/span&gt;：动态开关输出&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_get_output_enabled()&lt;/span&gt;：读取输出开关&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_text_color_enabled(bool)&lt;/span&gt;：动态开关颜色&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_get_text_color_enabled()&lt;/span&gt;：读取颜色开关&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_fmt(level, set)&lt;/span&gt;：设置各级别的格式位&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;运行时过滤&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_filter(level, tag, keyword)&lt;/span&gt;：一次设置三个全局过滤条件&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_filter_lvl(level)&lt;/span&gt;：设置全局级别过滤&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_filter_tag(tag)&lt;/span&gt;：设置标签过滤&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_filter_kw(keyword)&lt;/span&gt;：设置关键词过滤&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_set_filter_tag_lvl(tag, level)&lt;/span&gt;：设置标签独立级别&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_get_filter_tag_lvl(tag)&lt;/span&gt;：查询标签独立级别&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:50%;vertical-align:top;padding:0 0 0 9px;border-left:1px solid #D9E5DF;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;输出与同步&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_raw_output(format, ...)&lt;/span&gt;：输出 RAW 格式日志&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_output(level, tag, file, func, line, format, ...)&lt;/span&gt;：过滤、格式化并分派一条日志&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_output_lock()&lt;/span&gt;：调用平台接口锁定共享输出资源&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_output_unlock()&lt;/span&gt;：解除输出资源锁定&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_output_lock_enabled(bool)&lt;/span&gt;：控制输出锁是否生效&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;断言、解析与转储&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_assert_set_hook(hook)&lt;/span&gt;：注册断言失败处理函数&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_find_lvl(log)&lt;/span&gt;：从格式化日志中识别级别&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_find_tag(log, lvl, tag_len)&lt;/span&gt;：定位日志标签&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_hexdump(name, width, buf, size)&lt;/span&gt;：按十六进制和字符形式转储数据&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="590" width="1680" x="2150" y="1569" as="geometry" />
+        </mxCell>
+        <mxCell id="file_elog_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF7F9;strokeColor=#E8BCCA;strokeWidth=2;fontColor=#7C4256;fontSize=20;align=center;verticalAlign=middle;spacing=7;" value="elog.c&#xa;初始化、过滤、格式化与输出主线" vertex="1">
+          <mxGeometry height="110" width="300" x="1770" y="1800" as="geometry" />
+        </mxCell>
+        <mxCell id="file_elog_async_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF7F9;strokeColor=#E8BCCA;strokeWidth=2;fontColor=#7C4256;fontSize=20;align=center;verticalAlign=middle;spacing=7;" value="elog_async.c&#xa;异步环形缓冲与输出线程" vertex="1">
+          <mxGeometry height="100" width="300" x="1160" y="1610" as="geometry" />
+        </mxCell>
+        <mxCell id="file_elog_buf_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF7F9;strokeColor=#E8BCCA;strokeWidth=2;fontColor=#7C4256;fontSize=20;align=center;verticalAlign=middle;spacing=7;" value="elog_buf.c&#xa;普通缓冲输出" vertex="1">
+          <mxGeometry height="100" width="300" x="1770" y="1130" as="geometry" />
+        </mxCell>
+        <mxCell id="file_elog_utils_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FEF7F9;strokeColor=#E8BCCA;strokeWidth=2;fontColor=#7C4256;fontSize=20;align=center;verticalAlign=middle;spacing=7;" value="elog_utils.c&#xa;内部工具函数" vertex="1">
+          <mxGeometry height="100" width="300" x="1770" y="1370" as="geometry" />
+        </mxCell>
+        <mxCell id="e_port_c" edge="1" parent="1" source="core_port" style="rounded=1;html=1;strokeColor=#DDB86E;strokeWidth=2.3;endArrow=none;endFill=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="file_elog_port_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_src_c" edge="1" parent="1" source="core_src" style="rounded=1;html=1;strokeColor=#DFA3B6;strokeWidth=2.3;endArrow=none;endFill=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;" target="file_elog_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_detail_c" edge="1" parent="1" source="file_elog_c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#DFA3B6;strokeWidth=2.2;endArrow=none;endFill=0;jettySize=auto;orthogonalLoop=1;" target="detail_elog_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_src_async" edge="1" parent="1" source="core_src" style="rounded=1;html=1;strokeColor=#DFA3B6;strokeWidth=2.3;endArrow=none;endFill=0;entryX=1;entryY=0;entryDx=0;entryDy=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;" target="file_elog_async_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_src_buf" edge="1" parent="1" source="core_src" style="rounded=1;html=1;strokeColor=#DFA3B6;strokeWidth=2.3;endArrow=none;endFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="file_elog_buf_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_src_utils" edge="1" parent="1" source="core_src" style="rounded=1;html=1;strokeColor=#DFA3B6;strokeWidth=2.3;endArrow=none;endFill=0;" target="file_elog_utils_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_detail_buf" edge="1" parent="1" source="file_elog_buf_c" style="rounded=1;html=1;strokeColor=#DFA3B6;strokeWidth=2.2;endArrow=none;endFill=0;jettySize=auto;orthogonalLoop=1;" target="detail_elog_buf_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_detail_utils" edge="1" parent="1" source="file_elog_utils_c" style="rounded=1;html=1;strokeColor=#DFA3B6;strokeWidth=2.2;endArrow=none;endFill=0;jettySize=auto;orthogonalLoop=1;" target="detail_elog_utils_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_detail_port" edge="1" parent="1" source="file_elog_port_c" style="rounded=1;html=1;strokeColor=#DDB86E;strokeWidth=2.2;endArrow=none;endFill=0;jettySize=auto;orthogonalLoop=1;" target="detail_elog_port_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="detail_elog_buf_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7FA;strokeColor=#E5B3C4;strokeWidth=2.2;fontColor=#6C3D50;fontSize=16;align=left;verticalAlign=top;spacing=12;shadow=0;arcSize=12;" value="&lt;div style=&quot;line-height: 1.22; text-align: left; color: rgb(51, 65, 85);&quot;&gt;&lt;div style=&quot;font-weight: 700; color: rgb(138, 69, 96); margin-bottom: 2px;&quot;&gt;elog_buf.c&lt;/div&gt;&lt;div style=&quot;font-weight: 600; margin-bottom: 5px;&quot;&gt;普通缓冲输出&lt;/div&gt;&lt;div style=&quot;margin-bottom:7px;color:#536273;&quot;&gt;&lt;b&gt;普通缓冲输出实现&lt;/b&gt;：日志先写入线性缓冲区；缓冲区满或主动刷新时调用平台输出接口&lt;/div&gt;&lt;table style=&quot;width:100%;border-collapse:collapse;table-layout:fixed;&quot;&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td style=&quot;width:33.33%;vertical-align:top;padding:0 8px 0 0;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;主要函数&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_buf_output(const char *log, size_t size)&lt;/span&gt;：追加日志；缓冲区满时同步输出&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:33.33%;vertical-align:top;padding:0 8px;border-left:1px solid #E8D6DE;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;主要函数&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_flush(void)&lt;/span&gt;：立即输出尚未刷新的缓冲数据&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:33.33%;vertical-align:top;padding:0 8px;border-left:1px solid #E8D6DE;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;主要函数&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_buf_enabled(bool enabled)&lt;/span&gt;：动态启用或停用缓冲模式&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="220" width="890" x="2140" y="1100" as="geometry" />
+        </mxCell>
+        <mxCell id="detail_elog_utils_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7FA;strokeColor=#E5B3C4;strokeWidth=2.2;fontColor=#6C3D50;fontSize=14;align=left;verticalAlign=top;spacing=12;shadow=0;arcSize=12;" value="&lt;div style=&quot;line-height: 1.22; text-align: left; color: rgb(51, 65, 85);&quot;&gt;&lt;div style=&quot;font-weight: 700; color: rgb(138, 69, 96); margin-bottom: 2px;&quot;&gt;elog_utils.c&lt;/div&gt;&lt;div style=&quot;font-weight: 600; margin-bottom: 5px;&quot;&gt;内部工具函数&lt;/div&gt;&lt;div style=&quot;margin-bottom:7px;color:#536273;&quot;&gt;&lt;b&gt;内部工具函数实现&lt;/b&gt;：为核心格式化、异步按行读取和 Flash 插件提供基础复制能力&lt;/div&gt;&lt;table style=&quot;width:100%;border-collapse:collapse;table-layout:fixed;&quot;&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td style=&quot;width:33.33%;vertical-align:top;padding:0 8px 0 0;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;工具函数&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;size_t elog_strcpy(size_t cur_len, char *dst, const char *src)&lt;/span&gt;：在单行缓冲区上限内复制字符串&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:33.33%;vertical-align:top;padding:0 8px;border-left:1px solid #E8D6DE;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;工具函数&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;size_t elog_cpyln(char *line, const char *log, size_t len)&lt;/span&gt;：复制数据直到遇到换行符&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:33.33%;vertical-align:top;padding:0 8px;border-left:1px solid #E8D6DE;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;工具函数&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void *elog_memcpy(void *dst, const void *src, size_t count)&lt;/span&gt;：执行简单内存复制&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="215" width="890" x="2140" y="1330" as="geometry" />
+        </mxCell>
+        <mxCell id="detail_elog_port_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7FA;strokeColor=#E5B3C4;strokeWidth=2.2;fontColor=#6C3D50;fontSize=14;align=left;verticalAlign=top;spacing=12;shadow=0;arcSize=12;autosizeText=1;" value="&lt;div style=&quot;line-height: 1.22; text-align: left; color: rgb(51, 65, 85);&quot;&gt;&lt;div style=&quot;font-weight: 700; color: rgb(138, 69, 96); margin-bottom: 2px;&quot;&gt;elog_port.c&lt;/div&gt;&lt;div style=&quot;font-weight: 600; margin-bottom: 5px;&quot;&gt;平台输出、锁、时间、进程与线程接口&lt;/div&gt;&lt;div style=&quot;margin-bottom:7px;color:#536273;&quot;&gt;&lt;b&gt;平台移植接口模板&lt;/b&gt;：连接 EasyLogger 与串口、终端、系统锁、时间、进程和线程环境&lt;/div&gt;&lt;table style=&quot;width:100%;border-collapse:collapse;table-layout:fixed;&quot;&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td style=&quot;width:33.33%;vertical-align:top;padding:0 8px 0 0;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;移植层生命周期&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;ElogErrCode elog_port_init(void)&lt;/span&gt;：初始化平台输出资源与同步对象&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_port_deinit(void)&lt;/span&gt;：释放平台移植资源&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:33.33%;vertical-align:top;padding:0 8px;border-left:1px solid #E8D6DE;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;输出与同步锁&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_port_output(const char *log, size_t size)&lt;/span&gt;：把最终日志写入串口、终端、文件或网络&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_port_output_lock(void)&lt;/span&gt;：锁定输出资源&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;void elog_port_output_unlock(void)&lt;/span&gt;：解除输出资源锁定&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:33.33%;vertical-align:top;padding:0 8px;border-left:1px solid #E8D6DE;&quot;&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:3px;&quot;&gt;日志上下文&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;const char *elog_port_get_time(void)&lt;/span&gt;：返回日志中显示的时间文本&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;const char *elog_port_get_p_info(void)&lt;/span&gt;：返回进程信息文本&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;const char *elog_port_get_t_info(void)&lt;/span&gt;：返回线程信息文本&lt;/div&gt;&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="300" width="890" x="2140" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="NEBOGfNWsUyGTaalLS67-23" connectable="0" parent="1" style="group" value="" vertex="1">
+          <mxGeometry height="145" width="120" x="1134" y="14" as="geometry" />
+        </mxCell>
+        <mxCell id="NEBOGfNWsUyGTaalLS67-19" parent="NEBOGfNWsUyGTaalLS67-23" style="whiteSpace=wrap;html=1;fontSize=23;fillColor=#F5F8FB;strokeColor=#C8D4DF;fontColor=#40576B;rounded=1;strokeWidth=2;fontStyle=1;spacing=8;shadow=0;" value="&lt;span style=&quot;white-space: pre;&quot;&gt;&#x9;&lt;/span&gt;non_os" vertex="1">
+          <mxGeometry height="60" width="120" as="geometry" />
+        </mxCell>
+        <mxCell id="NEBOGfNWsUyGTaalLS67-22" parent="NEBOGfNWsUyGTaalLS67-23" style="whiteSpace=wrap;html=1;fontSize=23;fillColor=#F5F8FB;strokeColor=#C8D4DF;fontColor=#40576B;rounded=1;strokeWidth=2;fontStyle=1;spacing=8;shadow=0;" value="os" vertex="1">
+          <mxGeometry height="60" width="120" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="NEBOGfNWsUyGTaalLS67-24" edge="1" parent="1" source="dir_demo" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=0;entryY=0.5;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;fillColor=#f5f5f5;strokeColor=#666666;" target="NEBOGfNWsUyGTaalLS67-22" value="">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1150" y="225" as="sourcePoint" />
+            <mxPoint x="1020" y="225" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="detail_elog_async_c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF7FA;strokeColor=#E5B3C4;strokeWidth=2.2;fontColor=#6C3D50;fontSize=16;align=left;verticalAlign=top;spacing=12;shadow=0;arcSize=12;" value="&lt;div style=&quot;line-height: 1.22; text-align: left; color: rgb(51, 65, 85);&quot;&gt;&lt;div style=&quot;font-weight: 700; color: rgb(138, 69, 96); margin-bottom: 2px;&quot;&gt;elog_async.c&lt;/div&gt;&lt;div style=&quot;font-weight: 600; margin-bottom: 5px;&quot;&gt;异步环形缓冲与输出线程&lt;/div&gt;&lt;div style=&quot;margin-bottom:8px;color:#536273;&quot;&gt;&lt;b&gt;异步日志输出实现&lt;/b&gt;：将日志内容暂存在内存缓冲区，再由后台异步输出，避免主程序执行过程被日志操作阻塞。&lt;/div&gt;&lt;table style=&quot;width:100%;border-collapse:collapse;table-layout:fixed;&quot;&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td style=&quot;width:50%;vertical-align:top;padding:0 10px 0 0;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:4px;&quot;&gt;初始化与日志入队&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_async_init()&lt;/span&gt;：初始化异步输出模块，分配内存并配置缓冲区等资源。&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_async_output(const char *log, size_t size)&lt;/span&gt;：将日志内容放入缓冲队列；队列已满时可按配置覆盖或丢弃旧数据。&lt;/div&gt;&lt;/td&gt;&lt;td style=&quot;width:50%;vertical-align:top;padding:0 0 0 10px;border-left:1px solid #E8D6DE;&quot;&gt;&lt;div style=&quot;font-weight:700;color:#365B4A;margin-bottom:4px;&quot;&gt;后台输出与资源释放&lt;/div&gt;&lt;div style=&quot;margin:0 0 7px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_async_flush()&lt;/span&gt;：后台任务从缓冲区提取日志并输出到终端，避免日志输出阻塞主线程。&lt;/div&gt;&lt;div style=&quot;margin:0 0 3px 0;&quot;&gt;&lt;span style=&quot;font-family:Consolas,monospace;font-weight:600;&quot;&gt;elog_async_deinit()&lt;/span&gt;：释放异步模块资源并停止后台任务。&lt;/div&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="330" width="820" x="900" y="1810" as="geometry" />
+        </mxCell>
+        <mxCell id="e_detail_async" edge="1" parent="1" source="file_elog_async_c" style="rounded=1;html=1;strokeColor=#DFA3B6;strokeWidth=2.2;endArrow=none;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="detail_elog_async_c">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

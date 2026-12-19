@@ -1,0 +1,502 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cortex-M4F 内核寄存器与异常压栈 · Jace Lee</title><meta name="description" content="结合 STM32F411 的寄存器清单，辨认异常入口保存的现场。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Cortex-M4F 内核寄存器与异常压栈 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/cortex-m4f-registers-exception-stacking/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/cortex-m4f-registers-exception-stacking/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/cortex-m4f-registers-exception-stacking/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/cortex-m4f-registers-exception-stacking/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>Cortex-M4F 内核寄存器与异常压栈</h1>
+      <div class="tags"><a href="/articles/?tag=%E5%AF%84%E5%AD%98%E5%99%A8">寄存器</a><a href="/articles/?tag=%E5%A0%86%E6%A0%88">堆栈</a><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><span class="minor">约 10 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">Cortex-M4F 内核寄存器</a><a href="#sec-2" data-anchor="sec-2">中断异常完整流程</a><a href="#sec-3" data-anchor="sec-3">中断异常流程:入栈</a></details>
+      <div class="reading"><h2 id="sec-1">Cortex-M4F 内核寄存器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><strong>STM32F411（Cortex-M4F）CPU 内核寄存器总表</strong></p>
+<p>统计范围仅包含 CPU 可直接访问的内核寄存器，不包含 NVIC、SCB、SysTick 等内存映射的内核外设寄存器。</p>
+<table>
+<thead>
+<tr>
+<th>一级分类</th>
+<th>二级分类</th>
+<th>三级分类</th>
+<th>寄存器 / 寄存器组</th>
+<th>数量</th>
+<th>位宽 / 有效位</th>
+<th>名称 / 别名</th>
+<th>核心作用</th>
+<th>关键补充</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>参数与临时寄存器；Caller-saved</td>
+<td>R0</td>
+<td>1</td>
+<td>32 位</td>
+<td>General-purpose Register,通用寄存器</td>
+<td>传递第 1 个函数参数、保存函数返回值及临时计算结果。</td>
+<td>调用者保存:调用者若在函数调用后仍需原值，应在调用前自行保存。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>参数与临时寄存器；Caller-saved</td>
+<td>R1</td>
+<td>1</td>
+<td>32 位</td>
+<td>通用寄存器</td>
+<td>传递第 2 个函数参数，以及保存临时计算数据。</td>
+<td>调用者保存 | 可与 R0 配合返回较宽的数据(返回 64 位整数)。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>参数与临时寄存器；Caller-saved</td>
+<td>R2</td>
+<td>1</td>
+<td>32 位</td>
+<td>通用寄存器</td>
+<td>传递第 3 个函数参数，以及保存临时计算数据。</td>
+<td>调用者保存</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>参数与临时寄存器；Caller-saved</td>
+<td>R3</td>
+<td>1</td>
+<td>32 位</td>
+<td>通用寄存器</td>
+<td>传递第 4 个函数参数，以及保存临时计算数据。</td>
+<td>调用者保存 | 第 5 个及后续参数通常通过栈传递。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>被调用者保存寄存器；Callee-saved</td>
+<td>R4</td>
+<td>1</td>
+<td>32 位</td>
+<td>通用寄存器</td>
+<td>保存函数执行过程中需要长期保留的数据或中间结果。</td>
+<td>被调用者保存 | 函数若修改，返回前必须恢复原值。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>被调用者保存寄存器；Callee-saved</td>
+<td>R5</td>
+<td>1</td>
+<td>32 位</td>
+<td>通用寄存器</td>
+<td>保存函数执行过程中需要长期保留的数据或中间结果。</td>
+<td>被调用者保存 | 函数若修改，返回前必须恢复原值。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>被调用者保存寄存器；Callee-saved</td>
+<td>R6</td>
+<td>1</td>
+<td>32 位</td>
+<td>通用寄存器</td>
+<td>保存函数执行过程中需要长期保留的数据或中间结果。</td>
+<td>被调用者保存 | 函数若修改，返回前必须恢复原值。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>被调用者保存寄存器；Callee-saved</td>
+<td>R7</td>
+<td>1</td>
+<td>32 位</td>
+<td>通用寄存器 / 可选帧指针</td>
+<td>保存长期数据；部分编译配置下可作为帧指针。</td>
+<td>被调用者保存 | 具体用途由工具链和编译选项决定。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>被调用者保存寄存器；Callee-saved</td>
+<td>R8</td>
+<td>1</td>
+<td>32 位</td>
+<td>高位通用寄存器</td>
+<td>保存需要跨函数调用继续保留的数据。</td>
+<td>被调用者保存 | 属于高寄存器。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>被调用者保存寄存器；Callee-saved</td>
+<td>R9</td>
+<td>1</td>
+<td>32 位</td>
+<td>高位通用寄存器 / 平台寄存器</td>
+<td>保存长期数据，也可能被平台赋予特殊用途。</td>
+<td>被调用者保存 | 属手写汇编时不要默认可以随意占用。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>被调用者保存寄存器；Callee-saved</td>
+<td>R10</td>
+<td>1</td>
+<td>32 位</td>
+<td>高位通用寄存器</td>
+<td>保存需要跨函数调用继续保留的数据。</td>
+<td>被调用者保存 | 函数若修改，返回前必须恢复原值。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>被调用者保存寄存器；Callee-saved</td>
+<td>R11</td>
+<td>1</td>
+<td>32 位</td>
+<td>高位通用寄存器 / 可选帧指针</td>
+<td>保存长期数据；部分配置下可作为帧指针。</td>
+<td>被调用者保存 | R7 或 R11 是否作为帧指针取决于工具链。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>过程调用临时寄存器</td>
+<td>R12</td>
+<td>1</td>
+<td>32 位</td>
+<td>IP（Intra-Procedure-call Scratch Register）过程内调用临时寄存器</td>
+<td>供编译器和链接器保存临时数据、计算地址或辅助函数跳转。</td>
+<td>调用者保存</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>特殊用途寄存器</td>
+<td>R13 / SP</td>
+<td>当前视图</td>
+<td>32 位</td>
+<td>Stack Pointer，栈指针</td>
+<td>保存当前正在使用的栈顶地址。</td>
+<td>实际栈指针实体为 MSP 和 PSP，因此 R13/SP 不额外计入独立存储实体。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>特殊用途寄存器</td>
+<td>R14 / LR</td>
+<td>1</td>
+<td>32 位</td>
+<td>Link Register，链接寄存器</td>
+<td>普通函数调用：保存函数返回地址；| 中断或异常处理：保存 EXC_RETURN，控制异常返回。</td>
+<td>异常处理期间可能保存特殊的 EXC_RETURN 值。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>特殊用途寄存器</td>
+<td>R15 / PC</td>
+<td>1</td>
+<td>32 位</td>
+<td>Program Counter，程序计数器</td>
+<td>保存程序接下来要执行的指令地址，控制处理器的执行流程。</td>
+<td>修改 PC 会直接改变程序执行流程。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>程序状态寄存器</td>
+<td>xPSR</td>
+<td>1</td>
+<td>32 位 xPSR (Program Status Register), 程序状态寄存器</td>
+<td>APSR (Application Program Status Register)，应用程序状态寄存器</td>
+<td>APSR：保存 N、Z、C、V、Q、GE 等运算状态标志。Bits[31:27]（N、Z、C、V、Q）；Bits[19:16]（GE[3:0]）</td>
+<td>保存算术与逻辑运算产生的条件标志和 SIMD 比较结果。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>程序状态寄存器</td>
+<td>xPSR</td>
+<td>1</td>
+<td>32 位 xPSR (Program Status Register), 程序状态寄存器</td>
+<td>IPSR (Interrupt Program Status Register)，中断程序状态寄存器</td>
+<td>IPSR：保存当前正在执行的异常编号。Bits[8:0]（ISR_NUMBER）</td>
+<td>保存当前异常编号；值为 0 时表示处于 Thread 模式。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>基础整数寄存器</td>
+<td>程序状态寄存器</td>
+<td>xPSR</td>
+<td>1</td>
+<td>32 位 xPSR (Program Status Register), 程序状态寄存器</td>
+<td>EPSR (Execution Program Status Register)，执行程序状态寄存器</td>
+<td>EPSR：保存 Thumb、IT、ICI 等指令执行状态。Bits[26:25]、Bits[15:10]（ICI/IT）；Bit[24]（T）</td>
+<td>保存 Thumb 状态以及 ICI / IT 指令执行状态。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>栈指针实体</td>
+<td>主栈指针</td>
+<td>MSP</td>
+<td>1</td>
+<td>32 位</td>
+<td>Main Stack Pointer，主栈指针</td>
+<td>复位后默认使用；Handler 模式始终使用 MSP。</td>
+<td>裸机程序通常主要使用 MSP。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>栈指针实体</td>
+<td>进程栈指针</td>
+<td>PSP</td>
+<td>1</td>
+<td>32 位</td>
+<td>Process Stack Pointer，进程栈指针</td>
+<td>供 Thread 模式选择使用，常用于 RTOS 任务栈。</td>
+<td>不同任务通常拥有各自的 PSP 栈空间。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>异常屏蔽与处理器控制寄存器</td>
+<td>异常屏蔽</td>
+<td>PRIMASK</td>
+<td>1</td>
+<td>32 位访问；Bit[0] 有效，Bits[31:1] 保留</td>
+<td>Priority Mask Register, 优先级屏蔽寄存器</td>
+<td>统一屏蔽所有具有可配置优先级的异常和中断。</td>
+<td>NMI（不可屏蔽中断） 和 HardFault（硬件故障） 不受其屏蔽。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>异常屏蔽与处理器控制寄存器</td>
+<td>异常屏蔽</td>
+<td>BASEPRI</td>
+<td>1</td>
+<td>32 位访问；Bits[7:4] 有效，其他位保留</td>
+<td>Base Priority Mask Register, 基准优先级屏蔽寄存器</td>
+<td>设置一个优先级门槛，只屏蔽优先级不高于该门槛的中断，让更高优先级的中断仍可响应。</td>
+<td>高于门槛的高优先级异常仍可响应。常用于 RTOS 临界区。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>异常屏蔽与处理器控制寄存器</td>
+<td>异常屏蔽</td>
+<td>FAULTMASK</td>
+<td>1</td>
+<td>32 位访问；Bit[0] 有效，Bits[31:1] 保留</td>
+<td>Fault Mask Register, 故障屏蔽寄存器</td>
+<td>屏蔽除 NMI 以外的所有异常和中断,包括 HardFault。</td>
+<td>屏蔽范围比 PRIMASK 更大，普通应用较少使用。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>异常屏蔽与处理器控制寄存器</td>
+<td>处理器控制</td>
+<td>CONTROL</td>
+<td>1</td>
+<td>32 位访问；Bits[2:0] 有效，Bits[31:3] 保留</td>
+<td>Control Register，处理器控制寄存器</td>
+<td>控制 Thread 模式的特权级、MSP/PSP 选择和浮点上下文状态。</td>
+<td>Handler 模式始终为特权级并使用 MSP。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>浮点内核寄存器</td>
+<td>浮点数据寄存器</td>
+<td>S0-S31</td>
+<td>32</td>
+<td>每个 32 位</td>
+<td>Single-precision Floating-point Registers, 单精度浮点寄存器</td>
+<td>保存单精度浮点数据并参与浮点运算。</td>
+<td>可成对表示为 D0-D15；D0-D15 是别名，不额外计数。</td>
+</tr>
+<tr>
+<td>CPU 内核寄存器</td>
+<td>浮点内核寄存器</td>
+<td>浮点状态与控制</td>
+<td>FPSCR</td>
+<td>1</td>
+<td>32 位</td>
+<td>Floating-point Status and Control Register, 浮点状态与控制寄存器</td>
+<td>保存浮点运算状态标志、舍入模式和异常状态。</td>
+<td>它是 CPU 特殊寄存器，不是内存映射的 FPU 控制寄存器。</td>
+</tr>
+</tbody>
+</table>
+<p>统计说明</p>
+<ol>
+<li>独立存储实体合计：55 个。</li>
+<li>计算方式：R0-R12（13）＋R13: MSP、PSP（2）＋R14: LR、R15:PC（2）＋ xPSR（1）＋ PRIMASK、BASEPRI、FAULTMASK、CONTROL（4）＋ S0-S31（32）＋ FPSCR（1）＝ 55。</li>
+<li>R13/SP 只是当前 MSP 或 PSP 的访问视图，不额外计数；APSR、IPSR、EPSR 是 xPSR 的组成视图，也不额外计数。</li>
+<li>参考资料：<a href="https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf" target="_blank" rel="noopener noreferrer">STM32 Cortex-M4 编程手册</a></li>
+</ol>
+<p><a href="/media/cortex-m4f-registers-exception-stacking/core_registers.xlsx" download="">Cortex-M4F 内核寄存器总表（Excel）</a></p>
+<p><img data-no-lazy="" width="4486" height="2434" src="/media/cortex-m4f-registers-exception-stacking/core_registers.png.webp" data-original="/media/cortex-m4f-registers-exception-stacking/core_registers.png" alt="Cortex-M4F 内核寄存器总表" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">中断异常完整流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>Thread 模式执行 → 中断发生 → 硬件自动压栈 → 读取中断向量 → 进入 Handler 模式 → 执行<code>EXTI_IRQHandler</code> → 异常返回时硬件自动出栈 → 恢复原程序 → 返回 Thread 模式继续执行。</p>
+</blockquote>
+<h2 id="sec-3">中断异常流程:入栈<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>进入异常时，Cortex-M4 会自动保存被中断程序的现场。基本栈帧共保存 8 个 32 位数据，总计 32 字节：</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>相对新 SP 的偏移</th>
+<th>保存内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x00</td>
+<td>R0</td>
+</tr>
+<tr>
+<td>0x04</td>
+<td>R1</td>
+</tr>
+<tr>
+<td>0x08</td>
+<td>R2</td>
+</tr>
+<tr>
+<td>0x0C</td>
+<td>R3</td>
+</tr>
+<tr>
+<td>0x10</td>
+<td>R12</td>
+</tr>
+<tr>
+<td>0x14</td>
+<td>原来的 LR</td>
+</tr>
+<tr>
+<td>0x18</td>
+<td>Return Address，即原来的 PC</td>
+</tr>
+<tr>
+<td>0x1C</td>
+<td>xPSR</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>
+<p>栈的 8 字节对齐</p>
+<blockquote>
+<p>Cortex-M 异常栈帧需要满足 8 字节对齐。</p>
+<ul>
+<li>原来的 SP 已经按 8 字节对齐：直接压入 8 个寄存器。异常压栈实际占用:32 字节：基本栈帧。</li>
+<li>原来的 SP 只有 4 字节对齐：硬件额外预留一个 32 位对齐字。36 字节：基本栈帧加一个对齐字。</li>
+</ul>
+</blockquote>
+</li>
+<li>
+<p>PC、LR 和 xPSR 的作用</p>
+<blockquote>
+<p>PC</p>
+<ol>
+<li>
+<p><strong>正常执行程序时</strong></p>
+<p>PC 保存下一条即将执行的指令地址。</p>
+</li>
+<li>
+<p><strong>中断发生时</strong></p>
+<p>硬件把原 PC 的值压入栈中。这个值就是中断结束后要返回的位置，因此称为 <strong>Return Address</strong>。</p>
+</li>
+<li>
+<p><strong>进入中断处理时</strong></p>
+<p>硬件从中断向量表中读取对应 <code>IRQHandler</code> 的入口地址，并装入 PC，于是开始执行中断处理函数。</p>
+</li>
+<li>
+<p><strong>中断返回时</strong></p>
+<p>硬件从栈中取出之前保存的 Return Address，重新写回 PC，程序继续执行原来被中断的位置</p>
+<p>LR</p>
+</li>
+<li>
+<p><strong>普通函数调用时</strong></p>
+<p>A 调用 B 时，LR 保存的是 <strong>A 中调用 B 之后，下一条要继续执行的指令地址</strong>，而不是 A 的起始地址。B 执行完成后，根据 LR 返回 A 继续运行。</p>
+</li>
+<li>
+<p><strong>异常进入时</strong></p>
+<p>Thread 模式下原来的 LR 被硬件压入异常栈帧保存。</p>
+</li>
+<li>
+<p><strong>进入 Handler 模式后</strong></p>
+<p>硬件将当前 LR 改写为 <code>EXC_RETURN</code>，用于记录：</p>
+<ul>
+<li>返回 Thread 模式还是 Handler 模式；</li>
+<li>使用 MSP 还是 PSP；</li>
+<li>恢复基本栈帧还是 FPU 扩展栈帧。</li>
+</ul>
+</li>
+<li>
+<p><strong>异常处理结束时</strong></p>
+<p>CPU 根据 <code>EXC_RETURN</code> 自动出栈、恢复现场，并返回异常发生前的程序。</p>
+<p>xPSR</p>
+</li>
+<li>
+<p><strong>中断前</strong></p>
+<p>xPSR 记录程序当前的运行状态，包括运算标志、异常编号和执行状态。</p>
+</li>
+<li>
+<p><strong>中断进入时</strong></p>
+<p>硬件把中断前的 xPSR 值压入异常栈帧，用于保存现场。</p>
+</li>
+<li>
+<p><strong>进入 Handler 模式后</strong></p>
+<p>当前正在使用的 xPSR 会更新，其中 IPSR 会记录当前正在处理的异常编号；栈中保存的仍是中断前的旧状态。</p>
+</li>
+<li>
+<p><strong>异常返回时</strong></p>
+<p>硬件将栈中的 xPSR 恢复，使原程序的运算标志和执行状态恢复到中断前。</p>
+</li>
+</ol>
+</blockquote>
+</li>
+<li>
+<p>EXC_RETURN 的含义</p>
+<blockquote>
+<p>EXC_RETURN = 0xFFFFFFF9</p>
+<pre><code class="language-text">Bit[31:28] = 1111      EXC_RETURN 标志
+Bit[27:5]  = 全部为 1  固定保留字段
+Bit[4]     = 1         基本栈帧
+Bit[3]     = 1         返回 Thread 模式
+Bit[2]     = 0         使用 MSP
+Bit[1]     = 0         保留位
+Bit[0]     = 1         固定为 1
+</code></pre>
+</blockquote>
+</li>
+<li>
+<p>总线并行完成的工作</p>
+<blockquote>
+<p>异常进入时，处理器同时完成两类操作：</p>
+<ol>
+<li>
+<p><strong>S-Bus 系统总线</strong></p>
+<p>通过 S-Bus 访问 SRAM，将 R0～R3、R12、LR、PC 和 xPSR 压入栈中。</p>
+</li>
+<li>
+<p><strong>I-Code 指令总线</strong></p>
+<p>同时访问 Flash 中的中断向量表，取出对应异常处理函数的入口地址，再开始读取异常处理指令。</p>
+<p>由于 Cortex-M4 采用哈佛结构，压栈和取中断向量可以并行进行，从而缩短中断响应时间。</p>
+</li>
+</ol>
+</blockquote>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/pending-interrupts-two-ways-miss-event/" class="link">中断挂起与两种丢中断情形 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/register-mapping-works/" class="link">寄存器映射原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">Cortex-M4F 内核寄存器</a><a href="#sec-2" data-anchor="sec-2">中断异常完整流程</a><a href="#sec-3" data-anchor="sec-3">中断异常流程:入栈</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

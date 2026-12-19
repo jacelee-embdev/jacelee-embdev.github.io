@@ -1,0 +1,442 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>触摸屏驱动开发 · Jace Lee</title><meta name="description" content="从触摸控制器读取坐标，沿驱动调用追踪一次触摸事件。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="触摸屏驱动开发 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/touchscreen-driver-development/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/touchscreen-driver-development/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/touchscreen-driver-development/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/touchscreen-driver-development/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
+      <h1>触摸屏驱动开发</h1>
+      <div class="tags"><a href="/articles/?tag=%E9%A9%B1%E5%8A%A8%E8%AE%BE%E8%AE%A1">驱动设计</a><a href="/articles/?tag=%E5%9B%BE%E5%BD%A2%E7%95%8C%E9%9D%A2">图形界面</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 6 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">触摸屏概述</a><a href="#sec-2" data-anchor="sec-2">触摸屏的工作原理</a><a href="#sec-3" data-anchor="sec-3">触摸控制器（Touch IC）</a><a href="#sec-4" data-anchor="sec-4">触摸屏软件驱动</a><a href="#sec-5" data-anchor="sec-5">触摸与显示系统的协同工作</a></details>
+      <div class="reading"><h2 id="sec-1">触摸屏概述<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是触摸屏？</strong></p>
+<p>触摸屏（Touch Panel，TP）是一种人机交互输入设备，用于将手指、触控笔等物理操作转换为坐标、触摸状态等数字信息。</p>
+<p>触摸屏与显示屏是两个独立的功能模块：</p>
+<ul>
+<li>显示屏（LCD）： 输出图像，实现信息显示。</li>
+<li>触摸屏（TP）： 采集触摸信息，实现用户输入。</li>
+</ul>
+<p>两者通常贴合在一起，构成具有触控功能的显示模组。</p>
+</li>
+<li>
+<p><strong>触摸屏的组成结构</strong></p>
+<p><img data-no-lazy="" width="749" height="240" src="/media/touchscreen-driver-development/touch_panel_layers.png" alt="触摸屏各层及触摸控制器与主控的连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>组成部分</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>保护盖板（Cover Glass）</td>
+<td>保护内部结构，提供操作表面</td>
+</tr>
+<tr>
+<td>触摸传感器（Touch Sensor）</td>
+<td>感知触摸引起的物理变化</td>
+</tr>
+<tr>
+<td>触摸控制器（Touch IC）</td>
+<td>采集、处理触摸信号</td>
+</tr>
+<tr>
+<td>软件驱动（Touch Driver）</td>
+<td>获取触摸数据并提供给上层应用</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>触摸屏的类型及特点</strong></p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>检测原理</th>
+<th>典型应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>电阻式（RTP）</td>
+<td>按压使导电层接触</td>
+<td>工业控制、仪器仪表</td>
+</tr>
+<tr>
+<td>电容式（CTP）</td>
+<td>检测电容变化</td>
+<td>手机、嵌入式显示模组</td>
+</tr>
+<tr>
+<td>红外式（Infrared）</td>
+<td>检测红外光线遮挡</td>
+<td>大尺寸交互屏</td>
+</tr>
+<tr>
+<td>表面声波式（SAW）</td>
+<td>检测声波能量变化</td>
+<td>公共交互终端</td>
+</tr>
+<tr>
+<td>电磁式（EMR）</td>
+<td>检测电磁耦合变化</td>
+<td>数位板、手写屏</td>
+</tr>
+</tbody>
+</table>
+<p>嵌入式显示开发中，主要关注电阻式与电容式触摸屏。电磁式更多属于专用笔输入技术。</p>
+</li>
+</ol>
+<h2 id="sec-2">触摸屏的工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>电阻式触摸屏（RTP）</strong></p>
+<p>RTP（Resistive Touch Panel）通过检测按压位置对应的分压电压，确定触摸坐标。</p>
+<p><img data-no-lazy="" width="751" height="227" src="/media/touchscreen-driver-development/resistive_touch_contact.png" alt="电阻式触摸屏按压前后的导电层接触状态" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>以四线电阻式触摸屏为例，两层导电膜分别具有 X、Y 方向的电极。按压使两层接触，交替在两个方向建立电压梯度，通过另一层采样触点电压，从而获得 X、Y 坐标。</p>
+<p>可使用 MCU 的 GPIO + ADC 直接检测，也可以使用专用触摸控制器。</p>
+</li>
+<li>
+<p><strong>电容式触摸屏（CTP）</strong></p>
+<p>CTP（Capacitive Touch Panel）通过检测手指接近或接触时引起的电容变化，实现触摸定位。</p>
+<p>主要分为两类：</p>
+<ul>
+<li>表面电容式（Surface Capacitive）：通过检测表面电容变化实现定位。</li>
+<li>投射电容式（Projected Capacitive，P-CAP）：通过扫描电极矩阵，实现触摸定位和多点检测。</li>
+</ul>
+<p>现代手机和嵌入式触摸显示模组主要采用投射电容式。</p>
+<p><img data-no-lazy="" width="747" height="290" src="/media/touchscreen-driver-development/capacitive_electrodes.png" alt="电容式触摸屏电极阵列与触点检测" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>投射电容式触摸屏通过检测电极的自电容或互电容变化确定触摸位置，不依赖机械按压，并能够实现多点触控。</p>
+</li>
+<li>
+<p><strong>两种触摸屏的对比</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>电阻式触摸屏</th>
+<th>投射电容式触摸屏</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>检测原理</td>
+<td>电阻分压</td>
+<td>电容变化</td>
+</tr>
+<tr>
+<td>触发方式</td>
+<td>物理按压</td>
+<td>电容耦合</td>
+</tr>
+<tr>
+<td>多点触控</td>
+<td>通常不支持</td>
+<td>通常支持</td>
+</tr>
+<tr>
+<td>操作对象</td>
+<td>手指、普通触控笔等</td>
+<td>手指、兼容触控笔等</td>
+</tr>
+<tr>
+<td>透光性</td>
+<td>相对较差</td>
+<td>较好</td>
+</tr>
+<tr>
+<td>机械磨损</td>
+<td>较明显</td>
+<td>较少</td>
+</tr>
+<tr>
+<td>成本</td>
+<td>通常较低</td>
+<td>相对较高</td>
+</tr>
+<tr>
+<td>触摸控制器</td>
+<td>可选</td>
+<td>通常需要</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-3">触摸控制器（Touch IC）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>触摸控制器的概念与作用</strong></p>
+<p>触摸控制器（Touch Controller IC）是一种专用芯片，负责将触摸传感器产生的物理信号转换为 MCU 能够读取的数字信息。</p>
+<p>其设计目的在于将复杂的信号采集、检测算法和坐标计算交给专用芯片处理，降低 MCU 的开发难度和运行负担。</p>
+</li>
+<li>
+<p><strong>内部组成与工作原理</strong></p>
+<p>以电容式触摸控制器为例：</p>
+<table>
+<thead>
+<tr>
+<th>内部模块</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>电极扫描单元</td>
+<td>扫描触摸传感器电极</td>
+</tr>
+<tr>
+<td>模拟信号采集单元</td>
+<td>检测微弱的电容变化</td>
+</tr>
+<tr>
+<td>数字信号处理单元</td>
+<td>滤波、去噪、识别有效触摸</td>
+</tr>
+<tr>
+<td>坐标计算单元</td>
+<td>计算触摸位置、识别触点</td>
+</tr>
+<tr>
+<td>寄存器</td>
+<td>保存配置信息与触摸数据</td>
+</tr>
+<tr>
+<td>通信接口</td>
+<td>与 MCU 交换数据</td>
+</tr>
+<tr>
+<td>成本</td>
+<td>通常较低</td>
+</tr>
+<tr>
+<td>触摸控制器</td>
+<td>可选</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="756" height="164" src="/media/touchscreen-driver-development/touch_controller_pipeline.png" alt="触摸控制器采样、处理与坐标计算流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>触摸控制器持续或周期性扫描传感器，检测到有效触摸后更新内部数据，并可通过中断信号通知 MCU。</p>
+</li>
+<li>
+<p><strong>通信接口与信号线</strong></p>
+<p>触摸控制器通常通过 I2C 或 SPI 与 MCU 通信，其中电容式触摸控制器常采用 I2C。以 I2C 触摸控制器为例：</p>
+<table>
+<thead>
+<tr>
+<th><strong>信号线</strong></th>
+<th><strong>作用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SCL</td>
+<td>I²C 时钟信号</td>
+</tr>
+<tr>
+<td>SDA</td>
+<td>I²C 数据信号</td>
+</tr>
+<tr>
+<td>RST</td>
+<td>控制触摸控制器复位</td>
+</tr>
+<tr>
+<td>INT</td>
+<td>通知 MCU 存在新的触摸数据</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/touchscreen-driver-development/touch_interface_signals.png" target="_blank" rel="noopener">查看原图《触摸控制器的通信、复位和中断信号》</a></p>
+<p><img data-no-lazy="" width="741" height="263" src="/media/touchscreen-driver-development/touch_controller_wiring.png" alt="主控与触摸控制器的 I²C 接线" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>I2C / SPI 负责数据交换，RST 和 INT 负责辅助控制。部分芯片在初始化阶段还会利用 INT 引脚选择通信地址。</p>
+<p>触摸通信接口与 RGB 显示接口相互独立，即使集成在同一根屏幕排线上，也承担不同的功能。</p>
+</li>
+<li>
+<p><strong>常见触摸控制器芯片</strong></p>
+<ul>
+<li>电容式：GT911、FT5x06、CST816 等。</li>
+<li>电阻式：XPT2046 等。</li>
+</ul>
+<p>电容式控制器通常能够直接提供计算后的触摸坐标，而 XPT2046 等电阻式控制器主要提供电压采样数据，需要 MCU 进一步完成坐标换算与校准。</p>
+</li>
+</ol>
+<h2 id="sec-4">触摸屏软件驱动<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>触摸数据的读取（轮询与中断）</strong></p>
+<table>
+<thead>
+<tr>
+<th>读取方式</th>
+<th>工作原理</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>轮询（Polling）</td>
+<td>MCU 周期性查询触摸状态</td>
+<td>实现简单，存在无效查询</td>
+</tr>
+<tr>
+<td>中断（Interrupt）</td>
+<td>Touch IC 通知 MCU 读取数据</td>
+<td>减少无效查询，降低 CPU 负载</td>
+</tr>
+</tbody>
+</table>
+<p>中断信号通常只负责通知 MCU，真正的坐标数据仍需通过 I2C 或 SPI 读取。</p>
+</li>
+<li>
+<p><strong>单点与多点触控</strong></p>
+<p><img data-no-lazy="" width="794" height="287" src="/media/touchscreen-driver-development/touch_point_tracking.png" alt="单点定位与多点触控标识" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>多点触控通常通过触点 ID（Track ID）区分和持续跟踪不同触点，是实现缩放、旋转等手势操作的基础，需要硬件与软件共同支持。</p>
+</li>
+<li>
+<p><strong>坐标映射与校准</strong></p>
+<p>触摸屏与显示屏具有各自的坐标系，两者的坐标范围、原点和方向不一定相同，因此需要进行坐标转换。</p>
+<ul>
+<li>坐标缩放（Scaling）：统一坐标范围。</li>
+<li>坐标旋转与翻转（Rotation / Mirroring）：统一坐标方向。</li>
+<li>坐标校准（Calibration）：修正触摸位置与实际显示位置之间的误差。</li>
+</ul>
+<p><img data-no-lazy="" width="813" height="297" src="/media/touchscreen-driver-development/coordinate_mapping.png" alt="触摸坐标到显示坐标的缩放、翻转与旋转" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>坐标映射解决的是<strong>坐标系不一致</strong>的问题，坐标校准解决的是<strong>触摸测量误差</strong>的问题。</p>
+</li>
+<li>
+<p><strong>触摸事件处理</strong></p>
+<p>软件驱动将连续获取的触摸数据转换为上层软件能够识别的触摸状态或事件。</p>
+<table>
+<thead>
+<tr>
+<th>事件</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Press</td>
+<td>按下</td>
+</tr>
+<tr>
+<td>Move</td>
+<td>保持接触并移动</td>
+</tr>
+<tr>
+<td>Release</td>
+<td>抬起</td>
+</tr>
+</tbody>
+</table>
+<p>GUI 根据触摸坐标和事件状态，进一步实现点击、滑动、拖动等交互操作。</p>
+</li>
+</ol>
+<h2 id="sec-5">触摸与显示系统的协同工作<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>触摸系统与显示系统的关系</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>触摸系统</th>
+<th>显示系统</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>技术定位</td>
+<td>输入系统</td>
+<td>输出系统</td>
+</tr>
+<tr>
+<td>核心控制器</td>
+<td>Touch IC</td>
+<td>LTDC（RGB 方案）</td>
+</tr>
+<tr>
+<td>传输内容</td>
+<td>坐标、触摸状态</td>
+<td>像素数据</td>
+</tr>
+<tr>
+<td>通信接口</td>
+<td>I2C、SPI 等</td>
+<td>RGB、MIPI DSI 等</td>
+</tr>
+<tr>
+<td>主要数据方向</td>
+<td>触摸屏 → MCU</td>
+<td>MCU → 显示屏</td>
+</tr>
+</tbody>
+</table>
+<p>两者在硬件功能上相互独立，在软件层面通过 GUI 建立联系。</p>
+</li>
+<li>
+<p><strong>人机交互系统的整体架构</strong></p>
+<p><img data-no-lazy="" width="763" height="376" src="/media/touchscreen-driver-development/touch_display_system.png" alt="触摸输入与显示输出的硬件及软件协作" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>核心职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Touch Sensor</td>
+<td>感知触摸</td>
+</tr>
+<tr>
+<td>Touch IC</td>
+<td>检测并处理触摸信号</td>
+</tr>
+<tr>
+<td>Touch Driver</td>
+<td>获取与转换触摸数据</td>
+</tr>
+<tr>
+<td>GUI</td>
+<td>处理交互逻辑</td>
+</tr>
+<tr>
+<td>DMA2D</td>
+<td>加速图像处理</td>
+</tr>
+<tr>
+<td>Framebuffer</td>
+<td>存储图像</td>
+</tr>
+<tr>
+<td>LTDC</td>
+<td>扫描输出图像</td>
+</tr>
+<tr>
+<td>LCD</td>
+<td>显示图像</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>从触摸输入到画面更新的完整流程</strong></p>
+<p><img data-no-lazy="" width="755" height="211" src="/media/touchscreen-driver-development/touch_to_refresh.png" alt="从触摸采样到界面刷新的处理顺序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>用户通过触摸屏输入操作，GUI 根据触摸事件更新界面，CPU 或 DMA2D 完成图像绘制，LTDC 将帧缓冲区中的图像输出到 LCD，最终形成完整的人机交互闭环。</p>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ltdc-dma2d/" class="link">LTDC 与 DMA2D <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/getting-started-lvgl/" class="link">LVGL基础了解 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">触摸屏概述</a><a href="#sec-2" data-anchor="sec-2">触摸屏的工作原理</a><a href="#sec-3" data-anchor="sec-3">触摸控制器（Touch IC）</a><a href="#sec-4" data-anchor="sec-4">触摸屏软件驱动</a><a href="#sec-5" data-anchor="sec-5">触摸与显示系统的协同工作</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

@@ -1,0 +1,88 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Driver integration and project testing · Jace Lee</title><meta name="description" content="Bring driver modules together and review project conventions, debugging and tests."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Driver integration and project testing · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/driver-integration-project-testing/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/driver-integration-project-testing/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/driver-integration-project-testing/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/driver-integration-project-testing/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
+      <h1>Driver integration and project testing</h1>
+      <div class="tags"><a href="/en/articles/?tag=Drivers%20%26%20apps">Drivers &amp; apps</a><span class="minor">5 min read</span></div>
+      
+      <div class="note fallback"><p>Bring driver modules together and review project conventions, debugging and tests.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">系统集成</a><a href="#sec-2" data-anchor="sec-2">飞秒启动|差分升级</a><a href="#sec-3" data-anchor="sec-3">其他基础与工程规范</a><a href="#sec-4" data-anchor="sec-4">调试|测试</a><a href="#sec-5" data-anchor="sec-5">工程源码</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">系统集成<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><strong>关键词：</strong> 适配器｜统一初始化｜对象生命周期｜失败回退｜配置一致性</p>
+</blockquote>
+<p>各层分好以后，还需要把它们接起来：对象放在哪里，实际用哪个 GPIO、哪套 OS 接口，先准备谁，再启动谁。这些事情集中到系统集成层处理，应用就可以专心表达业务需求。</p>
+<p>适配器负责接好接口之间的差别。比如，驱动约定延时用毫秒，OS 接口却用 tick，就在这里转换。这样，通用逻辑不用跟着每个平台的细节反复修改。</p>
+<p>初始化按依赖顺序来：先准备对象和接口，队列建好后再启动工作线程，灯注册好后再开放控制。任务创建后就可能运行，不能指望“先让它跑起来，待会儿再补资源”。</p>
+<p>异步设计尤其要留意生命周期。<strong>把地址传出去，只是让别人能找到对象，并没有延长对象的寿命。</strong> 普通局部变量会随函数返回而失效，后台线程却可能还要用它。长期使用的对象应由能长期持有它的模块负责；如果只需要传一份数据，也可以复制内容，避免依赖原变量。</p>
+<p>正常流程和失败流程要一起考虑。比如队列建好了，线程却没创建成功，就要把队列释放掉。涉及多个资源时，通常按依赖关系倒着撤销，先停使用者，再释放它使用的东西。</p>
+<p>配置也要统一。一个文件按“带 OS 接口”理解对象，另一个却按“不带 OS 接口”理解，同一块数据就会被解释成不同的布局。功能开关需要让所有相关文件看到一致的结果。</p>
+<h2 id="sec-2">飞秒启动|差分升级<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><strong>关键词：</strong> 预初始化｜启动开销｜Flash / RAM｜分散加载｜差分升级</p>
+</blockquote>
+<p>飞秒是时间单位，<code>1 fs = 10⁻¹⁵ s</code>。“飞秒启动”借用这个词形容极快的启动，重点是尽量减少上电后的准备工作，并不表示真的达到飞秒级。</p>
+<p><em>对象构造时，有些内容每次都要重新填一遍，结果却始终相同。对于能够提前确定的固定参数、接口地址，可以考虑在构建固件时就准备好，上电后直接使用。这就是预初始化的思路</em>。</p>
+<p>再配合分散加载安排存储位置：只读配置留在 Flash，需要修改的状态放在 RAM。硬件、队列、线程等运行时资源，仍要做必要的准备。</p>
+<p>这样做有几个潜在好处：</p>
+<ul>
+<li><strong>启动更快</strong>：减少重复赋值和接口绑定；只读内容直接从 Flash 使用时，还能省掉对应的搬运。</li>
+<li><strong>少占 RAM</strong>：固定配置不用再保留一份 RAM 副本，把空间留给可变状态。</li>
+<li><strong>升级更省</strong>：将稳定部分与经常变化的业务分开，有条件地保留未变化的内容，减少传输和擦写。</li>
+</ul>
+<p>差分升级关注的就是新旧版本中变化的部分。能不能保留旧内容，还要看接口、地址和数据布局是否兼容；固定分区本身并不保证这些条件成立。</p>
+<h2 id="sec-3">其他基础与工程规范<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><strong>关键词：</strong> 前置声明｜声明与定义｜<code>static</code> 与 <code>const</code>｜参数校验</p>
+</blockquote>
+<p>这些 C 语言细节不用单独背成一长串，放回设计里就容易理解：</p>
+<ul>
+<li><strong>前置声明</strong>：对象和操作函数互相引用时，先告诉编译器有这个类型，后面再补完整定义。</li>
+<li><strong>声明与定义</strong>：头文件说明外部能用什么，源文件放具体实现。需要跨文件使用的变量，通常在头文件用 <code>extern</code> 声明，在一个源文件中定义；头文件保护宏挡不住跨文件重复定义。</li>
+<li><strong><code>static</code> 与 <code>const</code></strong>：前者可让对象长期存在，用在文件级符号上还能限制名字的可见范围；后者表达只读约束。<code>const T *p</code> 限制通过指针改内容，<code>T * const p</code> 限制改指针本身。它们都不能代替并发保护。</li>
+<li><strong>参数校验</strong>：先确认指针有效，再读成员；先确认下标合法，再访问数组。编号在范围内，也还要确认对应对象已经注册。能表示这个数，不代表业务上就允许这个数。</li>
+</ul>
+<h2 id="sec-4">调试|测试<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p><strong>关键词：</strong> 测试替身｜边界测试｜调用链排错｜集成验证｜Map / HEX / 内存对照</p>
+</blockquote>
+<p>不用等整个驱动写完才开始测。先拿一个对象跑通最小过程，甚至可以先用一条日志代替真正的点灯，确认参数和调用顺序，再接硬件、接 OS、连完整系统。测试替身就是用这种办法，把暂时不关心的依赖替换掉。</p>
+<p>测试时也要主动制造不顺利的情况：不注册就控制、传空指针、用完最后一个空位、队列已经满了再发送。正常路径说明“这样能用”，这些边界和失败场景才能检验处理是否周全。</p>
+<p>出问题先缩小范围。请求有没有发出，后台有没有收到，收到以后走到了哪一步，沿着这条线补关键日志。再核对接口是否挂上、参数是否传对、返回值是否被正确理解。不要一看到跑飞，就先猜是栈不够。</p>
+<p>单层测通后，还要把各层连起来，观察初始化、注册、发送和执行能否完整走完。尤其留意函数返回以后，后台用到的对象是否还在。</p>
+<p>内存问题可以把三种观察放在一起：<strong>Map 看放在哪里，HEX 看映像里的初始内容，Memory 窗口看运行时变成了什么。</strong> 对不上时，检查地址、对象和观察时机，也别漏掉同名局部变量。</p>
+<p>每走通一小步，就留一个可回退的版本。改完再验证受影响的路径，让下一步建立在已经确认的结果上。</p>
+<h2 id="sec-5">工程源码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/led-bridge/">LED bridge pattern</a></h3><p class="minor">Instantiate driver objects and register them with the manager.</p></div><div class="targets link"><a href="/en/labs/led-bridge/">Notes 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/060_LED_Bridge_Pattern" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>工程源码:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/060_LED_Bridge_Pattern" target="_blank" rel="noopener noreferrer">面向对象的 融合桥接模式的LED 驱动设计</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/060_LED_Bridge_Pattern" target="_blank" rel="noopener noreferrer">060_LED_Bridge_Pattern</a></td>
+<td>LED 驱动对象、管理层注册和事件处理</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/060_LED_Bridge_Pattern/Z01_BSP/LED/bsp_led_driver.c#L305" title="LEDDriver_Instantiate" target="_blank" rel="noopener noreferrer">bsp_led_driver.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/060_LED_Bridge_Pattern/Z01_BSP/LED/bsp_led_handler.c#L130" title="LEDHandler_Register" target="_blank" rel="noopener noreferrer">bsp_led_handler.c L130</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/060_LED_Bridge_Pattern/Z01_BSP/LED/bsp_led_handler.c#L639" title="LEDHandler_ThreadEntry" target="_blank" rel="noopener noreferrer">bsp_led_handler.c L639</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/multicore-races-asynchronous-drivers/" class="link">Multicore races and asynchronous drivers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/object-oriented-led-driver-bridge-pattern/" class="link">An object-oriented LED driver and the Bridge pattern <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">系统集成</a><a href="#sec-2" data-anchor="sec-2">飞秒启动|差分升级</a><a href="#sec-3" data-anchor="sec-3">其他基础与工程规范</a><a href="#sec-4" data-anchor="sec-4">调试|测试</a><a href="#sec-5" data-anchor="sec-5">工程源码</a><b>Labs</b><a href="/en/labs/led-bridge/">LED bridge pattern</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

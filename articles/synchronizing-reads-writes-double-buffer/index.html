@@ -1,0 +1,57 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>双缓冲区的互斥与读写同步 · Jace Lee</title><meta name="description" content="用两个线程和两块缓冲区分析读写冲突与所有权切换。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="双缓冲区的互斥与读写同步 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/synchronizing-reads-writes-double-buffer/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/synchronizing-reads-writes-double-buffer/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/synchronizing-reads-writes-double-buffer/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/synchronizing-reads-writes-double-buffer/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
+      <h1>双缓冲区的互斥与读写同步</h1>
+      <div class="tags"><a href="/articles/?tag=%E4%BF%A1%E5%8F%B7%E9%87%8F">信号量</a><a href="/articles/?tag=%E5%8F%8C%E7%BC%93%E5%86%B2">双缓冲</a><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">问题描述</a><a href="#sec-2" data-anchor="sec-2">解决阶段一:引入互斥量</a><a href="#sec-3" data-anchor="sec-3">引入互斥量后残留的问题</a><a href="#sec-4" data-anchor="sec-4">解决阶段二:线程A 拿锁之前查看&quot;缓冲区写入完成&quot;的队列是否被消费</a><a href="#sec-5" data-anchor="sec-5">工程源码</a></details>
+      <div class="reading"><h2 id="sec-1">问题描述<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>目前有 A、B 两个线程，buffer 1 和 buffer 2 两个缓冲区。A 线程负责往缓冲区写入数据，B 线程负责往缓冲区取出数据，即生产消费关系为 A 负责生产，B 负责消费。</p>
+<p>存在的问题是，可能会出现以下几种情况：</p>
+<ol>
+<li>同一缓冲区还未被线程 B 消费，就再次被线程 A 进行写入覆盖</li>
+<li>A、B 线程同时对同一缓冲区进行读写操作</li>
+</ol>
+<h2 id="sec-2">解决阶段一:引入互斥量<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>线程 B 处理 buffer 时拿互斥锁，线程 A 想切换 buffer 时也要先尝试拿互斥锁。如果 B 正在使用则拿不到，等 B 用完释放锁，A 才能进行 buffer 切换。</p>
+<h2 id="sec-3">引入互斥量后残留的问题<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>如果此时不仅只有线程 A、B，还有一个线程 C，且 C 的优先级均高于线程 A 和 B，那么可能会出现这种情况：</p>
+<p>线程 A 将缓冲区已经写入完成的消息通过队列发送至线程 B，希望线程 B 进行调度。但由于线程 C 的优先级更高，线程 C 开始运行，导致线程 B 根本没有得到 CPU 运行时间，也就没有拿到互斥锁。</p>
+<p>当线程 C 运行结束后，线程 A 重新获得运行机会去拿互斥锁。由于线程 B 根本没有拿过互斥锁，所以线程 A 此时拿锁成功，但其实这个 buffer 并没有被线程 B 处理过，从而出现了线程间同步漏洞。</p>
+<h2 id="sec-4">解决阶段二:线程A 拿锁之前查看"缓冲区写入完成"的队列是否被消费<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>线程 A 在拿锁之前，查看线程 A 向线程 B 发送的“缓冲区写入完成”队列是否被消费。</p>
+<p>如果已被消费，则证明线程 B 已经对该缓冲区（该 buffer）进行过处理；如果未被消费，则该 buffer 还未被线程 B 处理。</p>
+<h2 id="sec-5">工程源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/adc-double-buffer-mutex/">双缓冲区互斥保护</a></h3><p class="minor">用互斥量协调 ADC 采集与处理任务。</p></div><div class="targets link"><a href="/labs/adc-double-buffer-mutex/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/023_FreeRTOS_ADC_DMA_Double_Buffer_Mutex" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<blockquote>
+<p>ADC DMA 双缓冲与互斥同步实验:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/023_FreeRTOS_ADC_DMA_Double_Buffer_Mutex" target="_blank" rel="noopener noreferrer">工程源码</a></p>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/023_FreeRTOS_ADC_DMA_Double_Buffer_Mutex" target="_blank" rel="noopener noreferrer">023_FreeRTOS_ADC_DMA_Double_Buffer_Mutex</a></td>
+<td>用互斥量协调 ADC 采集与处理任务</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/023_FreeRTOS_ADC_DMA_Double_Buffer_Mutex/App/app.c#L127" title="xSemaphoreTake" target="_blank" rel="noopener noreferrer">app.c L127</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/023_FreeRTOS_ADC_DMA_Double_Buffer_Mutex/App/app.c#L241" title="adc_process_task" target="_blank" rel="noopener noreferrer">app.c L241</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/task-communication-adc-sampling-q/" class="link">任务通信与 ADC 采样知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/mutexes-double-buffering-q/" class="link">互斥量与双缓冲同步知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">问题描述</a><a href="#sec-2" data-anchor="sec-2">解决阶段一:引入互斥量</a><a href="#sec-3" data-anchor="sec-3">引入互斥量后残留的问题</a><a href="#sec-4" data-anchor="sec-4">解决阶段二:线程A 拿锁之前查看&quot;缓冲区写入完成&quot;的队列是否被消费</a><a href="#sec-5" data-anchor="sec-5">工程源码</a><b>实验工程</b><a href="/labs/adc-double-buffer-mutex/">双缓冲区互斥保护</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

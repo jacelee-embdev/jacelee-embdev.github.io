@@ -1,0 +1,71 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AHT21 的 I2C 通信要求 · Jace Lee</title><meta name="description" content="从手册中查找传感器对上拉电阻、启动等待和通信时序的要求。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="AHT21 的 I2C 通信要求 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/aht21-i2c/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/aht21-i2c/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/aht21-i2c/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/aht21-i2c/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
+      <h1>AHT21 的 I2C 通信要求</h1>
+      <div class="tags"><a href="/articles/?tag=AHT21">AHT21</a><a href="/articles/?tag=I%C2%B2C">I²C</a><span class="minor">约 2 分钟</span></div>
+      <div class="tags series-links">相关专题 <a href="/topics/aht21/#entry-aht21-i2c" class="link" data-series="aht21">AHT21 驱动设计</a></div>
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">完全静态逻辑</a><a href="#sec-2" data-anchor="sec-2">采样时间</a><a href="#sec-3" data-anchor="sec-3">上拉电阻</a><a href="#sec-4" data-anchor="sec-4">输入输出特性:AHT21如何认识外部世界</a><a href="#sec-5" data-anchor="sec-5">AHT21的IIC</a><a href="#sec-6" data-anchor="sec-6">AHT21 启动</a><a href="#sec-7" data-anchor="sec-7">AHT21中对IIC控制顺序的要求</a></details>
+      <div class="reading"><h2 id="sec-1">完全静态逻辑<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="1563" height="846" src="/media/aht21-i2c/aht21_pinout.png" alt="AHT21 引脚定义与供电要求" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1484" height="643" src="/media/aht21-i2c/clock_limits.png" alt="I2C 时钟频率范围" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>SCL 无最低频率限制（可为 0 Hz），最高频率为 400 kHz（高速模式）。<em>通信过程中可暂停时钟并继续通信，便于单步调试、波形观察；同时支持低频通信，有利于降低功耗。</em></p>
+<h2 id="sec-2">采样时间<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="1169" height="502" src="/media/aht21-i2c/sensor_circuit.png" alt="传感器典型应用电路" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ol>
+<li><strong>有效区间</strong>： SCL 上升沿采样 SDA 数据；SCL 为高电平期间，SDA 必须保持稳定（起始、停止条件除外）。</li>
+<li><strong>变化区间</strong>： SCL 下降沿之后，SDA 可以改变电平（0 ↔ 1），为下一次数据采样做准备。</li>
+<li>建立时间与保持时间：
+<ul>
+<li>tSU（Setup Time）： SDA 数据建立完成后，到 SCL 上升沿之前的<strong>最短稳定时间</strong>，确保采样时数据已稳定。</li>
+<li>tHD / tH（Hold Time）： SCL 下降沿之后，SDA 仍需保持原数据的时间，<strong>避免数据过早变化</strong>。</li>
+<li>目的： 保证采样前后数据稳定，避免因信号上升、下降存在过渡时间而造成误采样。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-3">上拉电阻<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="1682" height="189" src="/media/aht21-i2c/pullup_requirement.png" alt="总线上拉电阻要求" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>“必须只能驱动 SDA 和 SCL 在低电平”，这句话的意思是 MCU 的引脚采用开漏输出，而不是推挽输出。我们只能对总线电平执行拉低操作，而不能拉高电平。</p>
+<p>这里使用的是外部 4.7 kΩ 上拉电阻。电阻的阻值越小，上拉能力越强，总线电平的上升曲线就会越陡峭（越垂直）。最快的是 0 Ω 状态，但这样 VDD 直连 GND 会对芯片造成冲击。</p>
+<h2 id="sec-4">输入输出特性:AHT21如何认识外部世界<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="1756" height="675" src="/media/aht21-i2c/input_levels.png" alt="输入电平与输出特性" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-5">AHT21的IIC<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="1753" height="389" src="/media/aht21-i2c/i2c_timing.png" alt="I2C 通信时序参数示意" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1766" height="650" src="/media/aht21-i2c/timing_limits.png" alt="I2C 时序参数限值" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-6">AHT21 启动<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>上电初始化： AHT21 供电范围为 2.2～5.5V；上电后 SCL 保持高电平，<strong>等待至少 100ms</strong>，待传感器稳定后才能开始通信。</p>
+</li>
+<li>
+<p>启动 / 停止时序： SCL 为高电平时，SDA 由高变低表示 Start，由低变高表示 Stop；高、低电平的判定阈值分别为 ≥70% VDD、≤30% VDD。</p>
+<p><img data-no-lazy="" width="1770" height="1458" src="/media/aht21-i2c/start_stop.png" alt="I2C 起始和停止信号说明" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-7">AHT21中对IIC控制顺序的要求<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>确保设备硬件连通的两种方法</p>
+<ol>
+<li>
+<p>ACK 应答验证： MCU 发送 I²C 设备地址 <code>0x38</code> 及读写位，若 AHT21 在第 9 个时钟周期拉低 SDA（ACK），说明设备能够响应，初步验证硬件通路及通信时序正常。</p>
+</li>
+<li>
+<p>状态字读取验证： MCU 发送 <code>0x71</code> 读取状态字，若能成功返回数据，说明双向通信正常；通过状态字还可判断设备是否完成初始化（<code>状态字 &amp; 0x18 == 0x18</code>）。</p>
+<p>核心方法论： 调试外设驱动时，优先让设备产生可验证的响应（ACK、设备 ID、状态字等），先确认通信链路正常，再实现具体业务功能。</p>
+<p><img data-no-lazy="" width="1179" height="392" src="/media/aht21-i2c/device_address.png" alt="AHT21 设备地址与读写位" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1185" height="441" src="/media/aht21-i2c/command_table.png" alt="AHT21 命令表" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1144" height="444" src="/media/aht21-i2c/read_sequence.png" alt="AHT21 数据读取步骤" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+</div>
+      <div class="note series" data-topic="aht21" hidden><a href="/topics/aht21/#entry-aht21-i2c" class="link">AHT21 驱动设计　·　1 / 7</a>
+   <div class="neighbors"><a href="/articles/aht21-software-i2c/?topic=aht21"><small>下一篇</small><span>AHT21 模拟 I2C 移植与通信验证</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/aht21-software-i2c/" class="link">AHT21 模拟 I2C 移植与通信验证 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/driver-integration-project-testing/" class="link">驱动系统集成与工程测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">完全静态逻辑</a><a href="#sec-2" data-anchor="sec-2">采样时间</a><a href="#sec-3" data-anchor="sec-3">上拉电阻</a><a href="#sec-4" data-anchor="sec-4">输入输出特性:AHT21如何认识外部世界</a><a href="#sec-5" data-anchor="sec-5">AHT21的IIC</a><a href="#sec-6" data-anchor="sec-6">AHT21 启动</a><a href="#sec-7" data-anchor="sec-7">AHT21中对IIC控制顺序的要求</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

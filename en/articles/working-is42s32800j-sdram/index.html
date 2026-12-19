@@ -1,0 +1,352 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Working with IS42S32800J SDRAM · Jace Lee</title><meta name="description" content="Map device pins and internal storage to a working memory test."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Working with IS42S32800J SDRAM · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/working-is42s32800j-sdram/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/working-is42s32800j-sdram/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/working-is42s32800j-sdram/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/working-is42s32800j-sdram/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>Working with IS42S32800J SDRAM</h1>
+      <div class="tags"><a href="/en/articles/?tag=SDRAM">SDRAM</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">4 min read</span></div>
+      
+      <div class="note fallback"><p>Map device pins and internal storage to a working memory test.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">器件概述</a><a href="#sec-2" data-anchor="sec-2">内部存储结构</a><a href="#sec-3" data-anchor="sec-3">引脚分类与功能</a><a href="#sec-4" data-anchor="sec-4">基本工作原理</a><a href="#sec-5" data-anchor="sec-5">实验：SDRAM</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">实验目的</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">参考结果</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">器件概述<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>STM32H757XIH6 开发板搭载的 SDRAM 型号为 <strong>IS42S32800J-7BLI</strong>，由 ISSI 公司生产。</p>
+<table>
+<thead>
+<tr>
+<th><strong>基本参数</strong></th>
+<th><strong>规格</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存储类型</td>
+<td>SDR SDRAM</td>
+</tr>
+<tr>
+<td>存储容量</td>
+<td>256 Mbit（32 MiB）</td>
+</tr>
+<tr>
+<td>封装</td>
+<td>TFBGA-90</td>
+</tr>
+<tr>
+<td>引脚数量</td>
+<td>90</td>
+</tr>
+<tr>
+<td>数据位宽</td>
+<td>32 bit</td>
+</tr>
+<tr>
+<td>工作电压</td>
+<td>3.3 V</td>
+</tr>
+<tr>
+<td>最高时钟频率</td>
+<td>143 MHz</td>
+</tr>
+<tr>
+<td>CAS 延迟</td>
+<td>2 / 3 个时钟周期</td>
+</tr>
+<tr>
+<td>内部 Bank 数量</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-2">内部存储结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>该器件内部划分为 4 个 Bank，每个 Bank 都是一个由行和列组成的存储阵列。</p>
+<p><img data-no-lazy="" width="739" height="460" src="/media/working-is42s32800j-sdram/sdram_bank_layout.png" alt="IS42S32800J 四个存储体的容量和行列结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>Bank：4 个，使用 2 bit 地址选择。</li>
+<li>Row（行）：4096 行，使用 12 bit 地址选择。</li>
+<li>Column（列）：512 列，使用 9 bit 地址选择。</li>
+<li>每个寻址位置存储 32 bit 数据。</li>
+</ul>
+<p><strong>容量计算：</strong> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mn>4096</mn><mo>×</mo><mn>512</mn><mo>×</mo><mn>32</mn><mtext>&nbsp;</mtext><mi>b</mi><mi>i</mi><mi>t</mi><mo>=</mo><mn>32</mn><mtext>&nbsp;</mtext><mi>M</mi><mi>i</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">4\times4096\times512\times32\ bit=32\ MiB</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4096</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">512</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord">32</span><span class="mspace">&nbsp;</span><span class="mord mathnormal">bi</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">32</span><span class="mspace">&nbsp;</span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mord mathnormal">i</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span></eq></p>
+<h2 id="sec-3">引脚分类与功能<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><strong>引脚总体分类</strong></p>
+<p>90 个引脚按照功能划分为 8 类，其中 56 个为与 STM32 FMC 连接的信号引脚。</p>
+<p><img data-no-lazy="" width="752" height="704" src="/media/working-is42s32800j-sdram/sdram_pin_groups.png" alt="90 个引脚按功能分类及数量分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ol>
+<li>
+<p>数据引脚（DQ）</p>
+<p><strong>功能：</strong> 在 STM32 与 SDRAM 之间双向传输数据，数据总线宽度为 32 bit。</p>
+<table>
+<thead>
+<tr>
+<th><strong>SDRAM 引脚</strong></th>
+<th><strong>STM32 引脚（按顺序对应）</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DQ0 ~ DQ3</td>
+<td>PD14、PD15、PD0、PD1</td>
+</tr>
+<tr>
+<td>DQ4 ~ DQ12</td>
+<td>PE7 ~ PE15</td>
+</tr>
+<tr>
+<td>DQ13 ~ DQ15</td>
+<td>PD8 ~ PD10</td>
+</tr>
+<tr>
+<td>DQ16 ~ DQ23</td>
+<td>PH8 ~ PH15</td>
+</tr>
+<tr>
+<td>DQ24 ~ DQ27</td>
+<td>PI0 ~ PI3</td>
+</tr>
+<tr>
+<td>DQ28 ~ DQ31</td>
+<td>PI6、PI7、PI9、PI10</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/working-is42s32800j-sdram/data_pin_mapping.png" target="_blank" rel="noopener">查看原图《数据线与 STM32 引脚对应关系》</a></p>
+<p>对应 FMC 信号：<code>FMC_D0 ~ FMC_D31</code>。</p>
+</li>
+<li>
+<p>行列地址引脚（A）</p>
+<p><strong>功能：</strong> 选择 Bank 内部的行和列，采用行列地址分时复用机制。</p>
+<ul>
+<li>传输行地址时：使用 A0 ~ A11。</li>
+<li>传输列地址时：使用 A0 ~ A8。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th><strong>SDRAM 引脚</strong></th>
+<th><strong>STM32 引脚</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A0 ~ A5</td>
+<td>PF0 ~ PF5</td>
+</tr>
+<tr>
+<td>A6 ~ A9</td>
+<td>PF12 ~ PF15</td>
+</tr>
+<tr>
+<td>A10 ~ A11</td>
+<td>PG0 ~ PG1</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/working-is42s32800j-sdram/address_pin_mapping.png" target="_blank" rel="noopener">查看原图《行列地址线与 STM32 引脚对应关系》</a></p>
+<p>对应 FMC 信号：<code>FMC_A0 ~ FMC_A11</code>。</p>
+</li>
+<li>
+<p>Bank 地址引脚（BA）</p>
+<p><strong>功能：</strong> 通过两个引脚的电平组合（00、01、10、11），选择芯片内部的 4 个 Bank。</p>
+<table>
+<thead>
+<tr>
+<th><strong>SDRAM 引脚</strong></th>
+<th><strong>FMC 信号</strong></th>
+<th><strong>STM32 引脚</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BA0</td>
+<td>FMC_BA0</td>
+<td>PG4</td>
+</tr>
+<tr>
+<td>BA1</td>
+<td>FMC_BA1</td>
+<td>PG5</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/working-is42s32800j-sdram/bank_select_pins.png" target="_blank" rel="noopener">查看原图《存储体选择线与 FMC、STM32 引脚对照》</a></p>
+</li>
+<li>
+<p>数据掩码引脚（DQM）</p>
+<p><strong>功能：</strong> 控制数据总线中哪些字节参与读写，每个 DQM 控制 8 bit 数据。</p>
+<p><img data-no-lazy="" width="751" height="198" src="/media/working-is42s32800j-sdram/byte_mask_lanes.png" alt="四个数据掩码位对应的字节范围" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th><strong>SDRAM 引脚</strong></th>
+<th><strong>FMC 信号</strong></th>
+<th><strong>STM32 引脚</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DQM0</td>
+<td>FMC_NBL0</td>
+<td>PE0</td>
+</tr>
+<tr>
+<td>DQM1</td>
+<td>FMC_NBL1</td>
+<td>PE1</td>
+</tr>
+<tr>
+<td>DQM2</td>
+<td>FMC_NBL2</td>
+<td>PI4</td>
+</tr>
+<tr>
+<td>DQM3</td>
+<td>FMC_NBL3</td>
+<td>PI5</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/working-is42s32800j-sdram/byte_mask_pins.png" target="_blank" rel="noopener">查看原图《数据掩码与 FMC 字节通道连接》</a></p>
+</li>
+<li>
+<p>时钟引脚（CLK、CKE）</p>
+<table>
+<thead>
+<tr>
+<th><strong>SDRAM 引脚</strong></th>
+<th><strong>功能</strong></th>
+<th><strong>FMC 信号</strong></th>
+<th><strong>STM32 引脚</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CLK</td>
+<td>工作时钟</td>
+<td>FMC_SDCLK</td>
+<td>PG8</td>
+</tr>
+<tr>
+<td>CKE</td>
+<td>时钟使能</td>
+<td>FMC_SDCKE1</td>
+<td>PH7</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/working-is42s32800j-sdram/clock_control_pins.png" target="_blank" rel="noopener">查看原图《时钟与时钟使能引脚连接》</a></p>
+</li>
+<li>
+<p>命令控制引脚</p>
+<table>
+<thead>
+<tr>
+<th><strong>SDRAM 引脚</strong></th>
+<th><strong>功能</strong></th>
+<th><strong>FMC 信号</strong></th>
+<th><strong>STM32 引脚</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CS#</td>
+<td>片选</td>
+<td>FMC_SDNE1</td>
+<td>PH6</td>
+</tr>
+<tr>
+<td>RAS#</td>
+<td>行地址选通</td>
+<td>FMC_SDNRAS</td>
+<td>PF11</td>
+</tr>
+<tr>
+<td>CAS#</td>
+<td>列地址选通</td>
+<td>FMC_SDNCAS</td>
+<td>PG15</td>
+</tr>
+<tr>
+<td>WE#</td>
+<td>写使能</td>
+<td>FMC_SDNWE</td>
+<td>PC0</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/working-is42s32800j-sdram/command_pin_mapping.png" target="_blank" rel="noopener">查看原图《片选、行列选通和写使能引脚连接》</a></p>
+<p>这四个引脚通过不同的高低电平组合，形成行激活、读、写、预充电、刷新等命令。<code>#</code> 表示低电平有效。</p>
+</li>
+<li>
+<p>电源与地引脚</p>
+<table>
+<thead>
+<tr>
+<th><strong>引脚</strong></th>
+<th><strong>数量</strong></th>
+<th><strong>功能</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VDD</td>
+<td>4</td>
+<td>芯片内部电路供电</td>
+</tr>
+<tr>
+<td>VSS</td>
+<td>4</td>
+<td>芯片内部电路地</td>
+</tr>
+<tr>
+<td>VDDQ</td>
+<td>10</td>
+<td>数据 I/O 电路供电</td>
+</tr>
+<tr>
+<td>VSSQ</td>
+<td>10</td>
+<td>数据 I/O 电路地</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/working-is42s32800j-sdram/power_ground_pins.png" target="_blank" rel="noopener">查看原图《芯片及数据口电源和地引脚数量》</a></p>
+<p>在本开发板中，VDD、VDDQ 均接 SDRAM_3.3V，VSS、VSSQ 均接 GND。</p>
+</li>
+<li>
+<p>NC 引脚（未连接）</p>
+<p>共 6 个，无内部连接，在原理图中悬空。</p>
+</li>
+</ol>
+<h2 id="sec-4">基本工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>硬件连接关系</strong></p>
+<p><img data-no-lazy="" width="739" height="537" src="/media/working-is42s32800j-sdram/fmc_signal_groups.png" alt="FMC 与 IS42S32800J 的信号分组及方向" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>数据读写</strong></p>
+<p><img data-no-lazy="" width="754" height="431" src="/media/working-is42s32800j-sdram/bank_access_sequence.png" alt="选行、选列、数据传输和预充电流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>数据刷新</strong></p>
+<p>DRAM 使用电容存储数据，由于电容存在漏电现象，因此需要周期性刷新。</p>
+<p>该器件要求每 64 ms 完成 4096 次刷新，刷新操作由 STM32 的 FMC 自动完成。</p>
+</li>
+</ol>
+<h2 id="sec-5">实验：SDRAM<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/fmc-sdram/">FMC SDRAM</a></h3><p class="minor">Test a 32 MiB external memory device.</p></div><div class="targets link"><a href="/en/labs/fmc-sdram/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/015_FMC_SDRAM_32MiB_Memory_Test" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h3 id="sec-5-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>在 STM32H757XIH6 的 CM7 核上，通过 FMC Bank 2 初始化外部 SDRAM。对从 <code>0xD0000000</code> 开始的 32 MiB 地址空间依次检查数据线、地址混叠和全范围读写，并通过 USART1 输出测试结果。</p>
+<h3 id="sec-5-2">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<blockquote>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/015_FMC_SDRAM_32MiB_Memory_Test" target="_blank" rel="noopener noreferrer">015_FMC_SDRAM_32MiB_Memory_Test</a></p>
+<p>CM7 通过 FMC 检查 SDRAM 数据线、地址混叠和全 32 MiB 读写，并通过 USART1 报告结果。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/sdram-organization-timing/" class="link">SDRAM organization and timing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32h757-ipc/" class="link">Interprocessor communication (IPC) <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">器件概述</a><a href="#sec-2" data-anchor="sec-2">内部存储结构</a><a href="#sec-3" data-anchor="sec-3">引脚分类与功能</a><a href="#sec-4" data-anchor="sec-4">基本工作原理</a><a href="#sec-5" data-anchor="sec-5">实验：SDRAM</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">实验目的</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">参考结果</a><b>Labs</b><a href="/en/labs/fmc-sdram/">FMC SDRAM</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

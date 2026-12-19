@@ -1,0 +1,144 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MPU6050 驱动需求与头文件设计 · Jace Lee</title><meta name="description" content="将设备行为转成对象接口、缓冲区需求和中断处理流程。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="MPU6050 驱动需求与头文件设计 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/mpu6050-driver-requirements-header-design/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/mpu6050-driver-requirements-header-design/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/mpu6050-driver-requirements-header-design/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/mpu6050-driver-requirements-header-design/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
+      <h1>MPU6050 驱动需求与头文件设计</h1>
+      <div class="tags"><a href="/articles/?tag=MPU6050">MPU6050</a><a href="/articles/?tag=%E9%A9%B1%E5%8A%A8%E8%AE%BE%E8%AE%A1">驱动设计</a><a href="/articles/?tag=%E9%9C%80%E6%B1%82%E5%88%86%E6%9E%90">需求分析</a><span class="minor">约 4 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">从设备特性出发，分析驱动需求</a><a href="#sec-2" data-anchor="sec-2">Driver.h 的对象划分与接口设计</a><a href="#sec-3" data-anchor="sec-3">中断、Buffer 与数据流设计</a><a href="#sec-4" data-anchor="sec-4">工程源码</a></details>
+      <div class="reading"><h2 id="sec-1">从设备特性出发，分析驱动需求<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>MPU6050 与 AHT21 的区别</p>
+<ul>
+<li><strong>AHT21：</strong> 以被动读取为主，由 MCU 主动发起通信、读取数据。</li>
+<li><strong>MPU6050：</strong> 可以配置为数据就绪时通过 INT 引脚产生中断，主动通知 MCU 读取加速度、角速度等数据。</li>
+</ul>
+<p>这种区别意味着 MPU6050 不仅需要常规的 I²C 通信接口，还需要考虑<strong>外部中断响应、中断与任务同步以及数据缓冲管理</strong>。</p>
+</li>
+<li>
+<p><strong>中断响应方式的选择</strong></p>
+<p>针对 MPU6050 主动产生中断的特点，需要考虑不同系统环境下如何响应。</p>
+<table>
+<thead>
+<tr>
+<th><strong>运行环境</strong></th>
+<th><strong>处理方式</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>裸机</td>
+<td>中断内直接读取；或置标志位，由主循环、状态机读取</td>
+</tr>
+<tr>
+<td>RTOS</td>
+<td>中断内直接处理；通知任务处理；借助硬件 I²C + DMA 完成数据搬运</td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-2">Driver.h 的对象划分与接口设计<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>为什么需要划分三个结构体？</p>
+<p>I²C 通信、中断引脚操作和 MPU6050 本身的功能，是否应该全部封装到一个结构体中？</p>
+<p>答案是否定的。因为三者虽然存在调用关系，但<strong>操作的对象不同，所属的职责也不同</strong>。</p>
+<table>
+<thead>
+<tr>
+<th><strong>对象</strong></th>
+<th><strong>主要封装内容</strong></th>
+<th><strong>职责</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>I²C 对象</td>
+<td>总线初始化、寄存器读写、DMA 读取、总线句柄等</td>
+<td>提供底层通信能力</td>
+</tr>
+<tr>
+<td>中断引脚对象</td>
+<td>中断配置、初始化、使能与失能等</td>
+<td>提供硬件中断控制能力</td>
+</tr>
+<tr>
+<td>MPUxxxx 对象</td>
+<td>初始化、反初始化、启动与停止、参数配置、状态获取等</td>
+<td>封装 MPU 设备自身的功能</td>
+</tr>
+</tbody>
+</table>
+<p>这样划分的核心原因在于：I²C 和 GPIO 中断属于 MCU 平台提供的底层能力，而 MPUxxxx 才是当前驱动真正要操作的设备对象。</p>
+<p><strong>分离对象的本质是分离职责和变化点。</strong> 当驱动迁移到 STM32、ESP32 或其他平台时，原则上只需要重新适配底层通信和中断接口，而不必大幅修改 MPU 设备的通用逻辑。将设备对象抽象命名为 <code>MPUxxxx</code>，为后续适配不同 MPU 型号、扩展设备功能留下空间。</p>
+</li>
+<li>
+<p><strong>Driver.h 应该暴露哪些接口？</strong></p>
+<p>头文件的设计不是把所有函数全部暴露，而是区分<strong>外部需要使用的功能</strong>与<strong>驱动内部的实现细节</strong>。</p>
+</li>
+</ol>
+<ul>
+<li>对于 MPU 对象，主要提供初始化、反初始化、启动与停止工作、状态获取，以及量程、滤波、采样率等必要配置接口。</li>
+<li>而一些仅在初始化或内部工作流程中使用的辅助函数，可以保留在 <code>driver.c</code> 内部，不必暴露给外部。</li>
+<li>对于底层依赖，则通过函数指针等形式提供接口，让不同平台自行适配具体的 I²C、GPIO 等实现。</li>
+<li>考虑系统时间基准、操作系统支持以及互斥量、信号量、队列等可选接口。但这些能力应根据实际需求选择，不意味着所有驱动都必须依赖 RTOS。</li>
+</ul>
+<h2 id="sec-3">中断、Buffer 与数据流设计<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>为什么需要引入 Buffer 接口？</strong></p>
+<p>与 AHT21 的主动读取方式不同，MPU6050 的数据就绪事件可能异步到来。因此，Driver 不仅要知道如何读取数据，还需要知道<strong>读取的数据应该存放在哪里</strong>。</p>
+<p>借鉴此前 ADC + DMA 的双缓冲设计，让外部向 Driver 提供 Buffer 地址，而不是让 Driver 固定使用某个内部数组。这样，Handler 可以根据系统需求管理 Buffer，并在双缓冲模式下让 DMA 写入与 CPU 处理数据相互分离。</p>
+<p><img data-no-lazy="" width="395" height="480" src="/media/mpu6050-driver-requirements-header-design/mpu6050_acquisition.png" alt="MPU6050 数据采集需求" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>中断回调与反向注册机制</strong></p>
+<p>MPU6050 的读取过程涉及两个关键事件：<strong>数据就绪中断</strong>和 <strong>DMA 传输完成中断</strong>。前者主要用于启动数据读取，后者用于通知上层数据搬运已完成，后续可以进行数据处理。</p>
+<p>这里便引出一个设计问题：Driver 需要响应 MCU 的中断，但又不应该与某个具体平台的中断服务函数直接绑定。</p>
+<p>采用回调注册的思路，让外部系统集成代码把中断回调与 Driver 内部的处理函数关联起来。</p>
+<p>两种实现思路：</p>
+</li>
+</ol>
+<ul>
+<li><strong>注册函数：</strong> 通过专门的 Callback Register 接口完成回调关联。</li>
+<li><strong>二级指针：</strong> 外部传入函数指针变量的地址，由 Driver 对其赋值，使外部中断回调能够间接调用 Driver 内部函数。</li>
+</ul>
+<p>第二种方式,它利用二级指针修改外部函数指针的值，在不把 Driver 直接绑定到某个 MCU 中断函数的前提下，实现中断处理函数的关联。</p>
+<p>至于中断与任务之间如何同步，可采用信号量、队列和共享变量等方案。具体选择应结合实时性、同步正确性及实际测试结果，而不是固定采用一种机制。</p>
+<h2 id="sec-4">工程源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<ul>
+<li>工程源码:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z01_BSP/MPU6050/driver/Inc/sw_bsp_mpuxxxx_driver.h#L33" target="_blank" rel="noopener noreferrer">MPU6050 driver.h</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/066_MPU6050_Driver_Handler_Integration" target="_blank" rel="noopener noreferrer">066_MPU6050_Driver_Handler_Integration</a></td>
+<td>MPU6050 双中断驱动与管理层任务集成</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z01_BSP/MPU6050/driver/Inc/sw_bsp_mpuxxxx_driver.h#L33" title="bsp_mpuxxxx_driver" target="_blank" rel="noopener noreferrer">sw_bsp_mpuxxxx_driver.h L33</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z01_BSP/MPU6050/driver/Inc/sw_bsp_mpuxxxx_driver.h#L384" title="MPUxxxx_DriverInst" target="_blank" rel="noopener noreferrer">sw_bsp_mpuxxxx_driver.h L384</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/mpu6050-integration/">MPU6050 驱动与管理层集成</a></h3><p class="minor">MPU6050 双中断驱动与管理层任务集成。</p></div><div class="targets link"><a href="/labs/mpu6050-integration/">关联笔记 4</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/066_MPU6050_Driver_Handler_Integration" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/aht21-call-flow/" class="link">AHT21 驱动调用流程与文件依赖 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/mpu6050-transfers-two-interrupts/" class="link">MPU6050 双中断传输与同步优化 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">从设备特性出发，分析驱动需求</a><a href="#sec-2" data-anchor="sec-2">Driver.h 的对象划分与接口设计</a><a href="#sec-3" data-anchor="sec-3">中断、Buffer 与数据流设计</a><a href="#sec-4" data-anchor="sec-4">工程源码</a><b>实验工程</b><a href="/labs/mpu6050-integration/">MPU6050 驱动与管理层集成</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

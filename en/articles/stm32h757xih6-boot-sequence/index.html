@@ -1,0 +1,471 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32H757XIH6 boot sequence · Jace Lee</title><meta name="description" content="Follow boot address selection, vector table reads and the reset handler."><meta name="referrer" content="no-referrer"><meta property="og:title" content="STM32H757XIH6 boot sequence · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32h757xih6-boot-sequence/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32h757xih6-boot-sequence/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32h757xih6-boot-sequence/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/stm32h757xih6-boot-sequence/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
+      <h1>STM32H757XIH6 boot sequence</h1>
+      <div class="tags"><a href="/en/articles/?tag=STM32H757">STM32H757</a><a href="/en/articles/?tag=STM32H757XIH6">STM32H757XIH6</a><span class="minor">6 min read</span></div>
+      
+      <div class="note fallback"><p>Follow boot address selection, vector table reads and the reset handler.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">启动流程总览</a><a href="#sec-2" data-anchor="sec-2">第一阶段：硬件复位与 Boot 地址选择</a><a href="#sec-3" data-anchor="sec-3">第二阶段：读取向量表，获取 MSP 和 PC</a><a href="#sec-4" data-anchor="sec-4">第三阶段：执行 Reset_Handler</a><a href="#sec-5" data-anchor="sec-5">第四阶段：初始化 C/C++ 运行环境</a><a href="#sec-6" data-anchor="sec-6">第五阶段：进入 main()，完成用户初始化</a><a href="#sec-7" data-anchor="sec-7">STM32H757 双核启动与同步</a><a href="#sec-8" data-anchor="sec-8">启动流程涉及的主要文件</a><a href="#sec-9" data-anchor="sec-9">链接脚本与启动文件的关系</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">启动流程总览<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>STM32 的启动并不是上电后直接执行 <code>main()</code>，而是先由硬件完成复位和启动地址选择，再由启动代码建立 C/C++ 运行环境，最后进入用户程序。</p>
+<p><img data-no-lazy="" width="748" height="278" src="/media/stm32h757xih6-boot-sequence/reset_to_application.png" alt="从硬件复位到应用程序的启动阶段" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>H757 的单核启动过程与普通 Cortex-M 单片机基本一致，特殊之处在于：<strong>两个内核具有独立的启动地址、向量表和运行环境，并且需要进行双核启动同步。</strong></p>
+<h2 id="sec-2">第一阶段：硬件复位与 Boot 地址选择<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>硬件复位</strong></p>
+<p>触发复位的常见方式：</p>
+<ul>
+<li>上电复位（POR）</li>
+<li>外部 NRST 引脚复位</li>
+<li>看门狗复位</li>
+<li>软件复位（<code>NVIC_SystemReset()</code>）</li>
+</ul>
+<p>复位后，相应的内核、寄存器和外设恢复至规定的初始状态。</p>
+</li>
+<li>
+<p><strong>Boot 地址选择</strong></p>
+<p>与 STM32F411 通过 Boot Alias 选择启动存储器的机制不同，STM32H757 支持通过 Option Bytes（选项字节）直接配置两个内核各自的启动地址。</p>
+<table>
+<thead>
+<tr>
+<th>配置项</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BOOT0</td>
+<td>选择 ADD0 或 ADD1</td>
+</tr>
+<tr>
+<td>BCM7_ADD0</td>
+<td>CM7 启动地址 0</td>
+</tr>
+<tr>
+<td>BCM7_ADD1</td>
+<td>CM7 启动地址 1</td>
+</tr>
+<tr>
+<td>BCM4_ADD0</td>
+<td>CM4 启动地址 0</td>
+</tr>
+<tr>
+<td>BCM4_ADD1</td>
+<td>CM4 启动地址 1</td>
+</tr>
+<tr>
+<td>BCM7 / BCM4</td>
+<td>控制内核的复位启动行为</td>
+</tr>
+</tbody>
+</table>
+<p>常规双核 Flash 工程中，BOOT0 = 0：</p>
+<table>
+<thead>
+<tr>
+<th>内核</th>
+<th>启动位置</th>
+<th>启动地址</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cortex-M7</td>
+<td>Flash Bank1</td>
+<td><code>0x08000000</code></td>
+</tr>
+<tr>
+<td>Cortex-M4</td>
+<td>Flash Bank2</td>
+<td><code>0x08100000</code></td>
+</tr>
+</tbody>
+</table>
+<p>启动地址也可以配置到其他有效的 Flash、RAM 或 System Memory 区域。<strong>注意：</strong> H757 不应直接套用 F411 的 <code>0x00000000</code> Boot Alias 启动模型，其 CM7 的 <code>0x00000000</code> 是 ITCM RAM 的地址空间。</p>
+</li>
+</ol>
+<h2 id="sec-3">第二阶段：读取向量表，获取 MSP 和 PC<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>每个内核都有独立的向量表，通常由 startup 启动文件定义，并由链接脚本放置在对应的启动地址。</p>
+<p>CPU 复位后，硬件自动读取向量表的前两个 Word（每个 Word 为 32 bit）</p>
+<p><img data-no-lazy="" width="744" height="353" src="/media/stm32h757xih6-boot-sequence/dual_core_vectors.png" alt="两个内核从向量表读取初始栈指针和复位入口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>向量表位置</th>
+<th>存储内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 0 项</td>
+<td>MSP 初始值，即主栈栈顶地址</td>
+</tr>
+<tr>
+<td>第 1 项</td>
+<td>Reset_Handler 函数入口地址</td>
+</tr>
+<tr>
+<td>第 2～15 项</td>
+<td>Cortex-M 内核异常向量及保留项</td>
+</tr>
+<tr>
+<td>第 16 项起</td>
+<td>外设中断向量</td>
+</tr>
+</tbody>
+</table>
+<p>此时 CPU 处于：</p>
+<ul>
+<li>Thread Mode（线程模式）</li>
+<li>Privileged（特权级）</li>
+<li>使用 MSP（主栈指针）</li>
+</ul>
+<p>以上操作均由硬件自动完成，不需要软件参与。随后 CPU 开始执行 <code>Reset_Handler</code>。</p>
+<h2 id="sec-4">第三阶段：执行 Reset_Handler<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><code>Reset_Handler</code> 是复位后的软件入口，定义在汇编启动文件 <code>startup_stm32h757xx.s</code> 中。</p>
+<ol>
+<li>
+<p><strong>设置栈指针</strong></p>
+<pre><code class="language-asm"><span class="hljs-keyword">ldr</span> <span class="hljs-built_in">sp</span>, <span class="hljs-symbol">=_estack</span>
+</code></pre>
+<p>硬件已经从向量表中获取了 MSP，部分启动文件会再次设置栈指针。其中 <code>_estack</code> 由链接脚本定义。</p>
+</li>
+<li>
+<p><strong>调用 SystemInit()</strong></p>
+<pre><code class="language-asm"><span class="hljs-keyword">bl</span> SystemInit
+</code></pre>
+<p><code>SystemInit()</code> 负责系统级的底层初始化，主要包括：</p>
+<ul>
+<li>FPU 访问权限配置（CM7 和 CM4 均具有 FPU）。</li>
+<li>RCC 恢复基础时钟配置，通常由负责系统初始化的内核完成。</li>
+<li>VTOR 向量表位置配置（按工程需要）。</li>
+<li>FMC、HSEM 等芯片相关的启动配置。</li>
+</ul>
+<p>此时通常尚未完成应用程序所需的 PLL、高频系统时钟等配置。</p>
+<p>部分 H7 官方启动文件还会在 <code>SystemInit()</code> 之前调用 <code>ExitRun0Mode()</code>，用于配置电源供电方式。</p>
+</li>
+</ol>
+<h2 id="sec-5">第四阶段：初始化 C/C++ 运行环境<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>在进入 <code>main()</code> 之前，需要保证全局变量、静态变量及运行库处于正确的初始状态。</p>
+<ol>
+<li>
+<p><strong>初始化 .data 段</strong></p>
+<p>将有初始值的可写全局变量和静态变量的初始数据从 Flash 搬运到 RAM。</p>
+<p>例如：<code>int a = 10;</code></p>
+</li>
+<li>
+<p><strong>初始化 .bss 段</strong></p>
+<p>将未显式初始化或按零值存储的全局变量、静态变量所在的 RAM 区域清零。</p>
+<p>例如：<code>int b;</code>、<code>static int c = 0;</code></p>
+</li>
+<li>
+<p><strong>初始化 .RamFunc 段（若有）</strong></p>
+<p>需要在 RAM 中执行的函数代码从 Flash 搬运到目标 RAM，例如 ITCM RAM。</p>
+<p>该段可以并入 <code>.data</code> 一同搬运，也可以通过独立的启动代码进行搬运。</p>
+<p><img data-no-lazy="" width="743" height="395" src="/media/stm32h757xih6-boot-sequence/runtime_section_setup.png" alt="启动时清零未初始化数据并复制数据段和 RAM 函数" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>完成运行库初始化，进入 main()</strong></p>
+</li>
+</ol>
+<p>不同工具链的实现方式有所不同：</p>
+<table>
+<thead>
+<tr>
+<th>工具链</th>
+<th>实现方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Keil MDK（Arm Compiler）</td>
+<td>跳转至 <code>__main</code>，由 C Runtime 完成内存及运行库初始化</td>
+</tr>
+<tr>
+<td>GCC</td>
+<td>通常由 startup 汇编代码完成内存初始化，再调用 <code>__libc_init_array()</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>注意：</strong> <code>__main</code> 是运行库入口，而 <code>main()</code> 是用户程序入口，两者不是同一个函数。</p>
+<h2 id="sec-6">第五阶段：进入 main()，完成用户初始化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>进入 <code>main()</code> 后，C/C++ 运行环境已经建立，开始执行应用程序的初始化代码。</p>
+<table>
+<thead>
+<tr>
+<th>函数</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPU_Config()</code></td>
+<td>配置内存保护及内存属性（若启用）</td>
+</tr>
+<tr>
+<td><code>SCB_EnableICache()</code></td>
+<td>开启 CM7 指令 Cache（若需要）</td>
+</tr>
+<tr>
+<td><code>SCB_EnableDCache()</code></td>
+<td>开启 CM7 数据 Cache（若需要）</td>
+</tr>
+<tr>
+<td><code>HAL_Init()</code></td>
+<td>初始化 HAL 库、系统时基、NVIC 优先级分组等</td>
+</tr>
+<tr>
+<td><code>SystemClock_Config()</code></td>
+<td>配置 PLL、SYSCLK、总线分频等</td>
+</tr>
+<tr>
+<td><code>MX_xxx_Init()</code></td>
+<td>初始化各个外设</td>
+</tr>
+</tbody>
+</table>
+<p>完成初始化后，裸机工程进入 <code>while(1)</code> 业务循环，FreeRTOS 工程则继续创建 RTOS 对象并启动调度器。</p>
+<p><strong>SystemInit() 与 SystemClock_Config() 的区别：</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>SystemInit()</th>
+<th>SystemClock_Config()</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>调用位置</td>
+<td>Reset_Handler</td>
+<td>main()</td>
+</tr>
+<tr>
+<td>初始化阶段</td>
+<td>系统底层初始化</td>
+<td>用户初始化</td>
+</tr>
+<tr>
+<td>主要目的</td>
+<td>建立基础运行条件</td>
+<td>配置实际应用所需的系统时钟</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-7">STM32H757 双核启动与同步<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>双核的独立性</strong></p>
+<p>CM7 和 CM4 各自具有独立的：</p>
+<ul>
+<li>启动地址、向量表、启动文件</li>
+<li>链接脚本、栈空间</li>
+<li>C/C++ 运行环境</li>
+<li><code>main()</code> 函数及应用程序</li>
+</ul>
+<p>常见双核工程的内存分配如下：</p>
+<table>
+<thead>
+<tr>
+<th>内存资源</th>
+<th>CM7</th>
+<th>CM4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>所在电源域</td>
+<td>D1</td>
+<td>D2</td>
+</tr>
+<tr>
+<td>Flash 分配</td>
+<td>Bank1（1 MB）</td>
+<td>Bank2（1 MB）</td>
+</tr>
+<tr>
+<td>Flash 起始地址</td>
+<td><code>0x08000000</code></td>
+<td><code>0x08100000</code></td>
+</tr>
+<tr>
+<td>RAM 分配示例</td>
+<td>DTCM（128 KB）</td>
+<td>D2 SRAM（288 KB）</td>
+</tr>
+<tr>
+<td>RAM 起始地址</td>
+<td><code>0x20000000</code></td>
+<td><code>0x10000000</code></td>
+</tr>
+<tr>
+<td>MSP 初始值示例</td>
+<td><code>0x20020000</code></td>
+<td><code>0x10048000</code></td>
+</tr>
+</tbody>
+</table>
+<p>上述 Flash、RAM 分配属于工程设计方案，并不是硬件强制规定的资源归属。</p>
+</li>
+<li>
+<p><strong>为什么需要双核启动同步？</strong></p>
+<p>两个内核虽然具有各自的运行环境，但仍然共享 RCC、系统时钟、电源配置及部分外设等系统资源。</p>
+<p>如果两个内核同时配置这些资源，可能发生冲突。因此，CubeMX 常规双核工程采用 <strong>CM7 负责公共系统初始化，CM4 等待初始化完成</strong> 的设计方案。</p>
+</li>
+<li>
+<p><strong>双核启动时序（HSEM）</strong></p>
+<p><img data-no-lazy="" width="743" height="556" src="/media/stm32h757xih6-boot-sequence/dual_core_boot_handshake.png" alt="双核启动及硬件信号量唤醒时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>其中，HSEM（Hardware Semaphore，硬件信号量）承担双核同步和唤醒通知的作用；<code>D2CKRDY</code> 用于判断 D2 域时钟是否就绪。</p>
+<p>这种同步方式是 CubeMX 的常规软件设计，并非 H757 硬件唯一的启动方式。也可以通过 Option Bytes 配置先启动一个内核，再由软件启动另一个内核。</p>
+</li>
+</ol>
+<h2 id="sec-8">启动流程涉及的主要文件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>startup_stm32h757xx.s</code></td>
+<td>定义向量表、Reset_Handler、启动流程</td>
+</tr>
+<tr>
+<td><code>system_stm32h7xx*.c</code></td>
+<td>实现 SystemInit 等系统级初始化函数</td>
+</tr>
+<tr>
+<td><code>STM32H757xxx.ld</code></td>
+<td>定义内存布局、程序段及链接符号</td>
+</tr>
+<tr>
+<td><code>main.c</code></td>
+<td>HAL 初始化、时钟配置、双核同步、外设初始化及业务程序</td>
+</tr>
+</tbody>
+</table>
+<p><img data-no-lazy="" width="753" height="663" src="/media/stm32h757xih6-boot-sequence/startup_project_files.png" alt="双核工程中的启动文件、链接脚本和主程序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>这几个文件共同构成 STM32 启动过程的软件基础。</p>
+<h2 id="sec-9">链接脚本与启动文件的关系<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>链接脚本虽然不参与上电后的实际执行，但在编译链接阶段决定了程序各段的存储位置，为启动文件提供内存初始化所需的地址信息。</p>
+<ol>
+<li>
+<p><strong>程序各段的分布</strong></p>
+<table>
+<thead>
+<tr>
+<th>段</th>
+<th>加载地址（LMA）</th>
+<th>运行地址（VMA）</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>.isr_vector</td>
+<td>Flash</td>
+<td>Flash</td>
+<td>向量表</td>
+</tr>
+<tr>
+<td>.text</td>
+<td>Flash</td>
+<td>Flash</td>
+<td>普通程序代码</td>
+</tr>
+<tr>
+<td>.rodata</td>
+<td>Flash</td>
+<td>Flash</td>
+<td>只读数据、常量</td>
+</tr>
+<tr>
+<td>.data</td>
+<td>Flash</td>
+<td>RAM</td>
+<td>有初始值的可写数据</td>
+</tr>
+<tr>
+<td>.bss</td>
+<td>无须加载</td>
+<td>RAM</td>
+<td>零初始化数据</td>
+</tr>
+<tr>
+<td>.RamFunc</td>
+<td>Flash</td>
+<td>RAM</td>
+<td>在 RAM 中执行的函数</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>链接脚本提供的主要符号</strong></p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>运行地址（VMA）</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>_estack</code></td>
+<td>主栈栈顶地址</td>
+<td>Flash</td>
+<td>向量表</td>
+</tr>
+<tr>
+<td><code>_sidata</code></td>
+<td>.data 在 Flash 中的起始地址</td>
+<td>Flash</td>
+<td>普通程序代码</td>
+</tr>
+<tr>
+<td><code>_sdata</code> / <code>_edata</code></td>
+<td>.data 在 RAM 中的起止地址</td>
+<td>Flash</td>
+<td>只读数据、常量</td>
+</tr>
+<tr>
+<td><code>_sbss</code> / <code>_ebss</code></td>
+<td>.bss 在 RAM 中的起止地址</td>
+<td>RAM</td>
+<td>有初始值的可写数据</td>
+</tr>
+<tr>
+<td><code>_siramfunc</code></td>
+<td>.RamFunc 在 Flash 中的起始地址</td>
+<td>RAM</td>
+<td>零初始化数据</td>
+</tr>
+<tr>
+<td><code>_sramfunc</code> / <code>_eramfunc</code></td>
+<td>.RamFunc 在 RAM 中的起止地址</td>
+<td>RAM</td>
+<td>在 RAM 中执行的函数</td>
+</tr>
+</tbody>
+</table>
+<p>其中 <code>.RamFunc</code> 相关符号的命名及是否独立存在，取决于具体的链接脚本。</p>
+</li>
+</ol>
+<p><strong>核心关系：链接脚本决定数据和代码放在哪里，启动文件负责按照这些地址完成初始化。</strong></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/running-code-ram/" class="link">Running code from RAM <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/programming-internal-flash-stm32h7/" class="link">Programming internal flash on STM32H7 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">启动流程总览</a><a href="#sec-2" data-anchor="sec-2">第一阶段：硬件复位与 Boot 地址选择</a><a href="#sec-3" data-anchor="sec-3">第二阶段：读取向量表，获取 MSP 和 PC</a><a href="#sec-4" data-anchor="sec-4">第三阶段：执行 Reset_Handler</a><a href="#sec-5" data-anchor="sec-5">第四阶段：初始化 C/C++ 运行环境</a><a href="#sec-6" data-anchor="sec-6">第五阶段：进入 main()，完成用户初始化</a><a href="#sec-7" data-anchor="sec-7">STM32H757 双核启动与同步</a><a href="#sec-8" data-anchor="sec-8">启动流程涉及的主要文件</a><a href="#sec-9" data-anchor="sec-9">链接脚本与启动文件的关系</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

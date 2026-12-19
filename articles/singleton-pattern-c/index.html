@@ -1,0 +1,174 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C 语言单例模式 · Jace Lee</title><meta name="description" content="在 C 模块中维护一个共享实例，统一对外访问方式。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="C 语言单例模式 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/singleton-pattern-c/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/singleton-pattern-c/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/singleton-pattern-c/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/singleton-pattern-c/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>C 语言单例模式</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E5%AF%B9%E8%B1%A1%E5%B0%81%E8%A3%85">对象封装</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">单例模式的C语言实现</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">单例模式的基本思想</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">单例模式的实现原理</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">单例模式的 C 语言实现</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">初始化保护机制</a></details>
+      <div class="reading"><h2 id="sec-1">单例模式的C语言实现<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">单例模式的基本思想<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><strong>单例模式（Singleton Pattern）</strong> 是一种创建型设计模式，用于确保某个类型在指定范围内只有一个实例，并提供统一的访问入口。</p>
+<p>在嵌入式开发中，某些硬件资源需要统一管理。如果不同模块分别创建对象并重复初始化同一硬件，可能造成配置冲突或状态不一致。</p>
+<p>单例模式具有两个核心特点：</p>
+<ul>
+<li>实例唯一： 不同模块获取的是同一个对象，避免重复创建与初始化。</li>
+<li>共享访问： 所有调用者通过统一接口获取对象指针，共享对象的内部状态。</li>
+</ul>
+<h3 id="sec-1-2">单例模式的实现原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>C 语言可以利用 <code>static</code> 静态局部变量实现单例模式。</p>
+<ol>
+<li>
+<p>static 关键字</p>
+<p>普通局部变量与静态局部变量的主要区别：</p>
+<table>
+<thead>
+<tr>
+<th><strong>特性</strong></th>
+<th><strong>普通局部变量</strong></th>
+<th><strong>static 局部变量</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存储期</td>
+<td>自动存储期</td>
+<td>静态存储期</td>
+</tr>
+<tr>
+<td>生命周期</td>
+<td>通常随函数调用创建和结束</td>
+<td>整个程序运行期间</td>
+</tr>
+<tr>
+<td>初始化</td>
+<td>每次执行到定义时初始化</td>
+<td>只初始化一次</td>
+</tr>
+<tr>
+<td>状态保持</td>
+<td>不保留上次调用的值</td>
+<td>保留上次调用的值</td>
+</tr>
+</tbody>
+</table>
+<p>核心： <code>static</code> 局部变量具有静态存储期，不会因为函数执行结束而销毁，因此多次调用函数时访问的始终是同一份变量。</p>
+</li>
+<li>
+<p>getInstance() 设计思路</p>
+<p>单例模式通常通过一个获取实例的函数实现：<strong>调用 <code>getInstance()</code> → 检查初始化标志 → 首次初始化 → 返回唯一实例的地址</strong>。</p>
+<p>其中，静态对象保证实例持续存在，静态标志位避免重复初始化，而返回对象地址则保证所有调用者访问同一个实例。</p>
+</li>
+</ol>
+<h3 id="sec-1-3">单例模式的 C 语言实现<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<ol>
+<li>
+<p>定义对象与获取实例函数</p>
+<p>以打印机管理为例，通过 <code>printer</code> 结构体保存打印机端口及打印页数。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdio.h&gt;</span></span>
+
+<span class="hljs-comment">// 打印机对象</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+ {</span>
+    <span class="hljs-type">int</span> port;       <span class="hljs-comment">// 打印机端口</span>
+    <span class="hljs-type">int</span> pageCount;  <span class="hljs-comment">// 已打印页数</span>
+} printer;
+
+<span class="hljs-comment">// 单例获取函数</span>
+printer* <span class="hljs-title function_">get_printer_instance</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 1. 定义唯一的静态对象</span>
+    <span class="hljs-type">static</span> printer instance;
+
+    <span class="hljs-comment">// 2. 初始化状态标志</span>
+    <span class="hljs-type">static</span> <span class="hljs-type">int</span> initialized = <span class="hljs-number">0</span>;
+
+    <span class="hljs-comment">// 3. 首次调用时初始化</span>
+    <span class="hljs-keyword">if</span> (!initialized)
+    {
+        instance.port = <span class="hljs-number">0x378</span>;
+        instance.pageCount = <span class="hljs-number">0</span>;
+
+        initialized = <span class="hljs-number">1</span>;
+    }
+
+    <span class="hljs-comment">// 4. 返回唯一实例的地址</span>
+    <span class="hljs-keyword">return</span> &amp;instance;
+}
+</code></pre>
+<p>关键实现：</p>
+</li>
+</ol>
+<ul>
+<li><code>static printer instance</code>：创建具有静态存储期的对象，多次调用不会产生新的实例。</li>
+<li><code>static int initialized</code>：保存初始化状态，<code>0</code> 表示尚未初始化，<code>1</code> 表示已初始化。</li>
+<li><code>if (!initialized)</code>：确保初始化代码只执行一次，避免重复设置对象成员。</li>
+<li><code>return &amp;instance</code>：返回对象地址，而不是对象副本，使所有调用者共享同一实例。</li>
+</ul>
+<ol>
+<li>
+<p>单例对象的使用</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    <span class="hljs-comment">// 两次获取实例</span>
+    printer* p1 = get_printer_instance();
+    printer* p2 = get_printer_instance();
+
+    <span class="hljs-comment">// 验证对象地址是否一致</span>
+    <span class="hljs-keyword">if</span> (p1 == p2)
+    {
+        <span class="hljs-built_in">printf</span>(<span class="hljs-string">"p1 和 p2 指向同一个实例\n"</span>);
+    }
+
+    <span class="hljs-comment">// 验证对象状态共享</span>
+    p1-&gt;pageCount = <span class="hljs-number">5</span>;
+
+    <span class="hljs-built_in">printf</span>(<span class="hljs-string">"p2打印页数：%d\n"</span>, p2-&gt;pageCount);
+
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}
+</code></pre>
+</li>
+</ol>
+<h3 id="sec-1-4">初始化保护机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>通过静态标志位控制初始化过程，避免不同模块重复初始化同一个对象。</p>
+<table>
+<thead>
+<tr>
+<th><strong>调用次数</strong></th>
+<th><strong>initialized</strong></th>
+<th><strong>执行操作</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一次</td>
+<td>0</td>
+<td>初始化对象，将标志位置为 1</td>
+</tr>
+<tr>
+<td>第二次</td>
+<td>1</td>
+<td>跳过初始化，直接返回地址</td>
+</tr>
+<tr>
+<td>第 N 次</td>
+<td>1</td>
+<td>跳过初始化，直接返回地址</td>
+</tr>
+</tbody>
+</table>
+<p>这种方式属于延迟初始化（Lazy Initialization）：对象本身具有静态存储期，而自定义初始化逻辑在第一次获取实例时才执行。</p>
+<p>该实现适用于单线程或已进行适当同步的场景；如果多个线程可能同时首次调用，则需要额外的同步保护。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/designing-implementing-object-pool/" class="link">对象池的设计与实现 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/deep-shallow-object-copies/" class="link">对象的深拷贝与浅拷贝 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">单例模式的C语言实现</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">单例模式的基本思想</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">单例模式的实现原理</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">单例模式的 C 语言实现</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">初始化保护机制</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

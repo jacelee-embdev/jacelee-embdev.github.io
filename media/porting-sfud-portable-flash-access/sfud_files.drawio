@@ -1,0 +1,137 @@
+<mxfile host="Electron">
+  <diagram id="sfud-file-structure" name="SFUD 文件结构">
+    <mxGraphModel dx="2040" dy="1187" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="fontFamily=Inter Medium,HarmonyOS Sans SC Medium;text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=22;fontColor=#334155;fontStyle=0;" value="SFUD 工程文件结构" vertex="1">
+          <mxGeometry height="34" width="1067" x="28" y="22" as="geometry" />
+        </mxCell>
+        <mxCell id="demo" parent="1" style="fontFamily=Inter Medium,HarmonyOS Sans SC Medium;swimlane;html=1;startSize=36;horizontal=1;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#FFFFFF;swimlaneFillColor=#FFF7DB;strokeColor=#E4C96B;strokeWidth=1;align=center;verticalAlign=middle;fontSize=14;fontColor=#526174;fontStyle=0;collapsible=0;" value="demo/ · 平台示例" vertex="1">
+          <mxGeometry height="358" width="324" x="28" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="demo_f10" parent="demo" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFDF4;strokeColor=#ECDCAE;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:12px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;stm32f10x_non_os/&lt;/div&gt;&lt;div style=&#39;font-size:13px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;STM32F10x&lt;br&gt;裸机示例&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="140" x="16" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="demo_f2" parent="demo" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFDF4;strokeColor=#ECDCAE;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:12px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;stm32f2xx_rtt/&lt;/div&gt;&lt;div style=&#39;font-size:13px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;STM32F2xx&lt;br&gt;RT-Thread 示例&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="140" x="168" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="demo_l4" parent="demo" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFDF4;strokeColor=#ECDCAE;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:12px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;stm32l475_&lt;br&gt;non_os_qspi/&lt;/div&gt;&lt;div style=&#39;font-size:13px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;STM32L475&lt;br&gt;裸机 QSPI 示例&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="140" x="16" y="168" as="geometry" />
+        </mxCell>
+        <mxCell id="demo_esp" parent="demo" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFDF4;strokeColor=#ECDCAE;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:12px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;esp32_ext_spi_flash/&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;ESP32-C3 / ESP-IDF&lt;br&gt;外接 SPI Flash 示例&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="140" x="168" y="168" as="geometry" />
+        </mxCell>
+        <mxCell id="demo_readme" parent="demo" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#ECDCAE;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;readme.md&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;示例目录索引与平台说明&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="292" x="16" y="284" as="geometry" />
+        </mxCell>
+        <mxCell id="docs" parent="1" style="fontFamily=Inter Medium,HarmonyOS Sans SC Medium;swimlane;html=1;startSize=36;horizontal=1;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#FFFFFF;swimlaneFillColor=#EAF6ED;strokeColor=#A6CFB0;strokeWidth=1;align=center;verticalAlign=middle;fontSize=14;fontColor=#526174;fontStyle=0;collapsible=0;" value="docs/ · 项目文档" vertex="1">
+          <mxGeometry height="186" width="324" x="28" y="544" as="geometry" />
+        </mxCell>
+        <mxCell id="docs_zh" parent="docs" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C4DDCA;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;zh/&lt;/div&gt;&lt;div style=&#39;font-size:13px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;中文文档目录&lt;/div&gt;" vertex="1">
+          <mxGeometry height="94" width="140" x="16" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="docs_readme" parent="docs" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C4DDCA;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;readme.md&lt;/div&gt;&lt;div style=&#39;font-size:13px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;文档入口&lt;br&gt;与语言索引&lt;/div&gt;" vertex="1">
+          <mxGeometry height="94" width="140" x="168" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="aux" parent="1" style="fontFamily=Inter Medium,HarmonyOS Sans SC Medium;swimlane;html=1;startSize=36;horizontal=1;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#FFFFFF;swimlaneFillColor=#F7F9FC;strokeColor=#D7DFE8;strokeWidth=1;align=center;verticalAlign=middle;fontSize=14;fontColor=#526174;fontStyle=0;collapsible=0;" value="根目录文件" vertex="1">
+          <mxGeometry height="282" width="242" x="370" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="root_readme" parent="aux" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D7DFE8;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;README.md&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;项目介绍&lt;br&gt;与使用入口&lt;/div&gt;" vertex="1">
+          <mxGeometry height="88" width="107" x="8" y="47" as="geometry" />
+        </mxCell>
+        <mxCell id="root_license" parent="aux" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D7DFE8;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;LICENSE&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;MIT 许可证&lt;/div&gt;" vertex="1">
+          <mxGeometry height="88" width="107" x="127" y="47" as="geometry" />
+        </mxCell>
+        <mxCell id="root_library" parent="aux" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D7DFE8;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;library.json&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;库元数据&lt;br&gt;与构建配置&lt;/div&gt;" vertex="1">
+          <mxGeometry height="88" width="107" x="8" y="165" as="geometry" />
+        </mxCell>
+        <mxCell id="root_attrs" parent="aux" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D7DFE8;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:12px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;.gitattributes&lt;/div&gt;&lt;div style=&#39;font-size:11.5px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;Git 文件属性&lt;br&gt;与文本处理规则&lt;/div&gt;" vertex="1">
+          <mxGeometry height="88" width="107" x="127" y="165" as="geometry" />
+        </mxCell>
+        <mxCell id="sfud" parent="1" style="fontFamily=Inter Medium,HarmonyOS Sans SC Medium;swimlane;html=1;startSize=36;horizontal=1;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#FFFFFF;swimlaneFillColor=#F0EDFB;strokeColor=#B8ADE2;strokeWidth=1;align=center;verticalAlign=middle;fontSize=14;fontColor=#526174;fontStyle=0;collapsible=0;" value="sfud/ · 核心驱动库" vertex="1">
+          <mxGeometry height="640" width="465" x="630" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="inc" parent="sfud" style="fontFamily=Inter Medium,HarmonyOS Sans SC Medium;swimlane;html=1;startSize=36;horizontal=1;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#FFFFFF;swimlaneFillColor=#F8F6FD;strokeColor=#D6CDEE;strokeWidth=1;align=center;verticalAlign=middle;fontSize=13;fontColor=#526174;fontStyle=0;collapsible=0;" value="inc/ · 头文件" vertex="1">
+          <mxGeometry height="560" width="145" x="16" y="54" as="geometry" />
+        </mxCell>
+        <mxCell id="h_api" parent="inc" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D6CDEE;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;sfud.h&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;对外 API&lt;br&gt;初始化、设备获取&lt;br&gt;读写与擦除接口&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="121" x="12" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="h_cfg" parent="inc" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFF7E4;strokeColor=#E7C77E;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;sfud_cfg.h&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;用户配置&lt;br&gt;功能开关、设备表&lt;br&gt;及总线名称&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="121" x="12" y="168" as="geometry" />
+        </mxCell>
+        <mxCell id="h_def" parent="inc" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D6CDEE;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;sfud_def.h&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;错误码与命令宏&lt;br&gt;设备、总线结构&lt;br&gt;及辅助宏&lt;/div&gt;" vertex="1">
+          <mxGeometry height="100" width="121" x="12" y="284" as="geometry" />
+        </mxCell>
+        <mxCell id="h_flash" parent="inc" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D6CDEE;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:12px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;sfud_flash_def.h&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;Flash 参数定义&lt;br&gt;厂商与芯片参数表&lt;br&gt;QSPI 扩展信息&lt;/div&gt;" vertex="1">
+          <mxGeometry height="116" width="121" x="12" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="src" parent="sfud" style="fontFamily=Inter Medium,HarmonyOS Sans SC Medium;swimlane;html=1;startSize=36;horizontal=1;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#FFFFFF;swimlaneFillColor=#F8F6FD;strokeColor=#D6CDEE;strokeWidth=1;align=center;verticalAlign=middle;fontSize=13;fontColor=#526174;fontStyle=0;collapsible=0;" value="src/ · 实现" vertex="1">
+          <mxGeometry height="560" width="145" x="175" y="54" as="geometry" />
+        </mxCell>
+        <mxCell id="c_main" parent="src" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#EEE8FC;strokeColor=#B5A1DF;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:14px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;sfud.c&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;驱动主体&lt;br&gt;设备初始化与识别&lt;br&gt;读写与擦除&lt;br&gt;状态控制&lt;/div&gt;" vertex="1">
+          <mxGeometry height="142" width="121" x="12" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="c_sfdp" parent="src" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D6CDEE;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:13px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;sfud_sfdp.c&lt;/div&gt;&lt;div style=&#39;font-size:12px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;SFDP 参数解析&lt;br&gt;读取芯片参数&lt;br&gt;获取容量、擦除&lt;br&gt;等能力信息&lt;/div&gt;" vertex="1">
+          <mxGeometry height="142" width="121" x="12" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="port" parent="sfud" style="fontFamily=Inter Medium,HarmonyOS Sans SC Medium;swimlane;html=1;startSize=36;horizontal=1;rounded=1;arcSize=8;absoluteArcSize=1;fillColor=#FFFFFF;swimlaneFillColor=#F8F6FD;strokeColor=#D6CDEE;strokeWidth=1;align=center;verticalAlign=middle;fontSize=13;fontColor=#526174;fontStyle=0;collapsible=0;" value="port/ · 移植" vertex="1">
+          <mxGeometry height="560" width="115" x="334" y="54" as="geometry" />
+        </mxCell>
+        <mxCell id="c_port" parent="port" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#FFF7E4;strokeColor=#E7C77E;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:12px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;sfud_port.c&lt;/div&gt;&lt;div style=&#39;font-size:11.5px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;平台移植模板&lt;br&gt;SPI / QSPI&lt;br&gt;通信接口&lt;br&gt;总线初始化与锁&lt;br&gt;重试次数与延时&lt;br&gt;日志输出接口&lt;/div&gt;" vertex="1">
+          <mxGeometry height="188" width="95" x="10" y="52" as="geometry" />
+        </mxCell>
+        <mxCell id="repo" parent="1" style="fontFamily=Inter,HarmonyOS Sans SC;rounded=1;arcSize=10;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#E4EFFA;strokeColor=#9ABBDD;strokeWidth=1;align=center;verticalAlign=middle;spacing=8;overflow=hidden;" value="&lt;div style=&#39;font-size:18px;font-family:Inter,HarmonyOS Sans SC;font-weight:400;line-height:1.3;color:#334155&#39;&gt;SFUD/&lt;/div&gt;&lt;div style=&#39;font-size:14px;line-height:1.5;color:#64748B;margin-top:7px&#39;&gt;仓库根目录&lt;/div&gt;" vertex="1">
+          <mxGeometry height="76" width="192" x="394" y="452" as="geometry" />
+        </mxCell>
+        <mxCell id="j_lower" parent="1" style="fontFamily=Inter,HarmonyOS Sans SC;ellipse;fillColor=#BBC7D5;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="4" width="4" x="488" y="297" as="geometry" />
+        </mxCell>
+        <mxCell id="j_upper" parent="1" style="fontFamily=Inter,HarmonyOS Sans SC;ellipse;fillColor=#BBC7D5;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="4" width="4" x="488" y="179" as="geometry" />
+        </mxCell>
+        <mxCell id="e_demo" edge="1" parent="1" source="repo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;startArrow=none;strokeColor=#D9BB58;strokeWidth=1.3;exitX=0;exitY=0.25;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="demo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="363" y="471" />
+              <mxPoint x="363" y="269" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_docs" edge="1" parent="1" source="repo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;startArrow=none;strokeColor=#93C9A0;strokeWidth=1.3;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="docs">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="373" y="509" />
+              <mxPoint x="373" y="637" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_sfud" edge="1" parent="1" source="repo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;startArrow=none;strokeColor=#B4A3DC;strokeWidth=1.3;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.625;entryDx=0;entryDy=0;" target="sfud">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_aux_stem" edge="1" parent="1" source="repo" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;startArrow=none;strokeColor=#BBC7D5;strokeWidth=1.3;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="j_lower">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_aux_spine" edge="1" parent="1" source="j_lower" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;startArrow=none;strokeColor=#BBC7D5;strokeWidth=1.3;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="j_upper">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_readme" edge="1" parent="1" source="j_upper" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;startArrow=none;strokeColor=#BBC7D5;strokeWidth=1.3;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="root_readme">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_license" edge="1" parent="1" source="j_upper" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;startArrow=none;strokeColor=#BBC7D5;strokeWidth=1.3;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="root_license">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_library" edge="1" parent="1" source="j_lower" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;startArrow=none;strokeColor=#BBC7D5;strokeWidth=1.3;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="root_library">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_attrs" edge="1" parent="1" source="j_lower" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=0;html=1;endArrow=none;startArrow=none;strokeColor=#BBC7D5;strokeWidth=1.3;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="root_attrs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="footnote" link="https://github.com/armink/SFUD" parent="1" style="text;html=1;whiteSpace=wrap;fillColor=none;strokeColor=none;align=center;verticalAlign=middle;spacing=0;fontFamily=Inter,HarmonyOS Sans SC;fontSize=11;fontColor=#000000;fontStyle=0;" value="本图分析的代码来源：armink/SFUD · https://github.com/armink/SFUD" vertex="1">
+          <mxGeometry height="20" width="1067" x="28" y="56" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

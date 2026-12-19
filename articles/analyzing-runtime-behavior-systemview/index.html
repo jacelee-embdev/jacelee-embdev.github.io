@@ -1,0 +1,147 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SystemView 系统行为分析 · Jace Lee</title><meta name="description" content="比较 SystemView 的记录方式与 Ozone 的调试用途。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="SystemView 系统行为分析 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/analyzing-runtime-behavior-systemview/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/analyzing-runtime-behavior-systemview/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/analyzing-runtime-behavior-systemview/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/analyzing-runtime-behavior-systemview/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
+      <h1>SystemView 系统行为分析</h1>
+      <div class="tags"><a href="/articles/?tag=SystemView">SystemView</a><a href="/articles/?tag=%E6%95%85%E9%9A%9C%E5%AE%9A%E4%BD%8D">故障定位</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">简介</a><a href="#sec-2" data-anchor="sec-2">核心组成</a><a href="#sec-3" data-anchor="sec-3">工作原理</a><a href="#sec-4" data-anchor="sec-4">核心分析功能</a><a href="#sec-5" data-anchor="sec-5">数据记录模式</a><a href="#sec-6" data-anchor="sec-6">SystemView 与 Ozone 的区别</a></details>
+      <div class="reading"><h2 id="sec-1">简介<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>SystemView 是 SEGGER 开发的嵌入式实时运行分析与可视化工具（Real-Time Analysis and Visualization）。</p>
+<ul>
+<li>主要用途：记录并分析嵌入式系统的任务调度、中断执行、CPU 负载及运行时序。</li>
+<li>支持系统：FreeRTOS、embOS 等 RTOS，也支持裸机程序。</li>
+<li>核心特点：以较低的运行开销记录系统事件，无须反复暂停 CPU 即可分析程序运行行为。</li>
+</ul>
+<h2 id="sec-2">核心组成<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>SystemView 主要由三部分组成：</p>
+<table>
+<thead>
+<tr>
+<th><strong>组成</strong></th>
+<th><strong>功能</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SystemView Target</td>
+<td>目标端中间件，采集、编码运行事件</td>
+</tr>
+<tr>
+<td>SEGGER RTT</td>
+<td>将事件数据暂存于 RAM，并提供传输通道</td>
+</tr>
+<tr>
+<td>SystemView PC</td>
+<td>接收、解析和可视化事件数据</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>SystemView 与 RTT 的区别
+<ul>
+<li>SEGGER RTT：负责在 MCU 与 PC 之间传输数据，本身不负责分析任务调度。</li>
+<li>SEGGER SystemView：负责采集、解析和可视化系统运行事件；RTT 是其常用的数据传输方式。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-3">工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>SystemView 采用<strong>事件追踪（Event Tracing</strong>）机制，而不是通过周期性采样来推测任务运行状态。</p>
+<p><img data-no-lazy="" width="1198" height="1170" src="/media/analyzing-runtime-behavior-systemview/systemview_layers.png" alt="SystemView 系统层次" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>关键点：</p>
+<ol>
+<li>FreeRTOS 通过 Trace Hook 等机制向 SystemView 报告运行事件。</li>
+<li>每个事件携带时间信息；STM32F411 可使用 Cortex-M4 的 DWT 周期计数器提供高精度时间戳。</li>
+<li>J-Link 在 MCU 运行期间读取 RTT 缓冲区，PC 软件据此还原任务与中断的执行过程。</li>
+</ol>
+<h2 id="sec-4">核心分析功能<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>功能</strong></th>
+<th><strong>分析内容</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Events List</td>
+<td>事件发生顺序、时间戳及详细信息</td>
+</tr>
+<tr>
+<td>Timeline</td>
+<td>任务调度、抢占、阻塞及中断时序</td>
+</tr>
+<tr>
+<td>CPU Load</td>
+<td>CPU 负载和各任务的运行占比</td>
+</tr>
+<tr>
+<td>Contexts</td>
+<td>任务执行次数、运行时间、阻塞时间等</td>
+</tr>
+<tr>
+<td>DataPlot</td>
+<td>自定义变量或采样数据的变化趋势</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-5">数据记录模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ul>
+<li><strong>Continuous Recording（连续记录）</strong>：通过 RTT 持续传输事件，可长时间实时分析。</li>
+<li><strong>Single-Shot Recording（单次记录）</strong>：记录指定时间段的事件，缓冲区写满后停止。</li>
+<li><strong>Post-Mortem Mode（事后分析）</strong>：循环覆盖旧事件，保留最近的运行记录，适合分析异常或崩溃前的行为。</li>
+</ul>
+<h2 id="sec-6">SystemView 与 Ozone 的区别<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>对比项</strong></th>
+<th><strong>Ozone</strong></th>
+<th><strong>SystemView</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定位</td>
+<td>程序调试与故障分析</td>
+<td>实时运行事件分析</td>
+</tr>
+<tr>
+<td>主要关注</td>
+<td>代码、寄存器、内存、异常</td>
+<td>任务调度、中断、CPU 负载</td>
+</tr>
+<tr>
+<td>工作原理</td>
+<td>硬件调试接口</td>
+<td>Trace Hook + 时间戳 + RTT</td>
+</tr>
+<tr>
+<td>是否需要移植中间件</td>
+<td>通常不需要</td>
+<td>通常需要</td>
+</tr>
+<tr>
+<td>典型应用</td>
+<td>HardFault 定位、断点调试</td>
+<td>FreeRTOS 任务调度优化</td>
+</tr>
+</tbody>
+</table>
+<p>总结：</p>
+<ul>
+<li>Ozone：侧重分析程序执行过程、寄存器状态以及故障发生的原因。</li>
+<li>SystemView：侧重分析系统运行时序、任务调度及实时性能。</li>
+</ul>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/axf-elf-debug-files-q/" class="link">AXF 与 ELF 调试文件知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/porting-systemview/" class="link">SystemView 移植 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">简介</a><a href="#sec-2" data-anchor="sec-2">核心组成</a><a href="#sec-3" data-anchor="sec-3">工作原理</a><a href="#sec-4" data-anchor="sec-4">核心分析功能</a><a href="#sec-5" data-anchor="sec-5">数据记录模式</a><a href="#sec-6" data-anchor="sec-6">SystemView 与 Ozone 的区别</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

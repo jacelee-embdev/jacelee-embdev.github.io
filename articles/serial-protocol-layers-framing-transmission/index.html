@@ -1,0 +1,74 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>串口协议分层、组帧与物理传输 · Jace Lee</title><meta name="description" content="从线上传输的字节到对外的设备接口，划分组帧和解包职责。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="串口协议分层、组帧与物理传输 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/serial-protocol-layers-framing-transmission/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/serial-protocol-layers-framing-transmission/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/serial-protocol-layers-framing-transmission/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/serial-protocol-layers-framing-transmission/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
+      <h1>串口协议分层、组帧与物理传输</h1>
+      <div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=%E4%B8%B2%E5%8F%A3%E5%8D%8F%E8%AE%AE">串口协议</a><a href="/articles/?tag=%E8%BD%AF%E4%BB%B6%E5%88%86%E5%B1%82">软件分层</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">核心目标</a><a href="#sec-2" data-anchor="sec-2">架构前提：BSP 与 APP</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">BSP</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">APP / Parser</a><a href="#sec-3" data-anchor="sec-3">阶段一：数据产生与协议组帧</a><a href="#sec-4" data-anchor="sec-4">阶段二：物理链路传输</a></details>
+      <div class="reading"><p><img data-no-lazy="" width="15360" height="8640" src="/media/serial-protocol-layers-framing-transmission/serial_lifecycle.png.webp" data-original="/media/serial-protocol-layers-framing-transmission/serial_lifecycle.png" alt="串口通信生命周期与常见问题" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>源文件:<a href="/media/serial-protocol-layers-framing-transmission/serial_lifecycle.drawio" download="">串口通信生命周期与常见问题（draw.io 源文件）</a></li>
+</ul>
+<h2 id="sec-1">核心目标<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li><strong>面向对象的程序设计能力</strong></li>
+<li><strong>搭建可靠的数据处理框架</strong></li>
+<li><strong>自定义通信协议的设计能力</strong></li>
+</ol>
+<h2 id="sec-2">架构前提：BSP 与 APP<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-2-1">BSP<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>BSP 面向的并不是 UART 外设本身，而是 <strong>MCU 需要通信的外部对象</strong>。</p>
+<p>例如这里最终服务的对象可以理解为“串口通信对端/串口助手”，其属性包括：</p>
+<ul>
+<li>波特率,数据位,停止位,校验位,流控等</li>
+</ul>
+<p>BSP 从底层获得：</p>
+<ul>
+<li>UART 初始化、DMA、空闲中断、错误处理,然后向上提供统一接口。</li>
+</ul>
+<p>设计目标：<strong>尽量与具体 MCU、RTOS、硬件实现解耦，提高可移植性。</strong></p>
+<h3 id="sec-2-2">APP / Parser<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>BSP 负责：<strong>接收数据 + 管理 Buffer + 通知上层。</strong></p>
+<p>Parser / APP 负责：<strong>从 Buffer 中获取数据并按照协议进行解析。</strong></p>
+<h2 id="sec-3">阶段一：数据产生与协议组帧<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>最简单的协议：<code>Header | Payload | Checksum | Tail</code> 这种设计在真实环境下可靠性不足。</p>
+<p>因此更完整的协议可以设计成：<code>Header | Length | Payload | CRC | Tail</code></p>
+<p>Length 的作用 :</p>
+<ol>
+<li>
+<p>防止 Tail 丢失导致状态机失步</p>
+<p>如果帧尾因为误码而丢失，仅依赖帧尾的状态机可能一直等待，导致后续数据全部被错误解释。</p>
+<p>加入 Length 后：<code>Header + Length</code>已经能够确定当前数据包理论上应该有多长。</p>
+</li>
+<li>
+<p>帮助确定真正的 Tail</p>
+<p>Payload 内部可能恰好出现与 Tail 相同的字节。</p>
+<p>因此：<strong>不能看到 Tail 字节就直接认为数据包结束，而应结合 Length 判断当前位置是否应该出现 Tail。</strong></p>
+</li>
+</ol>
+<h2 id="sec-4">阶段二：物理链路传输<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>UART 数据在真实硬件环境中可能受到：</p>
+<ul>
+<li>长线寄生电容、电感</li>
+<li>电磁干扰</li>
+<li>TTL 抗干扰能力弱</li>
+<li>高波特率</li>
+<li>晶振误差、温漂</li>
+<li>采样时序偏移</li>
+</ul>
+<p>最终可能导致：<code>波形畸变 → UART采样错误 → Bit翻转 → 数据错误</code></p>
+<p><strong>硬件层解决思路</strong>:</p>
+<p>距离较远或干扰严重时，可以考虑：<code>TTL → RS-485</code>,通过物理层提高抗干扰能力。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/serial-reception-ring-buffers-q/" class="link">串口接收与环形缓冲区知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/uart-hardware-reception-dma-capture/" class="link">UART 硬件接收与 DMA 采集 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">核心目标</a><a href="#sec-2" data-anchor="sec-2">架构前提：BSP 与 APP</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">BSP</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">APP / Parser</a><a href="#sec-3" data-anchor="sec-3">阶段一：数据产生与协议组帧</a><a href="#sec-4" data-anchor="sec-4">阶段二：物理链路传输</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

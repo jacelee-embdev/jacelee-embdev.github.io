@@ -1,0 +1,137 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ELF, AXF, HEX and BIN file formats · Jace Lee</title><meta name="description" content="Choose the right build output for debugging or programming a device."><meta name="referrer" content="no-referrer"><meta property="og:title" content="ELF, AXF, HEX and BIN file formats · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/elf-axf-hex-bin-file-formats/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/elf-axf-hex-bin-file-formats/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/elf-axf-hex-bin-file-formats/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/elf-axf-hex-bin-file-formats/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
+      <h1>ELF, AXF, HEX and BIN file formats</h1>
+      <div class="tags"><a href="/en/articles/?tag=AXF">AXF</a><a href="/en/articles/?tag=ELF">ELF</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Choose the right build output for debugging or programming a device.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">文件格式概述</a><a href="#sec-2" data-anchor="sec-2">ELF 与 AXF</a><a href="#sec-3" data-anchor="sec-3">HEX</a><a href="#sec-4" data-anchor="sec-4">BIN（Binary）</a><a href="#sec-5" data-anchor="sec-5">文件格式对比</a><a href="#sec-6" data-anchor="sec-6">总结</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">文件格式概述<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>嵌入式程序经过编译、链接后，可以生成不同格式的文件。这些文件描述的是同一份程序，但其<strong>数据组织方式、携带的信息及应用场景不同</strong>。</p>
+<p><img data-no-lazy="" width="805" height="189" src="/media/elf-axf-hex-bin-file-formats/firmware_formats.png" alt="目标文件链接生成可执行文件并转换为烧录格式" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">ELF 与 AXF<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>ELF（Executable and Linkable Format）</strong></p>
+<p>可执行与可链接格式，是一种标准的二进制文件格式，广泛应用于 GCC 等工具链。</p>
+<p>链接生成的 ELF 可执行文件通常包含：</p>
+<ul>
+<li>机器码与程序数据；</li>
+<li>段信息与地址映射信息；</li>
+<li>函数、变量等符号信息；</li>
+<li>调试信息（取决于编译配置）。</li>
+</ul>
+</li>
+<li>
+<p><strong>AXF（Arm Executable Format）</strong></p>
+<p>Arm 可执行文件，是 Keil MDK 中常见的链接产物。</p>
+<p>AXF 本质上采用 ELF 文件格式，并不是一种完全独立于 ELF 的文件格式。</p>
+</li>
+<li>
+<p><strong>主要用途</strong></p>
+<p>程序调试、反汇编、符号解析、内存布局分析，也可以由支持该格式的工具直接烧录。</p>
+</li>
+</ol>
+<h2 id="sec-3">HEX<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>基本概念</strong></p>
+<p><code>.hex</code> 通常指 Intel HEX 格式，是一种使用 ASCII 字符表示二进制数据的文本文件格式。</p>
+</li>
+<li>
+<p><strong>文件组成</strong></p>
+<p>每条记录主要包含数据长度、地址、记录类型、数据及校验和。</p>
+<p><img data-no-lazy="" width="801" height="151" src="/media/elf-axf-hex-bin-file-formats/hex_record_fields.png" alt="Intel HEX 记录的地址、数据与校验字段" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>HEX 文件可以通过扩展地址记录描述完整的烧录地址，支持不连续的地址空间，并通过校验和检查记录是否发生错误。</p>
+</li>
+<li>
+<p><strong>主要用途</strong></p>
+<p>固件烧录、产线批量下载。</p>
+</li>
+</ol>
+<h2 id="sec-4">BIN（Binary）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>基本概念</strong></p>
+<p><code>.bin</code> 是原始二进制镜像，通常只保留需要加载的程序代码和数据，不包含独立的地址映射、符号及调试信息。</p>
+</li>
+<li>
+<p><strong>主要特点</strong></p>
+<ul>
+<li>数据接近实际写入 Flash 的内容；</li>
+<li>文件结构简单，无需解析复杂的文件格式；</li>
+<li>不自带烧录地址，需要由下载工具或 Bootloader 指定。</li>
+</ul>
+</li>
+<li>
+<p><strong>主要用途</strong></p>
+<p>固件烧录、Bootloader、IAP、OTA 固件升级。</p>
+</li>
+</ol>
+<h2 id="sec-5">文件格式对比<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>ELF / AXF</th>
+<th>HEX</th>
+<th>BIN</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文件形式</td>
+<td>结构化二进制</td>
+<td>ASCII 文本</td>
+<td>原始二进制</td>
+</tr>
+<tr>
+<td>地址信息</td>
+<td>有</td>
+<td>有</td>
+<td>无</td>
+</tr>
+<tr>
+<td>符号信息</td>
+<td>可包含</td>
+<td>无</td>
+<td>无</td>
+</tr>
+<tr>
+<td>调试信息</td>
+<td>可包含</td>
+<td>无</td>
+<td>无</td>
+</tr>
+<tr>
+<td>记录校验和</td>
+<td>非固有</td>
+<td>有</td>
+<td>无</td>
+</tr>
+<tr>
+<td>主要用途</td>
+<td>调试、分析、烧录</td>
+<td>烧录、产线下载</td>
+<td>烧录、固件升级</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-6">总结<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ul>
+<li><strong>ELF / AXF：</strong> 保留程序结构及相关信息，便于开发和调试。</li>
+<li><strong>HEX：</strong> 保留固件数据及地址信息，便于烧录。</li>
+<li><strong>BIN：</strong> 仅保留原始镜像数据，便于传输与固件升级。</li>
+</ul>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/scatter-loading-scripts-sct/" class="link">Scatter-loading scripts (.sct) <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/source-code-executable/" class="link">From source code to an executable <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">文件格式概述</a><a href="#sec-2" data-anchor="sec-2">ELF 与 AXF</a><a href="#sec-3" data-anchor="sec-3">HEX</a><a href="#sec-4" data-anchor="sec-4">BIN（Binary）</a><a href="#sec-5" data-anchor="sec-5">文件格式对比</a><a href="#sec-6" data-anchor="sec-6">总结</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

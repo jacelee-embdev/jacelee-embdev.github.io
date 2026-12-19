@@ -1,0 +1,197 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The AHT21 driver object and constructor · Jace Lee</title><meta name="description" content="Declare a sensor instance and design the interface that prepares it for use."><meta name="referrer" content="no-referrer"><meta property="og:title" content="The AHT21 driver object and constructor · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/aht21-driver-object-constructor/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/aht21-driver-object-constructor/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/aht21-driver-object-constructor/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/aht21-driver-object-constructor/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
+      <h1>The AHT21 driver object and constructor</h1>
+      <div class="tags"><a href="/en/articles/?tag=AHT21">AHT21</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Declare a sensor instance and design the interface that prepares it for use.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">构造AHT21对象实例类的声明</a><a href="#sec-2" data-anchor="sec-2">接口声明</a><a href="#sec-3" data-anchor="sec-3">设计意义:为什么要设计构造接口？</a><a href="#sec-4" data-anchor="sec-4">工程源码</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">构造AHT21对象实例类的声明<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>IIC接口依赖</p>
+</li>
+<li>
+<p>时基依赖</p>
+</li>
+<li>
+<p>aht21构造</p>
+</li>
+<li>
+<p>aht21初始化</p>
+</li>
+<li>
+<p>aht21反向初始化</p>
+</li>
+<li>
+<p>aht21读ID</p>
+</li>
+<li>
+<p>aht21读温度</p>
+</li>
+<li>
+<p>aht21读湿度</p>
+</li>
+<li>
+<p>aht21读温湿度</p>
+</li>
+<li>
+<p>aht21睡眠</p>
+</li>
+<li>
+<p>aht21唤醒</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">bsp_aht21_driver</span> <span class="hljs-title">bsp_aht21_driver_t</span>;</span>  <span class="hljs-comment">/* AHT21 driver type */</span>
+
+<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">bsp_aht21_driver</span>
+{</span>
+    <span class="hljs-comment">/***************** Platform Interfaces ****************/</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">aht21_iic_interface_t</span>       * p_iic_interface;  <span class="hljs-comment">/* IIC callbacks.   */</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">aht21_timebase_interface_t</span>  *      p_timebase;  <span class="hljs-comment">/* Time base.       */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> OS_SUPPORTING</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">aht21_rtos_delay_interface_t</span> *    p_rtos_delay; <span class="hljs-comment">/* RTOS delay.      */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span>  <span class="hljs-comment">/* OS_SUPPORTING */</span></span>
+
+    <span class="hljs-comment">/******************* Driver Methods *******************/</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_aht21_inst            ) (   <span class="hljs-comment">/* Future vtable.         */</span>
+                      <span class="hljs-type">bsp_aht21_driver_t</span>                * <span class="hljs-type">const</span>          p_self,
+                      <span class="hljs-type">const</span> <span class="hljs-type">aht21_iic_interface_t</span>       * <span class="hljs-type">const</span> p_iic_interface,
+                      <span class="hljs-type">const</span> <span class="hljs-type">aht21_timebase_interface_t</span>  * <span class="hljs-type">const</span>      p_timebase
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> OS_SUPPORTING</span>
+                    , <span class="hljs-type">const</span> <span class="hljs-type">aht21_rtos_delay_interface_t</span> * <span class="hljs-type">const</span>    p_rtos_delay
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span>  <span class="hljs-comment">/* OS_SUPPORTING */</span></span>
+                                                                              );
+
+    <span class="hljs-type">aht21_status_t</span> (*pf_aht21_init            ) (   <span class="hljs-comment">/* Init sensor.           */</span>
+                                              <span class="hljs-type">bsp_aht21_driver_t</span> * <span class="hljs-type">const</span> p_self
+                                                                              );
+    <span class="hljs-type">aht21_status_t</span> (*pf_aht21_deinit          ) (   <span class="hljs-comment">/* Deinit sensor.         */</span>
+                                              <span class="hljs-type">bsp_aht21_driver_t</span> * <span class="hljs-type">const</span> p_self
+                                                                              );
+    <span class="hljs-type">aht21_status_t</span> (*pf_aht21_read_id         ) (   <span class="hljs-comment">/* ID operation.          */</span>
+                                              <span class="hljs-type">bsp_aht21_driver_t</span> * <span class="hljs-type">const</span> p_self
+                                                                              );
+
+    <span class="hljs-type">aht21_status_t</span> (
+           *pf_aht21_read_temperature_humidity) (   <span class="hljs-comment">/* Read temp./RH.         */</span>
+                             <span class="hljs-type">bsp_aht21_driver_t</span> * <span class="hljs-type">const</span>                  p_self,
+                             <span class="hljs-type">float</span>              * <span class="hljs-type">const</span>         p_temperature_c,
+                             <span class="hljs-type">float</span>              * <span class="hljs-type">const</span> p_relative_humidity_pct
+                                                                              );
+
+    <span class="hljs-type">aht21_status_t</span> (*pf_aht21_read_temperature) (   <span class="hljs-comment">/* Read temp. (C).        */</span>
+                                     <span class="hljs-type">bsp_aht21_driver_t</span> * <span class="hljs-type">const</span>          p_self,
+                                     <span class="hljs-type">float</span>              * <span class="hljs-type">const</span> p_temperature_c
+                                                                              );
+
+    <span class="hljs-type">aht21_status_t</span> (*pf_aht21_read_humidity   ) (   <span class="hljs-comment">/* Read RH (%).           */</span>
+                             <span class="hljs-type">bsp_aht21_driver_t</span> * <span class="hljs-type">const</span>                  p_self,
+                             <span class="hljs-type">float</span>              * <span class="hljs-type">const</span> p_relative_humidity_pct
+                                                                              );
+
+    <span class="hljs-type">aht21_status_t</span> (*pf_aht21_sleep           ) (   <span class="hljs-comment">/* Enter sleep.           */</span>
+                                              <span class="hljs-type">bsp_aht21_driver_t</span> * <span class="hljs-type">const</span> p_self
+                                                                              );
+    <span class="hljs-type">aht21_status_t</span> (*pf_aht21_wakeup          ) (   <span class="hljs-comment">/* Wake up.               */</span>
+                                              <span class="hljs-type">bsp_aht21_driver_t</span> * <span class="hljs-type">const</span> p_self
+                                                                              );
+};  <span class="hljs-comment">/* AHT21 driver object */</span>
+</code></pre>
+</li>
+</ol>
+<h2 id="sec-2">接口声明<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>构造AHT21接口的声明</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief Bind the platform interfaces to an AHT21 driver object.
+ *
+ * @param[in]     p_iic_interface : IIC callback table.
+ * @param[in,out] p_self          : AHT21 driver object.
+ * @param[in]     p_timebase      : Millisecond time-base interface.
+ * @param[in]     p_rtos_delay    : RTOS delay interface when enabled.
+ *
+ * @return aht21_status_t : Instantiation result.
+ *
+ * @note Keep the interface tables valid while the driver uses them.
+ */</span>
+<span class="hljs-type">aht21_status_t</span> <span class="hljs-title function_">AHT21_Instantiate</span><span class="hljs-params">(
+                      <span class="hljs-type">const</span> <span class="hljs-type">aht21_iic_interface_t</span>       * <span class="hljs-type">const</span> p_iic_interface,
+                      <span class="hljs-type">bsp_aht21_driver_t</span>                * <span class="hljs-type">const</span>          p_self,
+                      <span class="hljs-type">const</span> <span class="hljs-type">aht21_timebase_interface_t</span>  * <span class="hljs-type">const</span>      p_timebase
+#ifdef OS_SUPPORTING
+                   , <span class="hljs-type">const</span> <span class="hljs-type">aht21_rtos_delay_interface_t</span> * <span class="hljs-type">const</span>    p_rtos_delay
+#endif  <span class="hljs-comment">/* OS_SUPPORTING */</span>
+                                                                              )</span>;
+</code></pre>
+</li>
+</ol>
+<h2 id="sec-3">设计意义:为什么要设计构造接口？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>需要区分四个概念：</p>
+<table>
+<thead>
+<tr>
+<th><strong>概念</strong></th>
+<th><strong>作用</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>声明</td>
+<td>告知编译器某个变量或函数的存在</td>
+</tr>
+<tr>
+<td>定义</td>
+<td>创建变量实体或提供函数实现</td>
+</tr>
+<tr>
+<td>构造</td>
+<td>为对象绑定依赖、建立内部关联</td>
+</tr>
+<tr>
+<td>初始化</td>
+<td>设置对象状态或完成硬件初始化</td>
+</tr>
+</tbody>
+</table>
+<p>在本驱动中：</p>
+<ul>
+<li><code>AHT21_Instantiate()</code>：负责构造，关联 I2C、时间基准等依赖。</li>
+<li><code>pf_aht21_init()</code>：负责初始化，完成 AHT21 的初始化操作。</li>
+</ul>
+<p>构造与初始化分离，相当于增加一层解耦，使底层实现能够灵活替换。</p>
+<p>架构设计不仅影响代码质量，还影响团队协作。通过统一接口，不同开发人员可以独立实现底层驱动与上层业务，降低协作成本，提高开发效率。通过接口抽象、对象封装和依赖注入，将硬件实现与业务逻辑解耦的设计思想。</p>
+<h2 id="sec-4">工程源码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/aht21-driver-interface/">AHT21 driver interface</a></h3><p class="minor">Identify bus and timing dependencies.</p></div><div class="targets link"><a href="/en/labs/aht21-driver-interface/">Notes 3</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/062_AHT21_Driver_Interface" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>工程源码: <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/062_AHT21_Driver_Interface" target="_blank" rel="noopener noreferrer">aht21_driver.h设计</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/062_AHT21_Driver_Interface/Z02_BSP/AHT21/sw_bsp_aht21_driver/Inc/sw_bsp_aht21_driver.h#L28" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_driver.h</a></li>
+</ul>
+</blockquote>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/062_AHT21_Driver_Interface" target="_blank" rel="noopener noreferrer">062_AHT21_Driver_Interface</a></td>
+<td>AHT21 硬件接口抽象与驱动对象声明</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/062_AHT21_Driver_Interface/Z02_BSP/AHT21/sw_bsp_aht21_driver/Inc/sw_bsp_aht21_driver.h#L28" title="bsp_aht21_driver" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_driver.h L28</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/062_AHT21_Driver_Interface/Z02_BSP/AHT21/sw_bsp_aht21_driver/Inc/sw_bsp_aht21_driver.h#L171" title="AHT21_Instantiate" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_driver.h L171</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/aht21-status-types-hardware-interfaces/" class="link">AHT21 status types and hardware interfaces <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/driver-interfaces-i2c-pull-ups-q/" class="link">Driver interfaces and I²C pull-ups Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">构造AHT21对象实例类的声明</a><a href="#sec-2" data-anchor="sec-2">接口声明</a><a href="#sec-3" data-anchor="sec-3">设计意义:为什么要设计构造接口？</a><a href="#sec-4" data-anchor="sec-4">工程源码</a><b>Labs</b><a href="/en/labs/aht21-driver-interface/">AHT21 driver interface</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

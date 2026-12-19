@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="Electron" modified="2026-09-19T12:00:00.000Z" agent="Codex" version="31.4.5" type="device" compressed="false">
+  <diagram id="ymodem-single-file" name="YMODEM 单文件典型传输">
+    <mxGraphModel dx="1169" dy="827" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0" background="#F5F5F7">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <mxCell id="page-card" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;fillColor=#FFFFFF;strokeColor=#E5E5EA;strokeWidth=1;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="34" y="26" width="1101" height="775" as="geometry"/>
+        </mxCell>
+        <mxCell id="title" value="YMODEM 单文件典型传输流程" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=24;fontStyle=1;fontColor=#1D1D1F;" vertex="1" parent="1">
+          <mxGeometry x="284" y="40" width="600" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="subtitle" value="Receiver-driven · CRC-16/XMODEM · 单文件批传输" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=11;fontColor=#86868B;" vertex="1" parent="1">
+          <mxGeometry x="334" y="72" width="500" height="20" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="receiver-head" value="&lt;b&gt;接收端 Receiver&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5E5E63&quot; style=&quot;font-size:10px&quot;&gt;发起请求 · 校验 · 落盘&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#EAF3FF;gradientColor=#DCEBFF;strokeColor=#A7C7F7;strokeWidth=1.5;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=14;fontColor=#0A4D8C;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="115" y="104" width="250" height="54" as="geometry"/>
+        </mxCell>
+        <mxCell id="sender-head" value="&lt;b&gt;发送端 Sender&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#5E5E63&quot; style=&quot;font-size:10px&quot;&gt;组帧 · 发送 · 超时重传&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#E8F8F2;gradientColor=#D9F1E8;strokeColor=#9AD8C1;strokeWidth=1.5;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=14;fontColor=#176B50;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="804" y="104" width="250" height="54" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="band1" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#F7FAFF;strokeColor=#EDF2FA;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="58" y="171" width="1053" height="166" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase1" value="01&lt;br&gt;&lt;b&gt;建立会话&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#EAF3FF;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#2969B0;" vertex="1" parent="1">
+          <mxGeometry x="72" y="184" width="72" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="band2" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#F5FBF8;strokeColor=#E6F4ED;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="58" y="345" width="1053" height="151" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase2" value="02&lt;br&gt;&lt;b&gt;传输数据&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#E8F8F2;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#176B50;" vertex="1" parent="1">
+          <mxGeometry x="72" y="358" width="72" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="band3" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FFF9F1;strokeColor=#F9EBD4;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="58" y="504" width="1053" height="143" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase3" value="03&lt;br&gt;&lt;b&gt;结束文件&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#FFF1D6;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#9A5B00;" vertex="1" parent="1">
+          <mxGeometry x="72" y="517" width="72" height="42" as="geometry"/>
+        </mxCell>
+        <mxCell id="band4" value="" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=#FBF8FF;strokeColor=#F0EAF8;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="58" y="655" width="1053" height="125" as="geometry"/>
+        </mxCell>
+        <mxCell id="phase4" value="04&lt;br&gt;&lt;b&gt;结束批次&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=16;fillColor=#F1E8FB;strokeColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=10;fontColor=#70459A;" vertex="1" parent="1">
+          <mxGeometry x="72" y="668" width="72" height="42" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="receiver-life" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=3 4;strokeColor=#8E8E93;strokeWidth=1;startArrow=none;endArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="160" as="sourcePoint"/><mxPoint x="240" y="770" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="sender-life" value="" style="edgeStyle=none;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;dashPattern=3 4;strokeColor=#8E8E93;strokeWidth=1;startArrow=none;endArrow=none;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="929" y="160" as="sourcePoint"/><mxPoint x="929" y="770" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="m1" value="&lt;b&gt;‘C’ (0x43)&lt;/b&gt;　请求 CRC 模式 / Block 0" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#F7FAFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="198" as="sourcePoint"/><mxPoint x="929" y="198" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m2" value="&lt;b&gt;Block 0 — 文件信息帧&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:9px&quot;&gt;SOH | 00 | FF | filename[NUL] filesize[NUL] | PAD | CRC16&lt;/font&gt;" style="edgeStyle=none;rounded=0;html=1;strokeColor=#34C759;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#F7FAFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="929" y="244" as="sourcePoint"/><mxPoint x="240" y="244" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m3" value="&lt;b&gt;ACK&lt;/b&gt;　确认文件信息" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#F7FAFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="291" as="sourcePoint"/><mxPoint x="929" y="291" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m4" value="&lt;b&gt;‘C’&lt;/b&gt;　请求文件数据" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#F7FAFF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="320" as="sourcePoint"/><mxPoint x="929" y="320" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="loop-frame" value="&lt;b&gt;LOOP · n = 1 … N&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;arcSize=8;fillColor=none;strokeColor=#83C7AA;dashed=1;dashPattern=4 3;strokeWidth=1.5;align=left;verticalAlign=top;spacingTop=7;spacingLeft=12;fontFamily=Helvetica;fontSize=9;fontColor=#27815E;" vertex="1" parent="1">
+          <mxGeometry x="164" y="357" width="840" height="126" as="geometry"/>
+        </mxCell>
+        <mxCell id="m5" value="&lt;b&gt;Data Block n&lt;/b&gt;　SOH / 128 B 或 STX / 1024 B&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:9px&quot;&gt;Seq | ~Seq | DATA | CRC-H | CRC-L · 末块以 0x1A 填充&lt;/font&gt;" style="edgeStyle=none;rounded=0;html=1;strokeColor=#34C759;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#F5FBF8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="929" y="392" as="sourcePoint"/><mxPoint x="240" y="392" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m6" value="&lt;b&gt;ACK&lt;/b&gt;　校验通过；仅新序号写入文件" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#F5FBF8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="434" as="sourcePoint"/><mxPoint x="929" y="434" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m7" value="校验失败 / 超时：&lt;b&gt;NAK&lt;/b&gt;　→　按原块长重传 Block n" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF3B30;strokeWidth=1.5;dashed=1;dashPattern=4 3;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=10;fontColor=#C5322C;labelBackgroundColor=#F5FBF8;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="466" as="sourcePoint"/><mxPoint x="929" y="466" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="dupe-note" value="ACK 丢失导致上一包重复：再次 ACK，但不重复写入" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#D7E7DF;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=9;fontColor=#5E5E63;" vertex="1" parent="1">
+          <mxGeometry x="690" y="352" width="294" height="23" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="m8" value="&lt;b&gt;EOT (0x04)&lt;/b&gt;　当前文件发送完毕" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#FFF9F1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="929" y="527" as="sourcePoint"/><mxPoint x="240" y="527" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m9" value="&lt;b&gt;NAK&lt;/b&gt;　经典 EOT 双握手" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#FFF9F1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="562" as="sourcePoint"/><mxPoint x="929" y="562" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m10" value="&lt;b&gt;EOT&lt;/b&gt;　再次发送" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#FFF9F1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="929" y="597" as="sourcePoint"/><mxPoint x="240" y="597" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m11" value="&lt;b&gt;ACK&lt;/b&gt;　当前文件结束" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#FFF9F1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="632" as="sourcePoint"/><mxPoint x="929" y="632" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="eot-note" value="兼容实现可直接 ACK 首个 EOT；未获有效 ACK 时发送端重发 EOT" style="rounded=1;whiteSpace=wrap;html=1;arcSize=12;fillColor=#FFFFFF;strokeColor=#F2D6A8;align=center;verticalAlign=middle;fontFamily=Helvetica;fontSize=9;fontColor=#8A5A12;" vertex="1" parent="1">
+          <mxGeometry x="665" y="538" width="322" height="18" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="m12" value="&lt;b&gt;‘C’&lt;/b&gt;　请求下一个 Block 0" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#FBF8FF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="677" as="sourcePoint"/><mxPoint x="929" y="677" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m13" value="&lt;b&gt;Null Block 0&lt;/b&gt;　文件名为空（128 B 数据区全 0）" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#FBF8FF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="929" y="721" as="sourcePoint"/><mxPoint x="240" y="721" as="targetPoint"/></mxGeometry>
+        </mxCell>
+        <mxCell id="m14" value="&lt;b&gt;ACK&lt;/b&gt;　整个批传输完成" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=2;endArrow=block;endFill=1;fontFamily=Helvetica;fontSize=11;fontColor=#1D1D1F;labelBackgroundColor=#FBF8FF;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry"><mxPoint x="240" y="762" as="sourcePoint"/><mxPoint x="929" y="762" as="targetPoint"/></mxGeometry>
+        </mxCell>
+
+        <mxCell id="legend" value="&lt;font color=&quot;#007AFF&quot;&gt;●&lt;/font&gt; 接收端控制　 &lt;font color=&quot;#34C759&quot;&gt;●&lt;/font&gt; 文件/数据帧　 &lt;font color=&quot;#FF9F0A&quot;&gt;●&lt;/font&gt; 文件结束　 &lt;font color=&quot;#AF52DE&quot;&gt;●&lt;/font&gt; 批传输结束　 &lt;font color=&quot;#FF3B30&quot;&gt;---&lt;/font&gt; 异常重传" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;fontFamily=Helvetica;fontSize=9;fontColor=#6E6E73;" vertex="1" parent="1">
+          <mxGeometry x="514" y="783" width="596" height="14" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

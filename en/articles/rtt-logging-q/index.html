@@ -1,0 +1,38 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTT logging Q&amp;A · Jace Lee</title><meta name="description" content="Compare RTT with serial logging and discuss the timing impact on a running MCU."><meta name="referrer" content="no-referrer"><meta property="og:title" content="RTT logging Q&amp;A · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/rtt-logging-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/rtt-logging-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/rtt-logging-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/rtt-logging-q/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
+      <h1>RTT logging Q&amp;A</h1>
+      <div class="tags"><a href="/en/articles/?tag=RTT">RTT</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Compare RTT with serial logging and discuss the timing impact on a running MCU.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">为什么 RTT 的 log 不影响 MCU 运行的实时性?</a><a href="#sec-2" data-anchor="sec-2">RTT 的 log 相较于 串口输出 log 优势是什么?</a><a href="#sec-3" data-anchor="sec-3">RTT 输出原理是什么? 为什么能把数据传出来?</a><a href="#sec-4" data-anchor="sec-4">什么是日志的异步输出?</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">为什么 RTT 的 log 不影响 MCU 运行的实时性?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>RTT 采用 <strong>RAM 缓冲区 + J-Link 后台读取</strong> 的方式。MCU 输出日志时，只需要把数据快速写入 RAM 中的 RTT Buffer，之后就可以继续执行程序；真正的数据读取和传输由 J-Link 通过 SWD/JTAG 完成，因此不需要 MCU 像 UART 那样等待数据逐字节发送。</p>
+<p>所以 RTT <strong>不会完全没有开销</strong>，但通常开销很小，对 MCU 实时性的影响也比较小。</p>
+</blockquote>
+<h2 id="sec-2">RTT 的 log 相较于 串口输出 log 优势是什么?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>RTT 相比串口 Log 的主要优势是<strong>速度更快、对 MCU 实时性影响更小，而且不占用 UART 外设</strong>。RTT 将日志先写入 RAM 缓冲区，再由 J-Link 通过调试接口后台读取，因此避免了串口受波特率限制、逐字节发送带来的较大时间开销。同时使用现有的 SWD/JTAG 调试接口即可，无需额外的串口硬件。</p>
+</blockquote>
+<h2 id="sec-3">RTT 输出原理是什么? 为什么能把数据传出来?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>RTT 的输出原理是在 MCU 的 RAM 中建立一块 RTT 缓冲区，MCU 只负责把 Log 写入这块缓冲区。J-Link 通过 SWD/JTAG 调试接口可以直接访问 MCU 内存，因此能够找到并读取 RTT Buffer 中的新数据，再传送到 PC 端显示。
+所以 RTT 能把数据传出来的关键，是 <strong>J-Link 本身具有通过调试接口访问 MCU RAM 的能力</strong>。</p>
+</blockquote>
+<h2 id="sec-4">什么是日志的异步输出?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>日志异步输出是指程序产生日志后，<strong>不立即等待日志真正发送完成，而是先将日志写入缓冲区或消息队列，然后由独立的日志任务或后台机制负责输出。</strong> 这样可以减少日志输出对业务代码的阻塞，提高系统实时性。</p>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/integrating-segger-rtt-easylogger/" class="link">Integrating SEGGER RTT with EasyLogger <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/checking-serial-logs-mobaxterm/" class="link">Checking serial logs with MobaXterm <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">为什么 RTT 的 log 不影响 MCU 运行的实时性?</a><a href="#sec-2" data-anchor="sec-2">RTT 的 log 相较于 串口输出 log 优势是什么?</a><a href="#sec-3" data-anchor="sec-3">RTT 输出原理是什么? 为什么能把数据传出来?</a><a href="#sec-4" data-anchor="sec-4">什么是日志的异步输出?</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

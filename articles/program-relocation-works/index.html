@@ -1,0 +1,94 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>程序重定位的原理 · Jace Lee</title><meta name="description" content="程序启动时需要搬运哪些数据，为什么有时要自己编写重定位代码？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="程序重定位的原理 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/program-relocation-works/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/program-relocation-works/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/program-relocation-works/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/program-relocation-works/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=7">工程实践与工具</a></div>
+      <h1>程序重定位的原理</h1>
+      <div class="tags"><a href="/articles/?tag=%E9%87%8D%E5%AE%9A%E4%BD%8D">重定位</a><a href="/articles/?tag=%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7">开发工具</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">重定位的基本概念</a><a href="#sec-2" data-anchor="sec-2">为什么要自己实现重定位</a></details>
+      <div class="reading"><h2 id="sec-1">重定位的基本概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>什么是重定位？</p>
+<p>程序固件存储在 Flash 中，但部分数据需要在 RAM 中读写。重定位（Relocation）是根据加载地址与执行地址，将需要搬运的数据放到运行位置，并完成初始化。</p>
+<ul>
+<li><strong>加载地址（Load Address）</strong>：数据在固件镜像中的存储位置。</li>
+<li><strong>执行地址（Execution Address）</strong>：程序运行时访问该数据的位置。</li>
+<li>加载地址与执行地址相同，通常无需搬运；不同则需要进行相应的数据搬运。</li>
+</ul>
+</li>
+<li>
+<p>RW、RO、ZI三个区域</p>
+<table>
+<thead>
+<tr>
+<th>区域</th>
+<th>含义</th>
+<th>重定位时的处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RO（Read Only）</td>
+<td>代码、只读常量等</td>
+<td>通常在 Flash 原址执行，无需搬运</td>
+</tr>
+<tr>
+<td>RW（Read Write）</td>
+<td>具有初始值的可读写数据</td>
+<td>将 Flash 中的初始内容复制到 RAM</td>
+</tr>
+<tr>
+<td>ZI（Zero Initialized）</td>
+<td>未显式初始化或零初始化的静态存储数据</td>
+<td>在 RAM 分配空间并清零，不需要从 Flash 复制数据</td>
+</tr>
+</tbody>
+</table>
+<p><strong>核心：RW 搬运，ZI 清零</strong>。</p>
+</li>
+<li>
+<p>默认启动过程</p>
+<p>以 Keil/ARMCC 的启动流程为例：<code>Reset_Handler → SystemInit → __main → RW 搬运 / ZI 清零 / C 运行库初始化 → main()</code></p>
+<ul>
+<li><code>__main</code> 是工具链提供的运行时入口，不等于用户的 <code>main()</code>。</li>
+</ul>
+</li>
+<li>
+<p>在 Keil 中查看重定位过程：</p>
+<ol>
+<li>
+<p>打开魔法棒 → <code>User</code>。</p>
+</li>
+<li>
+<p>在 <code>After Build/Rebuild</code> 中勾选 <code>Run #1</code>，输入：</p>
+<pre><code class="language-powershell">fromelf.exe <span class="hljs-literal">--text</span> <span class="hljs-literal">-a</span> <span class="hljs-literal">-c</span> <span class="hljs-literal">-o</span> <span class="hljs-string">"<span class="hljs-variable">$L</span>@L.dis"</span> <span class="hljs-string">"#L"</span>
+</code></pre>
+</li>
+<li>
+<p>重新编译，找到生成的 <code>.dis</code> 反汇编文件。</p>
+</li>
+<li>
+<p>搜索 <code>__main</code>，查看分散加载过程，包括 <code>copy</code> 和 <code>zeroinit</code> 等操作。</p>
+</li>
+</ol>
+</li>
+</ol>
+<h2 id="sec-2">为什么要自己实现重定位<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>默认重定位通常会初始化 RW 和 ZI 段，而自定义重定位可以控制哪些数据需要初始化。</li>
+<li>例如，系统崩溃时将错误信息、栈信息保存在特定 RAM 区域，软件复位后不清除该区域，便于分析故障原因。</li>
+<li>这在故障诊断、休眠测试和低功耗产品开发中非常有用，但前提是复位后 RAM 数据仍然保留。</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=7" class="link">工程实践与工具 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/relocation-addresses-linker-symbols/" class="link">重定位地址与链接器符号 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/implementing-startup-relocation-hand/" class="link">手动实现启动重定位实验 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">重定位的基本概念</a><a href="#sec-2" data-anchor="sec-2">为什么要自己实现重定位</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

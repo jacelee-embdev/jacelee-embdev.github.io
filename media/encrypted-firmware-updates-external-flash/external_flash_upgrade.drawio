@@ -1,0 +1,529 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron" agent="Codex">
+  <diagram id="bootloader-architecture" name="Bootloader 外部 Flash 蓝牙 AES 升级架构系统">
+    <mxGraphModel dx="2914" dy="1697" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" background="#F5F5F7" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=64;fontStyle=1;fontColor=#1D1D1F;" value="Bootloader · 外部 Flash 蓝牙 AES 升级系统架构" vertex="1">
+          <mxGeometry height="80" width="2600" x="120" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=25;fontColor=#6E6E73;" value="STM32F411CEU6 · 硬件拓扑 / 软件分层 / 内外 Flash 存储 / 有线与蓝牙串口升级" vertex="1">
+          <mxGeometry height="42" width="2600" x="125" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="hwPanel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=4;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="1840" width="1180" x="100" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="hwBadge" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#BBD8FF;fillColor=#EAF3FF;fontFamily=Helvetica Neue;fontSize=18;fontStyle=1;fontColor=#0066CC;arcSize=50;" value="01  HARDWARE" vertex="1">
+          <mxGeometry height="48" width="220" x="150" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="hwTitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=40;fontStyle=1;fontColor=#1D1D1F;" value="硬件架构" vertex="1">
+          <mxGeometry height="58" width="500" x="150" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="hwDesc" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=21;fontColor=#86868B;" value="PC 接 CH340 或 HC-05 虚拟串口；两路共用 MCU UART1" vertex="1">
+          <mxGeometry height="36" width="700" x="152" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="key" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#99C6FF;fillColor=#F2F8FF;fontFamily=Helvetica Neue;fontSize=28;fontColor=#1D1D1F;shadow=1;arcSize=18;strokeWidth=2;spacing=12;" value="&lt;b&gt;KEY&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:18px&quot;&gt;Boot 升级判定&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="270" x="130" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="led" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#8AD6AA;fillColor=#F1FBF5;fontFamily=Helvetica Neue;fontSize=28;fontColor=#1D1D1F;shadow=1;arcSize=18;strokeWidth=2;spacing=12;" value="&lt;b&gt;LED&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:18px&quot;&gt;APP 运行指示&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="270" x="130" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="mcu" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#5E9EF5;fillColor=#EAF3FF;fontFamily=Helvetica Neue;fontSize=34;fontColor=#1D1D1F;shadow=1;arcSize=14;strokeWidth=3;spacing=12;" value="&lt;b&gt;MCU&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:24px&quot;&gt;STM32F411CEU6&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:17px&quot;&gt;Bootloader + APP&lt;/font&gt;" vertex="1">
+          <mxGeometry height="450" width="300" x="520" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="pc" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C6B5E8;fillColor=#F6F2FF;fontFamily=Helvetica Neue;fontSize=30;fontColor=#1D1D1F;shadow=1;arcSize=18;strokeWidth=2;spacing=12;" value="&lt;b&gt;PC&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:16px&quot;&gt;上位机 / 固件发送端&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#7A3FA0&quot; style=&quot;font-size:14px&quot;&gt;CH340 串口 / HC-05 虚拟串口&lt;/font&gt;" vertex="1">
+          <mxGeometry height="120" width="240" x="965" y="365" as="geometry" />
+        </mxCell>
+        <mxCell id="ch340" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C6B5E8;fillColor=#F6F2FF;fontFamily=Helvetica Neue;fontSize=29;fontColor=#1D1D1F;shadow=1;arcSize=14;strokeWidth=2;spacing=12;" value="&lt;b&gt;CH340&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:16px&quot;&gt;USB ↔ UART1&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#0066CC&quot; style=&quot;font-size:15px&quot;&gt;有线升级&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="190" x="990" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="jlink" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C6B5E8;fillColor=#F6F2FF;fontFamily=Helvetica Neue;fontSize=29;fontColor=#1D1D1F;shadow=1;arcSize=18;strokeWidth=2;spacing=12;" value="&lt;b&gt;J-Link&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:17px&quot;&gt;下载 · RTT · SystemView&lt;/font&gt;" vertex="1">
+          <mxGeometry height="150" width="260" x="540" y="1180" as="geometry" />
+        </mxCell>
+        <mxCell id="hwNote" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#D8E8FF;fillColor=#F8FBFF;arcSize=6;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="610" width="1120" x="130" y="1380" as="geometry" />
+        </mxCell>
+        <mxCell id="hwFoot" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#007AFF;fontFamily=Helvetica Neue;fontSize=17;fontStyle=1;fontColor=#FFFFFF;arcSize=50;" value="内部 / 外部 Flash 地址映射" vertex="1">
+          <mxGeometry height="38" width="310" x="160" y="1405" as="geometry" />
+        </mxCell>
+        <mxCell id="eKey" edge="1" parent="1" source="key" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=3;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.233333;" target="mcu">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lKey" parent="1" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;fontFamily=Helvetica Neue;fontSize=16;fontColor=#0066CC;" value="GPIO Input" vertex="1">
+          <mxGeometry height="30" width="110" x="405" y="662" as="geometry" />
+        </mxCell>
+        <mxCell id="eLed" edge="1" parent="1" source="mcu" style="edgeStyle=none;rounded=0;html=1;strokeColor=#34C759;strokeWidth=3;endArrow=block;endFill=1;exitX=0;exitY=0.677778;entryX=1;entryY=0.5;" target="led">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lLed" parent="1" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;fontFamily=Helvetica Neue;fontSize=16;fontColor=#248A3D;" value="GPIO Output" vertex="1">
+          <mxGeometry height="30" width="115" x="400" y="862" as="geometry" />
+        </mxCell>
+        <mxCell id="eSwd" edge="1" parent="1" source="mcu" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=4;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="jlink">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lSwd" parent="1" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;fontFamily=Helvetica Neue;fontSize=17;fontColor=#C76A00;" value="SWD · 下载 / 调试" vertex="1">
+          <mxGeometry height="32" width="190" x="575" y="1064" as="geometry" />
+        </mxCell>
+        <mxCell id="eUsbJ" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=4;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="pc" value=" ">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1270.1" y="1265" />
+              <mxPoint x="1270.1" y="425" />
+            </Array>
+            <mxPoint x="820" y="1265" as="sourcePoint" />
+            <mxPoint x="1225" y="476.0000000000002" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="lUsbJ" parent="1" style="text;html=1;strokeColor=none;fillColor=#FFFFFF;align=center;fontFamily=Helvetica Neue;fontSize=16;fontColor=#AF52DE;" value="USB · 下载 / 调试" vertex="1">
+          <mxGeometry height="30" width="180" x="970" y="1220" as="geometry" />
+        </mxCell>
+        <mxCell id="memTitle1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#1D1D1F;" value="① 出厂状态" vertex="1">
+          <mxGeometry height="36" width="220" x="160" y="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="memTitle2" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#1D1D1F;" value="② 烧录应用 Bootloader" vertex="1">
+          <mxGeometry height="36" width="220" x="405" y="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="memTitle3" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#1D1D1F;" value="③ 固件存入外部 Flash" vertex="1">
+          <mxGeometry height="36" width="220" x="650" y="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="memTitle4" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#1D1D1F;" value="④ 解密写入内部 APP" vertex="1">
+          <mxGeometry height="36" width="220" x="935" y="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="memPool1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#B8B8BD;fillColor=#FFFFFF;shadow=1;arcSize=8;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="355" width="220" x="160" y="1520" as="geometry" />
+        </mxCell>
+        <mxCell id="mem1Empty" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#F4F4F6;fontFamily=Helvetica Neue;fontSize=15;fontColor=#86868B;strokeWidth=1;" value="User Flash 空闲" vertex="1">
+          <mxGeometry height="274" width="204" x="168" y="1528" as="geometry" />
+        </mxCell>
+        <mxCell id="mem1Factory" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#5E9EF5;fillColor=#EAF3FF;fontFamily=Helvetica Neue;fontSize=14;fontStyle=1;fontColor=#0066CC;strokeWidth=1;" value="原厂 Bootloader&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;System Memory · 固化&lt;/font&gt;" vertex="1">
+          <mxGeometry height="65" width="204" x="168" y="1802" as="geometry" />
+        </mxCell>
+        <mxCell id="memPool2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#B8B8BD;fillColor=#FFFFFF;shadow=1;arcSize=8;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="355" width="220" x="405" y="1520" as="geometry" />
+        </mxCell>
+        <mxCell id="mem2Empty" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#F4F4F6;fontFamily=Helvetica Neue;fontSize=15;fontColor=#86868B;strokeWidth=1;" value="App_Run 空&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;0x0800_8000 — 0x0803_FFFF&lt;/font&gt;" vertex="1">
+          <mxGeometry height="209" width="204" x="413" y="1528" as="geometry" />
+        </mxCell>
+        <mxCell id="mem2Boot" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#5E9EF5;fillColor=#F2F8FF;fontFamily=Helvetica Neue;fontSize=13;fontStyle=1;fontColor=#0066CC;strokeWidth=1;" value="应用层 Bootloader&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;0x0800_0000 — 0x0800_7FFF&lt;/font&gt;" vertex="1">
+          <mxGeometry height="65" width="204" x="413" y="1737" as="geometry" />
+        </mxCell>
+        <mxCell id="mem2Factory" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#5E9EF5;fillColor=#EAF3FF;fontFamily=Helvetica Neue;fontSize=14;fontStyle=1;fontColor=#0066CC;strokeWidth=1;" value="原厂 Bootloader&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;System Memory · 固化&lt;/font&gt;" vertex="1">
+          <mxGeometry height="65" width="204" x="413" y="1802" as="geometry" />
+        </mxCell>
+        <mxCell id="memStageGroup3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#9CB7D9;fillColor=none;dashed=1;dashPattern=6 5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="365" width="250" x="650" y="1515" as="geometry" />
+        </mxCell>
+        <mxCell id="memPool3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#B8B8BD;fillColor=#FFFFFF;shadow=1;arcSize=8;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="355" width="145" x="655" y="1520" as="geometry" />
+        </mxCell>
+        <mxCell id="memExtPool3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#F5A623;fillColor=#FFFFFF;shadow=1;arcSize=8;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="355" width="90" x="805" y="1520" as="geometry" />
+        </mxCell>
+        <mxCell id="mem3Back" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#FFCC80;fillColor=#FFF7E8;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#9A5A00;strokeWidth=1;" value="W25Q64&lt;br&gt;App_Back&lt;br&gt;AES 密文&lt;br&gt;A 区" vertex="1">
+          <mxGeometry height="339" width="74" x="813" y="1528" as="geometry" />
+        </mxCell>
+        <mxCell id="mem3Run" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#F4F4F6;fontFamily=Helvetica Neue;fontSize=11;fontColor=#86868B;strokeWidth=1;" value="内部 Flash&lt;br&gt;App_Run 空&lt;br&gt;&lt;font style=&quot;font-size:8px&quot;&gt;0x0800_8000–0x0803_FFFF&lt;/font&gt;" vertex="1">
+          <mxGeometry height="209" width="129" x="663" y="1528" as="geometry" />
+        </mxCell>
+        <mxCell id="mem3Boot" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#5E9EF5;fillColor=#F2F8FF;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#0066CC;strokeWidth=1;" value="应用层 Bootloader&lt;br&gt;&lt;font style=&quot;font-size:8px&quot;&gt;0x0800_0000–0x0800_7FFF&lt;/font&gt;" vertex="1">
+          <mxGeometry height="65" width="129" x="663" y="1737" as="geometry" />
+        </mxCell>
+        <mxCell id="mem3Factory" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#5E9EF5;fillColor=#EAF3FF;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#0066CC;strokeWidth=1;" value="原厂 Bootloader&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;System Memory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="65" width="129" x="663" y="1802" as="geometry" />
+        </mxCell>
+        <mxCell id="memStageGroup4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#9CB7D9;fillColor=none;dashed=1;dashPattern=6 5;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="365" width="250" x="935" y="1515" as="geometry" />
+        </mxCell>
+        <mxCell id="memPool4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#B8B8BD;fillColor=#FFFFFF;shadow=1;arcSize=8;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="355" width="145" x="940" y="1520" as="geometry" />
+        </mxCell>
+        <mxCell id="memExtPool4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#F5A623;fillColor=#FFFFFF;shadow=1;arcSize=8;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="355" width="90" x="1090" y="1520" as="geometry" />
+        </mxCell>
+        <mxCell id="mem4Back" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#FFCC80;fillColor=#FFF7E8;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#9A5A00;strokeWidth=1;" value="W25Q64&lt;br&gt;App_Back&lt;br&gt;AES 密文&lt;br&gt;A 区" vertex="1">
+          <mxGeometry height="339" width="74" x="1098" y="1528" as="geometry" />
+        </mxCell>
+        <mxCell id="mem4Run" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#8AD6AA;fillColor=#F1FBF5;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#248A3D;strokeWidth=1;" value="内部 Flash&lt;br&gt;App_Run · 解密运行&lt;br&gt;&lt;font style=&quot;font-size:8px&quot;&gt;0x0800_8000–0x0803_FFFF&lt;/font&gt;" vertex="1">
+          <mxGeometry height="209" width="129" x="948" y="1528" as="geometry" />
+        </mxCell>
+        <mxCell id="mem4Boot" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#5E9EF5;fillColor=#F2F8FF;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#0066CC;strokeWidth=1;" value="应用层 Bootloader&lt;br&gt;&lt;font style=&quot;font-size:8px&quot;&gt;0x0800_0000–0x0800_7FFF&lt;/font&gt;" vertex="1">
+          <mxGeometry height="65" width="129" x="948" y="1737" as="geometry" />
+        </mxCell>
+        <mxCell id="mem4Factory" parent="1" style="rounded=0;whiteSpace=wrap;html=1;strokeColor=#5E9EF5;fillColor=#EAF3FF;fontFamily=Helvetica Neue;fontSize=11;fontStyle=1;fontColor=#0066CC;strokeWidth=1;" value="原厂 Bootloader&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;System Memory&lt;/font&gt;" vertex="1">
+          <mxGeometry height="65" width="129" x="948" y="1802" as="geometry" />
+        </mxCell>
+        <mxCell id="memSceneNote" parent="1" style="html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=13;fontColor=#6E6E73;" value="内部：原厂 Bootloader 在 System Memory；应用层 Bootloader 0x0800_0000–0x0800_7FFF；App_Run 0x0800_8000–0x0803_FFFF&lt;br&gt;外部：W25Q64 A 区保存 AES 加密备份；读取、解密后写入内部运行区。" vertex="1">
+          <mxGeometry height="55" width="1060" x="155" y="1930" as="geometry" />
+        </mxCell>
+        <mxCell id="swPanel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=4;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="1840" width="1100" x="1320" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="swBadge" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C9EBCF;fillColor=#EFFAF1;fontFamily=Helvetica Neue;fontSize=18;fontStyle=1;fontColor=#248A3D;arcSize=50;" value="02  SOFTWARE" vertex="1">
+          <mxGeometry height="48" width="220" x="1370" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="swTitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=40;fontStyle=1;fontColor=#1D1D1F;" value="软件架构" vertex="1">
+          <mxGeometry height="58" width="500" x="1370" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="swDesc" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=21;fontColor=#86868B;" value="通信接收密文 → 写入 W25Q64；读取备份 → AES 解密 → 内部 App_Run" vertex="1">
+          <mxGeometry height="36" width="900" x="1372" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="appLayer" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#BBD8FF;fillColor=#F7FAFF;arcSize=7;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="390" width="980" x="1380" y="475" as="geometry" />
+        </mxCell>
+        <mxCell id="appLayerLabel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#007AFF;fontFamily=Helvetica Neue;fontSize=19;fontStyle=1;fontColor=#FFFFFF;arcSize=50;" value="应用层 · BOOT / APP" vertex="1">
+          <mxGeometry height="42" width="220" x="1410" y="505" as="geometry" />
+        </mxCell>
+        <mxCell id="keyLogic" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#99C6FF;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=22;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;spacing=10;" value="&lt;b&gt;按键读取与处理&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:16px&quot;&gt;上电判定 / APP 返回 Bootloader&lt;/font&gt;" vertex="1">
+          <mxGeometry height="145" width="150" x="1400" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="downloadLogic" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#99C6FF;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=21;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;spacing=10;" value="&lt;b&gt;升级控制&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:15px&quot;&gt;AES 解密调度&lt;br&gt;校验 / 跳转 APP&lt;/font&gt;" vertex="1">
+          <mxGeometry height="145" width="160" x="2030" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="ledLogic" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#8AD6AA;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=22;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;spacing=10;" value="&lt;b&gt;LED 运行逻辑&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:16px&quot;&gt;闪烁表示 APP 正常运行&lt;/font&gt;" vertex="1">
+          <mxGeometry height="145" width="140" x="2210" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="mwLayer" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD08A;fillColor=#FFF9EF;arcSize=7;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="310" width="980" x="1380" y="910" as="geometry" />
+        </mxCell>
+        <mxCell id="mwLabel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#FF9F0A;fontFamily=Helvetica Neue;fontSize=19;fontStyle=1;fontColor=#FFFFFF;arcSize=50;" value="中间件" vertex="1">
+          <mxGeometry height="42" width="140" x="1410" y="940" as="geometry" />
+        </mxCell>
+        <mxCell id="ymodem" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFC46B;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=15;fontColor=#1D1D1F;shadow=1;arcSize=18;strokeWidth=2;spacing=12;" value="&lt;b&gt;YMODEM 协议&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot;&gt;接收 AES 加密固件&lt;/font&gt;" vertex="1">
+          <mxGeometry height="70" width="160" x="1585" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="aes" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C6B5E8;fillColor=#F6F2FF;fontFamily=Helvetica Neue;fontSize=14;fontColor=#1D1D1F;shadow=1;arcSize=18;strokeWidth=2;spacing=12;" value="&lt;b&gt;AES 解密&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot;&gt;密文 → 明文&lt;/font&gt;" vertex="1">
+          <mxGeometry height="70" width="160" x="2030" y="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="halLayer" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#F8F8FA;arcSize=7;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="450" width="980" x="1380" y="1258" as="geometry" />
+        </mxCell>
+        <mxCell id="halLabel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#6E6E73;fontFamily=Helvetica Neue;fontSize=19;fontStyle=1;fontColor=#FFFFFF;arcSize=50;" value="驱动 / HAL" vertex="1">
+          <mxGeometry height="42" width="160" x="1410" y="1295" as="geometry" />
+        </mxCell>
+        <mxCell id="gpioIn" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#B8B8BD;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=23;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;" value="&lt;b&gt;GPIO&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:15px&quot;&gt;Input&lt;/font&gt;" vertex="1">
+          <mxGeometry height="125" width="150" x="1400" y="1430" as="geometry" />
+        </mxCell>
+        <mxCell id="uart" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#B8B8BD;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=23;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;" value="&lt;b&gt;UART&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:15px&quot;&gt;数据传输&lt;/font&gt;" vertex="1">
+          <mxGeometry height="125" width="150" x="1590" y="1430" as="geometry" />
+        </mxCell>
+        <mxCell id="flash" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#B8B8BD;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=19;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;spacing=8;" value="&lt;b&gt;内部 Flash R/W&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:14px&quot;&gt;写入 App_Run&lt;/font&gt;" vertex="1">
+          <mxGeometry height="125" width="170" x="2025" y="1430" as="geometry" />
+        </mxCell>
+        <mxCell id="gpioOut" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#B8B8BD;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=23;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;" value="&lt;b&gt;GPIO&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:15px&quot;&gt;Output&lt;/font&gt;" vertex="1">
+          <mxGeometry height="125" width="150" x="2205" y="1430" as="geometry" />
+        </mxCell>
+        <mxCell id="swNote" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FAFAFC;fontFamily=Helvetica Neue;fontSize=18;fontColor=#6E6E73;align=center;verticalAlign=middle;spacing=12;arcSize=12;" value="&lt;b&gt;核心数据流&lt;/b&gt;&lt;br&gt;接收：PC → UART ⇄ YMODEM ⇄ 通信控制 → 外部 Flash 逻辑 ⇄ W25Q Driver / W25Q64&lt;br&gt;升级：外部 Flash 逻辑 → AES 解密 → 内部 Flash R/W → App_Run；升级控制负责校验与跳转。" vertex="1">
+          <mxGeometry height="150" width="950" x="1395" y="1770" as="geometry" />
+        </mxCell>
+        <mxCell id="flowPanel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#E5E5EA;fillColor=#FFFFFF;shadow=1;arcSize=4;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="1840" width="1280" x="2460" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="flowBadge" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFD3B2;fillColor=#FFF4EB;fontFamily=Helvetica Neue;fontSize=18;fontStyle=1;fontColor=#C76A00;arcSize=50;" value="03  UPGRADE FLOW" vertex="1">
+          <mxGeometry height="48" width="250" x="2510" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="flowTitle" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=40;fontStyle=1;fontColor=#1D1D1F;" value="外部 Flash · AES 升级流程" vertex="1">
+          <mxGeometry height="58" width="650" x="2510" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="flowDesc" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=21;fontColor=#86868B;" value="YMODEM 接收至 W25Q64，经 AES 解密写入内部 App_Run，再校验与跳转" vertex="1">
+          <mxGeometry height="36" width="1120" x="2512" y="390" as="geometry" />
+        </mxCell>
+        <mxCell id="bootFlowSub" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#D2D2D7;fillColor=#FAFAFC;arcSize=6;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="1190" width="1230" x="2480" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="bootFlowLabel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#1D1D1F;fontFamily=Helvetica Neue;fontSize=17;fontStyle=1;fontColor=#FFFFFF;arcSize=50;" value="BOOTLOADER" vertex="1">
+          <mxGeometry height="38" width="180" x="2510" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="blStart" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeColor=#C6B5E8;fillColor=#F1EBFF;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#5E5CE6;shadow=1;strokeWidth=2;" value="START" vertex="1">
+          <mxGeometry height="70" width="150" x="3020" y="457" as="geometry" />
+        </mxCell>
+        <mxCell id="blKey" parent="1" style="rhombus;whiteSpace=wrap;html=1;strokeColor=#E0A83A;fillColor=#FFF4D6;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#6B4B00;shadow=1;strokeWidth=2;" value="检测升级&lt;br&gt;按键状态" vertex="1">
+          <mxGeometry height="115" width="160" x="3015" y="553" as="geometry" />
+        </mxCell>
+        <mxCell id="blEnter" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#99C6FF;fillColor=#F2F8FF;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;" value="进入下载状态" vertex="1">
+          <mxGeometry height="80" width="185" x="2537.5" y="645" as="geometry" />
+        </mxCell>
+        <mxCell id="blRecv" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFC46B;fillColor=#FFF8ED;fontFamily=Helvetica Neue;fontSize=14;fontStyle=1;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;" value="YMODEM 接收加密固件&lt;br&gt;写入 W25Q64 外部 Flash A 区" vertex="1">
+          <mxGeometry height="100" width="220" x="2520" y="785" as="geometry" />
+        </mxCell>
+        <mxCell id="blDecrypt" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C6B5E8;fillColor=#F6F2FF;fontFamily=Helvetica Neue;fontSize=14;fontStyle=1;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;" value="读取 W25Q64 备份固件&lt;br&gt;AES 解密写入内部 App_Run" vertex="1">
+          <mxGeometry height="105" width="220" x="2520" y="935" as="geometry" />
+        </mxCell>
+        <mxCell id="blValid" parent="1" style="rhombus;whiteSpace=wrap;html=1;strokeColor=#E0A83A;fillColor=#FFF4D6;fontFamily=Helvetica Neue;fontSize=14;fontStyle=1;fontColor=#6B4B00;shadow=1;strokeWidth=2;" value="校验 App_Run&lt;br&gt;栈顶地址合法？" vertex="1">
+          <mxGeometry height="125" width="175" x="3007.5" y="925" as="geometry" />
+        </mxCell>
+        <mxCell id="blJump" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#8AD6AA;fillColor=#F1FBF5;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#248A3D;shadow=1;arcSize=16;strokeWidth=2;" value="跳转 App_Run" vertex="1">
+          <mxGeometry height="85" width="175" x="3290" y="945" as="geometry" />
+        </mxCell>
+        <mxCell id="blApp" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeColor=#C6B5E8;fillColor=#F1EBFF;fontFamily=Helvetica Neue;fontSize=16;fontStyle=1;fontColor=#5E5CE6;shadow=1;strokeWidth=2;" value="APP" vertex="1">
+          <mxGeometry height="82" width="150" x="3515" y="946.5" as="geometry" />
+        </mxCell>
+        <mxCell id="blNoApp" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFB3AE;fillColor=#FFF2F1;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#9F2D28;shadow=1;arcSize=16;strokeWidth=2;" value="Trace 打印&lt;br&gt;无有效 APP，请求更新" vertex="1">
+          <mxGeometry height="95" width="230" x="2980" y="1110" as="geometry" />
+        </mxCell>
+        <mxCell id="blWaitKey" parent="1" style="rhombus;whiteSpace=wrap;html=1;strokeColor=#E0A83A;fillColor=#FFF4D6;fontFamily=Helvetica Neue;fontSize=14;fontStyle=1;fontColor=#6B4B00;shadow=1;strokeWidth=2;" value="等待升级按键&lt;br&gt;按下？" vertex="1">
+          <mxGeometry height="120" width="170" x="3010" y="1260" as="geometry" />
+        </mxCell>
+        <mxCell id="blDelay" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#99C6FF;fillColor=#F2F8FF;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#0066CC;shadow=1;arcSize=16;strokeWidth=2;" value="延时 50 ms" vertex="1">
+          <mxGeometry height="80" width="175" x="3007.5" y="1450" as="geometry" />
+        </mxCell>
+        <mxCell id="blFoot" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=15;fontColor=#86868B;" value="按键未触发时校验现有内部 App_Run；无有效 APP 时留在 Bootloader，等待通过串口重新下载。" vertex="1">
+          <mxGeometry height="42" width="900" x="2640" y="1565" as="geometry" />
+        </mxCell>
+        <mxCell id="blEStart" edge="1" parent="1" source="blStart" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#86868B;strokeWidth=3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="blKey">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blEPress" edge="1" parent="1" source="blKey" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=3;endArrow=block;endFill=1;fontFamily=Helvetica Neue;fontSize=14;fontColor=#0066CC;labelBackgroundColor=#FAFAFC;exitX=0;exitY=0.5;entryX=0.5;entryY=0;" target="blEnter" value="按下">
+          <mxGeometry relative="1" x="-0.7857" y="-1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="2850.03" y="610.52" />
+              <mxPoint x="2630.03" y="609.97" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="blERelease" edge="1" parent="1" source="blKey" style="edgeStyle=none;rounded=0;html=1;strokeColor=#86868B;strokeWidth=3;endArrow=block;endFill=1;fontFamily=Helvetica Neue;fontSize=14;fontColor=#6E6E73;labelBackgroundColor=#FAFAFC;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="blValid" value="松开">
+          <mxGeometry relative="1" x="-0.6732" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="blEEnter" edge="1" parent="1" source="blEnter" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="blRecv">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blERecv" edge="1" parent="1" source="blRecv" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="blDecrypt">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blEDecrypt" edge="1" parent="1" source="blDecrypt" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=3;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="blValid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blEValid" edge="1" parent="1" source="blValid" style="edgeStyle=none;rounded=0;html=1;strokeColor=#34C759;strokeWidth=3;endArrow=block;endFill=1;fontFamily=Helvetica Neue;fontSize=14;fontColor=#248A3D;labelBackgroundColor=#FAFAFC;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="blJump" value="合法">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blEJump" edge="1" parent="1" source="blJump" style="edgeStyle=none;rounded=0;html=1;strokeColor=#34C759;strokeWidth=3;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="blApp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blEInvalid" edge="1" parent="1" source="blValid" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF3B30;strokeWidth=3;endArrow=block;endFill=1;fontFamily=Helvetica Neue;fontSize=14;fontColor=#C9342D;labelBackgroundColor=#FAFAFC;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="blNoApp" value="不合法">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blENoApp" edge="1" parent="1" source="blNoApp" style="edgeStyle=none;rounded=0;html=1;strokeColor=#86868B;strokeWidth=3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="blWaitKey">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blEWaitPress" edge="1" parent="1" source="blWaitKey" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=3;endArrow=block;endFill=1;fontFamily=Helvetica Neue;fontSize=14;fontColor=#0066CC;labelBackgroundColor=#FAFAFC;exitX=0;exitY=0.5;entryX=0;entryY=0.7;" target="blEnter" value="按下">
+          <mxGeometry relative="1" x="-0.898" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="2495" y="1320" />
+              <mxPoint x="2495" y="701" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="blEWaitRelease" edge="1" parent="1" source="blWaitKey" style="edgeStyle=none;rounded=0;html=1;strokeColor=#86868B;strokeWidth=3;endArrow=block;endFill=1;fontFamily=Helvetica Neue;fontSize=14;fontColor=#6E6E73;labelBackgroundColor=#FAFAFC;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="blDelay" value="松开">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="blEDelayLoop" edge="1" parent="1" source="blDelay" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#86868B;strokeWidth=3;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;" target="blWaitKey">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="3260" y="1490" />
+              <mxPoint x="3260" y="1320" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="appFlowSub" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#C9EBCF;fillColor=#F5FBF7;arcSize=6;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="310" width="1230" x="2480" y="1660" as="geometry" />
+        </mxCell>
+        <mxCell id="appFlowLabel" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=none;fillColor=#34C759;fontFamily=Helvetica Neue;fontSize=17;fontStyle=1;fontColor=#FFFFFF;arcSize=50;" value="APP RUNTIME" vertex="1">
+          <mxGeometry height="38" width="180" x="2510" y="1685" as="geometry" />
+        </mxCell>
+        <mxCell id="afStart" parent="1" style="ellipse;whiteSpace=wrap;html=1;strokeColor=#C6B5E8;fillColor=#F1EBFF;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#5E5CE6;shadow=1;strokeWidth=2;" value="START" vertex="1">
+          <mxGeometry height="60" width="135" x="2867.5" y="1715" as="geometry" />
+        </mxCell>
+        <mxCell id="afKey" parent="1" style="rhombus;whiteSpace=wrap;html=1;strokeColor=#E0A83A;fillColor=#FFF4D6;fontFamily=Helvetica Neue;fontSize=14;fontStyle=1;fontColor=#6B4B00;shadow=1;strokeWidth=2;" value="检测按键&lt;br&gt;状态" vertex="1">
+          <mxGeometry height="90" width="160" x="2855" y="1795" as="geometry" />
+        </mxCell>
+        <mxCell id="afBoot" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#FFB3AE;fillColor=#FFF2F1;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#9F2D28;shadow=1;arcSize=16;strokeWidth=2;" value="复位重新进入&lt;br&gt;Bootloader" vertex="1">
+          <mxGeometry height="80" width="190" x="3160" y="1800" as="geometry" />
+        </mxCell>
+        <mxCell id="afLed" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#8AD6AA;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=15;fontStyle=1;fontColor=#248A3D;shadow=1;arcSize=16;strokeWidth=2;" value="LED on / off&lt;br&gt;APP 正常运行" vertex="1">
+          <mxGeometry height="45" width="195" x="2837.5" y="1920" as="geometry" />
+        </mxCell>
+        <mxCell id="afEStart" edge="1" parent="1" source="afStart" style="edgeStyle=none;rounded=0;html=1;strokeColor=#86868B;strokeWidth=3;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="afKey">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="afEPress" edge="1" parent="1" source="afKey" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF3B30;strokeWidth=3;endArrow=block;endFill=1;fontFamily=Helvetica Neue;fontSize=13;fontColor=#C9342D;labelBackgroundColor=#F5FBF7;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="afBoot" value="按下">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="afERelease" edge="1" parent="1" source="afKey" style="edgeStyle=none;rounded=0;html=1;strokeColor=#34C759;strokeWidth=3;endArrow=block;endFill=1;fontFamily=Helvetica Neue;fontSize=13;fontColor=#248A3D;labelBackgroundColor=#F5FBF7;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="afLed" value="松开">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="34" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="afELoop" edge="1" parent="1" source="afLed" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#34C759;strokeWidth=3;endArrow=block;endFill=1;fontFamily=Helvetica Neue;fontSize=13;fontColor=#248A3D;labelBackgroundColor=#F5FBF7;exitX=0;exitY=0.5;entryX=0;entryY=0.5;" target="afKey" value="循环">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2760" y="1942.5" />
+              <mxPoint x="2760" y="1840" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="footer" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;fontFamily=Helvetica Neue;fontSize=18;fontStyle=1;fontColor=#AEAEB2;" value="EXTERNAL FLASH + BLUETOOTH AES BOOTLOADER · STM32F411CEU6" vertex="1">
+          <mxGeometry height="42" width="1220" x="2500" y="2000" as="geometry" />
+        </mxCell>
+        <mxCell id="hc05" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#AF52DE;fillColor=#F6F2FF;fontFamily=Helvetica Neue;fontSize=29;fontColor=#1D1D1F;shadow=1;arcSize=14;strokeWidth=2;spacing=12;" value="&lt;b&gt;HC-05&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:16px&quot;&gt;蓝牙 ↔ UART1&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#7A3FA0&quot; style=&quot;font-size:15px&quot;&gt;无线升级 / 5V 供电&lt;/font&gt;" vertex="1">
+          <mxGeometry height="180" width="190" x="990" y="840" as="geometry" />
+        </mxCell>
+        <mxCell id="w25q64" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#F5A623;fillColor=#FFF7E8;fontFamily=Helvetica Neue;fontSize=26;fontColor=#1D1D1F;shadow=1;arcSize=14;strokeWidth=2;spacing=12;" value="&lt;b&gt;W25Q64&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:16px&quot;&gt;外部 SPI Flash&lt;/font&gt;&lt;br&gt;&lt;font color=&quot;#9A5A00&quot; style=&quot;font-size:14px&quot;&gt;AES 加密固件备份区&lt;/font&gt;" vertex="1">
+          <mxGeometry height="100" width="300" x="520" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="externalLogic" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#F5A623;fillColor=#FFF8ED;fontFamily=Helvetica Neue;fontSize=21;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;spacing=10;" value="&lt;b&gt;外部 Flash 逻辑&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:15px&quot;&gt;加密固件管理&lt;br&gt;W25Q64 备份区读写&lt;/font&gt;" vertex="1">
+          <mxGeometry height="145" width="200" x="1790" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="w25Driver" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#B8B8BD;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=19;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;" value="&lt;b&gt;W25Q Driver&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:14px&quot;&gt;外部 Flash 读写&lt;/font&gt;" vertex="1">
+          <mxGeometry height="125" width="170" x="1805" y="1430" as="geometry" />
+        </mxCell>
+        <mxCell id="chTx" edge="1" parent="1" source="mcu" style="edgeStyle=none;rounded=0;html=1;strokeColor=#5E5CE6;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.13333333333333333;entryX=0;entryY=0.2;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="ch340" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="chRx" edge="1" parent="1" source="ch340" style="edgeStyle=none;rounded=0;html=1;strokeColor=#5E5CE6;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0;exitY=0.4666666666666667;entryX=1;entryY=0.2222222222222222;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="mcu" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="chGnd" edge="1" parent="1" source="mcu" style="edgeStyle=none;rounded=0;html=1;strokeColor=#86868B;strokeWidth=3;startArrow=none;startFill=1;endArrow=none;endFill=1;exitX=1;exitY=0.3111111111111111;entryX=0;entryY=0.7333333333333333;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="ch340" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="chTxLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#5E5CE6;fillColor=#FFFFFF;strokeColor=none;" value="TX → RX" vertex="1">
+          <mxGeometry height="25" width="135" x="840" y="643" as="geometry" />
+        </mxCell>
+        <mxCell id="chRxLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#5E5CE6;fillColor=#FFFFFF;strokeColor=none;" value="RX ← TX" vertex="1">
+          <mxGeometry height="25" width="135" x="840" y="683" as="geometry" />
+        </mxCell>
+        <mxCell id="chGndLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#505058;fillColor=#FFFFFF;strokeColor=none;" value="GND ↔ GND" vertex="1">
+          <mxGeometry height="25" width="135" x="840" y="723" as="geometry" />
+        </mxCell>
+        <mxCell id="btTx" edge="1" parent="1" source="mcu" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.5777777777777777;entryX=0;entryY=0.1111111111111111;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="hc05" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="btRx" edge="1" parent="1" source="hc05" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0;exitY=0.3333333333333333;entryX=1;entryY=0.6666666666666666;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="mcu" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="btGnd" edge="1" parent="1" source="mcu" style="edgeStyle=none;rounded=0;html=1;strokeColor=#86868B;strokeWidth=3;startArrow=none;startFill=1;endArrow=none;endFill=1;exitX=1;exitY=0.7555555555555555;entryX=0;entryY=0.5555555555555556;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="hc05" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="bt5v" edge="1" parent="1" source="mcu" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.8444444444444444;entryX=0;entryY=0.7777777777777778;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="hc05" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="btTxLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#AF52DE;fillColor=#FFFFFF;strokeColor=none;" value="TX → RX" vertex="1">
+          <mxGeometry height="25" width="135" x="840" y="843" as="geometry" />
+        </mxCell>
+        <mxCell id="btRxLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#AF52DE;fillColor=#FFFFFF;strokeColor=none;" value="RX ← TX" vertex="1">
+          <mxGeometry height="25" width="135" x="840" y="883" as="geometry" />
+        </mxCell>
+        <mxCell id="btGndLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#505058;fillColor=#FFFFFF;strokeColor=none;" value="GND ↔ GND" vertex="1">
+          <mxGeometry height="25" width="135" x="840" y="923" as="geometry" />
+        </mxCell>
+        <mxCell id="bt5vLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#B86A00;fillColor=#FFFFFF;strokeColor=none;" value="开发板 5V →" vertex="1">
+          <mxGeometry height="25" width="135" x="840" y="963" as="geometry" />
+        </mxCell>
+        <mxCell id="memStep23" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=4;endArrow=block;endFill=1;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" value="YMODEM → 外部备份">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="537.5" y="1902" as="sourcePoint" />
+            <mxPoint x="737.5" y="1902" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="memStep34" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=4;endArrow=block;endFill=1;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" value="AES → 内部 App_Run">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="817.5" y="1902" as="sourcePoint" />
+            <mxPoint x="1017.5" y="1902" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="memBackupToRun" edge="1" parent="1" source="mem4Back" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=4;startArrow=none;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=0.5;entryY=0;" target="mem4Run" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1135" y="1495" />
+              <mxPoint x="1012.5" y="1495" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="commControl" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#99C6FF;fillColor=#FFFFFF;fontFamily=Helvetica Neue;fontSize=21;fontColor=#1D1D1F;shadow=1;arcSize=16;strokeWidth=2;spacing=10;" value="&lt;b&gt;通信控制&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#6E6E73&quot; style=&quot;font-size:15px&quot;&gt;升级收发控制&lt;br&gt;调用 YMODEM&lt;/font&gt;" vertex="1">
+          <mxGeometry height="145" width="170" x="1580" y="600" as="geometry" />
+        </mxCell>
+        <mxCell id="swKey" edge="1" parent="1" source="gpioIn" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="keyLogic" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swLed" edge="1" parent="1" source="ledLogic" style="edgeStyle=none;rounded=0;html=1;strokeColor=#34C759;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="gpioOut" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swUartY" edge="1" parent="1" source="uart" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="ymodem" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swYComm" edge="1" parent="1" source="ymodem" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=0.5;entryY=1;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="commControl" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swCommStorage" edge="1" parent="1" source="commControl" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="externalLogic" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swStorageDriver" edge="1" parent="1" source="externalLogic" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="w25Driver" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swStorageAes" edge="1" parent="1" source="externalLogic" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0.95;exitY=1;entryX=0;entryY=0.5;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="aes" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1980" y="1055" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="swControlAes" edge="1" parent="1" source="downloadLogic" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="aes" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="swAesFlash" edge="1" parent="1" source="aes" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=13;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="flash" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spiMosi" edge="1" parent="1" source="mcu" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0.11666666666666667;exitY=0;entryX=0.11666666666666667;entryY=1;fontSize=14;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="w25q64" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spiMosiLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#A35D00;fillColor=none;strokeColor=none;" value="MOSI" vertex="1">
+          <mxGeometry height="22" width="52" x="562" y="548" as="geometry" />
+        </mxCell>
+        <mxCell id="spiMiso" edge="1" parent="1" source="w25q64" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0.35;exitY=1;entryX=0.35;entryY=0;fontSize=14;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="mcu" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spiMisoLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#A35D00;fillColor=none;strokeColor=none;" value="MISO" vertex="1">
+          <mxGeometry height="22" width="52" x="632" y="548" as="geometry" />
+        </mxCell>
+        <mxCell id="spiSck" edge="1" parent="1" source="mcu" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0.5833333333333334;exitY=0;entryX=0.5833333333333334;entryY=1;fontSize=14;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="w25q64" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spiSckLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#A35D00;fillColor=none;strokeColor=none;" value="SCK" vertex="1">
+          <mxGeometry height="22" width="52" x="702" y="548" as="geometry" />
+        </mxCell>
+        <mxCell id="spiCs" edge="1" parent="1" source="mcu" style="edgeStyle=none;rounded=0;html=1;strokeColor=#FF9F0A;strokeWidth=3;startArrow=none;startFill=1;endArrow=block;endFill=1;exitX=0.8166666666666667;exitY=0;entryX=0.8166666666666667;entryY=1;fontSize=14;fontColor=#52525B;labelBackgroundColor=#FFFFFF;" target="w25q64" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="spiCsLabel" parent="1" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;fontFamily=Helvetica Neue;fontSize=14;fontColor=#A35D00;fillColor=none;strokeColor=none;" value="CS" vertex="1">
+          <mxGeometry height="22" width="52" x="772" y="548" as="geometry" />
+        </mxCell>
+        <mxCell id="pcBtVirtual" parent="1" style="rounded=1;whiteSpace=wrap;html=1;strokeColor=#AF52DE;fillColor=#F6F2FF;fontFamily=Helvetica Neue;fontSize=16;fontColor=#1D1D1F;arcSize=14;strokeWidth=2;" value="&lt;b&gt;PC 端 HC-05&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:14px&quot;&gt;USB 虚拟串口&lt;/font&gt;" vertex="1">
+          <mxGeometry height="55" width="135" x="1020" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="virtualToBoardBt" edge="1" parent="1" source="pcBtVirtual" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=3;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=1;entryY=0.5;dashed=1;dashPattern=8 6;" target="hc05" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1230" y="257.5" />
+              <mxPoint x="1230" y="930" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="memStep12" edge="1" parent="1" style="edgeStyle=none;rounded=0;html=1;strokeColor=#007AFF;strokeWidth=4;endArrow=block;endFill=1;fontSize=13;fontColor=#0066CC;labelBackgroundColor=#F8FBFF;" value="SWD 烧录 Bootloader">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="292.5" y="1902" as="sourcePoint" />
+            <mxPoint x="492.5" y="1902" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="pcChDirect" edge="1" parent="1" source="pc" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=3;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ch340" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pcVirtualDirect" edge="1" parent="1" source="pc" style="edgeStyle=none;rounded=0;html=1;strokeColor=#AF52DE;strokeWidth=3;startArrow=block;startFill=1;endArrow=block;endFill=1;exitX=0.5;exitY=0;entryX=0.481481;entryY=1;" target="pcBtVirtual" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

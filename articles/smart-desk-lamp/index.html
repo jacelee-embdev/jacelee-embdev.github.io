@@ -1,0 +1,500 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>智能台灯 · Jace Lee</title><meta name="description" content="跟踪智能台灯在手动、自动和远程控制模式之间的切换。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="智能台灯 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/smart-desk-lamp/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/smart-desk-lamp/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/smart-desk-lamp/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/smart-desk-lamp/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
+      <h1>智能台灯</h1>
+      <div class="tags"><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><a href="/articles/?tag=%E7%BB%BC%E5%90%88%E5%BA%94%E7%94%A8">综合应用</a><span class="minor">约 6 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#s16-1" data-anchor="s16-1">16.1　硬件清单</a><a href="#s16-2" data-anchor="s16-2">16.2　功能目标</a><a href="#s16-3" data-anchor="s16-3">16.3　系统框图</a><a href="#s16-4" data-anchor="s16-4">16.4　状态转换图</a><a href="#s16-5" data-anchor="s16-5">16.5　软件架构图</a><a href="#s16-6" data-anchor="s16-6">16.6　核心源码</a></details>
+      <div class="reading">
+<h2 id="s16-1">16.1　硬件清单<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ul>
+<li>
+<p>STM32F103C8T6核心板</p>
+</li>
+<li>
+<p>蓝牙模块</p>
+</li>
+<li>
+<p>超声波传感器</p>
+</li>
+<li>
+<p>红外传感器</p>
+</li>
+<li>
+<p>光敏电阻传感器</p>
+</li>
+<li>
+<p>OLED</p>
+</li>
+<li>
+<p>高功率LED灯</p>
+</li>
+<li>
+<p>蜂鸣器</p>
+</li>
+<li>
+<p>KEY × 4</p>
+</li>
+</ul>
+
+<h2 id="s16-2">16.2　功能目标<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>测人与报警：红外传感器看有没有人。有人就开始计时和测距离。如果靠得太近（超过5秒）或者坐得太久，蜂鸣器就会响。人一走，时间和报警自动清零。</p>
+</li>
+<li>
+<p>切模式：按键 1 专门用来换模式：自动模式 -&gt; 手动模式 -&gt; 远程模式，轮着切。</p>
+</li>
+<li>
+<p>自动模式：系统自己控制灯。人在的时候，根据周围有多亮来自动调灯（低、中、高）。没人就直接关灯。</p>
+</li>
+<li>
+<p>手动模式：你自己控制灯。按键 2 可以循环调光（关灯 -&gt; 低亮 -&gt; 中亮 -&gt; 高亮）。</p>
+</li>
+<li>
+<p>远程模式：手机连蓝牙管灯。能直接用手机发指令调光，也能控制计时的开始、暂停和清零。</p>
+</li>
+<li>
+<p>手动管计时：按键 3 暂停或继续计时，按键 4 直接把计时清零。</p>
+</li>
+<li>
+<p>屏幕显示：OLED 屏幕上随时能看到：有没有人、距离多少、坐了多久、当前在什么模式。</p>
+</li>
+</ol>
+
+<h2 id="s16-3">16.3　系统框图<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="2002" height="1473" src="/media/smart-desk-lamp/smart_desk_lamp_block_diagram.png" alt="智能台灯系统框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s16-4">16.4　状态转换图<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>此处笔记未记录，仅保留目录。</p>
+
+<h2 id="s16-5">16.5　软件架构图<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="2895" height="1791" src="/media/smart-desk-lamp/smart_desk_lamp_software_architecture.png.webp" data-original="/media/smart-desk-lamp/smart_desk_lamp_software_architecture.png" alt="智能台灯软件架构图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><strong>各任务执行流程</strong></p>
+<p><img data-no-lazy="" width="3508" height="7811" src="/media/smart-desk-lamp/smart_desk_lamp_task_flow.png.webp" data-original="/media/smart-desk-lamp/smart_desk_lamp_task_flow.png" alt="智能台灯任务流程图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+
+<h2 id="s16-6">16.6　核心源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　2</summary><div class="row"><div><h3><a href="/labs/smart-lamp-v1/">智能台灯 V1</a></h3><p class="minor">V1 对照版，采集距离和光照，按模式控制亮度及报警。</p></div><div class="targets link"><a href="/labs/smart-lamp-v1/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/035_Smart_Desk_Lamp_V1" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/smart-lamp-v2/">智能台灯 V2</a></h3><p class="minor">V2 正文版，集中定义报警阈值，按键切换模式，蓝牙控制亮度和计时。</p></div><div class="targets link"><a href="/labs/smart-lamp-v2/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<p>以下代码对应工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2" target="_blank" rel="noopener noreferrer">036</a>（V2）的 <code>app_sys_orchestrator.c</code>。工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/035_Smart_Desk_Lamp_V1" target="_blank" rel="noopener noreferrer">035</a>（V1）保留作版本对照。文末列出了两个版本的源码入口。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"app_sys_orchestrator.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"FreeRTOS.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"task.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"queue.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"timers.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"semphr.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"event_groups.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"led.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"beep.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"bluetooth.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"hcsr04.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"ia_sensor.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"key.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"light_sensor.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"oled.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"timer.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"string.h"</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdio.h&gt;</span></span>
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [配置参数区] 业务逻辑参数与阈值定义                                                */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> ALARM_DISTANCE_THRESHOLD    <span class="hljs-number">5</span>           <span class="hljs-comment">// 距离报警阈值 (cm)</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> ALARM_SIT_TIME_THRESHOLD    <span class="hljs-number">100</span>         <span class="hljs-comment">// 久坐报警时间阈值</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> DISTANCE_FILTER_TICKS       <span class="hljs-number">250</span>         <span class="hljs-comment">// 距离过近滤波计数 (20ms * 250 = 5000ms)</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> EVENT_DISTANCE_ALARM        (<span class="hljs-number">1</span> &lt;&lt; <span class="hljs-number">0</span>)    <span class="hljs-comment">// 距离过近报警事件</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> EVENT_SIT_TIME_ALARM        (<span class="hljs-number">1</span> &lt;&lt; <span class="hljs-number">1</span>)    <span class="hljs-comment">// 久坐超时报警事件</span></span>
+
+<span class="hljs-class"><span class="hljs-keyword">enum</span>
+{</span>
+    AUTO_MODE = <span class="hljs-number">0</span>,      <span class="hljs-comment">// 自动模式：根据光照与人体自动调光</span>
+    MANUAL_MODE,        <span class="hljs-comment">// 手动模式：按键手动调整亮度等级</span>
+    REMOTE_MODE         <span class="hljs-comment">// 远程模式：蓝牙接管设备控制权</span>
+};
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span>
+{</span>
+    <span class="hljs-type">uint8_t</span> person_flag;    <span class="hljs-comment">// 人体存在状态 (TRUE/FALSE)</span>
+    <span class="hljs-type">uint8_t</span> mode;           <span class="hljs-comment">// 当前设备运行模式</span>
+    <span class="hljs-type">uint8_t</span> distance;       <span class="hljs-comment">// 实时测距距离 (cm)</span>
+    <span class="hljs-type">uint8_t</span> light_value;    <span class="hljs-comment">// 环境光照强度</span>
+    <span class="hljs-type">uint8_t</span> led_level;      <span class="hljs-comment">// 手动模式下的 LED 亮度等级</span>
+} SystemStatus_t;
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [私有资源与句柄] 模块内部使用的 OS 资源句柄与全局状态                              */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-type">static</span> TaskHandle_t         sensor_task_handle;
+<span class="hljs-type">static</span> TaskHandle_t         display_task_handle;
+<span class="hljs-type">static</span> TaskHandle_t         key_task_handle;
+<span class="hljs-type">static</span> TaskHandle_t         device_task_handle;
+<span class="hljs-type">static</span> TaskHandle_t         bluetooth_task_handle;
+
+<span class="hljs-type">static</span> SemaphoreHandle_t    status_mutex;           <span class="hljs-comment">// 保护 g_sys_status 全局状态的互斥锁</span>
+<span class="hljs-type">static</span> EventGroupHandle_t   system_event_group;     <span class="hljs-comment">// 系统级报警与通知事件组</span>
+
+<span class="hljs-type">static</span> SystemStatus_t       g_sys_status;           <span class="hljs-comment">// 系统全局状态机数据载体</span>
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [任务主体区] 系统核心业务任务实现                                                  */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">sensor_monitor_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">uint8_t</span>  prev_person_flag       = FALSE;
+    <span class="hljs-type">uint16_t</span> distance_close_counter = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-keyword">if</span>(xSemaphoreTake(status_mutex, portMAX_DELAY) == pdTRUE)
+        {
+            g_sys_status.person_flag = get_ia_sensor_flag();
+            
+            <span class="hljs-comment">/* 阶段 1: 边缘检测与计时器控制 
+             * 捕获人员靠近与离开的瞬间状态跳变，启停本地计时器并重置状态防错
+             */</span>
+            <span class="hljs-keyword">if</span>(g_sys_status.person_flag != prev_person_flag)
+            {
+                prev_person_flag = g_sys_status.person_flag;
+                
+                <span class="hljs-keyword">if</span>(g_sys_status.person_flag == TRUE)
+                {
+                    timer_start(); 
+                }
+                <span class="hljs-keyword">else</span>
+                {
+                    g_sys_status.distance = <span class="hljs-number">0</span>;
+                    timer_stop();
+                    set_sit_time(<span class="hljs-number">0</span>);
+                    distance_close_counter = <span class="hljs-number">0</span>; 
+                    xEventGroupClearBits(system_event_group, EVENT_DISTANCE_ALARM | EVENT_SIT_TIME_ALARM);
+                }
+            }
+            
+            <span class="hljs-comment">/* 阶段 2: 状态数据采集与报警判定
+             * 仅在人员存在期间更新外设传感器数据，避免无效读取阻塞总线
+             */</span>
+            <span class="hljs-keyword">if</span>(g_sys_status.person_flag == TRUE)
+            {
+                g_sys_status.light_value = light_sensor_get_value();
+                g_sys_status.distance    = get_length_from_hcsr04();
+                
+                <span class="hljs-comment">// 持续距离滤波判定：防止偶发测距跳动触发误报</span>
+                <span class="hljs-keyword">if</span>(g_sys_status.distance &lt; ALARM_DISTANCE_THRESHOLD)
+                {
+                    distance_close_counter++;
+                    <span class="hljs-keyword">if</span>(distance_close_counter &gt;= DISTANCE_FILTER_TICKS)
+                    {
+                        xEventGroupSetBits(system_event_group, EVENT_DISTANCE_ALARM);
+                        distance_close_counter = DISTANCE_FILTER_TICKS; <span class="hljs-comment">// 截断计数，防止数值溢出</span>
+                    }
+                }
+                <span class="hljs-keyword">else</span>
+                {
+                    distance_close_counter = <span class="hljs-number">0</span>;
+                    xEventGroupClearBits(system_event_group, EVENT_DISTANCE_ALARM);
+                }
+                
+                <span class="hljs-comment">// 久坐超时判定</span>
+                <span class="hljs-keyword">if</span>(get_sit_time() &gt;= ALARM_SIT_TIME_THRESHOLD)
+                {
+                    xEventGroupSetBits(system_event_group, EVENT_SIT_TIME_ALARM);
+                }
+                <span class="hljs-keyword">else</span>
+                {
+                    xEventGroupClearBits(system_event_group, EVENT_SIT_TIME_ALARM);
+                }
+            }
+            xSemaphoreGive(status_mutex);
+        }
+        vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">20</span>));
+    }
+}
+
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">display_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">uint8_t</span> dis_str[<span class="hljs-number">8</span>]      = {<span class="hljs-number">0</span>};
+    <span class="hljs-type">uint8_t</span> sit_time_str[<span class="hljs-number">8</span>] = {<span class="hljs-number">0</span>};
+    
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-keyword">if</span>(xSemaphoreTake(status_mutex, portMAX_DELAY) == pdTRUE)
+        {
+            <span class="hljs-keyword">if</span>(g_sys_status.person_flag == TRUE)
+            {
+                oled_show_Chinese(<span class="hljs-number">10</span>, <span class="hljs-number">4</span>, <span class="hljs-number">9</span>);
+            }
+            <span class="hljs-keyword">else</span>
+            {
+                oled_show_Chinese(<span class="hljs-number">10</span>, <span class="hljs-number">4</span>, <span class="hljs-number">10</span>);
+            }
+            
+            <span class="hljs-built_in">sprintf</span>((<span class="hljs-type">char</span> *)dis_str, <span class="hljs-string">"%3d"</span>, g_sys_status.distance);
+            oled_show_string(<span class="hljs-number">60</span>, <span class="hljs-number">4</span>, (<span class="hljs-type">char</span> *)dis_str, <span class="hljs-number">16</span>);
+            
+            <span class="hljs-type">uint32_t</span> raw_time = get_sit_time(); 
+            <span class="hljs-built_in">sprintf</span>((<span class="hljs-type">char</span> *)sit_time_str, <span class="hljs-string">"%2d.%d"</span>, raw_time / <span class="hljs-number">10</span>, raw_time % <span class="hljs-number">10</span>);
+            oled_show_string(<span class="hljs-number">60</span>, <span class="hljs-number">6</span>, (<span class="hljs-type">char</span> *)sit_time_str, <span class="hljs-number">16</span>);
+            
+            <span class="hljs-keyword">switch</span>(g_sys_status.mode)
+            {
+                <span class="hljs-keyword">case</span> AUTO_MODE:
+                    oled_show_Chinese(<span class="hljs-number">60</span>, <span class="hljs-number">0</span>, <span class="hljs-number">3</span>);
+                    oled_show_Chinese(<span class="hljs-number">75</span>, <span class="hljs-number">0</span>, <span class="hljs-number">4</span>);
+                    <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> MANUAL_MODE:
+                    oled_show_Chinese(<span class="hljs-number">60</span>, <span class="hljs-number">0</span>, <span class="hljs-number">5</span>);
+                    oled_show_Chinese(<span class="hljs-number">75</span>, <span class="hljs-number">0</span>, <span class="hljs-number">6</span>);
+                    <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">case</span> REMOTE_MODE:
+                    oled_show_Chinese(<span class="hljs-number">60</span>, <span class="hljs-number">0</span>, <span class="hljs-number">7</span>);
+                    oled_show_Chinese(<span class="hljs-number">75</span>, <span class="hljs-number">0</span>, <span class="hljs-number">8</span>);
+                    <span class="hljs-keyword">break</span>;
+                <span class="hljs-keyword">default</span>:
+                    <span class="hljs-keyword">break</span>;
+            }
+            xSemaphoreGive(status_mutex);
+        }
+        vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">50</span>));
+    }
+}
+
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">key_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">uint8_t</span> key_num = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        key_num = KeyScan();
+        <span class="hljs-keyword">if</span>(key_num != <span class="hljs-number">0</span>)
+        {
+            <span class="hljs-keyword">if</span>(xSemaphoreTake(status_mutex, portMAX_DELAY) == pdTRUE)
+            {
+                <span class="hljs-comment">/* 阶段 1: 模式轮转切换
+                 * 按键 1：在自动、手动、远程模式间循环切换
+                 */</span>
+                <span class="hljs-keyword">if</span>(key_num == <span class="hljs-number">1</span>)
+                {
+                    g_sys_status.mode++;
+                    <span class="hljs-keyword">if</span>(g_sys_status.mode &gt; REMOTE_MODE)
+                    {
+                        g_sys_status.mode = AUTO_MODE;
+                    }
+                }
+                
+                <span class="hljs-comment">/* 阶段 2: 手动光强调节
+                 * 按键 2：仅在手动模式下响应，循环切换 LED 亮度等级
+                 */</span>
+                <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span>(key_num == <span class="hljs-number">2</span> &amp;&amp; g_sys_status.mode == MANUAL_MODE)
+                {
+                    g_sys_status.led_level = led_level_get();
+                    g_sys_status.led_level++;
+                    
+                    <span class="hljs-keyword">if</span>(g_sys_status.led_level &gt; <span class="hljs-number">3</span>)
+                    {
+                        g_sys_status.led_level = <span class="hljs-number">0</span>;
+                    }
+                    
+                    <span class="hljs-keyword">switch</span>(g_sys_status.led_level)
+                    {
+                        <span class="hljs-keyword">case</span> <span class="hljs-number">0</span>: led_off();    <span class="hljs-keyword">break</span>;
+                        <span class="hljs-keyword">case</span> <span class="hljs-number">1</span>: led_low();    <span class="hljs-keyword">break</span>;
+                        <span class="hljs-keyword">case</span> <span class="hljs-number">2</span>: led_medium(); <span class="hljs-keyword">break</span>;
+                        <span class="hljs-keyword">case</span> <span class="hljs-number">3</span>: led_high();   <span class="hljs-keyword">break</span>;
+                        <span class="hljs-keyword">default</span>:              <span class="hljs-keyword">break</span>;
+                    }
+                }
+                
+                <span class="hljs-comment">/* 阶段 3: 计时器独立接管
+                 * 按键 3/4：负责倒计时的硬启停与强制清零
+                 */</span>
+                <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span>(key_num == <span class="hljs-number">3</span>)
+                {
+                    timer_toggle();
+                }
+                <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span>(key_num == <span class="hljs-number">4</span>)
+                {
+                    timer_stop();
+                    set_sit_time(<span class="hljs-number">0</span>);
+                    xEventGroupClearBits(system_event_group, EVENT_SIT_TIME_ALARM);
+                }
+                xSemaphoreGive(status_mutex);
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">10</span>));
+    }
+}
+
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">device_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    EventBits_t event_bits;
+    
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-comment">// 提取系统全局事件标志（无阻塞轮询，避免卡死后续的硬件控制流）</span>
+        event_bits = xEventGroupGetBits(system_event_group);
+        
+        <span class="hljs-keyword">if</span>(xSemaphoreTake(status_mutex, portMAX_DELAY) == pdTRUE)
+        {
+            <span class="hljs-comment">// 听觉报警执行端：响应过近或超时</span>
+            <span class="hljs-keyword">if</span>(event_bits &amp; (EVENT_DISTANCE_ALARM | EVENT_SIT_TIME_ALARM))
+            {
+                beep_on();
+            }
+            <span class="hljs-keyword">else</span>
+            {
+                beep_off();
+            }
+            
+            <span class="hljs-comment">// 视觉调光执行端：自动模式下的自适应照度补偿</span>
+            <span class="hljs-keyword">if</span>(g_sys_status.mode == AUTO_MODE)
+            {
+                <span class="hljs-keyword">if</span>(g_sys_status.person_flag == TRUE)
+                {
+                    <span class="hljs-keyword">if</span>(g_sys_status.light_value &lt; <span class="hljs-number">40</span>)
+                    {
+                        led_high();
+                    }
+                    <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span>(g_sys_status.light_value &gt;= <span class="hljs-number">40</span> &amp;&amp; g_sys_status.light_value &lt;= <span class="hljs-number">70</span>)
+                    {
+                        led_medium();
+                    }
+                    <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span>(g_sys_status.light_value &gt; <span class="hljs-number">70</span>)
+                    {
+                        led_low();
+                    }
+                }
+                <span class="hljs-keyword">else</span>
+                {
+                    led_off();
+                }
+            }
+            xSemaphoreGive(status_mutex);
+        }
+        vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">20</span>));
+    }
+}
+
+<span class="hljs-type">static</span> <span class="hljs-type">void</span> <span class="hljs-title function_">bluetooth_task</span><span class="hljs-params">(<span class="hljs-type">void</span> *pvParameters)</span>
+{
+    (<span class="hljs-type">void</span>)pvParameters;
+    <span class="hljs-type">uint8_t</span> bt_cmd;
+    
+    <span class="hljs-keyword">while</span>(<span class="hljs-number">1</span>)
+    {
+        <span class="hljs-keyword">if</span>(xSemaphoreTake(status_mutex, portMAX_DELAY) == pdTRUE)
+        {
+            <span class="hljs-keyword">if</span>(g_sys_status.mode == REMOTE_MODE)
+            {
+                bt_cmd = bt_rx_get() - <span class="hljs-string">'0'</span>;
+                
+                <span class="hljs-keyword">switch</span>(bt_cmd)
+                {
+                    <span class="hljs-keyword">case</span> <span class="hljs-number">0</span>: led_off();                                                      <span class="hljs-keyword">break</span>;
+                    <span class="hljs-keyword">case</span> <span class="hljs-number">1</span>: led_low();                                                      <span class="hljs-keyword">break</span>;
+                    <span class="hljs-keyword">case</span> <span class="hljs-number">2</span>: led_medium();                                                   <span class="hljs-keyword">break</span>;
+                    <span class="hljs-keyword">case</span> <span class="hljs-number">3</span>: led_high();                                                     <span class="hljs-keyword">break</span>;
+                    <span class="hljs-keyword">case</span> <span class="hljs-number">4</span>: timer_start();                                                  <span class="hljs-keyword">break</span>;
+                    <span class="hljs-keyword">case</span> <span class="hljs-number">5</span>: timer_stop();                                                   <span class="hljs-keyword">break</span>;
+                    <span class="hljs-keyword">case</span> <span class="hljs-number">6</span>: 
+                            timer_stop();
+                            set_sit_time(<span class="hljs-number">0</span>);
+                            xEventGroupClearBits(system_event_group, EVENT_DISTANCE_ALARM); <span class="hljs-keyword">break</span>;
+                    <span class="hljs-keyword">default</span>:                                                                <span class="hljs-keyword">break</span>;
+                }
+            }
+            xSemaphoreGive(status_mutex);
+        }
+        vTaskDelay(pdMS_TO_TICKS(<span class="hljs-number">100</span>));
+    }
+}
+
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+<span class="hljs-comment">/* [应用接口区] 对外公开的 API 与任务创建入口                                         */</span>
+<span class="hljs-comment">/* ---------------------------------------------------------------------------------- */</span>
+
+<span class="hljs-comment">// 初始化系统核心编排器 (统筹创建各个子任务与 OS 资源)</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">app_sys_orchestrator_init</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    status_mutex       = xSemaphoreCreateMutex();
+    system_event_group = xEventGroupCreate();
+    
+    <span class="hljs-built_in">memset</span>(&amp;g_sys_status, <span class="hljs-number">0</span>, <span class="hljs-keyword">sizeof</span>(SystemStatus_t));
+    g_sys_status.mode = AUTO_MODE;
+    
+    xTaskCreate(sensor_monitor_task,
+                <span class="hljs-string">"sensor_monitor"</span>,
+                <span class="hljs-number">128</span>,
+                <span class="hljs-literal">NULL</span>,
+                <span class="hljs-number">1</span>,
+                &amp;sensor_task_handle);
+    
+    xTaskCreate(display_task,
+                <span class="hljs-string">"display_update"</span>,
+                <span class="hljs-number">512</span>,
+                <span class="hljs-literal">NULL</span>,
+                <span class="hljs-number">1</span>,
+                &amp;display_task_handle);
+    
+    xTaskCreate(key_task,
+                <span class="hljs-string">"key_handler"</span>,
+                <span class="hljs-number">128</span>,
+                <span class="hljs-literal">NULL</span>,
+                <span class="hljs-number">1</span>,
+                &amp;key_task_handle);
+     
+    xTaskCreate(device_task,
+                <span class="hljs-string">"device_control"</span>,
+                <span class="hljs-number">128</span>,
+                <span class="hljs-literal">NULL</span>,
+                <span class="hljs-number">1</span>,
+                &amp;device_task_handle);
+     
+    xTaskCreate(bluetooth_task,
+                <span class="hljs-string">"bluetooth_rx"</span>,
+                <span class="hljs-number">128</span>,
+                <span class="hljs-literal">NULL</span>,
+                <span class="hljs-number">1</span>,
+                &amp;bluetooth_task_handle);
+}
+</code></pre>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/035_Smart_Desk_Lamp_V1" target="_blank" rel="noopener noreferrer">035_Smart_Desk_Lamp_V1</a></td>
+<td>V1 对照版，采集距离和光照，按模式控制亮度及报警</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/035_Smart_Desk_Lamp_V1/Users/main.c#L18" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/035_Smart_Desk_Lamp_V1/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L68" title="sensor_monitor_task" target="_blank" rel="noopener noreferrer">app_sys_orchestrator.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/035_Smart_Desk_Lamp_V1/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L286" title="device_task" target="_blank" rel="noopener noreferrer">device_task</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/035_Smart_Desk_Lamp_V1/Drivers/BSP/light_sensor/light_sensor.c#L102" title="light_sensor_get_value" target="_blank" rel="noopener noreferrer">light_sensor.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/035_Smart_Desk_Lamp_V1/Drivers/BSP/led/led.c#L65" title="set_pwm_compare" target="_blank" rel="noopener noreferrer">led.c</a></td>
+</tr>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2" target="_blank" rel="noopener noreferrer">036_Smart_Desk_Lamp_V2</a></td>
+<td>V2 正文版，集中定义报警阈值，按键切换模式，蓝牙控制亮度和计时</td>
+<td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2/Users/main.c#L18" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L66" title="sensor_monitor_task" target="_blank" rel="noopener noreferrer">app_sys_orchestrator.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L255" title="device_task" target="_blank" rel="noopener noreferrer">device_task</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L306" title="bluetooth_task" target="_blank" rel="noopener noreferrer">bluetooth_task</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2/Drivers/BSP/hcsr04/hcsr04.c#L85" title="get_length_from_hcsr04" target="_blank" rel="noopener noreferrer">hcsr04.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2/Drivers/BSP/bluetooth/bluetooth.c#L39" title="USART2_IRQHandler" target="_blank" rel="noopener noreferrer">bluetooth.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/036_Smart_Desk_Lamp_V2/Drivers/BSP/timer/timer.c#L48" title="TIM4_IRQHandler" target="_blank" rel="noopener noreferrer">timer.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/smart-door-access-controller/" class="link">智能门禁 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/pedestrian-flow-control-system/" class="link">流量控制系统 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#s16-1" data-anchor="s16-1">16.1　硬件清单</a><a href="#s16-2" data-anchor="s16-2">16.2　功能目标</a><a href="#s16-3" data-anchor="s16-3">16.3　系统框图</a><a href="#s16-4" data-anchor="s16-4">16.4　状态转换图</a><a href="#s16-5" data-anchor="s16-5">16.5　软件架构图</a><a href="#s16-6" data-anchor="s16-6">16.6　核心源码</a><b>实验工程</b><a href="/labs/smart-lamp-v1/">智能台灯 V1</a><a href="/labs/smart-lamp-v2/">智能台灯 V2</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

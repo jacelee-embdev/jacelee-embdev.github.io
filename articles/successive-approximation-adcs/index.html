@@ -1,0 +1,141 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>逐次逼近型 ADC · Jace Lee</title><meta name="description" content="跟踪逐位比较的过程，了解 SAR ADC 怎样逼近输入电压。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="逐次逼近型 ADC · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/successive-approximation-adcs/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/successive-approximation-adcs/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/successive-approximation-adcs/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/successive-approximation-adcs/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
+      <h1>逐次逼近型 ADC</h1>
+      <div class="tags"><a href="/articles/?tag=ADC">ADC</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">核心原理：逐次逼近 = 二分搜索</a><a href="#sec-2" data-anchor="sec-2">SAR ADC 的基本组成</a><a href="#sec-3" data-anchor="sec-3">5 bit SAR ADC 的逐次逼近过程</a><a href="#sec-4" data-anchor="sec-4">SAR ADC 的主要特点</a></details>
+      <div class="reading"><h2 id="sec-1">核心原理：逐次逼近 = 二分搜索<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>SAR ADC（Successive Approximation Register ADC，逐次逼近型 ADC）的核心思想，是利用<strong>二分搜索</strong>逐位确定数字量，从而完成对未知模拟输入电压的量化。</p>
+</blockquote>
+<ol>
+<li>可以用“天平 + 二进制权重砝码”理解这一过程：假设已有 <code>16、8、4、2、1</code> 这 5 个砝码，每个砝码分别对应一个二进制位的权重。搜索时始终从<strong>最高权重开始试探</strong>：
+<ul>
+<li>当前重量没有超过未知重量 → 保留该砝码，该位记为 <code>1</code>；</li>
+<li>当前重量超过未知重量        → 移除该砝码，该位记为 <code>0</code>；</li>
+<li>然后继续尝试下一位，直到最低位确定。</li>
+</ul>
+</li>
+<li>本质上，SAR ADC 只是把这里的<strong>砝码换成了 DAC 产生的电压</strong>，把<strong>天平换成了比较器</strong>。</li>
+</ol>
+<h2 id="sec-2">SAR ADC 的基本组成<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<blockquote>
+<p>SAR ADC 主要由 <strong>S/H、比较器、DAC、SAR 寄存器</strong>四部分组成。</p>
+<p>按照一次实际转换的先后过程，可以整理为：S/H 采样保持 → SAR 产生试探码 → DAC 产生试探电压 → 比较器比较 → 结果反馈给 SAR → SAR 修正当前位并继续下一位</p>
+</blockquote>
+<ol>
+<li>
+<p>采样保持模块 S/H</p>
+<p>S/H（Sample and Hold）首先对输入模拟电压 VIN 进行采样，并在整个逐次逼近过程中将该电压保持不变。</p>
+<p>这是因为一次转换需要连续进行多次比较，如果比较过程中输入电压不断变化，各次比较就不再针对同一个输入值。</p>
+</li>
+<li>
+<p>SAR：从最高位开始产生试探码</p>
+<p>采样完成后，SAR 寄存器开始执行逐次逼近算法。</p>
+<p>SAR 从最高位 MSB 开始，将当前待判断位<strong>试探性置为 <code>1</code></strong>，形成当前的二进制试探码。例如 5 bit 转换第一次会先产生：<code>10000</code></p>
+<p>当前位此时只是“试探置 1”，最终是否保留，还要根据后面的比较结果决定。</p>
+</li>
+<li>
+<p>DAC：将试探码转换为 VDAC</p>
+<p>SAR 产生的二进制码送入 DAC，由 DAC 转换成对应的模拟试探电压 VDAC。</p>
+<p>DAC 相当于二分搜索模型中的“二进制权重砝码”，不同数字码对应不同的电压权重组合。</p>
+</li>
+<li>
+<p>比较器：比较 VIN 与 VDAC</p>
+<p>比较器将 S/H 保持的输入电压 VIN 与 DAC 输出的 VDAC 进行比较，并把比较结果反馈给 SAR。</p>
+<ul>
+<li>VIN&gt;VDAC：当前试探电压还不够大 → 当前位<strong>保留为 <code>1</code></strong>；</li>
+<li>VIN&lt;VDAC：当前试探电压过大 → 当前位<strong>清零为 <code>0</code></strong>。</li>
+<li>SAR 根据比较结果确定当前位后，再试探下一位。如此从 MSB 一直进行到 LSB，最终得到完整的数字量。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-3">5 bit SAR ADC 的逐次逼近过程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>以一个 5 bit SAR ADC 为例，其各位对应的电压权重为：B4,B3,B2,B1,B0,分别对应：16, 8, 4, 2, 1 mV</p>
+<p>因此 DAC 的输出范围为 <code>0 ~ 31 mV</code>，最低有效位 LSB 对应 <code>1 mV</code>。输入电压设为：VIN=21.5 mV</p>
+</li>
+<li>
+<p>逐次逼近过程:</p>
+<table>
+<thead>
+<tr>
+<th>逼近次数</th>
+<th>SAR 试探码</th>
+<th>(V_{DAC})</th>
+<th>比较结果</th>
+<th>当前位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>10000</code></td>
+<td>16 mV</td>
+<td>(21.5&gt;16)</td>
+<td>(B_4=1)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>11000</code></td>
+<td>24 mV</td>
+<td>(21.5&lt;24)</td>
+<td>(B_3=0)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>10100</code></td>
+<td>20 mV</td>
+<td>(21.5&gt;20)</td>
+<td>(B_2=1)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>10110</code></td>
+<td>22 mV</td>
+<td>(21.5&lt;22)</td>
+<td>(B_1=0)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>10101</code></td>
+<td>21 mV</td>
+<td>(21.5&gt;21)</td>
+<td>(B_0=1)</td>
+</tr>
+<tr>
+<td>即输入 <code>21.5 mV</code> 最终被量化为数字码 <code>10101</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ol>
+<h2 id="sec-4">SAR ADC 的主要特点<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>对于一个 <strong>N bit SAR ADC</strong>，需要从最高位一直判断到最低位，因此完成一次 N 位量化通常需要 <strong>N 个时钟周期</strong>。</li>
+<li>其主要特点为：
+<ul>
+<li>转换精度：<strong>中高</strong></li>
+<li>转换速度：<strong>中等</strong></li>
+</ul>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/flash-adc-works/" class="link">并联比较型 ADC <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/combining-adc-operating-modes/" class="link">ADC 工作模式与组合 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">核心原理：逐次逼近 = 二分搜索</a><a href="#sec-2" data-anchor="sec-2">SAR ADC 的基本组成</a><a href="#sec-3" data-anchor="sec-3">5 bit SAR ADC 的逐次逼近过程</a><a href="#sec-4" data-anchor="sec-4">SAR ADC 的主要特点</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

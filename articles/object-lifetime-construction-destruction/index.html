@@ -1,0 +1,159 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>对象生命周期与构造、析构 · Jace Lee</title><meta name="description" content="规划对象从创建、获取资源到清理和释放的完整过程。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="对象生命周期与构造、析构 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/object-lifetime-construction-destruction/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/object-lifetime-construction-destruction/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/object-lifetime-construction-destruction/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/object-lifetime-construction-destruction/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
+      <h1>对象生命周期与构造、析构</h1>
+      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E5%AF%B9%E8%B1%A1%E5%B0%81%E8%A3%85">对象封装</a><span class="minor">约 3 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">构造和析构函数的设计模式</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">对象的生命周期</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">构造函数（Constructor）</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">析构函数（Destructor）</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">嵌入式常用的 Init / DeInit 设计模式</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">Init / DeInit 的设计原则</a></details>
+      <div class="reading"><h2 id="sec-1">构造和析构函数的设计模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h3 id="sec-1-1">对象的生命周期<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>一个对象通常经历 构造（Init / Create ）→ 使用（Operate）→ 析构（DeInit / Destroy） 三个阶段。</p>
+<ul>
+<li>构造： 创建并初始化对象，使其具备正常工作的条件。</li>
+<li>使用： 对象执行功能、处理数据，完成相应任务。</li>
+<li>析构： 清理对象占用的资源，结束其生命周期。</li>
+</ul>
+<p>在 C++ 中，构造函数和析构函数具有语言级支持；而 C 语言通常通过普通函数模拟这一过程，例如 <code>Init()</code>、<code>DeInit()</code>、<code>Create()</code> 和 <code>Destroy()</code>。</p>
+<h3 id="sec-1-2">构造函数（Constructor）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>构造函数负责完成对象的初始化，使对象进入可用状态，主要涉及四个方面：</p>
+<ol>
+<li>内存分配： 根据需要为对象申请内存空间。</li>
+<li>成员初始化： 设置成员变量的初始值，建立有效的对象状态。</li>
+<li>资源获取： 根据需要打开文件、建立连接或申请硬件资源。</li>
+<li>状态验证： 检查初始化是否成功，失败时返回错误并清理已申请的资源。</li>
+</ol>
+<h3 id="sec-1-3">析构函数（Destructor）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>析构函数负责对象结束使用时的资源清理，与构造过程相对应，主要包括：</p>
+<ol>
+<li>
+<p>保存状态： 将需要保留的数据写入持久化存储。</p>
+</li>
+<li>
+<p>关闭连接： 关闭文件、网络连接等资源。</p>
+</li>
+<li>
+<p>释放资源： 释放动态内存及其他申请的系统资源。</p>
+<p>当对象生命周期结束时，C++ 会按语言规则调用析构函数；而在 C 语言中，需要显式调用相应的 <code>DeInit()</code> 或 <code>Destroy()</code> 函数。</p>
+</li>
+</ol>
+<h3 id="sec-1-4">嵌入式常用的 Init / DeInit 设计模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p>C 语言通常通过一对初始化与反初始化函数管理模块资源，并使用状态标志记录模块是否已初始化。</p>
+<ol>
+<li>
+<p>模块定义与函数实现</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdint.h&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdlib.h&gt;</span></span>
+
+<span class="hljs-comment">// 模块结构体</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> {</span>
+    <span class="hljs-type">uint8_t</span> initialized;  <span class="hljs-comment">// 初始化状态</span>
+    <span class="hljs-type">void</span>* resource;       <span class="hljs-comment">// 资源指针</span>
+    <span class="hljs-type">uint32_t</span> config;      <span class="hljs-comment">// 配置参数</span>
+} Module_t;
+
+<span class="hljs-comment">// 初始化函数</span>
+<span class="hljs-type">int</span> <span class="hljs-title function_">Module_Init</span><span class="hljs-params">(Module_t* module, <span class="hljs-type">uint32_t</span> config)</span>
+{
+    <span class="hljs-keyword">if</span> (module == <span class="hljs-literal">NULL</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-number">-1</span>;
+
+    <span class="hljs-comment">// 1. 防止重复初始化</span>
+    <span class="hljs-keyword">if</span> (module-&gt;initialized)
+        <span class="hljs-keyword">return</span> <span class="hljs-number">-1</span>;
+
+    <span class="hljs-comment">// 2. 申请资源</span>
+    module-&gt;resource = <span class="hljs-built_in">malloc</span>(<span class="hljs-number">1024</span>);
+    <span class="hljs-keyword">if</span> (module-&gt;resource == <span class="hljs-literal">NULL</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-number">-2</span>;
+
+    <span class="hljs-comment">// 3. 初始化成员</span>
+    module-&gt;config = config;
+    module-&gt;initialized = <span class="hljs-number">1</span>;
+
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;  <span class="hljs-comment">// 初始化成功</span>
+}
+
+<span class="hljs-comment">// 反初始化函数</span>
+<span class="hljs-type">void</span> <span class="hljs-title function_">Module_DeInit</span><span class="hljs-params">(Module_t* module)</span>
+{
+    <span class="hljs-comment">// 1. 检查初始化状态</span>
+    <span class="hljs-keyword">if</span> (module == <span class="hljs-literal">NULL</span> || !module-&gt;initialized)
+        <span class="hljs-keyword">return</span>;
+
+    <span class="hljs-comment">// 2. 释放资源</span>
+    <span class="hljs-built_in">free</span>(module-&gt;resource);
+
+    <span class="hljs-comment">// 3. 重置成员状态</span>
+    module-&gt;resource = <span class="hljs-literal">NULL</span>;
+    module-&gt;config = <span class="hljs-number">0</span>;
+    module-&gt;initialized = <span class="hljs-number">0</span>;
+}
+</code></pre>
+</li>
+<li>
+<p>模块使用</p>
+<pre><code class="language-c"><span class="hljs-type">int</span> <span class="hljs-title function_">main</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>
+{
+    Module_t module = {<span class="hljs-number">0</span>};
+
+    <span class="hljs-comment">// 1. 初始化</span>
+    <span class="hljs-keyword">if</span> (Module_Init(&amp;module, <span class="hljs-number">100</span>) != <span class="hljs-number">0</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-number">-1</span>;
+
+    <span class="hljs-comment">// 2. 使用模块</span>
+    <span class="hljs-comment">// ...</span>
+
+    <span class="hljs-comment">// 3. 反初始化</span>
+    Module_DeInit(&amp;module);
+
+    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+}
+</code></pre>
+</li>
+</ol>
+<h3 id="sec-1-5">Init / DeInit 的设计原则<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<table>
+<thead>
+<tr>
+<th><strong>设计原则</strong></th>
+<th><strong>具体要求</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>状态管理</td>
+<td>使用 initialized 标志记录模块状态，防止重复初始化</td>
+</tr>
+<tr>
+<td>错误处理</td>
+<td>Init() 返回状态码，通常约定 0 表示成功，负数表示不同错误</td>
+</tr>
+<tr>
+<td>幂等性</td>
+<td>DeInit() 可以安全重复调用，不会重复释放资源</td>
+</tr>
+<tr>
+<td>资源对称</td>
+<td>Init() 申请的资源必须由对应的 DeInit() 释放</td>
+</tr>
+<tr>
+<td>失败清理</td>
+<td>初始化中途失败时，应清理已经成功申请的资源</td>
+</tr>
+</tbody>
+</table>
+<p><strong>幂等性（Idempotence）</strong>： 对于 <code>DeInit()</code>，是指重复调用不会产生额外的副作用，第一次清理完成后，再次调用不应造成重复释放。</p>
+<p><strong>资源管理对称性</strong>： 初始化阶段申请内存、打开文件或获取硬件资源后，应在反初始化阶段执行对应的释放、关闭或归还操作，避免内存泄漏和资源长期占用。</p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/hiding-implementation-details-opaque-pointers/" class="link">用不透明指针隐藏实现细节 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/static-object-arrays-device-management/" class="link">静态对象数组与设备管理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">构造和析构函数的设计模式</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">对象的生命周期</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">构造函数（Constructor）</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">析构函数（Destructor）</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">嵌入式常用的 Init / DeInit 设计模式</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">Init / DeInit 的设计原则</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

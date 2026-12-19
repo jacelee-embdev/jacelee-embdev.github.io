@@ -1,0 +1,701 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ethernet fundamentals · Jace Lee</title><meta name="description" content="Follow data from physical signaling through Ethernet frames and IP addressing."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Ethernet fundamentals · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/ethernet-fundamentals/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ethernet-fundamentals/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ethernet-fundamentals/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/ethernet-fundamentals/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>Ethernet fundamentals</h1>
+      <div class="tags"><a href="/en/articles/?tag=Ethernet">Ethernet</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">10 min read</span></div>
+      
+      <div class="note fallback"><p>Follow data from physical signaling through Ethernet frames and IP addressing.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">以太网概述</a><a href="#sec-2" data-anchor="sec-2">网络分层与协议体系</a><a href="#sec-3" data-anchor="sec-3">物理层：以太网硬件与信号传输</a><a href="#sec-4" data-anchor="sec-4">数据链路层：MAC 地址与以太网帧</a><a href="#sec-5" data-anchor="sec-5">网络层：IP 协议与网络寻址</a><a href="#sec-6" data-anchor="sec-6">传输层：TCP、UDP 与 Socket</a><a href="#sec-7" data-anchor="sec-7">应用层：常见网络应用协议</a><a href="#sec-8" data-anchor="sec-8">嵌入式以太网实现方案</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">以太网概述<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是以太网?</strong></p>
+<p>以太网（Ethernet）是一种基于 IEEE 802.3 标准的有线网络通信技术，广泛应用于局域网（LAN）、工业控制、嵌入式设备等场景。</p>
+<p>以太网主要定义了：</p>
+<ul>
+<li>数据如何组织成帧。</li>
+<li>如何在本地链路中标识通信对象。</li>
+<li>数据如何转换为物理信号并进行传输。</li>
+</ul>
+<p>在 OSI 七层网络模型中，以太网主要涉及<strong>物理层和数据链路层的 MAC 子层</strong>。</p>
+</li>
+<li>
+<p><strong>产生与发展</strong></p>
+<p>以太网最早于 1973 年在施乐 PARC 研究中心诞生，1983 年形成 IEEE 802.3 标准。</p>
+<p>早期以太网采用共享介质，多个设备竞争同一传输信道；现代以太网主要采用交换机，实现点对点、全双工通信。</p>
+<p><img data-no-lazy="" width="749" height="263" src="/media/ethernet-fundamentals/ethernet_topologies.png" alt="共享总线与交换式以太网拓扑" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p><strong>常见以太网标准</strong></p>
+<table>
+<thead>
+<tr>
+<th>标准</th>
+<th>传输速率</th>
+<th>常见传输介质</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10BASE-T</td>
+<td>10 Mbps</td>
+<td>双绞线</td>
+</tr>
+<tr>
+<td>100BASE-TX</td>
+<td>100 Mbps</td>
+<td>五类及以上双绞线</td>
+</tr>
+<tr>
+<td>1000BASE-T</td>
+<td>1 Gbps</td>
+<td>超五类及以上双绞线</td>
+</tr>
+<tr>
+<td>10GBASE-T</td>
+<td>10 Gbps</td>
+<td>六类增强型双绞线等</td>
+</tr>
+</tbody>
+</table>
+<p>STM32H757 内置的 Ethernet MAC 支持 10/100 Mbps 以太网通信。</p>
+</li>
+</ol>
+<h2 id="sec-2">网络分层与协议体系<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>为什么需要网络分层?</strong></p>
+<p>网络通信涉及信号传输、数据组织、地址寻址、可靠传输、应用处理等不同问题。</p>
+<p>通过分层设计，使每一层负责特定功能，上层使用下层提供的服务，而不必关心下层的具体实现，从而降低系统耦合度。</p>
+</li>
+<li>
+<p><strong>OSI 七层网络模型</strong></p>
+<p>OSI（Open Systems Interconnection，开放系统互连）模型是一种用于描述网络通信体系结构的参考模型。</p>
+<table>
+<thead>
+<tr>
+<th>层级</th>
+<th>名称</th>
+<th>主要职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L7</td>
+<td>应用层</td>
+<td>为应用程序提供网络通信服务</td>
+</tr>
+<tr>
+<td>L6</td>
+<td>表示层</td>
+<td>数据格式转换、编码、加密、压缩</td>
+</tr>
+<tr>
+<td>L5</td>
+<td>会话层</td>
+<td>建立、管理和终止通信会话</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>传输层</td>
+<td>端到端的数据传输</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>网络层</td>
+<td>逻辑寻址与路由选择</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>数据链路层</td>
+<td>成帧、链路寻址、差错检测</td>
+</tr>
+<tr>
+<td>L1</td>
+<td>物理层</td>
+<td>比特流与物理信号的传输</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>OSI 模型与 TCP/IP 模型</strong>T</p>
+<p>OSI 七层模型主要用于描述网络体系结构；TCP/IP 模型则更贴近实际互联网通信体系。</p>
+<p><img data-no-lazy="" width="756" height="362" src="/media/ethernet-fundamentals/protocol_stack_models.png" alt="OSI、五层模型与 TCP/IP 协议栈对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>TCP/IP（Transmission Control Protocol / Internet Protocol）不是一个单独的协议，而是一个协议族，其中包含 IP、TCP、UDP、ICMP 等协议。</p>
+</li>
+<li>
+<p><strong>数据封装与解封装</strong></p>
+<p>发送数据时，每一层按照自己的协议添加相应的控制信息；接收数据时，则按照相反的顺序逐层解析。</p>
+<p><img data-no-lazy="" width="745" height="369" src="/media/ethernet-fundamentals/tcp_encapsulation.png" alt="TCP 数据逐层封装至以太网帧" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-3">物理层：以太网硬件与信号传输<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>以太网硬件组成</strong></p>
+<p><img data-no-lazy="" width="751" height="251" src="/media/ethernet-fundamentals/mac_phy_connection.png" alt="内置 MAC 与外置 PHY、网络变压器和网口连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>硬件</th>
+<th>主要功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MAC 控制器</td>
+<td>以太网帧收发、地址过滤、CRC 校验等</td>
+</tr>
+<tr>
+<td>PHY 芯片</td>
+<td>信号编码与解码、收发物理信号、链路协商</td>
+</tr>
+<tr>
+<td>网络变压器</td>
+<td>电气隔离、信号耦合、辅助阻抗匹配</td>
+</tr>
+<tr>
+<td>RJ45</td>
+<td>网线连接接口</td>
+</tr>
+<tr>
+<td>网线</td>
+<td>物理信号传输介质</td>
+</tr>
+</tbody>
+</table>
+<p>其中 MAC 控制器属于数据链路层，其余主要涉及物理层。</p>
+</li>
+<li>
+<p><strong>MAC 与 PHY 的区别</strong></p>
+<ul>
+<li>MAC（Media Access Control，介质访问控制）：负责数字数据和以太网帧的处理。</li>
+<li>PHY（Physical Layer Transceiver，物理层收发器）：负责数字数据与线路物理信号之间的转换。</li>
+</ul>
+<p>STM32H757 内部集成了 Ethernet MAC 和专用 DMA，但没有集成以太网 PHY，因此使用片内 ETH 外设时需要外接 PHY 芯片。</p>
+</li>
+<li>
+<p><strong>MAC 与 PHY 之间的接口</strong></p>
+<table>
+<thead>
+<tr>
+<th>接口</th>
+<th>全称</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MII</td>
+<td>Media Independent Interface</td>
+<td>数据收发接口</td>
+</tr>
+<tr>
+<td>RMII</td>
+<td>Reduced MII</td>
+<td>简化版 MII，减少引脚数量</td>
+</tr>
+<tr>
+<td>MDIO / MDC</td>
+<td>Management Data I/O / Clock</td>
+<td>读写 PHY 寄存器，配置及获取状态</td>
+</tr>
+</tbody>
+</table>
+<p>MII、RMII 用于传输数据，MDIO、MDC 用于管理 PHY。</p>
+</li>
+<li>
+<p><strong>链路自动协商（Auto-Negotiation）</strong></p>
+<p>网线连接后，两端 PHY 可以自动协商双方支持的通信速率和双工模式。</p>
+<p>常见协商结果：</p>
+<ul>
+<li>10 Mbps / 100 Mbps</li>
+<li>Full Duplex（全双工）/ Half Duplex（半双工）</li>
+</ul>
+<p>Link Up 表示物理链路已经建立，但并不代表 IP、TCP 等上层通信已经正常。</p>
+</li>
+</ol>
+<h2 id="sec-4">数据链路层：MAC 地址与以太网帧<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>MAC 地址</strong></p>
+<p>MAC Address 是用于在数据链路层标识网络接口的地址。</p>
+<p>标准以太网 MAC 地址长度为 48 bit，即 6 字节，通常采用十六进制表示。</p>
+<p><img data-no-lazy="" width="751" height="184" src="/media/ethernet-fundamentals/mac_address_fields.png" alt="MAC 地址的厂商标识和设备标识" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>MAC 地址可以由厂商分配，也可以由软件配置，并不一定固化在硬件中。</p>
+<table>
+<thead>
+<tr>
+<th>地址类型</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unicast（单播）</td>
+<td>发送给指定网络接口</td>
+</tr>
+<tr>
+<td>Multicast（组播）</td>
+<td>发送给指定的一组网络接口</td>
+</tr>
+<tr>
+<td>Broadcast（广播）</td>
+<td>发送给本地广播域内的所有设备</td>
+</tr>
+</tbody>
+</table>
+<p>广播 MAC 地址为 <code>FF:FF:FF:FF:FF:FF</code>。</p>
+</li>
+<li>
+<p><strong>以太网帧结构</strong></p>
+<p>以太网帧（Ethernet Frame）是以太网数据链路层传输的基本数据单位。</p>
+<p><img data-no-lazy="" width="754" height="236" src="/media/ethernet-fundamentals/ethernet_frame_fields.png" alt="以太网帧的字段顺序与字节长度" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>Preamble</th>
+<th>7 B</th>
+<th>前导码，用于同步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SFD</td>
+<td>1 B</td>
+<td>帧起始定界符</td>
+</tr>
+<tr>
+<td>Destination MAC</td>
+<td>6 B</td>
+<td>目的 MAC 地址</td>
+</tr>
+<tr>
+<td>Source MAC</td>
+<td>6 B</td>
+<td>源 MAC 地址</td>
+</tr>
+<tr>
+<td>EtherType</td>
+<td>2 B</td>
+<td>标识上层协议</td>
+</tr>
+<tr>
+<td>Payload + Pad</td>
+<td>46～1500 B</td>
+<td>上层数据及必要的填充</td>
+</tr>
+<tr>
+<td>FCS</td>
+<td>4 B</td>
+<td>CRC-32 差错检测</td>
+</tr>
+</tbody>
+</table>
+<p>常见 EtherType：</p>
+<ul>
+<li><code>0x0800</code>：IPv4</li>
+<li><code>0x0806</code>：ARP</li>
+<li><code>0x86DD</code>：IPv6</li>
+</ul>
+<p>标准 MAC 帧长度为 64～1518 字节，不包含前导码和 SFD。常见以太网 MTU（最大传输单元）为 1500 字节。</p>
+</li>
+<li>
+<p><strong>交换机（Switch）的工作原理</strong></p>
+<p>交换机通过维护 MAC 地址表，记录 MAC 地址与交换机端口之间的对应关系。</p>
+<p>基本工作过程：</p>
+<ul>
+<li>根据收到的帧的源 MAC 地址学习端口归属。</li>
+<li>根据目的 MAC 地址查询转发端口。</li>
+<li>对未知单播帧和广播帧，在所属广播域内进行泛洪转发。</li>
+</ul>
+<p>普通二层交换机主要依据 MAC 地址转发数据，而不是 IP 地址。</p>
+</li>
+</ol>
+<h2 id="sec-5">网络层：IP 协议与网络寻址<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>IP 协议与 IP 地址</strong></p>
+<p>IP（Internet Protocol，网际协议）负责逻辑寻址和跨网络的数据包传输。</p>
+<table>
+<thead>
+<tr>
+<th>版本</th>
+<th>地址长度</th>
+<th>地址示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IPv4</td>
+<td>32 bit（4 B）</td>
+<td><code>192.168.1.100</code></td>
+</tr>
+<tr>
+<td>IPv6</td>
+<td>128 bit（16 B）</td>
+<td><code>2001:db8::1</code></td>
+</tr>
+</tbody>
+</table>
+<p>IP 地址是逻辑地址，可以由用户手动配置，也可以通过 DHCP 等协议自动分配。</p>
+</li>
+<li>
+<p><strong>子网掩码（Subnet Mask）</strong></p>
+<p>子网掩码用于区分 IPv4 地址中的网络部分和主机部分。</p>
+<p><img data-no-lazy="" width="741" height="190" src="/media/ethernet-fundamentals/subnet_mask_example.png" alt="IP 地址与子网掩码按位与得到网络地址" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>网络地址计算公式：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>Network&nbsp;Address</mtext><mo>=</mo><mtext>IP&nbsp;Address&nbsp;</mtext><mi mathvariant="normal">&amp;</mi><mtext>&nbsp;Subnet&nbsp;Mask</mtext></mrow><annotation encoding="application/x-tex">\text{Network Address}=\text{IP Address}\ \&amp;\ \text{Subnet Mask}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">Network&nbsp;Address</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">IP&nbsp;Address</span></span><span class="mspace">&nbsp;</span><span class="mord">&amp;</span><span class="mspace">&nbsp;</span><span class="mord text"><span class="mord">Subnet&nbsp;Mask</span></span></span></span></span></eq></p>
+<p>在常规局域网配置中，若目的 IP 与本机 IP 属于同一子网，则可以直接进行链路层通信；否则需要通过路由器转发。</p>
+</li>
+<li>
+<p><strong>网关（Gateway）</strong></p>
+<p>默认网关通常是本地网络中负责向其他网络转发数据的路由器接口。</p>
+<p>典型嵌入式网络配置：</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>本机 IP</td>
+<td><code>192.168.1.100</code></td>
+</tr>
+<tr>
+<td>子网掩码</td>
+<td><code>255.255.255.0</code></td>
+</tr>
+<tr>
+<td>默认网关</td>
+<td><code>192.168.1.1</code></td>
+</tr>
+<tr>
+<td>DNS 服务器</td>
+<td><code>192.168.1.1</code></td>
+</tr>
+</tbody>
+</table>
+<p>其中 DNS 用于域名解析，不直接负责数据包转发。</p>
+</li>
+<li>
+<p><strong>ARP 协议</strong></p>
+<p>ARP（Address Resolution Protocol，地址解析协议）用于根据本地链路中的 IPv4 地址获取对应的 MAC 地址。</p>
+<p><img data-no-lazy="" width="733" height="246" src="/media/ethernet-fundamentals/arp_resolution.png" alt="ARP 广播查询与单播应答" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>ARP 负责衔接网络层与数据链路层。解析结果通常保存在 ARP 缓存中，不需要每次发送数据都重新查询。</p>
+</li>
+<li>
+<p><strong>MAC 地址与 IP 地址的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>MAC 地址</th>
+<th>IP 地址</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>所属层级</td>
+<td>数据链路层</td>
+<td>网络层</td>
+</tr>
+<tr>
+<td>地址类型</td>
+<td>链路层地址</td>
+<td>逻辑地址</td>
+</tr>
+<tr>
+<td>地址长度</td>
+<td>48 bit</td>
+<td>IPv4 为 32 bit</td>
+</tr>
+<tr>
+<td>通信范围</td>
+<td>本地链路</td>
+<td>跨网络</td>
+</tr>
+<tr>
+<td>主要作用</td>
+<td>确定当前链路的接收方</td>
+<td>确定 IP 数据包的通信端点</td>
+</tr>
+</tbody>
+</table>
+<p>跨网段通信时，目的 IP 通常仍然是最终目标的 IP，但当前以太网帧的目的 MAC 是下一跳网关的 MAC。</p>
+</li>
+</ol>
+<h2 id="sec-6">传输层：TCP、UDP 与 Socket<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>端口（Port）</strong></p>
+<p>IP 地址用于寻址网络中的主机接口，而端口用于区分主机内部不同的网络通信服务或端点。</p>
+<p>TCP、UDP 的端口号均为 16 bit，范围为 0～65535。</p>
+<p>例如：<code>192.168.1.100:8080</code>，表示该 IP 地址上的 8080 端口。</p>
+</li>
+<li>
+<p><strong>TCP 协议</strong></p>
+<p>TCP（Transmission Control Protocol，传输控制协议）是一种面向连接的、可靠的、按序传输的字节流协议。</p>
+<p>核心机制包括：</p>
+<ul>
+<li>三次握手建立连接。</li>
+<li>序列号、确认应答与超时重传。</li>
+<li>流量控制与拥塞控制。</li>
+<li>连接关闭。</li>
+</ul>
+<p><img data-no-lazy="" width="744" height="372" src="/media/ethernet-fundamentals/tcp_connection_lifecycle.png" alt="TCP 三次握手与四次挥手" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>TCP 的可靠性由协议本身的确认、重传等机制实现，而不是由以太网保证。</p>
+</li>
+<li>
+<p><strong>UDP 协议</strong></p>
+<p>UDP（User Datagram Protocol，用户数据报协议）是一种无连接的数据报协议，不提供 TCP 那样的确认重传和有序交付机制。</p>
+</li>
+<li>
+<p><strong>TCP 与 UDP 的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>TCP</th>
+<th>UDP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>连接方式</td>
+<td>面向连接</td>
+<td>无连接</td>
+</tr>
+<tr>
+<td>可靠传输</td>
+<td>提供</td>
+<td>不保证</td>
+</tr>
+<tr>
+<td>数据顺序</td>
+<td>保证</td>
+<td>不保证</td>
+</tr>
+<tr>
+<td>数据组织</td>
+<td>字节流</td>
+<td>数据报</td>
+</tr>
+<tr>
+<td>消息边界</td>
+<td>不保留</td>
+<td>保留</td>
+</tr>
+<tr>
+<td>最小首部长度</td>
+<td>20 B</td>
+<td>8 B</td>
+</tr>
+<tr>
+<td>协议开销</td>
+<td>较大</td>
+<td>较小</td>
+</tr>
+<tr>
+<td>应用场景</td>
+<td>HTTP、文件传输、远程控制</td>
+<td>DNS、实时音视频、设备广播</td>
+</tr>
+</tbody>
+</table>
+<p>两者均属于 TCP/IP 协议族，工作在传输层，并利用下层 IP 协议传输数据。</p>
+</li>
+<li>
+<p><strong>Socket（套接字）</strong></p>
+<p>Socket 是应用程序使用网络通信能力的一种编程接口及通信端点抽象，并不是一种网络协议。</p>
+<p><img data-no-lazy="" width="719" height="266" src="/media/ethernet-fundamentals/socket_stack.png" alt="Socket 接口在应用和传输协议之间的位置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>常见 Socket 操作：</p>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>功能</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>socket()</code></td>
+<td>创建套接字</td>
+</tr>
+<tr>
+<td><code>bind()</code></td>
+<td>绑定本地地址和端口</td>
+</tr>
+<tr>
+<td><code>listen()</code></td>
+<td>进入 TCP 监听状态</td>
+</tr>
+<tr>
+<td><code>accept()</code></td>
+<td>接受 TCP 连接</td>
+</tr>
+<tr>
+<td><code>connect()</code></td>
+<td>发起 TCP 连接等</td>
+</tr>
+<tr>
+<td><code>send()</code> / <code>recv()</code></td>
+<td>收发数据</td>
+</tr>
+<tr>
+<td><code>sendto()</code> / <code>recvfrom()</code></td>
+<td>常用于 UDP 数据报收发</td>
+</tr>
+<tr>
+<td><code>close()</code></td>
+<td>关闭套接字</td>
+</tr>
+</tbody>
+</table>
+<p>具体接口由操作系统、软件协议栈或网络芯片驱动库提供，不同实现可能存在差异。</p>
+</li>
+</ol>
+<h2 id="sec-7">应用层：常见网络应用协议<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>应用层负责定义通信双方交换的数据格式、交互规则和业务含义。</p>
+<table>
+<thead>
+<tr>
+<th>协议</th>
+<th>主要用途</th>
+<th>常见下层传输协议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP</td>
+<td>Web 服务、网络 API</td>
+<td>TCP（HTTP/1.1、HTTP/2）</td>
+</tr>
+<tr>
+<td>MQTT</td>
+<td>物联网消息通信</td>
+<td>TCP</td>
+</tr>
+<tr>
+<td>Modbus TCP</td>
+<td>工业设备通信</td>
+<td>TCP</td>
+</tr>
+<tr>
+<td>DNS</td>
+<td>域名解析</td>
+<td>UDP / TCP</td>
+</tr>
+<tr>
+<td>DHCP</td>
+<td>自动分配网络参数</td>
+<td>UDP</td>
+</tr>
+<tr>
+<td>自定义协议</td>
+<td>设备控制、数据采集</td>
+<td>TCP / UDP</td>
+</tr>
+</tbody>
+</table>
+<p>TCP、UDP 负责数据如何传输，而应用层协议负责数据如何组织、解析及使用。</p>
+<p>在嵌入式开发中，可以直接使用 TCP、UDP 实现自定义业务协议，也可以在其基础上使用 HTTP、MQTT 等标准应用层协议。</p>
+<h2 id="sec-8">嵌入式以太网实现方案<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>嵌入式设备接入以太网，需要解决三个核心问题：</p>
+<ul>
+<li>TCP/IP 协议栈由谁实现？</li>
+<li>MAC 控制器由谁提供？</li>
+<li>PHY 物理层由谁实现？</li>
+</ul>
+<p>根据这些功能在硬件与软件之间的分配方式，可以划分为三种常见方案。</p>
+<p><img data-no-lazy="" width="747" height="374" src="/media/ethernet-fundamentals/ethernet_implementation_paths.png" alt="三种嵌入式以太网实现方案的软硬件分工" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ol>
+<li>
+<p><strong>MCU 内置 MAC + 外置 PHY</strong></p>
+<p>典型方案：STM32H757 + LAN8720 + LwIP。</p>
+<p>MCU 通过软件运行 TCP/IP 协议栈，使用内部 MAC 外设处理以太网帧，再通过 RMII 等接口连接外部 PHY。</p>
+</li>
+<li>
+<p><strong>MCU + 外置 MAC/PHY</strong></p>
+<p>典型方案：MCU + ENC28J60 + LwIP。</p>
+<p>适用于没有内置 Ethernet MAC 外设的 MCU，通过外部芯片提供 MAC 和 PHY 功能，TCP/IP 协议栈仍由 MCU 软件实现。</p>
+</li>
+<li>
+<p><strong>MCU + 硬件 TCP/IP 协议栈芯片</strong></p>
+<p>典型方案：MCU + W5500。</p>
+<p>W5500 内部集成了硬件 TCP/IP 协议栈、MAC 和 PHY，MCU 通过 SPI 操作网络芯片，实现网络通信。</p>
+</li>
+<li>
+<p><strong>三种方案对比</strong></p>
+<table>
+<thead>
+<tr>
+<th><strong>对比项</strong></th>
+<th><strong>方案一</strong></th>
+<th><strong>方案二</strong></th>
+<th><strong>方案三</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TCP/IP 协议栈</td>
+<td>MCU 软件</td>
+<td>MCU 软件</td>
+<td>外部芯片硬件</td>
+</tr>
+<tr>
+<td>MAC</td>
+<td>MCU 内置</td>
+<td>外部芯片</td>
+<td>外部芯片</td>
+</tr>
+<tr>
+<td>PHY</td>
+<td>外部芯片</td>
+<td>外部芯片</td>
+<td>外部芯片</td>
+</tr>
+<tr>
+<td>MCU 资源占用</td>
+<td>较高</td>
+<td>较高</td>
+<td>较低</td>
+</tr>
+<tr>
+<td>开发复杂度</td>
+<td>较高</td>
+<td>较高</td>
+<td>较低</td>
+</tr>
+<tr>
+<td>协议定制灵活性</td>
+<td>高</td>
+<td>高</td>
+<td>相对较低</td>
+</tr>
+</tbody>
+</table>
+<p><a href="/media/ethernet-fundamentals/ethernet_solution_comparison.png" target="_blank" rel="noopener">查看原图《不同以太网方案的资源占用和开发复杂度》</a></p>
+</li>
+<li>
+<p><strong>LwIP 与 W5500 的技术定位</strong></p>
+<ul>
+<li><strong>LwIP（Lightweight IP）</strong>：面向嵌入式系统的轻量级软件 TCP/IP 协议栈。</li>
+<li><strong>W5500</strong>：集成硬件 TCP/IP 协议栈的以太网控制器芯片。</li>
+</ul>
+</li>
+</ol>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/rs-485-max485-transceiver/" class="link">RS-485 and the MAX485 transceiver <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/can-bus-operation-frame-structure/" class="link">CAN bus operation and frame structure <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">以太网概述</a><a href="#sec-2" data-anchor="sec-2">网络分层与协议体系</a><a href="#sec-3" data-anchor="sec-3">物理层：以太网硬件与信号传输</a><a href="#sec-4" data-anchor="sec-4">数据链路层：MAC 地址与以太网帧</a><a href="#sec-5" data-anchor="sec-5">网络层：IP 协议与网络寻址</a><a href="#sec-6" data-anchor="sec-6">传输层：TCP、UDP 与 Socket</a><a href="#sec-7" data-anchor="sec-7">应用层：常见网络应用协议</a><a href="#sec-8" data-anchor="sec-8">嵌入式以太网实现方案</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

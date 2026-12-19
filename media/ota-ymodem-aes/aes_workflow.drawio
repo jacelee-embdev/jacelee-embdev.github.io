@@ -1,0 +1,336 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="Electron">
+  <diagram id="aes-256-cbc" name="AES加密算法流程展示">
+    <mxGraphModel dx="3778" dy="2198" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="3840" pageHeight="2160" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="key-expansion" parent="1" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="60" y="200" width="2250" height="185" as="geometry" />
+        </mxCell>
+        <mxCell id="encryption" parent="1" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="60" y="430" width="1110" height="1570" as="geometry" />
+        </mxCell>
+        <mxCell id="decryption" parent="1" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="1220" y="430" width="1110" height="1570" as="geometry" />
+        </mxCell>
+        <mxCell id="boot" parent="1" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;" value="">
+          <mxGeometry x="2360" y="200" width="1420" height="1800" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-rounds" parent="encryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;dashed=1;dashPattern=6 4;" value="">
+          <mxGeometry x="100.0" y="515.0" width="950" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-rounds" parent="decryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;container=1;collapsible=0;recursiveResize=0;dashed=1;dashPattern=6 4;" value="">
+          <mxGeometry x="100.0" y="515.0" width="950" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="title" parent="1" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=46;fontColor=#233142;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="DSN-09 AES加密算法流程展示">
+          <mxGeometry x="70" y="34" width="3690" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=25;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="AES-256 CBC：256 位密钥、16 B 分组；左为加密与解密，右为 Bootloader 实际固件解密流程。">
+          <mxGeometry x="74" y="117" width="3690" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="key-title" parent="key-expansion" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=28;fontColor=#455B71;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="密钥扩展 · 每次单块调用都会执行">
+          <mxGeometry x="30.0" y="11.0" width="2160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="original-key" parent="key-expansion" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="原始密钥 32 B&lt;br&gt;8 个 32 位字">
+          <mxGeometry x="40.0" y="80.0" width="400" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="key-rules" parent="key-expansion" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=22;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="i mod 8 = 0：RotWord → SubWord → Rcon&lt;br&gt;i mod 8 = 4：额外 SubWord&lt;br&gt;与前 8 字对应字异或，生成新字（字索引 i ≥ 8）">
+          <mxGeometry x="560.0" y="60.0" width="930" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="round-keys" parent="key-expansion" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="K0…K14，共 15 组&lt;br&gt;60 字 / 240 B">
+          <mxGeometry x="1620.0" y="80.0" width="590" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="key-expand-in" parent="1" edge="1" source="original-key" target="key-rules" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="key-expand-out" parent="1" edge="1" source="key-rules" target="round-keys" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-title" parent="encryption" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#416180;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="加密 · AES_Encrypt256()">
+          <mxGeometry x="30.0" y="20.0" width="1050" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-subtitle" parent="encryption" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="库接口；当前固件升级流程未调用">
+          <mxGeometry x="30.0" y="68.0" width="1050" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-input" parent="encryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="输入明文块 Pi（16 B）">
+          <mxGeometry x="150.0" y="120.0" width="620" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-cbc-xor" parent="encryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="CBC：Pi ⊕ IV（首块用初始 IV）">
+          <mxGeometry x="150.0" y="255.0" width="620" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-initial-key" parent="encryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="生成 K0…K14&lt;br&gt;AddRoundKey · ⊕ K0">
+          <mxGeometry x="150.0" y="380.0" width="620" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-round-title" parent="enc-rounds" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#667481;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="中间轮 · r = 1…13">
+          <mxGeometry x="15.0" y="5.0" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-sub" parent="enc-rounds" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="SubBytes · 字节代换">
+          <mxGeometry x="50.0" y="65.0" width="620" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-shift" parent="enc-rounds" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="ShiftRows · 行移位">
+          <mxGeometry x="50.0" y="155.0" width="620" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-mix" parent="enc-rounds" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="MixColumns · 列混淆">
+          <mxGeometry x="50.0" y="245.0" width="620" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-add" parent="enc-rounds" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="AddRoundKey · ⊕ Kr">
+          <mxGeometry x="50.0" y="335.0" width="620" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-repeat-label" parent="enc-rounds" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#71808E;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="r &amp;lt; 13&lt;br&gt;r++，继续下一轮">
+          <mxGeometry x="690.0" y="175.0" width="210" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-last-round" parent="encryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="第 14 轮&lt;br&gt;SubBytes → ShiftRows → ⊕ K14&lt;br&gt;不执行 MixColumns">
+          <mxGeometry x="150.0" y="1010.0" width="620" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-output" parent="encryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F5FB;strokeColor=#B9CBE0;fontColor=#416180;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="输出密文 Ci&lt;br&gt;IV ← Ci，供下一块使用">
+          <mxGeometry x="150.0" y="1250.0" width="620" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-formula" parent="encryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;dashed=1;dashPattern=6 4;" value="Ci = E_K(Pi ⊕ IV)&lt;br&gt;下一块由调用方再次调用">
+          <mxGeometry x="150.0" y="1420.0" width="850" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-step-0" parent="1" edge="1" source="enc-input" target="enc-cbc-xor" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-step-1" parent="1" edge="1" source="enc-cbc-xor" target="enc-initial-key" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-step-2" parent="1" edge="1" source="enc-initial-key" target="enc-sub" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-step-3" parent="1" edge="1" source="enc-sub" target="enc-shift" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-step-4" parent="1" edge="1" source="enc-shift" target="enc-mix" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-step-5" parent="1" edge="1" source="enc-mix" target="enc-add" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-step-6" parent="1" edge="1" source="enc-add" target="enc-last-round" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-step-7" parent="1" edge="1" source="enc-last-round" target="enc-output" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="enc-repeat" parent="1" edge="1" source="enc-add" target="enc-sub" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#8FA8BA;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1080" y="1312.5" />
+              <mxPoint x="1080" y="1042.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="enc-rounds-done" parent="encryption" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="13 轮完成">
+          <mxGeometry x="490.0" y="955.0" width="320" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-title" parent="decryption" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=29;fontColor=#4C747C;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="解密 · AES_Decrypt256()">
+          <mxGeometry x="30.0" y="20.0" width="1050" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-subtitle" parent="decryption" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="Bootloader 固件更新实际调用">
+          <mxGeometry x="30.0" y="68.0" width="1050" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-input" parent="decryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="输入密文 Ci；备份原 Ci（16 B）">
+          <mxGeometry x="150.0" y="120.0" width="650" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-initial" parent="decryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="生成 K0…K14&lt;br&gt;⊕ K14&lt;br&gt;InvShiftRows · 逆行移位&lt;br&gt;InvSubBytes · 逆字节代换">
+          <mxGeometry x="150.0" y="255.0" width="650" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-round-title" parent="dec-rounds" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#667481;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="中间轮 · r = 13…1">
+          <mxGeometry x="15.0" y="5.0" width="300" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-add" parent="dec-rounds" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="AddRoundKey · ⊕ Kr">
+          <mxGeometry x="50.0" y="65.0" width="650" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-mix" parent="dec-rounds" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="InvMixColumns · 逆列混淆">
+          <mxGeometry x="50.0" y="155.0" width="650" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-shift" parent="dec-rounds" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="InvShiftRows · 逆行移位">
+          <mxGeometry x="50.0" y="245.0" width="650" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-sub" parent="dec-rounds" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="InvSubBytes · 逆字节代换">
+          <mxGeometry x="50.0" y="335.0" width="650" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-repeat-label" parent="dec-rounds" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#71808E;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="r &amp;gt; 1&lt;br&gt;r--，继续下一轮">
+          <mxGeometry x="720.0" y="175.0" width="200" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-final-key" parent="decryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="AddRoundKey · ⊕ K0">
+          <mxGeometry x="150.0" y="1010.0" width="650" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-cbc-xor" parent="decryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="CBC：state ⊕ 旧 IV → 明文 Pi">
+          <mxGeometry x="150.0" y="1130.0" width="650" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-output" parent="decryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F8;strokeColor=#B7CED3;fontColor=#4C747C;fontFamily=Microsoft YaHei;fontSize=26;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="输出明文 Pi&lt;br&gt;IV ← 备份的原密文 Ci">
+          <mxGeometry x="150.0" y="1270.0" width="650" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-formula" parent="decryption" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F7F9FB;strokeColor=#CFD8E1;fontColor=#667481;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;dashed=1;dashPattern=6 4;" value="Pi = D_K(Ci) ⊕ 旧 IV&lt;br&gt;下一块由调用方再次调用">
+          <mxGeometry x="150.0" y="1420.0" width="850" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-step-0" parent="1" edge="1" source="dec-input" target="dec-initial" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-step-1" parent="1" edge="1" source="dec-initial" target="dec-add" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-step-2" parent="1" edge="1" source="dec-add" target="dec-mix" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-step-3" parent="1" edge="1" source="dec-mix" target="dec-shift" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-step-4" parent="1" edge="1" source="dec-shift" target="dec-sub" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-step-5" parent="1" edge="1" source="dec-sub" target="dec-final-key" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-step-6" parent="1" edge="1" source="dec-final-key" target="dec-cbc-xor" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-step-7" parent="1" edge="1" source="dec-cbc-xor" target="dec-output" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="dec-repeat" parent="1" edge="1" source="dec-sub" target="dec-add" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#8FA8BA;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2250" y="1312.5" />
+              <mxPoint x="2250" y="1042.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dec-rounds-done" parent="decryption" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="13 轮完成">
+          <mxGeometry x="500.0" y="955.0" width="320" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-title" parent="boot" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=30;fontColor=#4D7460;fontStyle=1;align=left;verticalAlign=middle;spacing=0;" value="工程应用 · A 区密文 → B 区明文">
+          <mxGeometry x="30.0" y="18.0" width="1350" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-function" parent="boot" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=23;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="Bootloader_DecryptAToB(F)">
+          <mxGeometry x="30.0" y="69.0" width="1350" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-prepare" parent="boot" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="复制初始 IV → 本包工作 IV&lt;br&gt;重置 B 区管理状态">
+          <mxGeometry x="120.0" y="140.0" width="1000" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-F" parent="boot" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#FBF7ED;strokeColor=#DCCEAA;fontColor=#887544;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="检查密文包：16 &amp;lt; F ≤ 64 KiB，按 16 B 对齐&lt;br&gt;A 区已保存长度 = F">
+          <mxGeometry x="120.0" y="290.0" width="1000" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-header" parent="boot" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=23;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="读取 A 首段，解密首 16 B 文件头&lt;br&gt;明文 [12..15] → 32 位小端 APP 长度 L&lt;br&gt;头部参与 CBC 链，不写入 B 区">
+          <mxGeometry x="120.0" y="460.0" width="1000" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-L" parent="boot" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#FBF7ED;strokeColor=#DCCEAA;fontColor=#887544;fontFamily=Microsoft YaHei;fontSize=23;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="检查：8 ≤ L ≤ 64 KiB，N = ceil(L / 16)&lt;br&gt;F = 16 + N × 16&lt;br&gt;受完整包上限约束，实际 L ≤ 65520 B">
+          <mxGeometry x="120.0" y="660.0" width="1000" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-blocks" parent="boot" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=23;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="循环 N 个正文块&lt;br&gt;取 16 B 密文 → AES_Decrypt256() → 写 B&lt;br&gt;每块只保存 min(16, L − 已写字节) 的有效明文&lt;br&gt;4096 B 暂存耗尽再读；IV 始终连续沿用">
+          <mxGeometry x="120.0" y="855.0" width="1000" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-flush" parent="boot" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#FBF7ED;strokeColor=#DCCEAA;fontColor=#887544;fontFamily=Microsoft YaHei;fontSize=25;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="Flush B 区&lt;br&gt;检查实写长度 = L">
+          <mxGeometry x="120.0" y="1120.0" width="1000" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-entry" parent="boot" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#FBF7ED;strokeColor=#DCCEAA;fontColor=#887544;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="读取 B 首段，检查 APP 启动入口&lt;br&gt;栈顶、复位入口范围与 Thumb 位">
+          <mxGeometry x="120.0" y="1290.0" width="1000" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-ok" parent="boot" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#F0F7F3;strokeColor=#B9D1C3;fontColor=#4D7460;fontFamily=Microsoft YaHei;fontSize=24;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="复位 B 读位置；返回 0&lt;br&gt;B 区有效明文就绪，调用方再备份与安装">
+          <mxGeometry x="120.0" y="1480.0" width="1000" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-next-0" parent="1" edge="1" source="boot-prepare" target="boot-F" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-next-1" parent="1" edge="1" source="boot-F" target="boot-header" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-next-2" parent="1" edge="1" source="boot-header" target="boot-L" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-next-3" parent="1" edge="1" source="boot-L" target="boot-blocks" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-next-4" parent="1" edge="1" source="boot-blocks" target="boot-flush" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-next-5" parent="1" edge="1" source="boot-flush" target="boot-entry" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-next-6" parent="1" edge="1" source="boot-entry" target="boot-ok" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#98A7B6;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-failed" parent="boot" vertex="1" style="rounded=1;arcSize=10;html=1;whiteSpace=wrap;fillColor=#FAF2F0;strokeColor=#DFC3BC;fontColor=#956B60;fontFamily=Microsoft YaHei;fontSize=22;strokeWidth=1.8;shadow=0;align=center;verticalAlign=middle;spacing=8;" value="-1：格式 / 长度 / A 读取；-2：B 写入 / Flush / 长度&lt;br&gt;-3：B 首段读取或 APP 入口无效&lt;br&gt;返回调用方请求当前 APP，停止本次安装">
+          <mxGeometry x="110.0" y="1650.0" width="1260" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-join-0" parent="boot" vertex="1" style="ellipse;fillColor=#BBA49A;strokeColor=#BBA49A;strokeWidth=1;" value="">
+          <mxGeometry x="1296.0" y="341.0" width="8" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-0" parent="1" edge="1" source="boot-F" target="fail-join-0" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-label-0" parent="boot" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=19;fontColor=#956B60;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="失败&lt;br&gt;-1">
+          <mxGeometry x="1140.0" y="286.0" width="145" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-join-1" parent="boot" vertex="1" style="ellipse;fillColor=#BBA49A;strokeColor=#BBA49A;strokeWidth=1;" value="">
+          <mxGeometry x="1296.0" y="526.0" width="8" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-1" parent="1" edge="1" source="boot-header" target="fail-join-1" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-label-1" parent="boot" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=19;fontColor=#956B60;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="失败&lt;br&gt;-1">
+          <mxGeometry x="1140.0" y="471.0" width="145" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-bus-1" parent="1" edge="1" source="fail-join-0" target="fail-join-1" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-join-2" parent="boot" vertex="1" style="ellipse;fillColor=#BBA49A;strokeColor=#BBA49A;strokeWidth=1;" value="">
+          <mxGeometry x="1296.0" y="723.5" width="8" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-2" parent="1" edge="1" source="boot-L" target="fail-join-2" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-label-2" parent="boot" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=19;fontColor=#956B60;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="失败&lt;br&gt;-1">
+          <mxGeometry x="1140.0" y="668.5" width="145" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-bus-2" parent="1" edge="1" source="fail-join-1" target="fail-join-2" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-join-3" parent="boot" vertex="1" style="ellipse;fillColor=#BBA49A;strokeColor=#BBA49A;strokeWidth=1;" value="">
+          <mxGeometry x="1296.0" y="948.5" width="8" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-3" parent="1" edge="1" source="boot-blocks" target="fail-join-3" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-label-3" parent="boot" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=19;fontColor=#956B60;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="失败&lt;br&gt;-1 / -2">
+          <mxGeometry x="1140.0" y="893.5" width="145" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-bus-3" parent="1" edge="1" source="fail-join-2" target="fail-join-3" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-join-4" parent="boot" vertex="1" style="ellipse;fillColor=#BBA49A;strokeColor=#BBA49A;strokeWidth=1;" value="">
+          <mxGeometry x="1296.0" y="1166.0" width="8" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-4" parent="1" edge="1" source="boot-flush" target="fail-join-4" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-label-4" parent="boot" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=19;fontColor=#956B60;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="失败&lt;br&gt;-2">
+          <mxGeometry x="1140.0" y="1111.0" width="145" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-bus-4" parent="1" edge="1" source="fail-join-3" target="fail-join-4" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-join-5" parent="boot" vertex="1" style="ellipse;fillColor=#BBA49A;strokeColor=#BBA49A;strokeWidth=1;" value="">
+          <mxGeometry x="1296.0" y="1341.0" width="8" height="8" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-5" parent="1" edge="1" source="boot-entry" target="fail-join-5" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="boot-fail-label-5" parent="boot" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=19;fontColor=#956B60;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" value="失败&lt;br&gt;-3">
+          <mxGeometry x="1140.0" y="1286.0" width="145" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="fail-bus-5" parent="1" edge="1" source="fail-join-4" target="fail-join-5" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=none;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="failure-return" parent="1" edge="1" source="fail-join-5" target="boot-failed" style="edgeStyle=none;noEdgeStyle=1;orthogonal=1;rounded=0;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.9444444444444444;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;strokeColor=#BBA49A;strokeWidth=2.4;endArrow=block;endFill=1;endSize=12;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="footer" parent="1" vertex="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Microsoft YaHei;fontSize=21;fontColor=#71808E;fontStyle=0;align=left;verticalAlign=middle;spacing=0;" value="单块流程按有效参数及非空 IV 展示；库接口不做填充。每个固件包仅初始化一次 IV，头部、正文及跨 4096 B 读取边界均连续链接。&lt;br&gt;Boot 按有效长度 L 截取末块，不执行 PKCS#7 去填充校验；解密阶段不修改内部 APP，后续安装见 DSN-06。">
+          <mxGeometry x="74" y="2040" width="3690" height="95" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

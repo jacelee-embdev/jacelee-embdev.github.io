@@ -1,0 +1,45 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootloader 概念 · Jace Lee</title><meta name="description" content="从复位到应用启动，理清 Bootloader 负责哪些准备工作。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Bootloader 概念 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/bootloader-does/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloader-does/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloader-does/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/bootloader-does/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>Bootloader 概念</h1>
+      <div class="tags"><a href="/articles/?tag=Bootloader">Bootloader</a><a href="/articles/?tag=%E5%9B%BA%E4%BB%B6%E5%8D%87%E7%BA%A7">固件升级</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">Bootloader 的基本认识</a><a href="#sec-2" data-anchor="sec-2">为什么需要 Bootloader</a><a href="#sec-3" data-anchor="sec-3">Bootloader 的基本工作流程</a></details>
+      <div class="reading"><h2 id="sec-1">Bootloader 的基本认识<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p><strong>什么是 Bootloader?</strong></p>
+<p>Bootloader（引导加载程序）是嵌入式系统中，在采用 Bootloader 的启动方案下，芯片上电或复位后先于应用程序运行的一段引导程序。</p>
+<p>其核心职责是管理应用程序的启动与固件升级，而不负责具体的业务逻辑。</p>
+</li>
+<li>
+<p><strong>Bootloader 与 APP 的关系</strong></p>
+<p>在 STM32 中，通常将 Flash 划分为两个独立的程序区域：</p>
+<p><img data-no-lazy="" width="761" height="251" src="/media/bootloader-does/bootloader_app_roles.png" alt="引导程序与应用程序的分区及职责" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-2">为什么需要 Bootloader<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>在开发阶段，可以通过 ST-Link、J-Link 等调试器直接烧录程序；但在实际产品部署后，这种方式不利于设备的长期维护。</p>
+<ul>
+<li><strong>现场升级：</strong> 无需拆卸设备、连接调试器即可更新固件。</li>
+<li><strong>远程升级：</strong> 支持通过网络实现 OTA（Over-the-Air，空中下载）升级，也可通过串口、USB 等接口进行本地升级。</li>
+<li><strong>程序解耦：</strong> 将启动、升级逻辑与业务逻辑分离，降低程序之间的耦合性。</li>
+<li><strong>故障恢复：</strong> 在 Bootloader 完好且具备恢复机制的情况下，即使 APP 损坏或升级失败，仍可重新写入固件。</li>
+</ul>
+<h2 id="sec-3">Bootloader 的基本工作流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" width="742" height="379" src="/media/bootloader-does/upgrade_or_boot.png" alt="上电后选择固件升级或跳转应用的流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>Bootloader 与 APP 是相互独立的程序。CPU 首先执行 Bootloader，由其决定是否进行固件升级，再将程序执行权交给 APP。升级 APP 时，通常不需要重新烧录 Bootloader。</p>
+<p><strong>核心设计思想：将启动与升级机制从业务程序中独立出来，使设备具备独立的固件更新与故障恢复能力。</strong></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/bootloader-partitions-application-startup/" class="link">Bootloader 的分区设计与 APP 启动机制 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/application-programming-iap/" class="link">IAP <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">Bootloader 的基本认识</a><a href="#sec-2" data-anchor="sec-2">为什么需要 Bootloader</a><a href="#sec-3" data-anchor="sec-3">Bootloader 的基本工作流程</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

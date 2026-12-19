@@ -1,0 +1,96 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Oscilloscope triggering and waveform measurement · Jace Lee</title><meta name="description" content="Adjust the display, capture transients and measure timing on a waveform."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Oscilloscope triggering and waveform measurement · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/oscilloscope-triggering-waveform-measurement/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/oscilloscope-triggering-waveform-measurement/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/oscilloscope-triggering-waveform-measurement/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/oscilloscope-triggering-waveform-measurement/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
+      <h1>Oscilloscope triggering and waveform measurement</h1>
+      <div class="tags"><a href="/en/articles/?tag=Debugging">Debugging</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Adjust the display, capture transients and measure timing on a waveform.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">示波器主要能做什么</a><a href="#sec-2" data-anchor="sec-2">波形的查看与调节</a><a href="#sec-3" data-anchor="sec-3">示波器的显示与触发原理</a><a href="#sec-4" data-anchor="sec-4">瞬态波形的捕捉</a><a href="#sec-5" data-anchor="sec-5">波形测量</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">示波器主要能做什么<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>示波器与万用表最大的区别，是它不仅能看到一个电压值，还能看到<strong>电压随时间的变化过程</strong>。</li>
+<li>典型用途：
+<ul>
+<li>查看电源是否存在纹波、波动；</li>
+<li>判断串口等通信线上是否真的有信号；</li>
+<li>捕捉上电瞬间、开关瞬间产生的异常尖峰；</li>
+<li>根据实际波形辅助判断问题到底出在<strong>硬件链路</strong>还是<strong>程序逻辑</strong>。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+<h2 id="sec-2">波形的查看与调节<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>入门阶段主要记住四个调节功能：</p>
+<table>
+<thead>
+<tr>
+<th>调节</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>垂直位置</td>
+<td>波形上下移动</td>
+</tr>
+<tr>
+<td>垂直缩放</td>
+<td>波形变高 / 变矮</td>
+</tr>
+<tr>
+<td>水平位置</td>
+<td>波形左右移动</td>
+</tr>
+<tr>
+<td>水平缩放</td>
+<td>波形变宽 / 变窄</td>
+</tr>
+</tbody>
+</table>
+<p>这些旋钮只是改变<strong>显示方式</strong>，方便观察,<strong>不会改变被测信号本身</strong>。</p>
+<h2 id="sec-3">示波器的显示与触发原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>示波器并不是让波形一直“流过屏幕”</p>
+<blockquote>
+<p>采集一段波形 → 保存 → 显示这一帧 → 再次采集下一段</p>
+<p>也就是说，它实际上是在不断地<strong>截取一帧一帧波形进行显示</strong>。</p>
+</blockquote>
+</li>
+<li>
+<p>Trigger：让波形稳定下来</p>
+<blockquote>
+<p>如设置：CH1 +上升沿 + 680 mV,意思就是: 当CH1 信号从低向高经过 680 mV时,以这个基准进行波形截取.这样每次截取的位置基本相同，因此周期波形就会稳定在屏幕上。</p>
+</blockquote>
+</li>
+</ol>
+<h2 id="sec-4">瞬态波形的捕捉<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>普通周期信号可以不断重复观察。但有些异常只发生一次，例如：开机瞬间 | 开关闭合瞬间 | 电压尖峰 | 偶发脉冲。这种信号一闪而过，就需要：<strong>Single 单次触发.</strong></p>
+</blockquote>
+<h2 id="sec-5">波形测量<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>捕捉到波形以后，可以利用 <strong>Cursor（游标）</strong> 对波形进行测量。</li>
+<li>主要测：
+<ul>
+<li><strong>幅值 / 电压</strong></li>
+<li><strong>时间 / 时间差</strong></li>
+</ul>
+</li>
+<li>例如异常尖刺：最大电压是多少？/持续了多长时间？</li>
+</ul>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/choosing-oscilloscope/" class="link">Choosing an oscilloscope <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/logic-analyzer-fundamentals/" class="link">Logic analyzer fundamentals <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">示波器主要能做什么</a><a href="#sec-2" data-anchor="sec-2">波形的查看与调节</a><a href="#sec-3" data-anchor="sec-3">示波器的显示与触发原理</a><a href="#sec-4" data-anchor="sec-4">瞬态波形的捕捉</a><a href="#sec-5" data-anchor="sec-5">波形测量</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

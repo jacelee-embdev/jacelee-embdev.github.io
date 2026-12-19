@@ -1,0 +1,202 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AES 对称加密原理 · Jace Lee</title><meta name="description" content="通过图解了解 AES-128 的密钥扩展与轮变换。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="AES 对称加密原理 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/aes-symmetric-encryption-works/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/aes-symmetric-encryption-works/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/aes-symmetric-encryption-works/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/aes-symmetric-encryption-works/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>AES 对称加密原理</h1>
+      <div class="tags"><a href="/articles/?tag=AES">AES</a><a href="/articles/?tag=%E5%9B%BA%E4%BB%B6%E5%8D%87%E7%BA%A7">固件升级</a><span class="minor">约 6 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">AES 算法总览</a><a href="#sec-2" data-anchor="sec-2">AES-128 基本组成</a><a href="#sec-3" data-anchor="sec-3">AES-128 密钥扩展</a><a href="#sec-4" data-anchor="sec-4">AES-128 加密流程</a><a href="#sec-5" data-anchor="sec-5">四个具体操作</a><a href="#sec-6" data-anchor="sec-6">SubBytes</a><a href="#sec-7" data-anchor="sec-7">ShiftRows</a><a href="#sec-8" data-anchor="sec-8">MixColumns</a><a href="#sec-9" data-anchor="sec-9">AddRoundKey</a><a href="#sec-10" data-anchor="sec-10">AES-128 解密流程</a></details>
+      <div class="reading"><p><a href="https://www.mklab.cn/utils/aes" target="_blank" rel="noopener noreferrer">AES 在线加密解密</a> · <a href="https://hhdsoftware.com/free-hex-editor" target="_blank" rel="noopener noreferrer">BIN 免费编辑软件</a> · <a href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener noreferrer">代码逆向破解</a></p>
+<p><img data-no-lazy="" width="4492" height="3176" src="/media/aes-symmetric-encryption-works/aes_workflow.png.webp" data-original="/media/aes-symmetric-encryption-works/aes_workflow.png" alt="AES 加解密流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<ul>
+<li>源文件:<a href="/media/aes-symmetric-encryption-works/aes_workflow.drawio" download="">AES 加解密流程（draw.io 源文件）</a></li>
+</ul>
+<p>以 AES-128 的单分组加密为主。字节值与字值均用十六进制表示；下标、轮数和位数用十进制表示；<code>⊕</code> 表示按位异或。</p>
+<h2 id="sec-1">AES 算法总览<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>AES（Advanced Encryption Standard，高级加密标准）是基于 Rijndael 的对称分组密码。AES 的数据分组长度固定为 128 bit（16 字节），AES-128、AES-192、AES-256 中的数字表示密钥长度，不表示分组长度。</p>
+<table>
+<thead>
+<tr>
+<th><strong>算法</strong></th>
+<th><strong>密钥长度</strong></th>
+<th><strong>加密轮数 Nr</strong></th>
+<th><strong>轮密钥数量</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AES-128</td>
+<td>128 bit</td>
+<td>10</td>
+<td>11</td>
+</tr>
+<tr>
+<td>AES-192</td>
+<td>192 bit</td>
+<td>12</td>
+<td>13</td>
+</tr>
+<tr>
+<td>AES-256</td>
+<td>256 bit</td>
+<td>14</td>
+<td>15</td>
+</tr>
+</tbody>
+</table>
+<p>AES 本体一次处理一个 16 字节分组。本笔记后续只讨论 AES-128 的单分组加密。</p>
+<h2 id="sec-2">AES-128 基本组成<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>AES-128 的一个数据分组和一个轮密钥都为 16 字节。数据在算法内部表示为 <code>4×4</code> 字节矩阵 State，并按列填入、按列输出：</p>
+<pre><code class="language-text">输入字节：a0, a1, …, a15
+
+        a0  a4  a8   a12
+State = a1  a5  a9   a13       s[r,c] = a[4c+r]
+        a2  a6  a10  a14
+        a3  a7  a11  a15
+</code></pre>
+<p>State 表示当前正在处理的 16 字节数据；初始时来自明文，之后不断被各轮操作更新。每一列是一个 32 bit 的 word。</p>
+<p>AES-128 的原始密钥记为 <code>K₀</code>，长度为 128 bit。通过密钥扩展得到 <code>K₁～K₁₀</code>，因此总共有 <code>K₀～K₁₀</code> 共 11 个轮密钥。只要原始密钥 <code>K₀</code> 不变，扩展得到的轮密钥也不变；处理后续 16 字节分组时仍使用同一套轮密钥。</p>
+<p>AES 中还会用到三类固定结构：S 盒、MixColumns 固定矩阵和 Rcon 轮常量。S 盒是一张固定的字节替换表，既用于 SubBytes，也用于密钥扩展中的 SubWord；MixColumns 使用固定矩阵</p>
+<pre><code class="language-text">02 03 01 01
+01 02 03 01
+01 01 02 03
+03 01 01 02
+</code></pre>
+<p>Rcon 用于密钥扩展，其中 <code>RC₁～RC₁₀</code> 为 <code>01 02 04 08 10 20 40 80 1b 36</code>。</p>
+<h2 id="sec-3">AES-128 密钥扩展<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>密钥扩展只处理密钥本身，待加密数据不参与。原始密钥先按列组成 <code>w[0]～w[3]</code>，每个 word 为 4 字节，再依次扩展到 <code>w[43]</code>，共 44 个 word。每连续 4 个 word 组成一个轮密钥：</p>
+<pre><code class="language-text">Kᵣ = [w[4r], w[4r+1], w[4r+2], w[4r+3]]，r = 0～10
+</code></pre>
+<p>递推规则为：</p>
+<pre><code class="language-text">i 不是 4 的倍数：w[i] = w[i-4] ⊕ w[i-1]
+i 是   4 的倍数：w[i] = w[i-4] ⊕ Tⱼ(w[i-1])，j = i/4
+
+Tⱼ(w) = SubWord(RotWord(w)) ⊕ Rcon[j]
+</code></pre>
+<p>RotWord 对一个 4 字节 word 做循环左移：<code>[b0,b1,b2,b3] → [b1,b2,b3,b0]</code>。若把 word 画成 State 中的一列，其效果就是整列向上循环移动一个字节。SubWord 则对 RotWord 后的 4 个字节分别查 AES 的同一张 S 盒，之后再与对应的 Rcon 异或。例如：</p>
+<pre><code class="language-text">w[3]           = 09 cf 4f 3c
+RotWord        → cf 4f 3c 09
+SubWord        → 8a 84 eb 01
+⊕ Rcon[1]      → 8b 84 eb 01
+⊕ w[0]         → a0 fa fe 17 = w[4]
+</code></pre>
+<p>随后依次计算 <code>w[5]=w[1]⊕w[4]</code>、<code>w[6]=w[2]⊕w[5]</code>、<code>w[7]=w[3]⊕w[6]</code>，即可得到第一轮密钥 <code>K₁</code>；后续按相同规则继续扩展。</p>
+<h2 id="sec-4">AES-128 加密流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>密钥扩展完成后，开始处理 16 字节数据分组。AES-128 共 10 轮，但在正式 10 轮之前还会先执行一次初始 AddRoundKey。</p>
+<table>
+<thead>
+<tr>
+<th><strong>阶段</strong></th>
+<th><strong>操作顺序</strong></th>
+<th><strong>使用的轮密钥</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初始变换</td>
+<td>AddRoundKey</td>
+<td>K₀</td>
+</tr>
+<tr>
+<td>第 1～9 轮</td>
+<td>SubBytes → ShiftRows → MixColumns → AddRoundKey</td>
+<td>K₁～K₉</td>
+</tr>
+<tr>
+<td>第 10 轮</td>
+<td>SubBytes → ShiftRows → AddRoundKey</td>
+<td>K₁₀</td>
+</tr>
+</tbody>
+</table>
+<p>因此完整流程为：</p>
+<pre><code class="language-text">明文
+→ AddRoundKey(K₀)
+→ 第1～9轮：SubBytes → ShiftRows → MixColumns → AddRoundKey
+→ 第10轮：SubBytes → ShiftRows → AddRoundKey
+→ 密文
+</code></pre>
+<p>初始 AddRoundKey 不计入 10 个正式轮次；最后一轮省略 MixColumns。</p>
+<h2 id="sec-5">四个具体操作<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>操作</strong></th>
+<th><strong>核心规则</strong></th>
+<th><strong>说明</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SubBytes</td>
+<td>State 中每个字节独立查 S 盒并替换</td>
+<td>改变字节值,不改变位置；不与密钥运算,引入非线性</td>
+</tr>
+<tr>
+<td>ShiftRows</td>
+<td>四行分别循环左移 0、1、2、3 个字节</td>
+<td>只改变字节位置，不改变字节值</td>
+</tr>
+<tr>
+<td>MixColumns</td>
+<td>每一列左乘 AES 固定矩阵</td>
+<td>不与密钥运算；在 GF(2⁸) 中完成一列内部的混合</td>
+</tr>
+<tr>
+<td>AddRoundKey</td>
+<td>State ← State ⊕ Kᵣ</td>
+<td>State 与当前轮密钥对应位置逐字节异或</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-6">SubBytes<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>S 盒是一张固定的 256 字节映射表，高 4 位确定行索引，低 4 位确定列索引。例如 <code>SBox(19)=d4</code>、<code>SBox(3d)=27</code>。这种映射不是简单的线性关系，因此 SubBytes 为 AES 提供非线性。</p>
+<h2 id="sec-7">ShiftRows<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>若某一行为 <code>A B C D</code>，循环左移一格后变为 <code>B C D A</code>。移出左端的字节会回到右端，不会出现空位。四行分别左移 0、1、2、3 个字节，使原本位于同一列的字节重新分散到不同列。</p>
+<h2 id="sec-8">MixColumns<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>每一列看作一个 <code>4×1</code> 向量，并与固定矩阵相乘：</p>
+<pre><code class="language-text">     02 03 01 01
+M =  01 02 03 01
+     01 01 02 03
+     03 01 01 02
+</code></pre>
+<p>这里的加法是 XOR，乘法在 <code>GF(2⁸)</code> 中进行。实际只需处理乘 <code>01</code>、<code>02</code>、<code>03</code>：</p>
+<pre><code class="language-text">01 · a = a
+02 · a = xtime(a)
+03 · a = xtime(a) ⊕ a
+</code></pre>
+<p><code>xtime(a)</code> 的规则是：原最高位为 0 时左移 1 位并保留低 8 位；原最高位为 1 时左移 1 位、保留低 8 位后再异或 <code>1b</code>。</p>
+<p>例如输入列 <code>[d4, bf, 5d, 30]ᵀ</code>，其首个输出字节为：</p>
+<pre><code class="language-text">02·d4 = b3
+03·bf = da
+
+s′[0,0] = b3 ⊕ da ⊕ 5d ⊕ 30 = 04
+</code></pre>
+<p>整列结果为 <code>[04, 66, 81, e5]ᵀ</code>。</p>
+<h2 id="sec-9">AddRoundKey<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>AddRoundKey 将当前 State 与当前轮密钥逐字节异或：</p>
+<pre><code class="language-text">State ← State ⊕ Kᵣ
+</code></pre>
+<p>XOR 的规则为 <code>0⊕0=0</code>、<code>0⊕1=1</code>、<code>1⊕0=1</code>、<code>1⊕1=0</code>，即相同为 0，不同为 1。这里的 Add 不是普通整数加法，而是把轮密钥通过 XOR 混入当前 State。</p>
+<h2 id="sec-10">AES-128 解密流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>AES-128 解密使用与加密相同的一套轮密钥，但按 <code>K₁₀ → K₉ → … → K₀</code> 的顺序逆向使用，并将加密中的变换替换为对应的逆变换。</p>
+<pre><code class="language-text">密文
+→ AddRoundKey(K₁₀)
+→ 第 9～1 轮：InvShiftRows → InvSubBytes → AddRoundKey → InvMixColumns
+→ 最后：InvShiftRows → InvSubBytes → AddRoundKey(K₀)
+→ 明文
+</code></pre>
+<p>其中，<code>InvSubBytes</code> 使用逆 S 盒，<code>InvShiftRows</code> 将各行按相反方向循环移位，<code>InvMixColumns</code> 使用对应的逆列混合变换。<code>AddRoundKey</code> 不需要单独的逆操作，因为 XOR 本身具有可逆性：<code>(A ⊕ K) ⊕ K = A</code>。</p>
+<p>因此可以概括为：<strong>AES 解密使用同一套轮密钥倒序执行，并通过各加密操作的逆变换恢复原始明文。</strong></p>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/cryptography-embedded-systems/" class="link">嵌入式系统的密码学安全 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/designing-aes-module-header/" class="link">AES 模块头文件与接口设计 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">AES 算法总览</a><a href="#sec-2" data-anchor="sec-2">AES-128 基本组成</a><a href="#sec-3" data-anchor="sec-3">AES-128 密钥扩展</a><a href="#sec-4" data-anchor="sec-4">AES-128 加密流程</a><a href="#sec-5" data-anchor="sec-5">四个具体操作</a><a href="#sec-6" data-anchor="sec-6">SubBytes</a><a href="#sec-7" data-anchor="sec-7">ShiftRows</a><a href="#sec-8" data-anchor="sec-8">MixColumns</a><a href="#sec-9" data-anchor="sec-9">AddRoundKey</a><a href="#sec-10" data-anchor="sec-10">AES-128 解密流程</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

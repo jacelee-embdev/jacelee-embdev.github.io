@@ -1,0 +1,199 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The SPI protocol · Jace Lee</title><meta name="description" content="Compare SPI with I²C and work through wiring, clock modes and peripheral setup."><meta name="referrer" content="no-referrer"><meta property="og:title" content="The SPI protocol · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/spi-protocol/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/spi-protocol/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/spi-protocol/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/spi-protocol/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
+      <h1>The SPI protocol</h1>
+      <div class="tags"><a href="/en/articles/?tag=SPI">SPI</a><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Compare SPI with I²C and work through wiring, clock modes and peripheral setup.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">I2C 与 SPI 对比</a><a href="#sec-2" data-anchor="sec-2">SPI 是什么？</a><a href="#sec-3" data-anchor="sec-3">SPI 物理架构</a><a href="#sec-4" data-anchor="sec-4">SPI 工作原理</a><a href="#sec-5" data-anchor="sec-5">SPI 工作模式</a><a href="#sec-6" data-anchor="sec-6">SPI 寄存器及库函数</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">I2C 与 SPI 对比<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p><strong>通信方式</strong></p>
+<ul>
+<li>
+<p>I2C：半双工，无法同时收发</p>
+</li>
+<li>
+<p>SPI：全双工，可同时收发</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>协议复杂度</strong></p>
+<ul>
+<li>
+<p>I2C：协议较复杂</p>
+</li>
+<li>
+<p>SPI：协议较简单</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>从机选择</strong></p>
+<ul>
+<li>
+<p>I2C：通过地址选择从机</p>
+</li>
+<li>
+<p>SPI：通过片选引脚选择从机</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>通信速率</strong></p>
+<ul>
+<li>
+<p>I2C：约 100kHz</p>
+</li>
+<li>
+<p>SPI：最高可达 50MHz</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>通信线数量</strong></p>
+<ul>
+<li>
+<p>I2C：所需通信线少（仅 SDA、SCL 两条）</p>
+</li>
+<li>
+<p>SPI：所需通信线多（至少 SCK、MOSI、MISO、CS 四条）</p>
+</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-2">SPI 是什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>SPI（串行外设接口）是一种<strong>高速全双工、协议简单</strong>的同步串行通信协议，通过片选引脚选择从机，常用于短距离外设连接。</p>
+<h2 id="sec-3">SPI 物理架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>核心架构</p>
+<p>采用<strong>主从式结构</strong>，由 1 个主机和多个从机构成。</p>
+<p><img data-no-lazy="" width="1116" height="704" src="/media/spi-protocol/spi_bus_topology.png" alt="SPI 主机与多个从机的片选接线" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+<li>
+<p>4 根核心信号线</p>
+</li>
+<li>
+<p>连接规则</p>
+<ul>
+<li>
+<p>主机的 SCK、MOSI、MISO 与所有从机对应引脚并联</p>
+</li>
+<li>
+<p>每个从机配备独立的 SS 引脚，由主机单独控制</p>
+</li>
+<li>
+<p>STM32F1 系列芯片内置 3 个 SPI 接口</p>
+</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-4">SPI 工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>核心逻辑：同步交换</p>
+<ul>
+<li>
+<p><strong>本质</strong>：基于移位寄存器（Shift Register）的数据交换。</p>
+</li>
+<li>
+<p><strong>机制</strong>：主机与从机的寄存器构成闭环。SCK 时钟每跳变一次，MOSI 输出一位，MISO 输入一位。</p>
+</li>
+</ul>
+</li>
+<li>
+<p>关键寄存器</p>
+<ul>
+<li>
+<p><strong>状态 (SR)</strong>：</p>
+<ul>
+<li>
+<p><strong>TXE</strong> (Transmit Empty)：发送区空，可写新数据。</p>
+</li>
+<li>
+<p><strong>RXNE</strong> (Receive Not Empty)：接收区有数，需尽快读取。</p>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ol>
+<p><img data-no-lazy="" width="1137" height="400" src="/media/spi-protocol/spi_shift_registers.png" alt="SPI 主从移位寄存器交换数据的过程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1220" height="639" src="/media/spi-protocol/spi_data_path.png" alt="SPI 移位寄存器、收发缓冲区与时钟路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-5">SPI 工作模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<ol>
+<li>
+<p>参数定义</p>
+<ul>
+<li>
+<p><strong>CPOL（时钟极性）</strong>：定义 SCK 空闲时的电平</p>
+<ul>
+<li>
+<p>0：空闲时 SCK 为低电平</p>
+</li>
+<li>
+<p>1：空闲时 SCK 为高电平</p>
+</li>
+</ul>
+</li>
+<li>
+<p><strong>CPHA（时钟相位）</strong>：定义数据采样的时钟边沿</p>
+<ul>
+<li>
+<p>0：在第 1 个（奇数）时钟边沿采样</p>
+</li>
+<li>
+<p>1：在第 2 个（偶数）时钟边沿采样</p>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>四种工作模式速览</p>
+</li>
+<li>
+<p>关键提示</p>
+<ul>
+<li><strong>常用模式</strong>：模式 0 和模式 3 最常用</li>
+</ul>
+</li>
+<li>
+<p>模式3时序图</p>
+<p><img data-no-lazy="" width="1343" height="389" src="/media/spi-protocol/spi_transfer_timing.png" alt="SPI 片选、时钟与收发数据波形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-6">SPI 寄存器及库函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p>见数据手册</p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/49_W25Q128_Read_Write" target="_blank" rel="noopener noreferrer">49_W25Q128_Read_Write</a></td>
+<td>通过 SPI 读取 Flash 标识、擦除扇区并读写数据</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/49_W25Q128_Read_Write/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/49_W25Q128_Read_Write/Drivers/BSP/w25q128/w25q128.c#L8" title="w25q128_spi_init" target="_blank" rel="noopener noreferrer">w25q128.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/w25q128-spi/">W25Q128 over SPI</a></h3><p class="minor">Read the device ID, erase a sector and verify data.</p></div><div class="targets link"><a href="/en/labs/w25q128-spi/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/49_W25Q128_Read_Write" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/i2c-protocol/" class="link">The I²C protocol <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/usart-communication/" class="link">Serial communication with USART <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">I2C 与 SPI 对比</a><a href="#sec-2" data-anchor="sec-2">SPI 是什么？</a><a href="#sec-3" data-anchor="sec-3">SPI 物理架构</a><a href="#sec-4" data-anchor="sec-4">SPI 工作原理</a><a href="#sec-5" data-anchor="sec-5">SPI 工作模式</a><a href="#sec-6" data-anchor="sec-6">SPI 寄存器及库函数</a><b>Labs</b><a href="/en/labs/w25q128-spi/">W25Q128 over SPI</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

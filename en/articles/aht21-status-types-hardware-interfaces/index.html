@@ -1,0 +1,122 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AHT21 status types and hardware interfaces · Jace Lee</title><meta name="description" content="Define the status values and platform operations the driver needs."><meta name="referrer" content="no-referrer"><meta property="og:title" content="AHT21 status types and hardware interfaces · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/aht21-status-types-hardware-interfaces/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/aht21-status-types-hardware-interfaces/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/aht21-status-types-hardware-interfaces/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/aht21-status-types-hardware-interfaces/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
+      <h1>AHT21 status types and hardware interfaces</h1>
+      <div class="tags"><a href="/en/articles/?tag=AHT21">AHT21</a><span class="minor">2 min read</span></div>
+      
+      <div class="note fallback"><p>Define the status values and platform operations the driver needs.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">定义全局类型</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">函数状态返回枚举</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">IIC依赖</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">时间戳依赖与OS delay依赖</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">定义全局类型<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h3 id="sec-1-1">函数状态返回枚举<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">enum</span> <span class="hljs-title">aht21_status</span>
+{</span>
+    AHT21_OK              =    <span class="hljs-number">0</span>, <span class="hljs-comment">/* Operation completed.                     */</span>
+    AHT21_ERROR           =   <span class="hljs-number">-1</span>, <span class="hljs-comment">/* General error.                           */</span>
+    AHT21_ERROR_RESOURCE  =   <span class="hljs-number">-2</span>, <span class="hljs-comment">/* Resource unavailable.                    */</span>
+    AHT21_ERROR_PARAMETER =   <span class="hljs-number">-3</span>, <span class="hljs-comment">/* Invalid parameter.                       */</span>
+    AHT21_ERROR_ISR       =   <span class="hljs-number">-4</span>, <span class="hljs-comment">/* Invalid interrupt context.               */</span>
+    AHT21_ERROR_TIMEOUT   =   <span class="hljs-number">-5</span>, <span class="hljs-comment">/* Operation timed out.                     */</span>
+    AHT21_ERROR_NOMEMORY  =   <span class="hljs-number">-6</span>, <span class="hljs-comment">/* Insufficient memory.                     */</span>
+    AHT21_RESERVED        = <span class="hljs-number">0xFF</span>, <span class="hljs-comment">/* Unspecified status.                      */</span>
+} <span class="hljs-type">aht21_status_t</span>;  <span class="hljs-comment">/* AHT21 operation status */</span>
+</code></pre>
+<h3 id="sec-1-2">IIC依赖<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<ol>
+<li>
+<p>硬件IIC</p>
+<ul>
+<li>初始化 | 反向初始化</li>
+<li>ACK | NACK</li>
+<li>Send byte | Rceive byte</li>
+</ul>
+</li>
+<li>
+<p>软件IIC</p>
+<ul>
+<li>初始化 | 反向初始化</li>
+<li>Start | Stop</li>
+<li>ACK | NACK</li>
+<li>Send byte | Rceive byte</li>
+<li>Critical enter | Critical exit</li>
+</ul>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> HARDWARE_IIC</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">aht21_iic_interface</span>
+{</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_init        ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Init bus.              */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_deinit      ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Deinit bus.            */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_send_ack    ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Send ACK.              */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_send_nack   ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Send NACK.             */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_send_byte   ) (         <span class="hljs-comment">/* Send a byte.           */</span>
+                                           <span class="hljs-type">void</span> *                              ,
+                                           <span class="hljs-type">uint8_t</span>
+                                                                              );
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_receive_byte) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Byte receive status.   */</span>
+} <span class="hljs-type">aht21_iic_interface_t</span>;  <span class="hljs-comment">/* Hardware IIC callbacks */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">else</span></span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">aht21_iic_interface</span>
+{</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_init        ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Initialize the bus.    */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_deinit      ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Deinitialize the bus.  */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_start       ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Generate START.        */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_stop        ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Generate STOP.         */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_wait_ack    ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Wait for ACK.          */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_send_ack    ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Send ACK.              */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_send_nack   ) (<span class="hljs-type">void</span> *); <span class="hljs-comment">/* Send NACK.             */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_send_byte   ) (         <span class="hljs-comment">/* Send one byte.         */</span>
+                                           <span class="hljs-type">void</span> *        ,
+                                           <span class="hljs-type">const</span> <span class="hljs-type">uint8_t</span>
+                                                        );
+    <span class="hljs-type">aht21_status_t</span> (*pf_iic_receive_byte) (         <span class="hljs-comment">/* Read byte into output. */</span>
+                                           <span class="hljs-type">void</span> *        ,
+                                           <span class="hljs-type">uint8_t</span> * <span class="hljs-type">const</span>
+                                                        );
+    <span class="hljs-type">aht21_status_t</span> (*pf_critical_enter  ) (<span class="hljs-type">void</span>  ); <span class="hljs-comment">/* Enter critical.        */</span>
+    <span class="hljs-type">aht21_status_t</span> (*pf_critical_exit   ) (<span class="hljs-type">void</span>  ); <span class="hljs-comment">/* Leave critical.        */</span>
+} <span class="hljs-type">aht21_iic_interface_t</span>;  <span class="hljs-comment">/* Software IIC callbacks */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span>  <span class="hljs-comment">/* HARDWARE_IIC */</span></span>
+</code></pre>
+</li>
+</ol>
+<h3 id="sec-1-3">时间戳依赖与OS delay依赖<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<pre><code class="language-c">
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">aht21_timebase_interface</span>
+{</span>
+    <span class="hljs-type">uint32_t</span> (*pf_get_tick_count) (<span class="hljs-type">void</span>);   <span class="hljs-comment">/* Read the millisecond count.    */</span>
+} <span class="hljs-type">aht21_timebase_interface_t</span>;  <span class="hljs-comment">/* Millisecond time base */</span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> OS_SUPPORTING</span>
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">aht21_rtos_delay_interface</span>
+{</span>
+    <span class="hljs-type">void</span> (*pf_rtos_delay) (<span class="hljs-type">const</span> <span class="hljs-type">uint32_t</span> delay_ms);  <span class="hljs-comment">/* Delay in ms.         */</span>
+} <span class="hljs-type">aht21_rtos_delay_interface_t</span>;  <span class="hljs-comment">/* RTOS delay callback */</span>
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span>  <span class="hljs-comment">/* OS_SUPPORTING */</span></span>
+</code></pre>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/062_AHT21_Driver_Interface" target="_blank" rel="noopener noreferrer">062_AHT21_Driver_Interface</a></td>
+<td>I2C 依赖及时基接口</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/062_AHT21_Driver_Interface/Z02_BSP/AHT21/sw_bsp_aht21_driver/Inc/sw_bsp_aht21_driver.h#L52" title="aht21_iic_interface" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_driver.h L52</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/062_AHT21_Driver_Interface/Z02_BSP/AHT21/sw_bsp_aht21_driver/Inc/sw_bsp_aht21_driver.h#L87" title="aht21_timebase_interface" target="_blank" rel="noopener noreferrer">sw_bsp_aht21_driver.h L87</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/aht21-driver-interface/">AHT21 driver interface</a></h3><p class="minor">Identify bus and timing dependencies.</p></div><div class="targets link"><a href="/en/labs/aht21-driver-interface/">Notes 3</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/062_AHT21_Driver_Interface" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/organizing-aht21-driver-header/" class="link">Organizing the AHT21 driver header <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/aht21-driver-object-constructor/" class="link">The AHT21 driver object and constructor <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">定义全局类型</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">函数状态返回枚举</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">IIC依赖</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">时间戳依赖与OS delay依赖</a><b>Labs</b><a href="/en/labs/aht21-driver-interface/">AHT21 driver interface</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

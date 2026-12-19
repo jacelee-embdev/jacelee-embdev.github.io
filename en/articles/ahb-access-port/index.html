@@ -1,0 +1,80 @@
+
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The AHB Access Port · Jace Lee</title><meta name="description" content="Follow register operations and memory alignment through the AHB-AP."><meta name="referrer" content="no-referrer"><meta property="og:title" content="The AHB Access Port · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/ahb-access-port/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ahb-access-port/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ahb-access-port/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/articles/ahb-access-port/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
+      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
+      <h1>The AHB Access Port</h1>
+      <div class="tags"><a href="/en/articles/?tag=Cortex-M">Cortex-M</a><a href="/en/articles/?tag=CoreSight">CoreSight</a><span class="minor">1 min read</span></div>
+      
+      <div class="note fallback"><p>Follow register operations and memory alignment through the AHB-AP.</p><p class="minor">The full article is currently available in Chinese.</p></div>
+      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">核心定位</a><a href="#sec-2" data-anchor="sec-2">三个核心寄存器</a><a href="#sec-3" data-anchor="sec-3">数据对齐与非对齐访问</a><a href="#sec-4" data-anchor="sec-4">辅助功能</a></details>
+      <div class="reading" lang="zh-CN"><h2 id="sec-1">核心定位<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<p>AHB-AP 位于 <strong>SWJ-DP / SW-DP 与 Cortex-M3 AHB 存储器系统之间</strong>，本质上是调试访问的总线桥。</p>
+<pre><code class="language-text">调试主机
+   ↓
+SWJ-DP / SW-DP
+   ↓
+ AHB-AP
+   ↓
+AHB 存储器系统
+   ↓
+存储器 / 外设
+</code></pre>
+</blockquote>
+<h2 id="sec-2">三个核心寄存器<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ul>
+<li>基本传输主要依赖：
+<ul>
+<li><strong>CSW（Control and Status Word）</strong>：设置读写方向、传输大小、传输类型等；</li>
+<li><strong>TAR（Transfer Address Register）</strong>：指定目标地址；</li>
+<li><strong>DRW（Data Read/Write Register）</strong>：保存读写数据，访问 DRW 时启动实际传输。</li>
+</ul>
+</li>
+<li>简洁关系：
+<ul>
+<li>CSW → 怎么传</li>
+<li>TAR → 传哪里</li>
+<li>DRW → 传什么，并启动传输</li>
+</ul>
+</li>
+</ul>
+</blockquote>
+<h2 id="sec-3">数据对齐与非对齐访问<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>DRW 中的数据位置与 AHB 总线上的实际数据线位置一致，因此进行 Byte / Halfword 传输时，需要根据地址偏移正确放置或提取数据。</li>
+<li>AHB-AP 可以产生非对齐传输，但<strong>不会自动按地址偏移整理数据</strong>，需要调试软件自行移位，或将非对齐访问拆分为多个对齐访问。</li>
+</ol>
+</blockquote>
+<h2 id="sec-4">辅助功能<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<blockquote>
+<ol>
+<li>
+<p>AHB-AP 还提供：</p>
+<ul>
+<li><strong>Banked Register</strong></li>
+<li><strong>Address Auto Increment</strong></li>
+</ul>
+<p>用于提高连续地址访问效率。</p>
+</li>
+<li>
+<p><code>CSW.MasterType</code> 可用于标识访问来源：</p>
+<ul>
+<li><code>1</code>：表明访问由调试器发起；</li>
+<li>清零后可使访问表现得更像处理器内核发起，主要用于测试某些外设的特殊行为。</li>
+</ul>
+</li>
+</ol>
+</blockquote>
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/flash-patch-breakpoint-unit-fpb/" class="link">Flash Patch and Breakpoint unit (FPB) <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/finding-coresight-components-rom-table/" class="link">Finding CoreSight components with the ROM table <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">核心定位</a><a href="#sec-2" data-anchor="sec-2">三个核心寄存器</a><a href="#sec-3" data-anchor="sec-3">数据对齐与非对齐访问</a><a href="#sec-4" data-anchor="sec-4">辅助功能</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>

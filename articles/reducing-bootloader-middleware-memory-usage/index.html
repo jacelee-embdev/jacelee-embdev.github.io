@@ -1,0 +1,148 @@
+
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootloader 中间件与内存占用优化 · Jace Lee</title><meta name="description" content="对照工程的内存占用报告，评估中间件裁剪和代码调整的效果。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Bootloader 中间件与内存占用优化 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/reducing-bootloader-middleware-memory-usage/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/reducing-bootloader-middleware-memory-usage/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/reducing-bootloader-middleware-memory-usage/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
+<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
+    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+    <div class="tools">
+      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
+      <a id="lang" href="/en/articles/reducing-bootloader-middleware-memory-usage/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
+      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
+      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
+    </div></div></div></header>
+<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
+      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
+      <h1>Bootloader 中间件与内存占用优化</h1>
+      <div class="tags"><a href="/articles/?tag=Bootloader">Bootloader</a><a href="/articles/?tag=Flash">Flash</a><span class="minor">约 2 分钟</span></div>
+      
+      
+      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">内存分析方法</a><a href="#sec-2" data-anchor="sec-2">中间件优化</a><a href="#sec-3" data-anchor="sec-3">其他代码与内存优化方向</a><a href="#sec-4" data-anchor="sec-4">工程源码</a></details>
+      <div class="reading"><h2 id="sec-1">内存分析方法<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p>优化前，先通过编译生成的 <code>.map</code> 文件，分析各模块的内存占用情况，定位资源消耗较大的模块，再针对性地裁剪功能。</p>
+<table>
+<thead>
+<tr>
+<th><strong>内存段</strong></th>
+<th><strong>含义</strong></th>
+<th><strong>优化重点</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Code</td>
+<td>程序代码</td>
+<td>删除冗余代码、裁剪功能</td>
+</tr>
+<tr>
+<td>RO Data</td>
+<td>只读数据（常量、字符串）</td>
+<td>精简常量、日志字符串</td>
+</tr>
+<tr>
+<td>RW Data</td>
+<td>已初始化的可读写数据</td>
+<td>减少全局、静态变量</td>
+</tr>
+<tr>
+<td>ZI Data</td>
+<td>零初始化数据（如未初始化全局数组）</td>
+<td>减少大数组、缓冲区</td>
+</tr>
+</tbody>
+</table>
+<p>其中，Code、RO Data 及 RW Data 的初始化值占用 Flash；RW Data 和 ZI Data 在运行时占用 RAM。</p>
+<h2 id="sec-2">中间件优化<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<ol>
+<li>
+<p>EasyLogger（ELog）模块优化</p>
+<p>问题分析： 日志模块启用了颜色、详细格式化和较大的缓冲区，但 Bootloader 实际只需要输出必要的错误及状态信息。</p>
+<p>优化措施：</p>
+</li>
+</ol>
+<ul>
+<li>关闭颜色输出（<code>ELOG_COLOR_ENABLE</code>）。</li>
+<li>缓冲区由 <code>1024B</code> 缩减至 <code>256B</code>。</li>
+<li>禁用函数名、文件路径及行号输出。</li>
+<li>简化日志格式，仅保留 <code>ELOG_FMT_LVL | ELOG_FMT_TAG</code>。</li>
+<li>使用宏控制调试功能，方便后续开启或关闭。</li>
+</ul>
+<ol>
+<li>
+<p>SFUD 模块优化</p>
+<p>问题分析： 项目使用固定型号的 W25Q64 Flash，不需要复杂的自动识别和参数查询功能。</p>
+<p>优化措施：</p>
+</li>
+</ol>
+<ul>
+<li>禁用 SFDP 支持（<code>SFUD_USING_SFDP</code>）。</li>
+<li>禁用 Flash 信息表（<code>SFUD_USING_FLASH_INFO_TABLE</code>）。</li>
+<li>保留基本读写及快速读取功能，保证性能。</li>
+</ul>
+<h2 id="sec-3">其他代码与内存优化方向<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<table>
+<thead>
+<tr>
+<th><strong>优化方向</strong></th>
+<th><strong>具体措施</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>功能裁剪</td>
+<td>删除非必要功能，只保留核心功能</td>
+</tr>
+<tr>
+<td>数据结构优化</td>
+<td>优化结构体成员排列，减少字节对齐带来的空间浪费</td>
+</tr>
+<tr>
+<td>缓冲区优化</td>
+<td>缩小缓冲区，减少大数组及全局变量的占用</td>
+</tr>
+<tr>
+<td>编译器优化</td>
+<td>根据需求使用代码体积优化选项</td>
+</tr>
+<tr>
+<td>第三方库选择</td>
+<td>优先使用功能精简的轻量级库</td>
+</tr>
+<tr>
+<td>冗余代码清理</td>
+<td>使用静态分析工具扫描未使用的代码，定期 Review</td>
+</tr>
+<tr>
+<td>调试功能管理</td>
+<td>通过宏定义控制调试代码，方便快速启用或关闭</td>
+</tr>
+</tbody>
+</table>
+<p>关于栈空间的补充： 本节主要优化 Flash 占用及静态 RAM 使用量，没有单独测量栈峰值。若需要进一步优化栈内存，可以检查函数局部大数组和调用深度，避免与 ZI Data 优化混淆。</p>
+<h2 id="sec-4">工程源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/bootloader-resources/">Bootloader 资源占用优化</a></h3><p class="minor">优化 Bootloader 的启动与日志资源占用。</p></div><div class="targets link"><a href="/labs/bootloader-resources/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/050_Bootloader_Resource_Optimization" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<blockquote>
+<ul>
+<li>工程源码：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/050_Bootloader_Resource_Optimization" target="_blank" rel="noopener noreferrer">OTA性能优化_优化 Bootloader 架构</a></li>
+</ul>
+</blockquote>
+<p>优化前后数据分析</p>
+<p><img data-no-lazy="" width="1693" height="1842" src="/media/reducing-bootloader-middleware-memory-usage/memory_before.png.webp" data-original="/media/reducing-bootloader-middleware-memory-usage/memory_before.png" alt="优化前的编译空间统计" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1610" height="1797" src="/media/reducing-bootloader-middleware-memory-usage/memory_after.png" alt="优化后的编译空间统计" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" width="1408" height="965" src="/media/reducing-bootloader-middleware-memory-usage/memory_comparison.png" alt="优化前后资源占用对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<details class="source-table"><summary>原文工程与源码</summary><table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/050_Bootloader_Resource_Optimization" target="_blank" rel="noopener noreferrer">050_Bootloader_Resource_Optimization</a></td>
+<td>优化 Bootloader 的启动与日志资源占用</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/050_Bootloader_Resource_Optimization/03_Firmware/01_Bootloader/Middlewares_User/EasyLogger/inc/elog_cfg.h#L39" title="Bootloader / ELOG_LINE_BUF_SIZE" target="_blank" rel="noopener noreferrer">elog_cfg.h</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/050_Bootloader_Resource_Optimization/03_Firmware/01_Bootloader/Tasks/Debug/debug.c#L41" title="Bootloader / debug_init" target="_blank" rel="noopener noreferrer">debug.c</a></td>
+</tr>
+</tbody>
+</table></details>
+
+</div>
+      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/speeding-up-jump-application/" class="link">应用快速跳转与启动速度优化 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/watchdog-protection-first-firmware-boot/" class="link">看门狗与新固件首次启动保护 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
+      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">内存分析方法</a><a href="#sec-2" data-anchor="sec-2">中间件优化</a><a href="#sec-3" data-anchor="sec-3">其他代码与内存优化方向</a><a href="#sec-4" data-anchor="sec-4">工程源码</a><b>实验工程</b><a href="/labs/bootloader-resources/">Bootloader 资源占用优化</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
