@@ -1,23 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>任务管理与调度机制 · Jace Lee</title><meta name="description" content="比较动态和静态创建方式，跟踪任务的调度、挂起与恢复。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="任务管理与调度机制 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/freertos-task-scheduling/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/freertos-task-scheduling/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/freertos-task-scheduling/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/freertos-task-scheduling/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
-      <h1>任务管理与调度机制</h1>
-      <div class="tags"><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><a href="/articles/?tag=%E4%BB%BB%E5%8A%A1%E8%B0%83%E5%BA%A6">任务调度</a><span class="minor">约 12 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#s2-1" data-anchor="s2-1">2.1　任务的基本特性</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是任务？任务的结构是什么？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">任务类型</a><a href="#s2-2" data-anchor="s2-2">2.2　任务状态与转换</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">任务状态</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">任务转换</a><a href="#s2-3" data-anchor="s2-3">2.3　任务调度机制</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">抢占式调度（Preemptive Scheduling）</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">时间片轮转调度（Time Slicing）</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">协作式调度 （Cooperative Scheduling）</a><a href="#s2-4" data-anchor="s2-4">2.4　任务常用 API</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">动态创建任务（xTaskCreate）</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">静态创建任务（xTaskCreateStatic）</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">任务删除（vTaskDelete）</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">空闲任务</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">任务挂起（vTaskSuspend）</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">任务恢复（vTaskResume）</a><a href="#sec-4-7" class="subheading" data-anchor="sec-4-7">在中断中恢复任务（xTaskResumeFromISR）</a><a href="#sec-4-8" class="subheading" data-anchor="sec-4-8">挂起与恢复函数特性与设计规则</a><a href="#s2-5" data-anchor="s2-5">2.5　其他任务常用 API</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">获取任务优先级（uxTaskPriorityGet）</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">设置任务优先级（vTaskPrioritySet）</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">获取当前任务句柄（xTaskGetCurrentTaskHandle）</a><a href="#sec-5-4" class="subheading" data-anchor="sec-5-4">通过任务名获取句柄（xTaskGetHandle）</a><a href="#sec-5-5" class="subheading" data-anchor="sec-5-5">获取任务列表信息 （vTaskList）</a><a href="#sec-5-6" class="subheading" data-anchor="sec-5-6">获取系统状态（uxTaskGetSystemState）</a><a href="#sec-5-7" class="subheading" data-anchor="sec-5-7">获取单个任务信息（vTaskGetInfo）</a><a href="#s2-6" data-anchor="s2-6">2.6　任务 API 实验</a></details>
-      <div class="reading">
-<h2 id="s2-1">2.1　任务的基本特性<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-1-1">什么是任务？任务的结构是什么？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>任务管理与调度机制 · Jace Lee</title>
+  <meta name="description" content="从一个循环执行的任务函数开始，追踪任务在就绪、运行、阻塞和挂起之间的转换。比较动态与静态创建时谁来分配栈，再看抢占和时间片轮转如何决定下一个运行的任务。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/freertos-task-scheduling/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/freertos-task-scheduling/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/freertos-task-scheduling/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-2-02">← 文章</a>
+    <h1>任务管理与调度机制</h1>
+    
+      <div class="tags"><a href="/articles/?topic=FreeRTOS">#FreeRTOS</a><a href="/articles/?topic=%E4%BB%BB%E5%8A%A1%E8%B0%83%E5%BA%A6">#任务调度</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/freertos-task-scheduling/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#s2-1" class="level-2">任务的基本特性</a><a href="#sec-1-1" class="level-3">什么是任务？任务的结构是什么？</a><a href="#sec-1-2" class="level-3">任务类型</a><a href="#sec-1-2-1" class="level-4">动态任务 （Dynamic Tasks）</a><a href="#sec-1-2-2" class="level-4">静态任务 （Static Tasks）</a><a href="#s2-2" class="level-2">任务状态与转换</a><a href="#sec-2-1" class="level-3">任务状态</a><a href="#sec-2-1-1" class="level-4">任务的四种基本状态</a><a href="#sec-2-2" class="level-3">任务转换</a><a href="#s2-3" class="level-2">任务调度机制</a><a href="#sec-3-1" class="level-3">抢占式调度（Preemptive Scheduling）</a><a href="#sec-3-2" class="level-3">时间片轮转调度（Time Slicing）</a><a href="#sec-3-3" class="level-3">协作式调度 （Cooperative Scheduling）</a><a href="#s2-4" class="level-2">任务常用 API</a><a href="#sec-4-1" class="level-3">动态创建任务（xTaskCreate）</a><a href="#sec-4-2" class="level-3">静态创建任务（xTaskCreateStatic）</a><a href="#sec-4-3" class="level-3">任务删除（vTaskDelete）</a><a href="#sec-4-4" class="level-3">空闲任务</a><a href="#sec-4-4-1" class="level-4">空闲任务钩子函数 vApplicationIdleHook</a><a href="#sec-4-5" class="level-3">任务挂起（vTaskSuspend）</a><a href="#sec-4-6" class="level-3">任务恢复（vTaskResume）</a><a href="#sec-4-7" class="level-3">在中断中恢复任务（xTaskResumeFromISR）</a><a href="#sec-4-8" class="level-3">挂起与恢复函数特性与设计规则</a><a href="#sec-4-8-1" class="level-4">非嵌套性 （Non-nesting）</a><a href="#sec-4-8-2" class="level-4">中断安全性 （Interrupt Safety）</a><a href="#s2-5" class="level-2">其他任务常用 API</a><a href="#sec-5-1" class="level-3">获取任务优先级（uxTaskPriorityGet）</a><a href="#sec-5-2" class="level-3">设置任务优先级（vTaskPrioritySet）</a><a href="#sec-5-3" class="level-3">获取当前任务句柄（xTaskGetCurrentTaskHandle）</a><a href="#sec-5-4" class="level-3">通过任务名获取句柄（xTaskGetHandle）</a><a href="#sec-5-5" class="level-3">获取任务列表信息 （vTaskList）</a><a href="#sec-5-6" class="level-3">获取系统状态（uxTaskGetSystemState）</a><a href="#sec-5-7" class="level-3">获取单个任务信息（vTaskGetInfo）</a><a href="#s2-6" class="level-2">任务 API 实验</a><a href="#s2-7" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="s2-1">任务的基本特性</h2>
+<h3 id="sec-1-1">什么是任务？任务的结构是什么？</h3>
 <ol>
 <li>
 <p>在 FreeRTOS 嵌入式架构中，<em>任务是最小的逻辑调度单位,任务就是一个被系统调度、独立运行且永远不会结束的“小程序”</em>.每个任务在宏观上是并行的，但在微观上由内核调度器进行<em>时分复用</em>.</p>
@@ -64,9 +106,9 @@
 </ol>
 </li>
 </ol>
-<h3 id="sec-1-2">任务类型<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-2">任务类型</h3>
 <p>根据内存管理策略的不同，FreeRTOS 任务主要分为动态任务与静态任务两种创建模式。</p>
-<h4 id="sec-1-2-1">动态任务 （Dynamic Tasks）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-2-1">动态任务 （Dynamic Tasks）</h4>
 <ul>
 <li>
 <p>创建接口：使用 <code>xTaskCreate()</code> 函数。</p>
@@ -78,7 +120,7 @@
 <p>应用场景：适用于系统资源相对充裕、任务需频繁创建与销毁、或者对开发效率有较高要求的灵活场景。</p>
 </li>
 </ul>
-<h4 id="sec-1-2-2">静态任务 （Static Tasks）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-2-2">静态任务 （Static Tasks）</h4>
 <ul>
 <li>
 <p><strong>创建接口</strong>：使用 <code>xTaskCreateStatic()</code> 函数。</p>
@@ -90,10 +132,9 @@
 <p><strong>应用场景</strong>：适用于资源受限的严苛环境或高可靠性系统（如医疗、安全控制）。<strong>由于内存地址在编译期已确定</strong>，静态任务消除了因堆内存碎片导致任务创建失败的风险。</p>
 </li>
 </ul>
-
-<h2 id="s2-2">2.2　任务状态与转换<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-2-1">任务状态<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<h4 id="sec-2-1-1">任务的四种基本状态<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h2 id="s2-2">任务状态与转换</h2>
+<h3 id="sec-2-1">任务状态</h3>
+<h4 id="sec-2-1-1">任务的四种基本状态</h4>
 <p>在 <code>FreeRTOS</code> 系统中，任何任务在同一时刻必处于以下四种状态之一：</p>
 <ul>
 <li>
@@ -109,7 +150,7 @@
 <p><code>挂起态</code> （<code>Suspended</code>）：通过显式调用 <code>vTaskSuspend</code> 主动进入，该状态对调度器不可见，任务<strong>完全停止</strong>，直至调用 <code>vTaskResume</code>.</p>
 </li>
 </ul>
-<h3 id="sec-2-2">任务转换<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-2-2">任务转换</h3>
 <p>任务状态的切换由内核调度算法或具体的 <code>API</code> 调用触发：</p>
 <ol>
 <li>
@@ -123,15 +164,14 @@
 </li>
 <li>
 <p><strong>任意态 -&gt; 挂起</strong>：调用挂起函数强制剥夺运行资格。</p>
-<p><img data-no-lazy="" width="1024" height="559" src="/media/freertos-task-scheduling/task_state_transitions.png" alt="任务状态转换图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/freertos-task-scheduling/ch02_task_state_transitions.png" alt="任务状态转换图" loading="lazy" decoding="async" width="1024" height="559" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>只有就绪态能进入运行态</p>
 </li>
 </ol>
-
-<h2 id="s2-3">2.3　任务调度机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-3-1">抢占式调度（Preemptive Scheduling）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="s2-3">任务调度机制</h2>
+<h3 id="sec-3-1">抢占式调度（Preemptive Scheduling）</h3>
 <p>这是 FreeRTOS 最核心、也是最常用的模式。</p>
 <ul>
 <li>
@@ -144,7 +184,7 @@
 <p>形象比喻： 就像你在写作业（低优先级），这时候老板突然推门进来让你改个紧急 Bug（高优先级），你必须立刻放下手头的笔去敲代码。</p>
 </li>
 </ul>
-<h3 id="sec-3-2">时间片轮转调度（Time Slicing）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-2">时间片轮转调度（Time Slicing）</h3>
 <p>当有多个任务的<strong>优先级相同</strong>时，时间片轮转就发挥作用了。</p>
 <ul>
 <li>
@@ -157,7 +197,7 @@
 <p>注意： 每个任务运行的时间长度通常是固定的（即一个 Tick）。</p>
 </li>
 </ul>
-<h3 id="sec-3-3">协作式调度 （Cooperative Scheduling）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-3">协作式调度 （Cooperative Scheduling）</h3>
 <p>这是一种比较“佛系”且现代开发中较少使用的模式。</p>
 <ul>
 <li>
@@ -171,15 +211,14 @@
 </li>
 </ul>
 <p>在实际工程中，最常见的配置是 <strong>抢占 + 时间片轮转</strong>（即 <code>configUSE_PREEMPTION</code> 和 <code>configUSE_TIME_SLICING</code> 都设为 1），这样既能保证紧急任务优先，又能让同级任务雨露均沾。</p>
-<p><img data-no-lazy="" width="1024" height="559" src="/media/freertos-task-scheduling/preemption_vs_time_slicing.png" alt="抢占式调度与时间片轮转调度对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-
-<h2 id="s2-4">2.4　任务常用 API<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　4</summary><div class="row"><div><h3><a href="/labs/task-create-dynamic/">动态创建任务</a></h3><p class="minor">动态创建 LED 和按键任务，按键删除 LED1 任务。</p></div><div class="targets link"><a href="/labs/task-create-dynamic/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/002_Dynamic_Task_Creation" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/task-create-static/">静态创建任务</a></h3><p class="minor">为静态任务提供栈和控制块，配置空闲任务的内存。</p></div><div class="targets link"><a href="/labs/task-create-static/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/003_Static_Task_Creation" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/task-suspend-resume/">任务中挂起与恢复</a></h3><p class="minor">用两个按键在任务中挂起和恢复 LED1 任务。</p></div><div class="targets link"><a href="/labs/task-suspend-resume/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/004_Task_Suspend_Resume_From_Task" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/task-resume-isr/">中断中恢复任务</a></h3><p class="minor">任务中挂起 LED1 任务，在 EXTI1 回调中恢复，按需请求调度。</p></div><div class="targets link"><a href="/labs/task-resume-isr/">关联笔记 2</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/005_Task_Suspend_Resume_From_ISR" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<p><img data-no-lazy="" src="/media/articles/freertos-task-scheduling/ch02_preemption_vs_time_slicing.png" alt="抢占式调度与时间片轮转调度对比" loading="lazy" decoding="async" width="1024" height="559" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="s2-4">任务常用 API</h2>
 <p>在 <code>FreeRTOS</code> 中创建一个任务，系统必须要为它准备两样东西：<code>TCB</code>（任务控制块）和任务堆栈。这俩东西的“内存怎么来”，就区分了动态和静态两种流派。</p>
 <p><strong>TCB 是“人事档案”，堆栈是“办公桌” .</strong></p>
-<p><img data-no-lazy="" width="1039" height="316" src="/media/freertos-task-scheduling/tcb_and_stack_layout.png" alt="任务控制块与任务堆栈的内存布局" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/freertos-task-scheduling/ch02_tcb_and_stack_layout.png" alt="任务控制块与任务堆栈的内存布局" loading="lazy" decoding="async" width="1039" height="316" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>问：TCB 和任务堆栈的地址是连续的吗？</p>
 <p>无论是动态创建还是静态创建，两者的地址不一定是连续的。</p>
-<h3 id="sec-4-1">动态创建任务（<code>xTaskCreate</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-1">动态创建任务（<code>xTaskCreate</code>）</h3>
 <p>动态分配内存（任务控制块和堆栈）来创建一个新的任务并将其加入就绪列表</p>
 <pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTaskCreate</span><span class="hljs-params">( TaskFunction_t pxTaskCode,
                                     <span class="hljs-type">const</span> <span class="hljs-type">char</span> * <span class="hljs-type">const</span> pcName,
@@ -230,7 +269,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-4-2">静态创建任务（<code>xTaskCreateStatic</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-2">静态创建任务（<code>xTaskCreateStatic</code>）</h3>
 <p>使用用户预先分配好的静态内存（任务控制块和堆栈内存）来创建一个新的任务</p>
 <pre><code class="language-c">TaskHandle_t <span class="hljs-title function_">xTaskCreateStatic</span><span class="hljs-params">( TaskFunction_t pxTaskCode,
                                 <span class="hljs-type">const</span> <span class="hljs-type">char</span> * <span class="hljs-type">const</span> pcName,
@@ -290,7 +329,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-4-3">任务删除（<code>vTaskDelete</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-3">任务删除（<code>vTaskDelete</code>）</h3>
 <p>将任务从 RTOS 内核管理中移除，并将其移出所有就绪、阻塞或挂起事件列表</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskDelete</span><span class="hljs-params">( TaskHandle_t xTaskToDelete )</span>;
 </code></pre>
@@ -330,13 +369,13 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-4-4">空闲任务<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p>空闲任务是 FreeRTOS 启动时自动创建的*优先级最低（为 0）*的后台任务，为了确保当所有业务任务都在等待或阻塞时，CPU 依然有代码可以执行。<strong>真正执行“收尸”和内存回收操作的，正是空闲任务。</strong></p>
-<h4 id="sec-4-4-1">空闲任务钩子函数 vApplicationIdleHook<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h3 id="sec-4-4">空闲任务</h3>
+<p>空闲任务是 FreeRTOS 启动时自动创建的<em>优先级最低（为 0）</em>的后台任务，为了确保当所有业务任务都在等待或阻塞时，CPU 依然有代码可以执行。<strong>真正执行“收尸”和内存回收操作的，正是空闲任务。</strong></p>
+<h4 id="sec-4-4-1">空闲任务钩子函数 vApplicationIdleHook</h4>
 <p>在空闲任务的每次运行循环中会被自动调用的用户自定义回调函数，常用于让单片机进入低功耗模式（睡眠模式）或执行不紧急的后台清理工作。需在 <code>FreeRTOSConfig.h</code> 中将宏 <code>configUSE_IDLE_HOOK</code> 配置为 <code>1</code></p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vApplicationIdleHook</span><span class="hljs-params">( <span class="hljs-type">void</span> )</span>;
 </code></pre>
-<h3 id="sec-4-5">任务挂起（<code>vTaskSuspend</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-5">任务挂起（<code>vTaskSuspend</code>）</h3>
 <p><strong>强制</strong>将指定任务从任何状态置为 <em><code>Suspended</code></em>（挂起态）。挂起后的任务将<strong>停止参与调度</strong>，除非被显式恢复。</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskSuspend</span><span class="hljs-params">( TaskHandle_t xTaskToSuspend )</span>;
 </code></pre>
@@ -360,7 +399,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-4-6">任务恢复（<code>vTaskResume</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-6">任务恢复（<code>vTaskResume</code>）</h3>
 <p>将处于 <em><code>Suspended</code></em> 状态的任务<strong>恢复</strong>到 <em><code>Ready</code></em>（就绪态），使其能够再次参与任务调度</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskResume</span><span class="hljs-params">( TaskHandle_t xTaskToResume )</span>;
 </code></pre>
@@ -384,7 +423,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-4-7">在中断中恢复任务（<code>xTaskResumeFromISR</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-7">在中断中恢复任务（<code>xTaskResumeFromISR</code>）</h3>
 <p>专门用于在中断服务例程（ISR）中，将一个已经被挂起的任务恢复到就绪态</p>
 <pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTaskResumeFromISR</span><span class="hljs-params">( TaskHandle_t xTaskToResume )</span>;
 </code></pre>
@@ -413,8 +452,8 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-4-8">挂起与恢复函数特性与设计规则<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<h4 id="sec-4-8-1">非嵌套性 （Non-nesting）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h3 id="sec-4-8">挂起与恢复函数特性与设计规则</h3>
+<h4 id="sec-4-8-1">非嵌套性 （Non-nesting）</h4>
 <p>挂起与恢复机制在底层逻辑上是<strong>不可叠加</strong>的。</p>
 <ul>
 <li>
@@ -424,7 +463,7 @@
 <p><strong>设计意图</strong>：这种设计避免了开发者因为计数失误（挂起与恢复次数不匹配）而导致任务进入永久死锁的风险。</p>
 </li>
 </ul>
-<h4 id="sec-4-8-2">中断安全性 （Interrupt Safety）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-4-8-2">中断安全性 （Interrupt Safety）</h4>
 <p><code>FreeRTOS</code> 对执行环境有严格的限制，绝对不能混用不同环境的 API.</p>
 <ul>
 <li>
@@ -445,9 +484,8 @@
 <p><strong>上下文切换</strong>：在中断中恢复任务时，ISR 仅负责更改任务状态并向系统发出调度请求；真正的上下文切换会在退出当前中断后，由底层的专属异常（如 PendSV）接管并依据 TCB 档案来完成现场的恢复。</p>
 </li>
 </ul>
-
-<h2 id="s2-5">2.5　其他任务常用 API<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　2</summary><div class="row"><div><h3><a href="/labs/task-priority/">查询与修改任务优先级</a></h3><p class="minor">查询和调整任务优先级，按名称或当前任务取得句柄并挂起任务。</p></div><div class="targets link"><a href="/labs/task-priority/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/023_Task_Utility_APIs_1" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/task-status/">任务列表与运行状态</a></h3><p class="minor">输出任务列表，读取系统快照和单个任务的状态。</p></div><div class="targets link"><a href="/labs/task-status/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/024_Task_Utility_APIs_2" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<h3 id="sec-5-1">获取任务优先级（<code>uxTaskPriorityGet</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="s2-5">其他任务常用 API</h2>
+<h3 id="sec-5-1">获取任务优先级（<code>uxTaskPriorityGet</code>）</h3>
 <p>获取指定任务的当前优先级</p>
 <pre><code class="language-c">UBaseType_t <span class="hljs-title function_">uxTaskPriorityGet</span><span class="hljs-params">( <span class="hljs-type">const</span> TaskHandle_t xTask )</span>;
 </code></pre>
@@ -471,7 +509,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-5-2">设置任务优先级（<code>vTaskPrioritySet</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-5-2">设置任务优先级（<code>vTaskPrioritySet</code>）</h3>
 <p>改变指定任务的优先级。若改变后的优先级高于当前正在运行的任务，会立即触发一次任务调度</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskPrioritySet</span><span class="hljs-params">( TaskHandle_t xTask, UBaseType_t uxNewPriority )</span>;
 </code></pre>
@@ -500,7 +538,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-5-3">获取当前任务句柄（<code>xTaskGetCurrentTaskHandle</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-5-3">获取当前任务句柄（<code>xTaskGetCurrentTaskHandle</code>）</h3>
 <p>获取当前正在执行（处于运行态）的任务的句柄</p>
 <pre><code class="language-c">TaskHandle_t <span class="hljs-title function_">xTaskGetCurrentTaskHandle</span><span class="hljs-params">( <span class="hljs-type">void</span> )</span>;
 </code></pre>
@@ -524,7 +562,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-5-4">通过任务名获取句柄（<code>xTaskGetHandle</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-5-4">通过任务名获取句柄（<code>xTaskGetHandle</code>）</h3>
 <p>根据任务创建时分配的文本名称，查找并返回对应的任务句柄</p>
 <pre><code class="language-c">TaskHandle_t <span class="hljs-title function_">xTaskGetHandle</span><span class="hljs-params">( <span class="hljs-type">const</span> <span class="hljs-type">char</span> * pcNameToQuery )</span>;
 </code></pre>
@@ -553,7 +591,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-5-5">获取任务列表信息 （<code>vTaskList</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-5-5">获取任务列表信息 （<code>vTaskList</code>）</h3>
 <p>将当前系统中所有任务的状态信息格式化为一个 ASCII 字符串表格（包含任务名、状态、优先级、剩余堆栈和任务编号），非常适合通过串口打印输出来进行调试</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskList</span><span class="hljs-params">( <span class="hljs-type">char</span> * pcWriteBuffer )</span>;
 </code></pre>
@@ -582,7 +620,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-5-6">获取系统状态（<code>uxTaskGetSystemState</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-5-6">获取系统状态（<code>uxTaskGetSystemState</code>）</h3>
 <p>获取系统中所有任务的详细状态信息，并将其填充到一个结构体数组中。相比 <code>vTaskList</code>，它返回的是纯数据而不是字符串，方便程序内部进行状态监控和分析</p>
 <pre><code class="language-c">UBaseType_t <span class="hljs-title function_">uxTaskGetSystemState</span><span class="hljs-params">( TaskStatus_t * <span class="hljs-type">const</span> pxTaskStatusArray,
                                   <span class="hljs-type">const</span> UBaseType_t uxArraySize,
@@ -616,7 +654,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-5-7">获取单个任务信息（<code>vTaskGetInfo</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-5-7">获取单个任务信息（<code>vTaskGetInfo</code>）</h3>
 <p>获取单个指定任务的详细状态信息（填充到 <code>TaskStatus_t</code> 结构体中）</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskGetInfo</span><span class="hljs-params">( TaskHandle_t xTask,
                    TaskStatus_t * pxTaskStatus,
@@ -654,10 +692,10 @@
 </ul>
 </li>
 </ul>
-
-<h2 id="s2-6">2.6　任务 API 实验<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="s2-6">任务 API 实验</h2>
 <p>在工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/002_Dynamic_Task_Creation" target="_blank" rel="noopener noreferrer">002</a> 和 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/003_Static_Task_Creation" target="_blank" rel="noopener noreferrer">003</a> 中对照 LED 任务的创建方式，观察任务栈和控制块由谁分配。再看 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/004_Task_Suspend_Resume_From_Task" target="_blank" rel="noopener noreferrer">004</a> 和 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/005_Task_Suspend_Resume_From_ISR" target="_blank" rel="noopener noreferrer">005</a>，比较按键任务直接恢复与外部中断恢复的调用路径。工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/023_Task_Utility_APIs_1" target="_blank" rel="noopener noreferrer">023</a>、<a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/024_Task_Utility_APIs_2" target="_blank" rel="noopener noreferrer">024</a> 分别补充优先级、句柄和任务状态查询。</p>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="s2-7">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -697,8 +735,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/024_Task_Utility_APIs_2/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/024_Task_Utility_APIs_2/Drivers/BSP/freertos_test/freertos_test.c#L19" title="task1" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/024_Task_Utility_APIs_2/Users/FreeRTOSConfig.h#L60" title="configUSE_TRACE_FACILITY" target="_blank" rel="noopener noreferrer">FreeRTOSConfig.h</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/getting-started-freertos-porting-kernel/" class="link">FreeRTOS 简介与移植 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/freertos-interrupts/" class="link">中断管理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#s2-1" data-anchor="s2-1">2.1　任务的基本特性</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是任务？任务的结构是什么？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">任务类型</a><a href="#s2-2" data-anchor="s2-2">2.2　任务状态与转换</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">任务状态</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">任务转换</a><a href="#s2-3" data-anchor="s2-3">2.3　任务调度机制</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">抢占式调度（Preemptive Scheduling）</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">时间片轮转调度（Time Slicing）</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">协作式调度 （Cooperative Scheduling）</a><a href="#s2-4" data-anchor="s2-4">2.4　任务常用 API</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">动态创建任务（xTaskCreate）</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">静态创建任务（xTaskCreateStatic）</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">任务删除（vTaskDelete）</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">空闲任务</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">任务挂起（vTaskSuspend）</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">任务恢复（vTaskResume）</a><a href="#sec-4-7" class="subheading" data-anchor="sec-4-7">在中断中恢复任务（xTaskResumeFromISR）</a><a href="#sec-4-8" class="subheading" data-anchor="sec-4-8">挂起与恢复函数特性与设计规则</a><a href="#s2-5" data-anchor="s2-5">2.5　其他任务常用 API</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">获取任务优先级（uxTaskPriorityGet）</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">设置任务优先级（vTaskPrioritySet）</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">获取当前任务句柄（xTaskGetCurrentTaskHandle）</a><a href="#sec-5-4" class="subheading" data-anchor="sec-5-4">通过任务名获取句柄（xTaskGetHandle）</a><a href="#sec-5-5" class="subheading" data-anchor="sec-5-5">获取任务列表信息 （vTaskList）</a><a href="#sec-5-6" class="subheading" data-anchor="sec-5-6">获取系统状态（uxTaskGetSystemState）</a><a href="#sec-5-7" class="subheading" data-anchor="sec-5-7">获取单个任务信息（vTaskGetInfo）</a><a href="#s2-6" data-anchor="s2-6">2.6　任务 API 实验</a><b>实验工程</b><a href="/labs/task-create-dynamic/">动态创建任务</a><a href="/labs/task-create-static/">静态创建任务</a><a href="/labs/task-suspend-resume/">任务中挂起与恢复</a><a href="/labs/task-resume-isr/">中断中恢复任务</a><a href="/labs/task-priority/">查询与修改任务优先级</a><a href="/labs/task-status/">任务列表与运行状态</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-2-02">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

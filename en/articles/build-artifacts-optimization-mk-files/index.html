@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Build artifacts, optimization and .mk files · Jace Lee</title><meta name="description" content="Compare ELF, HEX and BIN outputs and check flash and RAM usage."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Build artifacts, optimization and .mk files · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/build-artifacts-optimization-mk-files/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/build-artifacts-optimization-mk-files/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/build-artifacts-optimization-mk-files/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/build-artifacts-optimization-mk-files/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
-      <h1>Build artifacts, optimization and .mk files</h1>
-      <div class="tags"><a href="/en/articles/?tag=Makefile">Makefile</a><span class="minor">8 min read</span></div>
-      
-      <div class="note fallback"><p>Compare ELF, HEX and BIN outputs and check flash and RAM usage.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">程序从源代码到固件的构建过程</a><a href="#sec-2" data-anchor="sec-2">ELF、HEX、BIN 的区别与用途</a><a href="#sec-3" data-anchor="sec-3">如何判断 Flash 和 RAM 占用</a><a href="#sec-4" data-anchor="sec-4">编译优化的基本逻辑</a><a href="#sec-5" data-anchor="sec-5">其他重要的编译与链接优化</a><a href="#sec-6" data-anchor="sec-6">Makefile 中的 .mk 文件</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">程序从源代码到固件的构建过程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Build artifacts, optimization and .mk files · Jace Lee</title>
+  <meta name="description" content="Which of the ELF, HEX and BIN files should you use for debugging or flashing? Check Flash and RAM usage during the build, then explore link-time optimization and how to split build rules across .mk files.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/build-artifacts-optimization-mk-files/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/build-artifacts-optimization-mk-files/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/build-artifacts-optimization-mk-files/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-004">← Articles</a>
+    <h1>Build artifacts, optimization and .mk files</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=Makefile">#Makefile</a><a href="/en/articles/?topic=%E7%BC%96%E8%AF%91%E4%BC%98%E5%8C%96">#Compiler optimization</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/build-artifacts-optimization-mk-files/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">程序从源代码到固件的构建过程</a><a href="#sec-2" class="level-2">ELF、HEX、BIN 的区别与用途</a><a href="#sec-3" class="level-2">如何判断 Flash 和 RAM 占用</a><a href="#sec-4" class="level-2">编译优化的基本逻辑</a><a href="#sec-5" class="level-2">其他重要的编译与链接优化</a><a href="#sec-6" class="level-2">Makefile 中的 .mk 文件</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">程序从源代码到固件的构建过程</h2>
 <p>一个典型的 STM32 工程，从 C 源代码到最终固件，通常经历以下过程：</p>
 <pre><code class="language-text">C 源文件（.c）
     ↓ 预处理
@@ -34,7 +77,7 @@ HEX / BIN 文件
 <p><strong>编译负责将源代码转换为目标代码，链接负责将各个目标文件组合为完整程序，并确定程序中各部分的地址布局。</strong></p>
 <p>链接阶段会使用 <code>.ld</code> 链接脚本，规定程序的代码段、数据段等内容如何放置到目标芯片的存储空间中。</p>
 <p>Makefile 则把这些操作组织成一套构建规则，让整个流程可以自动完成。</p>
-<h2 id="sec-2">ELF、HEX、BIN 的区别与用途<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">ELF、HEX、BIN 的区别与用途</h2>
 <p>嵌入式工程常见的编译产物主要有 ELF、HEX 和 BIN。</p>
 <table>
 <thead>
@@ -70,7 +113,7 @@ arm-none-eabi-objcopy <span class="hljs-attr">-O</span> binary firmware.elf firm
 <p><strong>ELF 信息完整，适合调试与分析；HEX 自带地址信息，适合烧录；BIN 简单紧凑，适合传输和升级。</strong></p>
 <p>需要注意，HEX 和 BIN 的文件大小不能直接比较。HEX 使用文本保存十六进制字符，每个数据字节通常需要两个字符表示，再加上地址、记录类型和校验等信息，因此文件往往更大。</p>
 <p>ELF 除了实际程序内容，还可能保存符号表、调试段、重定位信息等非运行时数据，所以 ELF 文件很大，并不代表芯片 Flash 占用同样大。</p>
-<h2 id="sec-3">如何判断 Flash 和 RAM 占用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">如何判断 Flash 和 RAM 占用</h2>
 <p>判断程序是否能够放进芯片，不能简单地查看 ELF 文件本身的大小，而应分析各个程序段的实际存储需求。</p>
 <p>可以使用：arm-none-eabi-size firmware.elf 常见输出包括 <code>text</code>、<code>data</code>、<code>bss</code>：</p>
 <table>
@@ -106,7 +149,7 @@ arm-none-eabi-objcopy <span class="hljs-attr">-O</span> binary firmware.elf firm
 <p><code>.bss</code> 则通常由启动代码清零，不需要把整段零数据写入固件镜像。</p>
 <p>上述公式属于一般估算。若工程包含自定义段、特殊存储区域或不连续的镜像布局，还应结合链接脚本及 MAP 文件分析。BIN 也可能因地址间隙填充而大于实际有效数据量。</p>
 <p>因此，<strong>判断芯片容量是否足够，应优先分析各段的加载地址和占用，而不是单纯比较 ELF、HEX 或 BIN 的文件大小。</strong></p>
-<h2 id="sec-4">编译优化的基本逻辑<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">编译优化的基本逻辑</h2>
 <p>GCC 的优化选项主要作用于编译阶段，通过调整指令生成、代码结构和函数处理方式，在<strong>运行速度、程序体积、调试体验与编译成本</strong>之间作出取舍。常见优化等级如下：</p>
 <table>
 <thead>
@@ -156,7 +199,7 @@ arm-none-eabi-objcopy <span class="hljs-attr">-O</span> binary firmware.elf firm
 </table>
 <p>在 STM32 开发中，通常推荐调试阶段使用 <code>-Og -g</code>，发布阶段根据资源情况选择 <code>-O2</code> 或 <code>-Os</code>。</p>
 <p>需要注意，优化不是等级越高越好。较激进的优化可能改变函数内联、循环展开和变量存储方式，使代码体积增加，<strong>也可能导致调试时变量难以观察、执行顺序与源代码不再直接对应</strong>。</p>
-<h2 id="sec-5">其他重要的编译与链接优化<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">其他重要的编译与链接优化</h2>
 <p>除了优化等级，嵌入式工程还会结合链接器选项和库配置进一步控制固件体积。</p>
 <p><strong>1）去除未使用的代码与数据</strong></p>
 <p>常见组合：</p>
@@ -178,7 +221,7 @@ LDFLAGS += -Wl,--gc-sections
 <p>对于资源受限的嵌入式工程，还可以考虑使用 <code>newlib-nano</code>（如 <code>--specs=nano.specs</code>）降低部分 C 标准库功能的空间开销。</p>
 <p>此外，浮点格式化输出、复杂的 <code>printf/scanf</code> 以及不必要的 C++ 异常处理、RTTI 等功能，都可能引入额外的库代码。</p>
 <p>如果项目并不依赖这些功能，可以通过精简使用或调整编译选项降低体积；但如果存在实际依赖，就不能为了缩减固件而随意关闭。</p>
-<h2 id="sec-6">Makefile 中的 .mk 文件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-6">Makefile 中的 .mk 文件</h2>
 <p>在实际 STM32 工程中，Makefile 往往不是一个独立管理全部源码的文件。随着模块增多，直接把所有源文件和头文件路径都写入主 Makefile，会导致文件臃肿，也不利于后续维护。</p>
 <p>因此，可以将各个模块的构建配置拆分到独立的 <code>.mk</code> 文件，再由主 Makefile 统一引入。</p>
 <p><strong><code>.mk</code> 本质上是 Makefile 语法的片段文件，主要用于模块化管理构建配置，而不是一个独立运行的编译工具。</strong></p>
@@ -222,5 +265,19 @@ C_INCLUDES += <span class="hljs-variable">$(BSP_LOG_INCLUDES)</span>
 <p>最后是<strong>减少自动生成工具对手工修改的影响</strong>。如果主 Makefile 由 CubeMX 生成，重新生成工程时可能覆盖部分修改。将扩展模块集中放入独立 <code>.mk</code> 文件，可以减少维护成本；不过仍要保证主 Makefile 中的引用能够在重新生成后得到保留或恢复。</p>
 <p>因此，<code>.mk</code> 的价值并不在于引入新的编译机制，而在于<strong>将工程构建配置按模块拆分，使主 Makefile 专注于整体构建，模块文件专注于自身依赖和编译内容。</strong></p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/makefile-syntax/" class="link">Makefile syntax <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/setting-up-makefile-build/" class="link">Setting up a Makefile build <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">程序从源代码到固件的构建过程</a><a href="#sec-2" data-anchor="sec-2">ELF、HEX、BIN 的区别与用途</a><a href="#sec-3" data-anchor="sec-3">如何判断 Flash 和 RAM 占用</a><a href="#sec-4" data-anchor="sec-4">编译优化的基本逻辑</a><a href="#sec-5" data-anchor="sec-5">其他重要的编译与链接优化</a><a href="#sec-6" data-anchor="sec-6">Makefile 中的 .mk 文件</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-004">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

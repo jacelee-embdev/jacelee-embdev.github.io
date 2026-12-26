@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 205" role="img" aria-labelledby="title desc"
+     fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <title id="title">UART 8N1 · ASCII 'A' (0x41)</title>
+  <desc id="desc">TX idles high. One low start bit precedes the data bits 1, 0, 0, 0, 0, 0, 1, 0, least significant bit first. One high stop bit returns TX to idle.</desc>
+  <style>
+    svg { color: #2a2a6d; --pen: #4943be }
+    text { fill: currentColor; stroke: none; font: 600 19px "JetBrains Mono", Consolas, monospace; text-anchor: middle }
+    .data text { fill: var(--pen); font-size: 23px }
+    .trace { stroke: var(--pen); stroke-width: 3.4 }
+    @media (prefers-reduced-motion: no-preference) {
+      .trace { stroke-dasharray: 1; animation: draw 1.65s ease-in-out .12s both }
+      @keyframes draw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+    }
+  </style>
+  <text x="70" y="26">UART 8N1</text>
+  <text x="340" y="26">TX · 'A' = 0x41</text>
+  <text x="555" y="26">LSB first</text>
+  <path d="M617 19h45l-8-5m8 5-8 5" stroke-width="1.7"/>
+  <path d="M16 41h648" opacity=".35"/>
+  <path d="M70 42h54v147H70zM556 42h54v147h-54z" fill="#7c79e8" fill-opacity=".12" stroke="none"/>
+  <g opacity=".32" stroke-width="1.2">
+    <path d="M70 44v145m54-145v145m432-145v145m54-145v145"/>
+    <path d="M178 48v140m54-140v140m54-140v140m54-140v140m54-140v140m54-140v140m54-140v140" stroke-dasharray="3 5"/>
+    <path d="M16 92h648M16 140h648" stroke-dasharray="2 5"/>
+  </g>
+  <g>
+    <text x="43" y="69">Idle</text>
+    <text x="97" y="69" style="font-size:17px">Start</text>
+    <text x="151" y="69">D0</text>
+    <text x="205" y="69">D1</text>
+    <text x="259" y="69">D2</text>
+    <text x="313" y="69">D3</text>
+    <text x="367" y="69">D4</text>
+    <text x="421" y="69">D5</text>
+    <text x="475" y="69">D6</text>
+    <text x="529" y="69">D7</text>
+    <text x="583" y="69">Stop</text>
+    <text x="637" y="69">Idle</text>
+  </g>
+  <path class="trace" pathLength="1" d="M16 92H70V140H124V92H178V140H448V92H502V140H556V92H664"/>
+  <g>
+    <text x="43" y="177">1</text>
+    <text x="97" y="177">0</text>
+    <g class="data">
+      <text x="151" y="177">1</text>
+      <text x="205" y="177">0</text>
+      <text x="259" y="177">0</text>
+      <text x="313" y="177">0</text>
+      <text x="367" y="177">0</text>
+      <text x="421" y="177">0</text>
+      <text x="475" y="177">1</text>
+      <text x="529" y="177">0</text>
+    </g>
+    <text x="583" y="177">1</text>
+    <text x="637" y="177">1</text>
+  </g>
+<style>*{animation:none!important}</style></svg>

@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" width="720" height="480"
+     role="img" aria-labelledby="plate-title plate-desc" fill="none" stroke="currentColor"
+     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <title id="plate-title">ESP32-S3 两轮自平衡小车</title>
+  <desc id="plate-desc">顶部主控板、超声波双探头和 OLED。小车轻倾后回正，左上方是控制响应示意曲线。</desc>
+  <style>
+    svg{--ease:cubic-bezier(.18,.74,.22,1);--bg:#fafbff;--pen:#6355da;--shade:#dddef8;--screen:#ecedff;color:#242b49;--mono:"JetBrains Mono",Consolas,monospace}
+.trace{stroke-dasharray:1;animation:write-in 1.36s var(--ease) .2s both}
+.chassis{transform-origin:96px 225px;animation:balance 1.45s .1s both}
+.spin{animation:wheelturn 1.45s .1s both}
+.ping path{animation:ping-in .45s .67s both}
+.ping path:nth-child(2){animation-delay:.83s}
+.ping path:nth-child(3){animation-delay:.99s}
+@keyframes write-in{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+@keyframes ping-in{from{opacity:0;transform:translate(10px,-3px)}}
+@keyframes balance{0%{transform:rotate(-7deg)}41%{transform:rotate(2.7deg)}67%{transform:rotate(-1deg)}100%{transform:rotate(0)}}
+@keyframes wheelturn{0%{transform:rotate(-62deg)}41%{transform:rotate(17deg)}67%{transform:rotate(-6deg)}100%{transform:rotate(0)}}
+    .notes{stroke:var(--pen);stroke-width:1.5}
+    .notes text{font:18px Consolas,"Courier New",monospace;letter-spacing:.6px;fill:currentColor;stroke:none}
+    .notes circle{fill:var(--pen);stroke:none}
+    .draw{stroke-dasharray:1;animation:draw 1.25s cubic-bezier(.22,.74,.2,1) .18s both}
+    @keyframes draw{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+    
+    @media(prefers-reduced-motion:reduce){svg *{animation:none!important}}
+  </style>
+  <defs>
+    <pattern id="dots" patternUnits="userSpaceOnUse" width="18" height="18">
+      <circle cx="9" cy="9" r="1.22" fill="#a5afd3" stroke="none"/>
+    </pattern>
+    <radialGradient id="fade">
+      <stop stop-color="#fff" stop-opacity=".8" offset="0"/>
+      <stop stop-color="#fff" stop-opacity=".56" offset=".72"/>
+      <stop stop-color="#fff" stop-opacity="0" offset="1"/>
+    </radialGradient>
+    <mask id="paper-grid"><rect x="-72" y="-48" width="864" height="576" fill="url(#fade)" stroke="none"/></mask>
+  </defs>
+  <rect width="720" height="480" fill="url(#dots)" mask="url(#paper-grid)" stroke="none"/>
+  <defs>
+ <pattern id="rovershade" width="5" height="5" patternUnits="userSpaceOnUse">
+<path d="M-1 1 1 -1M0 5 5 0M4 6 6 4" stroke="currentColor" stroke-width=".82" opacity=".57"/></pattern>
+ <pattern id="roverfine" width="4" height="4" patternUnits="userSpaceOnUse"><circle r=".86" cx="1" cy="1" fill="currentColor" stroke="none" opacity=".66"/></pattern>
+ </defs>
+  <!-- The vertical datum and the corrective arc share the chassis pivot. -->
+  <g opacity=".48" stroke-width="1.2" stroke-dasharray="5 7">
+    <path d="M335 331 218 40M335 331 436 40" />
+    <path d="M90 370 649 424M125 393 545 434" />
+  </g>
+  <g transform="translate(82 17) scale(1.08)">
+    <ellipse cx="268" cy="357" rx="189" ry="18" opacity=".16" fill="url(#rovershade)" stroke="none"/>
+ <g stroke-width="1.1" opacity=".42" stroke-dasharray="5 6">
+ <path d="M266 12V386m-213-96 470 44M72 348l390 37M82 42l382 36"/>
+ <path d="M210 54A210 210 0 0 1 341 74" stroke="var(--pen)"/></g>
+ <g transform="matrix(1 .098 0 1 143 61)">
+ <g transform="translate(-52 226)">
+ <path d="M0-77h41v154H0C-57 77-57-77 0-77Z" fill="var(--shade)" stroke-width="2.5"/>
+ <path d="M0-77h41v154H0C-57 77-57-77 0-77Z" fill="url(#rovershade)"/>
+ <path d="M-3.7477 -76.707h9l7 2h21" stroke-width="1.7"/>
+<path d="M-11.1292 -74.3763h9l7 2h21" stroke-width="1.7"/>
+<path d="M-18.1726 -69.7857h9l7 2h21" stroke-width="1.7"/>
+<path d="M-24.6638 -63.0747h9l7 2h21" stroke-width="1.7"/>
+<path d="M-30.4056 -54.4472h9l7 2h21" stroke-width="1.7"/>
+<path d="M-35.2235 -44.1654h9l7 2h21" stroke-width="1.7"/>
+<path d="M-38.9712 -32.5416h9l7 2h21" stroke-width="1.7"/>
+<path d="M-41.5348 -19.9291h9l7 2h21" stroke-width="1.7"/>
+<path d="M-42.8364 -6.711h9l7 2h21" stroke-width="1.7"/>
+<path d="M-42.8364 6.711h9l7 2h21" stroke-width="1.7"/>
+<path d="M-41.5348 19.9291h9l7 2h21" stroke-width="1.7"/>
+<path d="M-38.9712 32.5416h9l7 2h21" stroke-width="1.7"/>
+<path d="M-35.2235 44.1654h9l7 2h21" stroke-width="1.7"/>
+<path d="M-30.4056 54.4472h9l7 2h21" stroke-width="1.7"/>
+<path d="M-24.6638 63.0747h9l7 2h21" stroke-width="1.7"/>
+<path d="M-18.1726 69.7857h9l7 2h21" stroke-width="1.7"/>
+<path d="M-11.1292 74.3763h9l7 2h21" stroke-width="1.7"/>
+<path d="M-3.7477 76.707h9l7 2h21" stroke-width="1.7"/>
+ <ellipse cx="40" rx="43" ry="77" fill="var(--bg)" stroke-width="2.6"/>
+ <ellipse cx="40" rx="39" ry="72" fill="url(#rovershade)"/>
+ <ellipse cx="40" rx="31" ry="59" fill="var(--bg)" stroke-width="2.2"/>
+ <ellipse cx="40" rx="26" ry="52" fill="var(--shade)"/>
+ <g transform="translate(40 0) scale(.5 1)">
+ <g class="spin">
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(0)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(60)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(120)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(180)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(240)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(300)"/>
+ <circle r="16" fill="var(--bg)" stroke-width="4"/><circle r="9" stroke-width="3" fill="var(--pen)"/></g></g></g>
+ <g class="chassis">
+ <g transform="translate(0 237)">
+<path d="M-8 0 61-48H262L193 0Z" fill="var(--bg)" stroke-width="2"/>
+<path d="M-8 0H193L262-48v9L193 9H-8Z" fill="var(--shade)" stroke-width="2"/>
+<path d="M193 0v9M6 4h175"/><ellipse cx="6" cy="-5" rx="4.2" ry="1.9"/><ellipse cx="177" cy="-5" rx="4.2" ry="1.9"/><ellipse cx="59" cy="-41" rx="4.2" ry="1.9"/><ellipse cx="230" cy="-41" rx="4.2" ry="1.9"/></g>
+ <g transform="translate(234 95)"><rect width="9" height="97" fill="var(--bg)" rx="2"/>
+<path d="M6 0v97M-2 4h13M-2 93h13"/></g>
+ <path d="M20 170V93h194v72l-23 7ZM8 234v-43l60-35h154v60l-33 18Z" fill="var(--shade)"/>
+ <path d="M12 232v-34h157v34z" fill="url(#rovershade)"/>
+ <path d="M205 178v28h44l-35 23h-28V197Z" fill="var(--shade)"/>
+ <g transform="translate(0 177)">
+<path d="M-8 0 61-48H262L193 0Z" fill="var(--bg)" stroke-width="2"/>
+<path d="M-8 0H193L262-48v9L193 9H-8Z" fill="var(--shade)" stroke-width="2"/>
+<path d="M193 0v9M6 4h175"/><ellipse cx="6" cy="-5" rx="4.2" ry="1.9"/><ellipse cx="177" cy="-5" rx="4.2" ry="1.9"/><ellipse cx="59" cy="-41" rx="4.2" ry="1.9"/><ellipse cx="230" cy="-41" rx="4.2" ry="1.9"/></g>
+ <path d="M204 170V65l35-27v105Z" fill="url(#rovershade)" stroke-width="2"/>
+ <path d="M9 164V19H173v145Z" fill="var(--bg)" stroke-width="2"/>
+ <path d="M173 19l34-23v145l-34 23Z" fill="url(#rovershade)"/>
+ <g transform="translate(232 -26)"><rect width="9" height="125" fill="var(--bg)" rx="2"/>
+<path d="M6 0v125M-2 4h13M-2 121h13"/></g><g transform="translate(1 7)"><rect width="9" height="172" fill="var(--bg)" rx="2"/>
+<path d="M6 0v172M-2 4h13M-2 168h13"/></g><g transform="translate(172 7)"><rect width="9" height="172" fill="var(--bg)" rx="2"/>
+<path d="M6 0v172M-2 4h13M-2 168h13"/></g>
+ <g transform="translate(1 186)"><rect width="9" height="51" fill="var(--bg)" rx="2"/>
+<path d="M6 0v51M-2 4h13M-2 47h13"/></g><g transform="translate(172 186)"><rect width="9" height="51" fill="var(--bg)" rx="2"/>
+<path d="M6 0v51M-2 4h13M-2 47h13"/></g>
+ <rect x="13" y="28" width="155" height="72" rx="4" fill="var(--shade)" stroke-width="2"/>
+ <g transform="translate(46 69)">
+ <circle cx="9" cy="-6" r="30" fill="var(--shade)" stroke-width="2.4"/>
+ <circle r="30" fill="var(--bg)" stroke-width="2.4"/><circle r="26"/><circle r="22" fill="url(#roverfine)"/>
+ <circle r="10" fill="var(--shade)" stroke-width="1"/><circle r="5" fill="var(--bg)"/></g><g transform="translate(124 69)">
+ <circle cx="9" cy="-6" r="30" fill="var(--shade)" stroke-width="2.4"/>
+ <circle r="30" fill="var(--bg)" stroke-width="2.4"/><circle r="26"/><circle r="22" fill="url(#roverfine)"/>
+ <circle r="10" fill="var(--shade)" stroke-width="1"/><circle r="5" fill="var(--bg)"/></g>
+ <g transform="translate(0 6)">
+<path d="M-8 0 61-48H262L193 0Z" fill="var(--bg)" stroke-width="2"/>
+<path d="M-8 0H193L262-48v9L193 9H-8Z" fill="var(--shade)" stroke-width="2"/>
+<path d="M193 0v9M6 4h175"/><ellipse cx="6" cy="-5" rx="4.2" ry="1.9"/><ellipse cx="177" cy="-5" rx="4.2" ry="1.9"/><ellipse cx="59" cy="-41" rx="4.2" ry="1.9"/><ellipse cx="230" cy="-41" rx="4.2" ry="1.9"/></g>
+<!-- Top deck, mezzanine board and shielded ESP32-S3 module. -->
+ <g transform="matrix(1 0 1.44 -1 18 0)" stroke-width="1.3">
+   <path d="M0 0H151V36H0Z" fill="var(--shade)"/>
+   <path d="M3 3H148V33H3Z" fill="var(--bg)"/>
+   <path d="M14 7H116M14 29H116" stroke-width="4" stroke-dasharray=".8 5" opacity=".8"/>
+   <path d="M36 22H46L50 17H67M30 13H40L43 16H50M109 13H116L120 20H130" stroke-width=".95"/>
+   <rect x="57" y="9" width="48" height="18" rx="1" fill="var(--shade)" />
+   <rect x="62" y="12" width="32" height="12" rx="1" fill="url(#rovershade)"/>
+   <path d="M110 25V11h5v14h6V11h6v14h7V11" stroke="var(--pen)" stroke-width="1.8"/>
+   <rect x="-3" y="14" width="16" height="10" fill="var(--bg)"/>
+   <path d="M16 12H29V23H16Z" fill="var(--shade)" />
+ </g>
+ <rect x="38" y="109" width="109" height="52" fill="var(--bg)" rx="4"/>
+ <rect x="46" y="115" width="93" height="40" rx="3" fill="var(--screen)" stroke-width="2"/>
+ <path d="M53 136h15l6-13 11 24 6-12h42" stroke="var(--pen)" stroke-width="2.6" pathLength="1" class="trace"/>
+ <circle cx="64" cy="214" r="4.2" fill="var(--bg)"/><circle cx="86" cy="214" r="4.2" fill="var(--pen)"/><circle cx="108" cy="214" r="4.2" fill="var(--bg)"/>
+ <path d="M40 26 36 13M175 35q50-5 44 46t16 51" stroke-width="2"/>
+ </g>
+ <g transform="translate(206 226)">
+ <path d="M0-77h41v154H0C-57 77-57-77 0-77Z" fill="var(--shade)" stroke-width="2.5"/>
+ <path d="M0-77h41v154H0C-57 77-57-77 0-77Z" fill="url(#rovershade)"/>
+ <path d="M-3.7477 -76.707h9l7 2h21" stroke-width="1.7"/>
+<path d="M-11.1292 -74.3763h9l7 2h21" stroke-width="1.7"/>
+<path d="M-18.1726 -69.7857h9l7 2h21" stroke-width="1.7"/>
+<path d="M-24.6638 -63.0747h9l7 2h21" stroke-width="1.7"/>
+<path d="M-30.4056 -54.4472h9l7 2h21" stroke-width="1.7"/>
+<path d="M-35.2235 -44.1654h9l7 2h21" stroke-width="1.7"/>
+<path d="M-38.9712 -32.5416h9l7 2h21" stroke-width="1.7"/>
+<path d="M-41.5348 -19.9291h9l7 2h21" stroke-width="1.7"/>
+<path d="M-42.8364 -6.711h9l7 2h21" stroke-width="1.7"/>
+<path d="M-42.8364 6.711h9l7 2h21" stroke-width="1.7"/>
+<path d="M-41.5348 19.9291h9l7 2h21" stroke-width="1.7"/>
+<path d="M-38.9712 32.5416h9l7 2h21" stroke-width="1.7"/>
+<path d="M-35.2235 44.1654h9l7 2h21" stroke-width="1.7"/>
+<path d="M-30.4056 54.4472h9l7 2h21" stroke-width="1.7"/>
+<path d="M-24.6638 63.0747h9l7 2h21" stroke-width="1.7"/>
+<path d="M-18.1726 69.7857h9l7 2h21" stroke-width="1.7"/>
+<path d="M-11.1292 74.3763h9l7 2h21" stroke-width="1.7"/>
+<path d="M-3.7477 76.707h9l7 2h21" stroke-width="1.7"/>
+ <ellipse cx="40" rx="43" ry="77" fill="var(--bg)" stroke-width="2.6"/>
+ <ellipse cx="40" rx="39" ry="72" fill="url(#rovershade)"/>
+ <ellipse cx="40" rx="31" ry="59" fill="var(--bg)" stroke-width="2.2"/>
+ <ellipse cx="40" rx="26" ry="52" fill="var(--shade)"/>
+ <g transform="translate(40 0) scale(.5 1)">
+ <g class="spin">
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(0)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(60)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(120)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(180)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(240)"/>
+<path d="M-5-46h10L3-18h-6Z" fill="var(--bg)" transform="rotate(300)"/>
+ <circle r="16" fill="var(--bg)" stroke-width="4"/><circle r="9" stroke-width="3" fill="var(--pen)"/></g></g></g>
+ </g>
+ <g class="ping" stroke="var(--pen)" stroke-width="2.6">
+ <path d="M130 138q-24 32 -3 58" opacity="1"/>
+<path d="M107 126q-33 42 -3 78" opacity="0.78"/>
+<path d="M84 114q-42 52 -3 98" opacity="0.56"/>
+ </g>
+  </g>
+  <g class="notes">
+    <path d="M405 181H508L566 129H676"/>
+    <text x="589" y="117">HC-SR04</text>
+    <circle cx="405" cy="181" r="4"/>
+    <path d="M286 234H235l-50 27H52"/>
+    <circle cx="286" cy="234" r="4"/>
+    <text x="52" y="249">OLED</text>
+  </g>
+  <!-- Closed-loop response, schematic and unscaled. -->
+  <g transform="translate(45 79)">
+    <path d="M0 19h115M5-6v54" stroke-width="1.1" opacity=".55" stroke-dasharray="4 5"/>
+    <path d="M5 40C13 40 18-5 30-5S46 30 56 30S68 14 77 14S87 21 94 21S101 19 113 19" class="draw" pathLength="1" stroke="var(--pen)" stroke-width="2.8"/>
+  </g>
+</svg>

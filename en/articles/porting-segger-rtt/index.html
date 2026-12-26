@@ -1,82 +1,114 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Porting SEGGER RTT · Jace Lee</title><meta name="description" content="Prepare the J-Link driver and source files, configure RTT and check its output."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Porting SEGGER RTT · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/porting-segger-rtt/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/porting-segger-rtt/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/porting-segger-rtt/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/porting-segger-rtt/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
-      <h1>Porting SEGGER RTT</h1>
-      <div class="tags"><a href="/en/articles/?tag=RTT">RTT</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Prepare the J-Link driver and source files, configure RTT and check its output.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">J-Link 驱动下载与安装</a><a href="#sec-2" data-anchor="sec-2">源文件准备</a><a href="#sec-3" data-anchor="sec-3">程序配置</a><a href="#sec-4" data-anchor="sec-4">测试是否成功</a><a href="#sec-5" data-anchor="sec-5">其它配置</a><a href="#sec-6" data-anchor="sec-6">可参考的成功工程样例</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">J-Link 驱动下载与安装<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Porting SEGGER RTT to an MCU · Jace Lee</title>
+  <meta name="description" content="Install the J-Link driver, add the RTT source files and configure the project to print a first message. Check the terminal selection and compare your setup with a working STM32F411CEU6 example.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/porting-segger-rtt/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/porting-segger-rtt/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/porting-segger-rtt/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-149">← Articles</a>
+    <h1>Porting SEGGER RTT to an MCU</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=RTT">#RTT</a><a href="/en/articles/?topic=J-Link">#J-Link</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/porting-segger-rtt/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">J-Link 驱动下载与安装</a><a href="#sec-2" class="level-2">源文件准备</a><a href="#sec-3" class="level-2">程序配置</a><a href="#sec-4" class="level-2">测试是否成功</a><a href="#sec-5" class="level-2">其它配置</a><a href="#sec-6" class="level-2">可参考的成功工程样例</a><a href="#sec-7" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">J-Link 驱动下载与安装</h2>
 <ul>
 <li><a href="https://www.segger.com/downloads/jlink/" target="_blank" rel="noopener noreferrer">官网下载 J-Link 驱动</a> (注:部分较新的安装包在 J-Link 安装目录 SEGGER/ Samples 下没有 RTT 这个文件夹，需要下载较老版本的 J-Link 驱动。)</li>
 <li>以管理员模式安装 下载好的 J-Link 驱动</li>
 </ul>
-</blockquote>
-<h2 id="sec-2">源文件准备<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">源文件准备</h2>
 <ol>
 <li>
 <p>找到源文件</p>
-<blockquote>
 <p>在目录:<code>SEGGER\JLink_V812g\Samples\RTT</code> 下找到压缩包 "SEGGER_RTT_V812g.zip"复制到桌面并解压.</p>
-<p><img data-no-lazy="" width="1181" height="342" src="/media/porting-segger-rtt/rtt_archive.png" alt="RTT 示例压缩包" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-</blockquote>
+<p><img data-no-lazy="" src="/media/articles/porting-segger-rtt/ch149_rtt_archive.png" alt="RTT 示例压缩包" loading="lazy" decoding="async" width="1181" height="342" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>源文件拷贝至工程</p>
-<blockquote>
 <ol>
 <li>
 <p>在工程根目录下建立文件目录:<code>project\Middlewares\RTT</code></p>
 </li>
 <li>
 <p>将以下文件拷贝至:<code>project\Middlewares\RTT</code></p>
-<p><img data-no-lazy="" width="1291" height="915" src="/media/porting-segger-rtt/rtt_source_files.png" alt="RTT 源文件与配置文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/porting-segger-rtt/ch149_rtt_source_files.png" alt="RTT 源文件与配置文件" loading="lazy" decoding="async" width="1291" height="915" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>效果</p>
-<p><img data-no-lazy="" width="1073" height="526" src="/media/porting-segger-rtt/rtt_middleware.png" alt="RTT 中间件文件夹" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/porting-segger-rtt/ch149_rtt_middleware.png" alt="RTT 中间件文件夹" loading="lazy" decoding="async" width="1073" height="526" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>打开工程并添加以下文件族</p>
-<p><img data-no-lazy="" width="628" height="470" src="/media/porting-segger-rtt/keil_rtt_group.png" alt="Keil 工程添加 RTT 文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/porting-segger-rtt/ch149_keil_rtt_group.png" alt="Keil 工程添加 RTT 文件" loading="lazy" decoding="async" width="628" height="470" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>添加头文件支持</p>
-<p><img data-no-lazy="" width="627" height="463" src="/media/porting-segger-rtt/keil_rtt_include.png" alt="Keil 配置 RTT 头文件路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/porting-segger-rtt/ch149_keil_rtt_include.png" alt="Keil 配置 RTT 头文件路径" loading="lazy" decoding="async" width="627" height="463" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-</blockquote>
 </li>
 </ol>
-<h2 id="sec-3">程序配置<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">程序配置</h2>
 <ol>
 <li>
 <p>"main.c“增加头文件"SEGGER_RTT.h"支持</p>
-<blockquote>
 <pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"SEGGER_RTT.h"</span></span>
 </code></pre>
-</blockquote>
 </li>
 <li>
 <p>测试代码</p>
-<blockquote>
 <pre><code class="language-c">SEGGER_RTT_printf(<span class="hljs-number">0</span>,<span class="hljs-string">"Hello,SEGGER RTT!\r\n"</span>);
 </code></pre>
-</blockquote>
 </li>
 </ol>
-<h2 id="sec-4">测试是否成功<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-4">测试是否成功</h2>
 <ol>
 <li>
 <p>使用 <em>J-Link RTT Viewer V8.12g</em> 测试是否成功：</p>
@@ -89,16 +121,14 @@
 </li>
 <li>
 <p>配置选择                                               与                                           效果图</p>
-<p><img data-no-lazy="" width="474" height="526" src="/media/porting-segger-rtt/rtt_viewer_setup.png" alt="RTT Viewer 连接配置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="635" height="525" src="/media/porting-segger-rtt/rtt_viewer_output.png" alt="RTT Viewer 串口输出" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/porting-segger-rtt/ch149_rtt_viewer_setup.png" alt="RTT Viewer 连接配置" loading="lazy" decoding="async" width="474" height="526" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/porting-segger-rtt/ch149_rtt_viewer_output.png" alt="RTT Viewer 串口输出" loading="lazy" decoding="async" width="635" height="525" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-5">其它配置<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">其它配置</h2>
 <ol>
 <li>
 <p>切换 RTT Terminal 的虚拟终端:SEGGER_RTT_SetTerminal()</p>
-<blockquote>
 <ul>
 <li>
 <p>作用:RTT Terminal 可以在同一个 RTT 通道上划分多个虚拟终端，<code>SEGGER_RTT_SetTerminal()</code> 用来指定：接下来的输出显示到哪个 Terminal 中。</p>
@@ -112,11 +142,9 @@
 <p>参数：TerminalId：目标虚拟终端编号</p>
 </li>
 </ul>
-</blockquote>
 </li>
 <li>
 <p>给不同编号的终端输出内容配置显示颜色以便于区分:SEGGER_RTT_printf()</p>
-<blockquote>
 <ul>
 <li>
 <p><strong>作用</strong>：通过 RTT 输出格式化字符串，类似 <code>printf()</code>。</p>
@@ -134,11 +162,9 @@ RTT_CTRL_TEXT_BLUE：后续文本显示为蓝色
 </code></pre>
 </li>
 </ul>
-</blockquote>
 </li>
 <li>
 <p>SEGGER RTT 重定向</p>
-<blockquote>
 <ul>
 <li>
 <p><strong>作用</strong>：将标准 <code>printf()</code> 的输出重定向到 SEGGER RTT，之后可以直接使用 <code>printf()</code> 输出调试信息。</p>
@@ -154,11 +180,9 @@ RTT_CTRL_TEXT_BLUE：后续文本显示为蓝色
 </code></pre>
 </li>
 </ul>
-</blockquote>
 </li>
 <li>
 <p>配置 SEGGER_RTT_printf() 支持输出 浮点型数据</p>
-<blockquote>
 <ul>
 <li><code>SEGGER_RTT_printf()</code> 默认没有处理 <code>%f / %F</code>，可在其底层 <code>SEGGER_RTT_vprintf()</code> 中增加浮点数格式化支持。
 <ol>
@@ -189,20 +213,18 @@ RTT_CTRL_TEXT_BLUE：后续文本显示为蓝色
 <ul>
 <li>
 <p>代码插入位置及效果:</p>
-<p><img data-no-lazy="" width="1680" height="1607" src="/media/porting-segger-rtt/rtt_print_test.png" alt="RTT 输出测试代码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/porting-segger-rtt/ch149_rtt_print_test.png" alt="RTT 输出测试代码" loading="lazy" decoding="async" width="1680" height="1607" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ul>
-</blockquote>
 </li>
 </ol>
-<h2 id="sec-6">可参考的成功工程样例<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-6">可参考的成功工程样例</h2>
 <ul>
 <li>在 STM32F411CEU6 上配置并使用 SEGGER RTT :</li>
 <li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/013_SEGGER_RTT_Demo" target="_blank" rel="noopener noreferrer">工程源码</a></li>
 </ul>
-</blockquote>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-7">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -217,8 +239,21 @@ RTT_CTRL_TEXT_BLUE：后续文本显示为蓝色
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/013_SEGGER_RTT_Demo/Core/Src/main.c#L115" title="SEGGER_RTT_printf" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/013_SEGGER_RTT_Demo/Core/Src/usart.c#L115" title="SEGGER_RTT_PutChar" target="_blank" rel="noopener noreferrer">usart.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/segger-rtt/">SEGGER RTT logging</a></h3><p class="minor">Check character and formatted output.</p></div><div class="targets link"><a href="/en/labs/segger-rtt/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/013_SEGGER_RTT_Demo" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/segger-rtt-works/" class="link">How SEGGER RTT works <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/easylogger-architecture-features/" class="link">EasyLogger architecture and features <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">J-Link 驱动下载与安装</a><a href="#sec-2" data-anchor="sec-2">源文件准备</a><a href="#sec-3" data-anchor="sec-3">程序配置</a><a href="#sec-4" data-anchor="sec-4">测试是否成功</a><a href="#sec-5" data-anchor="sec-5">其它配置</a><a href="#sec-6" data-anchor="sec-6">可参考的成功工程样例</a><b>Labs</b><a href="/en/labs/segger-rtt/">SEGGER RTT logging</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-149">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

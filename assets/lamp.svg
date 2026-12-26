@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" aria-labelledby="lamp-title lamp-desc" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <title id="lamp-title">智能健康监测台灯</title>
+  <desc id="lamp-desc">关节式 LED 台灯，底座装有超声波测距模块、OLED 屏和四枚按键。PWM 占空比从 30% 增至 60% 和 90%，灯光同步变亮。</desc>
+  <style>
+    svg{color:#242b49;--bg:#fafbff;--pen:#6355da;--shade:#dddef8;--screen:#ecedff}
+    .paper{fill:var(--bg)}
+    .edge{fill:var(--shade)}
+    .ink{stroke:var(--pen)}
+    .hatch{fill:url(#hatch)}
+    .delay,.light,.low,.mid,.high{animation:1.65s steps(1,end) both}
+    .low,.mid{opacity:0}
+    .low{animation-name:low}
+    .mid{animation-name:mid}
+    .high{animation-name:high}
+    .light{animation-name:light;opacity:.9}
+    .delay{animation-name:delay}
+    @keyframes low{0%{opacity:1}33%,100%{opacity:0}}
+    @keyframes mid{0%,66%,100%{opacity:0}33%{opacity:1}}
+    @keyframes high{0%{opacity:0}66%,100%{opacity:1}}
+    @keyframes light{0%{opacity:.3}33%{opacity:.6}66%,100%{opacity:.9}}
+    @keyframes delay{0%{opacity:0}33%,100%{opacity:1}}
+    @media(prefers-reduced-motion:reduce){svg *{animation:none!important}}
+  </style>
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M-1 1 1-1M0 5 5 0M4 6 6 4" stroke="#242b49" stroke-width=".85" opacity=".58"/>
+    </pattern>
+    <pattern id="mesh" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle r="1" stroke="none" fill="#242b49" opacity=".74"/>
+    </pattern>
+    <linearGradient id="beam" x2="0" y2="1">
+      <stop stop-color="#9d9afb" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#c3c8ff" stop-opacity=".08"/>
+    </linearGradient>
+    <radialGradient id="pool">
+      <stop stop-color="#c6c4ff" stop-opacity=".66"/>
+      <stop offset=".73" stop-color="#bebcff" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#dadfff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="joint">
+      <circle cx="8" cy="-4" r="20" class="edge" stroke-width="2.4"/>
+      <circle r="20" class="paper" stroke-width="2.6"/>
+      <circle r="15" class="hatch" stroke-width="1.1"/>
+      <path d="M-5-8h10l5 8-5 8H-5l-5-8Z" class="paper"/>
+      <path d="M-3 3 3-3" stroke-width="2.4"/>
+    </g>
+    <g id="sensor">
+      <circle cx="7" cy="-4" r="21" class="edge"/>
+      <circle r="21" class="paper" stroke-width="2.3"/>
+      <circle r="17" fill="url(#mesh)"/>
+      <circle r="7" class="edge" stroke-width="1.1"/>
+      <circle r="3" class="paper" stroke-width="1.1"/>
+    </g>
+    <g id="button">
+      <path d="M-10 0v4a10 4 0 0 0 20 0V0" class="edge"/>
+      <ellipse rx="10" ry="4" class="paper"/>
+    </g>
+    <g id="led" stroke-width="1">
+      <rect x="-8" y="-4.4" width="16" height="8.8" rx="3" class="paper"/>
+      <rect x="-5.5" y="-2.6" width="11" height="5.2" rx="2" stroke="none" fill="var(--pen)" class="light"/>
+    </g>
+  </defs>
+
+  <!-- Drafting guides and light footprint -->
+  <g stroke-width="1" opacity=".35" stroke-dasharray="5 7">
+    <path d="M24 97 398 37M197 48v324M466 105v180M19 312l496 49M320 391l201-82"/>
+    <path d="M378 80a164 164 0 0 1 121 107" class="ink"/>
+  </g>
+  <g class="light">
+    <path d="M81 107 326 67l38 259c-25 31-273 44-343-3Z" stroke="none" fill="url(#beam)"/>
+    <ellipse cx="191" cy="323" rx="181" ry="42" fill="url(#pool)" stroke="none"/>
+    <g class="ink" stroke-width="1.25" opacity=".45">
+      <path d="M86 117 36 300M129 111l-10 43M200 102v40M272 88l11 63M316 77l19 111"/>
+      <path d="M40 313c14-15 108-24 179-21m-183 31c8 12 91 26 190 20"/>
+    </g>
+  </g>
+  <ellipse cx="368" cy="366" rx="152" ry="32" class="hatch" opacity=".29" stroke="none"/>
+
+  <!-- Two parallel links, torsion cable and tension spring -->
+  <g stroke-width="2.2">
+    <path d="M374 307 466 170 354 53" stroke-width="8"/>
+    <path d="M374 307 466 170 354 53" stroke="var(--bg)" stroke-width="4"/>
+    <path d="M352 54Q501 134 490 187c-5 28-60 82-92 123" stroke-width="2.1"/>
+    <g transform="translate(343 62) rotate(43)">
+      <rect x="0" y="-15" width="169" height="11" rx="4" class="paper"/>
+      <rect x="0" y="4" width="169" height="11" rx="4" class="edge"/>
+      <path d="M18-12h135M21 9h128" stroke-width="1.1"/>
+      <path d="M48-3v6M126-3v6"/>
+    </g>
+    <g transform="translate(466 177) rotate(125)">
+      <rect x="0" y="-18" width="167" height="12" rx="4" class="paper"/>
+      <rect x="0" y="8" width="167" height="12" rx="4" class="edge"/>
+      <path d="M15-14h127M20 15h120" stroke-width="1.1"/>
+      <path d="M15 0h126" stroke-width="1.4"/>
+      <rect x="46" y="-6" width="66" height="13" rx="5" class="paper" stroke-width="1.5"/>
+      <path d="M46 2l5-8m-4 11 7-11m-3 13 8-13m-3 13 8-13m-3 13 8-13m-3 13 8-13m-3 13 8-13m-3 13 8-13m-3 13 8-13m-3 13 8-13m-3 13 8-13m-3 13 8-13m-3 13 8-12m-2 11 5-8" stroke-width="1"/>
+    </g>
+    <use href="#joint" x="466" y="177"/>
+  </g>
+
+  <!-- Slim LED head, grooves on the extrusion and a recessed diffuser -->
+  <g transform="matrix(1 -.16 0 1 56 95)">
+    <path d="M0-13Q0-18 7-18H254Q262-18 267-15l23 15q6 4 6 11v4q0 6-7 6H36Q29 21 23 17L4 5Q0 2 0-3Z" class="paper" stroke-width="2.7"/>
+    <path d="M1-4H260l34 19M260-4v-12M7-13h245M7-9h245" stroke-width="1.4"/>
+    <path d="M4 4H259l28 17H34Z" class="edge"/>
+    <path d="M19 6H252l19 12H38Z" class="paper" stroke-width="1.45"/>
+    <path d="M260-4l34 19v-5l-5-10-28-16Z" class="hatch" stroke-width="1"/>
+    <g transform="matrix(1 0 .6 1 38 12)">
+      <use href="#led"/><use href="#led" x="24"/><use href="#led" x="48"/>
+      <use href="#led" x="72"/><use href="#led" x="96"/><use href="#led" x="120"/>
+      <use href="#led" x="144"/><use href="#led" x="168"/><use href="#led" x="192"/>
+      <use href="#led" x="216"/>
+    </g>
+  </g>
+  <use href="#joint" x="343" y="62"/>
+
+  <!-- Base, control panel and four keys -->
+  <path d="M205 321v33c0 51 284 51 284 0v-33Z" class="edge" stroke-width="2.7"/>
+  <path d="M205 321v33c0 51 284 51 284 0v-33Z" class="hatch" stroke-width="1.1"/>
+  <path d="M206 334c0 50 282 50 282 0M206 348c0 50 282 50 282 0" stroke-width="1.3"/>
+  <ellipse cx="347" cy="321" rx="142" ry="37" class="paper" stroke-width="2.7"/>
+  <ellipse cx="347" cy="321" rx="134" ry="32" stroke-width="1.1"/>
+  <path d="M347 308v-24l23-20h24l14 9v35q-29 10-61 0Z" class="edge" stroke-width="2.2"/>
+  <use href="#joint" x="375" y="286"/>
+  <g transform="matrix(1 .085 0 1 268 242)">
+    <path d="M28 52v18h53V52Z" class="edge"/>
+    <path d="M0 0l12-7h103v57l-12 8Z" class="edge"/>
+    <path d="M103 0l12-7v57l-12 8Z" class="hatch"/>
+    <rect width="103" height="58" rx="3" class="paper" stroke-width="2.4"/>
+    <g fill="currentColor" stroke="none">
+      <circle cx="6" cy="6" r="1.9"/><circle cx="97" cy="6" r="1.9"/>
+      <circle cx="6" cy="52" r="1.9"/><circle cx="97" cy="52" r="1.9"/>
+    </g>
+    <use href="#sensor" x="25" y="31"/><use href="#sensor" x="74" y="31"/>
+    <rect x="46" y="6" width="10" height="4" rx="1" fill="var(--pen)" stroke="none"/>
+  </g>
+  <use href="#button" x="381" y="332"/><use href="#button" x="407" y="329"/>
+  <use href="#button" x="432" y="325"/><use href="#button" x="455" y="320"/>
+  <g transform="matrix(1 .083 0 1 248 313)">
+    <path d="M0 0l9-5h105V47l-9 5Z" class="edge"/>
+    <rect width="105" height="52" rx="4" class="paper" stroke-width="2.4"/>
+    <rect x="7" y="7" width="91" height="38" rx="2" stroke-width="1.4" fill="var(--screen)"/>
+    <g class="ink">
+      <circle cx="24" cy="25" r="6"/>
+      <path d="M24 13v3m0 18v3M12 25h3m18 0h3M16 17l2 2m12 12 2 2m-16 0 2-2m12-12 2-2"/>
+      <path d="M45 35h43"/>
+    </g>
+    <g fill="var(--pen)" stroke="none">
+      <rect x="46" y="27" width="10" height="8" rx="1"/>
+      <rect x="61" y="21" width="10" height="14" rx="1" class="delay"/>
+      <rect x="76" y="15" width="10" height="20" rx="1" class="high"/>
+    </g>
+  </g>
+  <g class="ink" stroke-width="2.2">
+    <path d="M252 263q-10 14-1 28"/>
+    <path d="M242 256q-17 21-1 42" opacity=".68"/>
+    <path d="M230 249q-22 27-2 56" opacity=".44"/>
+  </g>
+
+  <!-- Three discrete TIM3 duty cycles -->
+  <g transform="translate(73 187)">
+    <g stroke-width="1" opacity=".44" stroke-dasharray="3 5">
+      <path d="M0-8v55M40-8v55M80-8v55M120-8v55M160-8v55M-6 0h174M-6 37h174"/>
+    </g>
+    <g stroke="var(--pen)" stroke-width="2.8">
+      <path class="low" d="M-5 37H0V0h12v37h28V0h12v37h28V0h12v37h28V0h12v37h28"/>
+      <path class="mid" d="M-5 37H0V0h24v37h16V0h24v37h16V0h24v37h16V0h24v37h16"/>
+      <path class="high" d="M-5 37H0V0h36v37h4V0h36v37h4V0h36v37h4V0h36v37h4"/>
+    </g>
+    <g font-family="Consolas,monospace" font-size="16" letter-spacing="1" stroke="none" fill="currentColor">
+      <text y="-16">TIM3 PWM</text>
+      <text x="124" y="-16" class="low">30%</text>
+      <text x="124" y="-16" class="mid">60%</text>
+      <text x="124" y="-16" class="high">90%</text>
+    </g>
+  </g>
+</svg>

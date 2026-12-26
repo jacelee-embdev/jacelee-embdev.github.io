@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JSON with cJSON · Jace Lee</title><meta name="description" content="Map JSON syntax and data structures to a C library for embedded systems."><meta name="referrer" content="no-referrer"><meta property="og:title" content="JSON with cJSON · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/json-cjson/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/json-cjson/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/json-cjson/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/json-cjson/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
-      <h1>JSON with cJSON</h1>
-      <div class="tags"><a href="/en/articles/?tag=JSON">JSON</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">5 min read</span></div>
-      
-      <div class="note fallback"><p>Map JSON syntax and data structures to a C library for embedded systems.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">JSON 基础认识</a><a href="#sec-2" data-anchor="sec-2">JSON 数据结构</a><a href="#sec-3" data-anchor="sec-3">JSON 语法规范</a><a href="#sec-4" data-anchor="sec-4">JSON 工作原理</a><a href="#sec-5" data-anchor="sec-5">JSON 软件库与 cJSON</a><a href="#sec-6" data-anchor="sec-6">JSON 在嵌入式开发中的应用</a><a href="#sec-7" data-anchor="sec-7">JSON 与二进制数据格式</a><a href="#sec-8" data-anchor="sec-8">实验：JSON</a><a href="#sec-8-1" class="subheading" data-anchor="sec-8-1">实验目的</a><a href="#sec-8-2" class="subheading" data-anchor="sec-8-2">参考结果</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">JSON 基础认识<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Parsing and building JSON objects · Jace Lee</title>
+  <meta name="description" content="How can you tell whether a JSON field contains a number or a string? Review objects, arrays and syntax, then parse the input, check field types, build a new object and send it over the serial port.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/json-cjson/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/json-cjson/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/json-cjson/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-035">← Articles</a>
+    <h1>Parsing and building JSON objects</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=JSON">#JSON</a><a href="/en/articles/?topic=%E6%95%B0%E6%8D%AE%E8%A7%A3%E6%9E%90">#Data parsing</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/json-cjson/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">JSON 基础认识</a><a href="#sec-2" class="level-2">JSON 数据结构</a><a href="#sec-3" class="level-2">JSON 语法规范</a><a href="#sec-4" class="level-2">JSON 工作原理</a><a href="#sec-5" class="level-2">JSON 软件库与 cJSON</a><a href="#sec-6" class="level-2">JSON 在嵌入式开发中的应用</a><a href="#sec-7" class="level-2">JSON 与二进制数据格式</a><a href="#sec-8" class="level-2">实验：JSON</a><a href="#sec-8-1" class="level-3">实验目的</a><a href="#sec-8-2" class="level-3">参考结果</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">JSON 基础认识</h2>
 <ol>
 <li>
 <p><strong>产生背景</strong></p>
@@ -37,7 +80,7 @@
 <li>
 <p><strong>JSON 的技术定位</strong></p>
 <p>JSON 不是编程语言，也不是通信协议，而是一种数据表示格式。</p>
-<p><img data-no-lazy="" width="742" height="313" src="/media/json-cjson/json_protocol_position.png" alt="JSON 在应用数据与通信协议之间的位置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/json-cjson/ch035_json_protocol_position.png" alt="JSON 在应用数据与通信协议之间的位置" loading="lazy" decoding="async" width="742" height="313" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>主要特点</strong></p>
@@ -73,11 +116,11 @@
 </table>
 </li>
 </ol>
-<h2 id="sec-2">JSON 数据结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">JSON 数据结构</h2>
 <ol>
 <li>
 <p><strong>六种基本数据类型</strong></p>
-<p><img data-no-lazy="" width="755" height="243" src="/media/json-cjson/json_type_tree.png" alt="JSON 复合类型与基本类型" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/json-cjson/ch035_json_type_tree.png" alt="JSON 复合类型与基本类型" loading="lazy" decoding="async" width="755" height="243" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -124,7 +167,7 @@
 <li>
 <p><strong>Object（对象）</strong></p>
 <p>对象使用大括号表示，内部由多个键值对（Key-Value Pair）组成。</p>
-<p><img data-no-lazy="" width="731" height="166" src="/media/json-cjson/json_key_value.png" alt="JSON 键名、冒号和值的组成" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/json-cjson/ch035_json_key_value.png" alt="JSON 键名、冒号和值的组成" loading="lazy" decoding="async" width="731" height="166" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>对象类似于 C 语言中的结构体，通过字段名称访问对应的数据，但不需要预先声明字段类型，也没有固定的内存布局。</p>
 </li>
 <li>
@@ -145,10 +188,10 @@
     <span class="hljs-attr">"led"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">]</span>
 <span class="hljs-punctuation">}</span>
 </code></pre>
-<p><img data-no-lazy="" width="745" height="348" src="/media/json-cjson/nested_data_tree.png" alt="JSON 嵌套对象与数组的树形结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/json-cjson/ch035_nested_data_tree.png" alt="JSON 嵌套对象与数组的树形结构" loading="lazy" decoding="async" width="745" height="348" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-3">JSON 语法规范<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">JSON 语法规范</h2>
 <ol>
 <li>
 <p><strong>基本语法符号</strong></p>
@@ -276,17 +319,17 @@
 </li>
 </ol>
 <p>JSON 标准规范：<a href="https://www.rfc-editor.org/rfc/rfc8259.html?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">RFC 8259</a>。</p>
-<h2 id="sec-4">JSON 工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">JSON 工作原理</h2>
 <ol>
 <li>
 <p><strong>序列化与反序列化</strong></p>
 <p>序列化（Serialization）：将程序内存中的数据结构转换为 JSON 文本。</p>
 <p>反序列化（Deserialization）：将 JSON 文本转换为程序内存中可以访问和操作的数据结构。</p>
-<p><img data-no-lazy="" width="741" height="293" src="/media/json-cjson/serialization_mapping.png" alt="内存数据与 JSON 文本之间的双向转换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/json-cjson/ch035_serialization_mapping.png" alt="内存数据与 JSON 文本之间的双向转换" loading="lazy" decoding="async" width="741" height="293" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>数据处理流程</strong></p>
-<p><img data-no-lazy="" width="788" height="549" src="/media/json-cjson/parse_serialize_flow.png" alt="接收端解析与发送端序列化流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/json-cjson/ch035_parse_serialize_flow.png" alt="接收端解析与发送端序列化流程" loading="lazy" decoding="async" width="788" height="549" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>两种解析方式</strong></p>
@@ -326,10 +369,10 @@
 </tr>
 </tbody>
 </table>
-<p><img data-no-lazy="" width="730" height="259" src="/media/json-cjson/dom_stream_parsing.png" alt="树形解析与流式解析对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/json-cjson/ch035_dom_stream_parsing.png" alt="树形解析与流式解析对照" loading="lazy" decoding="async" width="730" height="259" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-5">JSON 软件库与 cJSON<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">JSON 软件库与 cJSON</h2>
 <ol>
 <li>
 <p><strong>常见 JSON 软件库</strong></p>
@@ -373,7 +416,7 @@
 <p><strong>cJSON 的技术定位</strong></p>
 <p>cJSON 是一个使用 C 语言编写的轻量级开源 JSON 处理库，其核心文件为 <code>cJSON.c</code> 和 <code>cJSON.h</code>。</p>
 <p>cJSON 不直接操作硬件外设，通常不需要编写专门的硬件转接层，可以直接加入 STM32 工程并调用其原生 API。</p>
-<p><img data-no-lazy="" width="750" height="310" src="/media/json-cjson/cjson_stack.png" alt="cJSON 在嵌入式通信软件中的位置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/json-cjson/ch035_cjson_stack.png" alt="cJSON 在嵌入式通信软件中的位置" loading="lazy" decoding="async" width="750" height="310" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>常用 API</strong></p>
@@ -427,7 +470,7 @@
 <p>开源项目地址：<a href="https://github.com/DaveGamble/cJSON?utm_source=chatgpt.com" target="_blank" rel="noopener noreferrer">https://github.com/DaveGamble/cJSON</a></p>
 </li>
 </ol>
-<h2 id="sec-6">JSON 在嵌入式开发中的应用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-6">JSON 在嵌入式开发中的应用</h2>
 <ol>
 <li>
 <p><strong>常见应用场景</strong></p>
@@ -464,10 +507,10 @@
 </li>
 <li>
 <p><strong>STM32 与上位机通信</strong></p>
-<p><img data-no-lazy="" width="745" height="367" src="/media/json-cjson/host_device_messages.png" alt="上位机下发命令与单片机上报状态的数据示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/json-cjson/ch035_host_device_messages.png" alt="上位机下发命令与单片机上报状态的数据示例" loading="lazy" decoding="async" width="745" height="367" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-7">JSON 与二进制数据格式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-7">JSON 与二进制数据格式</h2>
 <p>JSON 并不适合所有数据传输场景。对于带宽、存储空间、实时性要求较高的应用，通常采用紧凑的二进制数据格式。</p>
 <table>
 <thead>
@@ -511,14 +554,28 @@
 </tbody>
 </table>
 <p>例如，在 OTA 固件升级中，可以采用 JSON 传输固件版本、文件大小、CRC 校验值等元数据，而固件本身则使用二进制格式传输。</p>
-<h2 id="sec-8">实验：JSON<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/json-uart/">JSON over USART1</a></h3><p class="minor">Inspect serialized data in the serial output.</p></div><div class="targets link"><a href="/en/labs/json-uart/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/021_JSON_Parse_Serialize_USART1_Output" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-8-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-8">实验：JSON</h2>
+<h3 id="sec-8-1">实验目的</h3>
 <p>在 STM32H757 的 CM7 上解析内置 JSON，检查字符串、数字和布尔值三种字段类型。将解析结果写入新对象，序列化为紧凑的 JSON 文本，再通过 USART1 输出，验证字段值和类型在转换前后保持一致。</p>
-<h3 id="sec-8-2">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-8-2">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/021_JSON_Parse_Serialize_USART1_Output" target="_blank" rel="noopener noreferrer">021_JSON_Parse_Serialize_USART1_Output</a></p>
 <p>CM7 解析内置 JSON 样例，校验字段类型，构造并序列化新对象，再通过 USART1 输出结果。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ring-buffer-operations/" class="link">Ring buffer operations <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/cyclic-redundancy-checks/" class="link">Cyclic redundancy checks <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">JSON 基础认识</a><a href="#sec-2" data-anchor="sec-2">JSON 数据结构</a><a href="#sec-3" data-anchor="sec-3">JSON 语法规范</a><a href="#sec-4" data-anchor="sec-4">JSON 工作原理</a><a href="#sec-5" data-anchor="sec-5">JSON 软件库与 cJSON</a><a href="#sec-6" data-anchor="sec-6">JSON 在嵌入式开发中的应用</a><a href="#sec-7" data-anchor="sec-7">JSON 与二进制数据格式</a><a href="#sec-8" data-anchor="sec-8">实验：JSON</a><a href="#sec-8-1" class="subheading" data-anchor="sec-8-1">实验目的</a><a href="#sec-8-2" class="subheading" data-anchor="sec-8-2">参考结果</a><b>Labs</b><a href="/en/labs/json-uart/">JSON over USART1</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-035">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

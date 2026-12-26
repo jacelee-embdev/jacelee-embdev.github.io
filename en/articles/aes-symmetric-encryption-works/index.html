@@ -1,27 +1,70 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>How AES symmetric encryption works · Jace Lee</title><meta name="description" content="A conceptual overview of the AES-128 key schedule and encryption rounds."><meta name="referrer" content="no-referrer"><meta property="og:title" content="How AES symmetric encryption works · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/aes-symmetric-encryption-works/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/aes-symmetric-encryption-works/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/aes-symmetric-encryption-works/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/aes-symmetric-encryption-works/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
-      <h1>How AES symmetric encryption works</h1>
-      <div class="tags"><a href="/en/articles/?tag=AES">AES</a><span class="minor">6 min read</span></div>
-      
-      <div class="note fallback"><p>A conceptual overview of the AES-128 key schedule and encryption rounds.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">AES 算法总览</a><a href="#sec-2" data-anchor="sec-2">AES-128 基本组成</a><a href="#sec-3" data-anchor="sec-3">AES-128 密钥扩展</a><a href="#sec-4" data-anchor="sec-4">AES-128 加密流程</a><a href="#sec-5" data-anchor="sec-5">四个具体操作</a><a href="#sec-6" data-anchor="sec-6">SubBytes</a><a href="#sec-7" data-anchor="sec-7">ShiftRows</a><a href="#sec-8" data-anchor="sec-8">MixColumns</a><a href="#sec-9" data-anchor="sec-9">AddRoundKey</a><a href="#sec-10" data-anchor="sec-10">AES-128 解密流程</a></details>
-      <div class="reading" lang="zh-CN"><p><a href="https://www.mklab.cn/utils/aes" target="_blank" rel="noopener noreferrer">AES 在线加密解密</a> · <a href="https://hhdsoftware.com/free-hex-editor" target="_blank" rel="noopener noreferrer">BIN 免费编辑软件</a> · <a href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener noreferrer">代码逆向破解</a></p>
-<p><img data-no-lazy="" width="4492" height="3176" src="/media/aes-symmetric-encryption-works/aes_workflow.png.webp" data-original="/media/aes-symmetric-encryption-works/aes_workflow.png" alt="AES 加解密流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>How AES symmetric encryption works · Jace Lee</title>
+  <meta name="description" content="Follow a plaintext block through AES-128. Compare the state matrix, round keys and order of operations to see how the encryption and decryption steps correspond.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/aes-symmetric-encryption-works/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/aes-symmetric-encryption-works/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/aes-symmetric-encryption-works/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-227">← Articles</a>
+    <h1>How AES symmetric encryption works</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=AES">#AES</a><a href="/en/articles/?topic=%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8">#Data security</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/aes-symmetric-encryption-works/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">AES 算法总览</a><a href="#sec-2" class="level-2">AES-128 基本组成</a><a href="#sec-3" class="level-2">AES-128 密钥扩展</a><a href="#sec-4" class="level-2">AES-128 加密流程</a><a href="#sec-5" class="level-2">四个具体操作</a><a href="#sec-6" class="level-2">SubBytes</a><a href="#sec-7" class="level-2">ShiftRows</a><a href="#sec-8" class="level-2">MixColumns</a><a href="#sec-9" class="level-2">AddRoundKey</a><a href="#sec-10" class="level-2">AES-128 解密流程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><p><a href="https://www.mklab.cn/utils/aes" target="_blank" rel="noopener noreferrer">AES 在线加密解密</a> · <a href="https://hhdsoftware.com/free-hex-editor" target="_blank" rel="noopener noreferrer">BIN 免费编辑软件</a> · <a href="https://github.com/NationalSecurityAgency/ghidra" target="_blank" rel="noopener noreferrer">代码逆向破解</a></p>
+<p><img data-no-lazy="" src="/media/articles/aes-symmetric-encryption-works/ch227_aes_workflow.png.webp" data-original="/media/articles/aes-symmetric-encryption-works/ch227_aes_workflow.png" alt="AES 加解密流程" loading="lazy" decoding="async" width="4492" height="3176" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
-<li>源文件:<a href="/media/aes-symmetric-encryption-works/aes_workflow.drawio" download="">AES 加解密流程（draw.io 源文件）</a></li>
+<li>源文件:<a href="/media/articles/aes-symmetric-encryption-works/ch227_aes_workflow.drawio" download="">AES 加解密流程（draw.io 源文件）</a></li>
 </ul>
 <p>以 AES-128 的单分组加密为主。字节值与字值均用十六进制表示；下标、轮数和位数用十进制表示；<code>⊕</code> 表示按位异或。</p>
-<h2 id="sec-1">AES 算法总览<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-1">AES 算法总览</h2>
 <p>AES（Advanced Encryption Standard，高级加密标准）是基于 Rijndael 的对称分组密码。AES 的数据分组长度固定为 128 bit（16 字节），AES-128、AES-192、AES-256 中的数字表示密钥长度，不表示分组长度。</p>
 <table>
 <thead>
@@ -54,7 +97,7 @@
 </tbody>
 </table>
 <p>AES 本体一次处理一个 16 字节分组。本笔记后续只讨论 AES-128 的单分组加密。</p>
-<h2 id="sec-2">AES-128 基本组成<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">AES-128 基本组成</h2>
 <p>AES-128 的一个数据分组和一个轮密钥都为 16 字节。数据在算法内部表示为 <code>4×4</code> 字节矩阵 State，并按列填入、按列输出：</p>
 <pre><code class="language-text">输入字节：a0, a1, …, a15
 
@@ -72,7 +115,7 @@ State = a1  a5  a9   a13       s[r,c] = a[4c+r]
 03 01 01 02
 </code></pre>
 <p>Rcon 用于密钥扩展，其中 <code>RC₁～RC₁₀</code> 为 <code>01 02 04 08 10 20 40 80 1b 36</code>。</p>
-<h2 id="sec-3">AES-128 密钥扩展<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">AES-128 密钥扩展</h2>
 <p>密钥扩展只处理密钥本身，待加密数据不参与。原始密钥先按列组成 <code>w[0]～w[3]</code>，每个 word 为 4 字节，再依次扩展到 <code>w[43]</code>，共 44 个 word。每连续 4 个 word 组成一个轮密钥：</p>
 <pre><code class="language-text">Kᵣ = [w[4r], w[4r+1], w[4r+2], w[4r+3]]，r = 0～10
 </code></pre>
@@ -90,7 +133,7 @@ SubWord        → 8a 84 eb 01
 ⊕ w[0]         → a0 fa fe 17 = w[4]
 </code></pre>
 <p>随后依次计算 <code>w[5]=w[1]⊕w[4]</code>、<code>w[6]=w[2]⊕w[5]</code>、<code>w[7]=w[3]⊕w[6]</code>，即可得到第一轮密钥 <code>K₁</code>；后续按相同规则继续扩展。</p>
-<h2 id="sec-4">AES-128 加密流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">AES-128 加密流程</h2>
 <p>密钥扩展完成后，开始处理 16 字节数据分组。AES-128 共 10 轮，但在正式 10 轮之前还会先执行一次初始 AddRoundKey。</p>
 <table>
 <thead>
@@ -126,7 +169,7 @@ SubWord        → 8a 84 eb 01
 → 密文
 </code></pre>
 <p>初始 AddRoundKey 不计入 10 个正式轮次；最后一轮省略 MixColumns。</p>
-<h2 id="sec-5">四个具体操作<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">四个具体操作</h2>
 <table>
 <thead>
 <tr>
@@ -158,11 +201,11 @@ SubWord        → 8a 84 eb 01
 </tr>
 </tbody>
 </table>
-<h2 id="sec-6">SubBytes<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-6">SubBytes</h2>
 <p>S 盒是一张固定的 256 字节映射表，高 4 位确定行索引，低 4 位确定列索引。例如 <code>SBox(19)=d4</code>、<code>SBox(3d)=27</code>。这种映射不是简单的线性关系，因此 SubBytes 为 AES 提供非线性。</p>
-<h2 id="sec-7">ShiftRows<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-7">ShiftRows</h2>
 <p>若某一行为 <code>A B C D</code>，循环左移一格后变为 <code>B C D A</code>。移出左端的字节会回到右端，不会出现空位。四行分别左移 0、1、2、3 个字节，使原本位于同一列的字节重新分散到不同列。</p>
-<h2 id="sec-8">MixColumns<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-8">MixColumns</h2>
 <p>每一列看作一个 <code>4×1</code> 向量，并与固定矩阵相乘：</p>
 <pre><code class="language-text">     02 03 01 01
 M =  01 02 03 01
@@ -182,12 +225,12 @@ M =  01 02 03 01
 s′[0,0] = b3 ⊕ da ⊕ 5d ⊕ 30 = 04
 </code></pre>
 <p>整列结果为 <code>[04, 66, 81, e5]ᵀ</code>。</p>
-<h2 id="sec-9">AddRoundKey<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-9">AddRoundKey</h2>
 <p>AddRoundKey 将当前 State 与当前轮密钥逐字节异或：</p>
 <pre><code class="language-text">State ← State ⊕ Kᵣ
 </code></pre>
 <p>XOR 的规则为 <code>0⊕0=0</code>、<code>0⊕1=1</code>、<code>1⊕0=1</code>、<code>1⊕1=0</code>，即相同为 0，不同为 1。这里的 Add 不是普通整数加法，而是把轮密钥通过 XOR 混入当前 State。</p>
-<h2 id="sec-10">AES-128 解密流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-10">AES-128 解密流程</h2>
 <p>AES-128 解密使用与加密相同的一套轮密钥，但按 <code>K₁₀ → K₉ → … → K₀</code> 的顺序逆向使用，并将加密中的变换替换为对应的逆变换。</p>
 <pre><code class="language-text">密文
 → AddRoundKey(K₁₀)
@@ -198,5 +241,19 @@ s′[0,0] = b3 ⊕ da ⊕ 5d ⊕ 30 = 04
 <p>其中，<code>InvSubBytes</code> 使用逆 S 盒，<code>InvShiftRows</code> 将各行按相反方向循环移位，<code>InvMixColumns</code> 使用对应的逆列混合变换。<code>AddRoundKey</code> 不需要单独的逆操作，因为 XOR 本身具有可逆性：<code>(A ⊕ K) ⊕ K = A</code>。</p>
 <p>因此可以概括为：<strong>AES 解密使用同一套轮密钥倒序执行，并通过各加密操作的逆变换恢复原始明文。</strong></p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/cryptography-embedded-systems/" class="link">Cryptography in embedded systems <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/designing-aes-module-header/" class="link">Designing the AES module header <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">AES 算法总览</a><a href="#sec-2" data-anchor="sec-2">AES-128 基本组成</a><a href="#sec-3" data-anchor="sec-3">AES-128 密钥扩展</a><a href="#sec-4" data-anchor="sec-4">AES-128 加密流程</a><a href="#sec-5" data-anchor="sec-5">四个具体操作</a><a href="#sec-6" data-anchor="sec-6">SubBytes</a><a href="#sec-7" data-anchor="sec-7">ShiftRows</a><a href="#sec-8" data-anchor="sec-8">MixColumns</a><a href="#sec-9" data-anchor="sec-9">AddRoundKey</a><a href="#sec-10" data-anchor="sec-10">AES-128 解密流程</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-227">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

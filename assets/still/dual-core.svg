@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 230" role="img"
+     aria-labelledby="dual-title dual-desc" fill="none" stroke="currentColor"
+     stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+  <title id="dual-title">STM32H757 双核并行工作的一个例子</title>
+  <desc id="dual-desc">Cortex-M7 更新液晶屏上的图表，同时 Cortex-M4 输出 PWM 信号控制电机。图为任务分工示意，不表示真实封装或引脚接线。</desc>
+  <style>
+    svg { color:#2a2a6d; --ink:#4943be; --paper:#f5f7ff; --shade:#dfe1f8; --ease:cubic-bezier(.2,.68,.32,1) }
+    text { stroke:none; fill:currentColor; font:16px "JetBrains Mono",Consolas,monospace; text-anchor:middle }
+    .label { font-size:17px; letter-spacing:.35px }
+    .name { font-size:19px; font-weight:600; letter-spacing:1px }
+    .speed { fill:var(--ink); font-size:15px }
+    .trace { stroke:var(--ink); stroke-width:2.3; stroke-dasharray:1; animation:draw 1.08s var(--ease) .52s both }
+    .activity { stroke:none; fill:var(--ink); animation:lit .55s ease-out .12s both }
+    .packet { stroke:none; fill:var(--ink); opacity:0; animation:send .63s ease-in-out .14s both }
+    .rotor { animation:turn 1.25s var(--ease) .52s both }
+    .pulse { animation:lit .3s ease-out 1.25s both }
+    @keyframes draw { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+    @keyframes lit { from {opacity:0} to {opacity:1} }
+    @keyframes send { 0% {opacity:0} 15%,85% {opacity:1} 100% {opacity:0; transform:translateX(59px)} }
+    @keyframes turn { from {transform:rotate(-300deg)} to {transform:rotate(0)} }
+    @media (prefers-reduced-motion:reduce) { svg * { animation:none!important } }
+  </style>
+  <defs>
+    <pattern id="dc-hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M-1 1 1 -1M0 5 5 0M4 6 6 4" stroke-width=".85" opacity=".48"/>
+    </pattern>
+    <pattern id="dc-grid" width="15" height="13" patternUnits="userSpaceOnUse">
+      <path d="M0 13V0H15" stroke-width="1" opacity=".21"/>
+    </pattern>
+    <g id="dc-pins" stroke-width="1.25" fill="var(--shade)">
+      <path d="M0 0v-11h6V0zM15 0v-11h6V0zM30 0v-11h6V0zM45 0v-11h6V0z"/>
+    </g>
+    <g id="dc-edge">
+      <use href="#dc-pins"/>
+      <use href="#dc-pins" x="60"/>
+      <use href="#dc-pins" x="120"/>
+      <use href="#dc-pins" x="180"/>
+    </g>
+    <g id="dc-side">
+      <use href="#dc-pins"/>
+      <use href="#dc-pins" x="60"/>
+    </g>
+    <g id="dc-output">
+      <path d="M0 0h59m-7-5 7 5-7 5" stroke="var(--ink)" stroke-width="2"/>
+      <path d="M0 -10h24l9 -9h10M0 10h24l9 9h10" stroke-width="1.15" opacity=".45"/>
+      <g stroke-width="1.1" opacity=".55">
+        <circle cx="46" cy="-19" r="2.6"/><circle cx="46" cy="19" r="2.6"/>
+      </g>
+      <circle class="packet" r="4"/>
+    </g>
+    <g id="dc-bolt" stroke-width="1.1">
+      <circle r="3.1" fill="var(--paper)"/><path d="M-1.5 1.5l3-3"/>
+    </g>
+  </defs>
+
+  <!-- Parallel signal paths from the two cores. -->
+  <use href="#dc-output" transform="translate(204 115) scale(-1 1)"/>
+  <use href="#dc-output" transform="translate(476 115)"/>
+
+  <!-- Package symbol with a chamfer, alignment dot and two processor blocks. -->
+  <use href="#dc-edge" transform="translate(224.5 34)"/>
+  <use href="#dc-edge" transform="translate(224.5 196) scale(1 -1)"/>
+  <use href="#dc-side" transform="translate(204 170.5) rotate(-90)"/>
+  <use href="#dc-side" transform="translate(476 59.5) rotate(90)"/>
+  <path d="M204 49l15-15h251l6 6v150l-6 6H210l-6-6z" fill="var(--shade)" stroke-width="2"/>
+  <path d="M204 190v-10l8 8h256l8-8v10l-6 6H210z" fill="url(#dc-hatch)" stroke-width="1"/>
+  <path d="M212 53l11-11h240l5 5v136l-5 5H217l-5-5z" fill="var(--paper)" stroke-width="1.25"/>
+  <circle cx="228" cy="58" r="5.2" stroke-width="1.25" fill="var(--shade)"/>
+  <circle cx="228" cy="58" r="2.7" fill="currentColor" stroke="none"/>
+  <text class="name" x="340" y="67">STM32H757</text>
+  <g fill="#e7e8fc" stroke="var(--ink)" stroke-width="1.45">
+    <rect x="222" y="81" width="111" height="71" rx="5"/>
+    <rect x="347" y="81" width="111" height="71" rx="5"/>
+  </g>
+  <path d="M228 90v-3h13m112 3v-3h13M327 143v3h-13m138-3v3h-13" stroke-width="1.1" opacity=".58"/>
+  <text x="277.5" y="111">Cortex-M7</text>
+  <text x="402.5" y="111">Cortex-M4</text>
+  <text class="speed" x="277.5" y="135">480 MHz</text>
+  <text class="speed" x="402.5" y="135">240 MHz</text>
+  <g stroke-width="1.15" opacity=".6">
+    <path d="M252 152v11l8 8h40l8-8v-11M264 152v7l6 6h20l6-6v-7"/>
+    <path d="M372 152v11l8 8h40l8-8v-11M384 152v7l6 6h20l6-6v-7"/>
+    <path d="M222 172h20m196 0h20M321 172h38"/>
+  </g>
+  <g class="activity">
+    <circle cx="280" cy="171" r="3.4"/><circle cx="400" cy="171" r="3.4"/>
+  </g>
+
+  <!-- A small LCD module displaying a live chart. -->
+  <rect x="12" y="61" width="126" height="104" rx="5" fill="var(--shade)"/>
+  <rect x="12" y="57" width="126" height="104" rx="5" fill="var(--paper)"/>
+  <use href="#dc-bolt" x="20" y="65"/><use href="#dc-bolt" x="130" y="65"/>
+  <use href="#dc-bolt" x="20" y="153"/><use href="#dc-bolt" x="130" y="153"/>
+  <rect x="20" y="74" width="110" height="70" rx="3" fill="var(--shade)"/>
+  <rect x="24" y="78" width="102" height="62" rx="1" fill="#eef1ff" stroke-width="1.1"/>
+  <path d="M24 78h102v62H24z" fill="url(#dc-grid)" stroke="none"/>
+  <path d="M30 85v48h90M30 110h90" stroke-width="1" opacity=".51"/>
+  <path class="trace" pathLength="1" d="M31 120l11-9 8 5 11-20 9 10 10-3 8 12 11-14 7 3 13-14"/>
+  <circle class="pulse" cx="119" cy="90" r="3.5" fill="var(--ink)" stroke="none"/>
+  <path d="M37 66h6m5 0h6m5 0h6m5 0h6m5 0h6m5 0h6m5 0h6" stroke-width="3" opacity=".5"/>
+  <path d="M55 152h40" stroke-width="1.3"/>
+  <text class="label" x="75" y="193">GUI · LCD</text>
+
+  <!-- PWM command and motor with an end bell, shaft and rotating face. -->
+  <path class="trace" pathLength="1" d="M554 62h6V47h13v15h11V47h13v15h11V47h13v15h11V47h13v15h8"/>
+  <path d="M552 98h-10v8h10m0 19h-10v8h10" fill="var(--shade)" stroke-width="1.4"/>
+  <path d="M566 81h58v70h-58c-10 0-17-16-17-35s7-35 17-35z" fill="var(--paper)"/>
+  <path d="M550 126h74v25h-58c-8 0-14-11-16-25z" fill="url(#dc-hatch)" stroke="none"/>
+  <path d="M572 81c-10 0-17 16-17 35s7 35 17 35M580 81c-10 0-17 16-17 35s7 35 17 35" stroke-width="1.2"/>
+  <path d="M584 88h25M576 133h27" stroke-width="1" opacity=".6"/>
+  <path d="M577 98h16m-18 7h16m-17 7h16" stroke-width="3"/>
+  <ellipse cx="624" cy="116" rx="19" ry="35" fill="var(--shade)"/>
+  <ellipse cx="626" cy="116" rx="16" ry="31" fill="var(--paper)" stroke-width="1.25"/>
+  <g transform="translate(626 116) scale(.52 1)">
+    <g class="rotor" stroke="var(--ink)" stroke-width="4">
+      <path d="M-12-20Q0-27 12-20M-12 20Q0 27 12 20M-20-12Q-27 0-20 12M20-12Q27 0 20 12"/>
+    </g>
+  </g>
+  <ellipse cx="627" cy="116" rx="6" ry="12" fill="var(--shade)"/>
+  <path d="M628 110h33v12h-33c-4 0-4-12 0-12z" fill="var(--paper)"/>
+  <path d="M631 118h30v4h-30z" stroke="none" fill="var(--shade)"/>
+  <ellipse cx="661" cy="116" rx="3.2" ry="6" fill="var(--shade)"/>
+  <path d="M648 98c9 5 10 27 2 35l1-7m-1 7 7-2" stroke="var(--ink)" stroke-width="1.55"/>
+  <text class="label" x="603" y="193">PWM · Motor</text>
+<style>*{animation:none!important}</style></svg>

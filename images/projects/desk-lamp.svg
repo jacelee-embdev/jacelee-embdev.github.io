@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="630" viewBox="0 0 1120 630" role="img" aria-labelledby="title desc">
+  <title id="title">智能健康监测台灯系统 · 系统框图</title>
+  <desc id="desc">红外检测、超声波测距、光照采集与按键、蓝牙指令接入 STM32F103C8T6。FreeRTOS 调度五个任务，分别负责采集、显示、按键、设备控制和蓝牙通信，驱动 LED、OLED 与蜂鸣器。</desc>
+  <defs>
+    <style>
+      text{font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Noto Sans SC",sans-serif;text-anchor:middle;text-rendering:geometricPrecision}
+      .head{fill:#272e34;font-size:21px;letter-spacing:3px;font-weight:700}
+      .name{fill:#17232a;font-size:24px;font-weight:700}
+      .sub{fill:#42505b;font-size:19px}
+      .trace{fill:none;stroke:#53788f;stroke-width:3;marker-end:url(#arrow)}
+      .icon{fill:none;stroke:#985218;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+    <marker id="arrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5"><path fill="#53788f" d="M0 0 7 3.5 0 7Z"/></marker>
+    <marker id="outputArrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5"><path fill="#b26720" d="M0 0 7 3.5 0 7Z"/></marker>
+    <rect id="input" width="296" height="98" rx="14" fill="#f2f7fa" stroke="#bfd1dd" stroke-width="2"/>
+    <rect id="output" width="296" height="140" rx="14" fill="#fff8ec" stroke="#e7c490" stroke-width="2"/>
+    <path id="pins" d="M0 0v12m24-12v12m24-12v12m24-12v12m24-12v12m24-12v12m24-12v12m24-12v12m24-12v12" stroke="#919ba2" stroke-width="7" stroke-linecap="round"/>
+  </defs>
+  <rect width="1120" height="630" rx="22" fill="#fcfcfb"/>
+  <g class="head">
+    <text x="188" y="58" fill="#335b72">感知与输入</text>
+    <text x="560" y="58">主控与调度</text>
+    <text x="932" y="58" fill="#924409">照明与反馈</text>
+  </g>
+  <g>
+    <use href="#input" x="40" y="96"/><use href="#input" x="40" y="222"/>
+    <use href="#input" x="40" y="348"/><use href="#input" x="40" y="474"/>
+    <use href="#output" x="784" y="96"/><use href="#output" x="784" y="264"/>
+    <use href="#output" x="784" y="432"/>
+    <g class="trace">
+      <path d="M342 145h81"/><path d="M342 271h81"/><path d="M342 397h81"/><path d="M342 523h81"/>
+    </g>
+    <g fill="none" stroke="#b26720" stroke-width="3" marker-end="url(#outputArrow)">
+      <path d="M696 166h81"/><path d="M696 334h81"/><path d="M696 502h81"/>
+    </g>
+  </g>
+  <g class="name">
+    <text x="188" y="137">红外传感器</text>
+    <text x="188" y="263">HC-SR04 超声波测距</text>
+    <text x="188" y="389">光敏电阻</text>
+    <text x="188" y="515">按键与蓝牙</text>
+    <text x="932" y="179">LED 照明</text>
+    <text x="932" y="347">OLED 显示</text>
+    <text x="932" y="515">蜂鸣器提醒</text>
+  </g>
+  <g class="sub">
+    <text x="188" y="171">GPIO 检测在座状态</text>
+    <text x="188" y="297">TIM2 测量回波脉宽</text>
+    <text x="188" y="423">ADC 采集环境光信号</text>
+    <text x="188" y="549">GPIO 扫描 / USART2 接收</text>
+    <text x="932" y="213">TIM3 PWM · 三档调光</text>
+    <text x="932" y="381">模式、亮度、距离与计时</text>
+    <text x="932" y="549">距离过近 / 久坐超时</text>
+  </g>
+  <g class="icon">
+    <g transform="translate(932 129)">
+      <path d="M-18 14h19m-10 0-9-16 16-11 7 4"/>
+      <path d="M0-3a10 10 0 0 1 18 8Z" fill="#ffe6b6"/>
+      <path d="M3 4 1 8m8-1-1 5m7-3 1 4" stroke="#c3781a"/>
+    </g>
+    <g transform="translate(932 297)">
+      <rect x="-20" y="-14" width="40" height="28" rx="4" fill="#ffebc4"/>
+      <path d="M-12-5H1m-13 10h7m6 0h10m-3-10h3"/>
+    </g>
+    <g transform="translate(932 465)">
+      <path d="M-18-5h7l10-9v28l-10-9h-7Z" fill="#ffe6b6"/>
+      <path d="M6-7q8 7 0 14m6-20q15 13 0 26"/>
+    </g>
+  </g>
+  <use href="#pins" x="464" y="84"/><use href="#pins" x="464" y="572"/>
+  <rect x="430" y="96" width="260" height="476" rx="22" fill="#272e34"/>
+  <circle cx="453" cy="119" r="5" fill="#ffcf76"/>
+  <g fill="#fff" font-size="22">
+    <text x="560" y="160" font-size="25" font-weight="700" fill="#ffcf76">STM32F103C8T6</text>
+    <text x="560" y="197" fill="#d7dfe3" font-size="19">HAL · FreeRTOS</text>
+    <path d="M458 226h204M458 393h204" stroke="#53616c" stroke-width="2"/>
+    <text x="560" y="267" fill="#ffcf76" font-weight="700">五个任务</text>
+    <text x="560" y="305">采集 · 显示 · 按键</text>
+    <text x="560" y="345">设备控制 · 蓝牙通信</text>
+    <text x="560" y="435" fill="#ffcf76" font-weight="700">任务协作</text>
+    <text x="560" y="475">互斥量保护共享状态</text>
+    <text x="560" y="515">事件组传递提醒信号</text>
+  </g>
+</svg>

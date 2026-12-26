@@ -1,24 +1,67 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reading, writing and wiring the AT24C02 · Jace Lee</title><meta name="description" content="Compare byte and page writes, read modes and MCU connections."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Reading, writing and wiring the AT24C02 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/reading-writing-wiring-at24c02/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/reading-writing-wiring-at24c02/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/reading-writing-wiring-at24c02/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/reading-writing-wiring-at24c02/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
-      <h1>Reading, writing and wiring the AT24C02</h1>
-      <div class="tags"><a href="/en/articles/?tag=AT24C02">AT24C02</a><a href="/en/articles/?tag=EEPROM">EEPROM</a><span class="minor">4 min read</span></div>
-      
-      <div class="note fallback"><p>Compare byte and page writes, read modes and MCU connections.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">读写操作</a><a href="#sec-2" data-anchor="sec-2">写入：字节写、页写和完成等待</a><a href="#sec-3" data-anchor="sec-3">读取：当前地址读、随机读和顺序读</a><a href="#sec-4" data-anchor="sec-4">与 MCU 连接</a><a href="#sec-5" data-anchor="sec-5">与 W25Q64JV 的区别</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">读写操作<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>AT24C02 wiring, reads and writes · Jace Lee</title>
+  <meta name="description" content="Check page boundaries and use ACK polling to tell when a write finishes, then compare it with polling the W25Q64 BUSY bit. The read examples cover current address, random and sequential reads.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/reading-writing-wiring-at24c02/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/reading-writing-wiring-at24c02/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/reading-writing-wiring-at24c02/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-239">← Articles</a>
+    <h1>AT24C02 wiring, reads and writes</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=EEPROM">#EEPROM</a><a href="/en/articles/?topic=I%C2%B2C">#I²C</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/reading-writing-wiring-at24c02/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">读写操作</a><a href="#sec-2" class="level-2">写入：字节写、页写和完成等待</a><a href="#sec-3" class="level-2">读取：当前地址读、随机读和顺序读</a><a href="#sec-4" class="level-2">与 MCU 连接</a><a href="#sec-5" class="level-2">与 W25Q64JV 的区别</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">读写操作</h2>
 <p>芯片内部由串行控制逻辑、器件地址比较器、存储地址计数器、行列译码和 EEPROM 阵列等部分协作完成访问。器件地址比较器判断请求是否发给自己，存储地址计数器记录要访问的字节位置。</p>
 <p>下面用 <code>S</code> 表示起始条件，<code>Sr</code> 表示重复起始条件，<code>P</code> 表示停止条件。<code>ACK</code> 是接收方在第 9 个时钟给出的应答；<code>NACK</code> 表示不应答。</p>
-<h2 id="sec-2">写入：字节写、页写和完成等待<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">写入：字节写、页写和完成等待</h2>
 <ol>
 <li>
 <p><strong>字节写</strong>向指定存储地址写入 1 Byte：</p>
@@ -32,7 +75,7 @@
 <p>写入后的完成判断通常采用 <strong>ACK 轮询</strong>：发送起始条件和写方向器件地址，忙时收到 NACK，恢复 ACK 后可以继续操作。这与 W25Q64JV 读取状态寄存器的 <code>BUSY</code> 位不同。</p>
 </li>
 </ol>
-<h2 id="sec-3">读取：当前地址读、随机读和顺序读<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">读取：当前地址读、随机读和顺序读</h2>
 <table>
 <thead>
 <tr>
@@ -64,7 +107,7 @@
 <p>前半段只是设置内部地址计数器，没有发送待写数据，也没有启动 EEPROM 的内部写周期。随后 MCU 用 <code>Sr</code> 切换到读方向，读取的就是<strong>指定地址处的数据</strong>。</p>
 <p>读取数据时，EEPROM 是发送方，MCU 是接收方，因此数据后的 ACK/NACK 由 <strong>MCU</strong> 给出：要继续读就 ACK，最后一个字节用 NACK 结束，再发送停止条件。</p>
 <p>顺序读可以跨越 8 Byte 页边界；从 <code>0xFF</code> 再继续读取时，地址会回到 <code>0x00</code>。<strong>页边界限制针对一次页写，不限制顺序读取。</strong></p>
-<h2 id="sec-4">与 MCU 连接<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">与 MCU 连接</h2>
 <p>MCU 可通过硬件 I²C 或软件 I²C 与 AT24C02 连接。</p>
 <table>
 <thead>
@@ -95,7 +138,7 @@
 <p>已经配置好地址引脚、WP 和上拉电阻的模块，可通过 SCL、SDA、VCC、GND 四根线与 MCU 连接。</p>
 <p>若直接连接裸芯片，还要设置 A0、A1、A2 和 WP：例如，三个地址脚接地选择 <code>0x50</code>，WP 接地允许正常读写。</p>
 <p>SDA 和 SCL 均应有上拉电阻，采用 3.3 V 供电时可上拉到 3.3 V；模块已有合适的上拉时应结合现有电路配置。上拉电阻的一种典型取值是 <code>10 kΩ</code>，<em>实际阻值还与总线电容和通信速度有关</em>。</p>
-<h2 id="sec-5">与 W25Q64JV 的区别<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">与 W25Q64JV 的区别</h2>
 <p>两者都属于外部非易失性存储器，但访问协议和数据更新方式不同。</p>
 <table>
 <thead>
@@ -149,5 +192,19 @@
 </tbody>
 </table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/at24c02-pins-storage-addressing/" class="link">AT24C02 pins, storage and addressing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/adding-at24c02-application/" class="link">Adding the AT24C02 to the application <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">读写操作</a><a href="#sec-2" data-anchor="sec-2">写入：字节写、页写和完成等待</a><a href="#sec-3" data-anchor="sec-3">读取：当前地址读、随机读和顺序读</a><a href="#sec-4" data-anchor="sec-4">与 MCU 连接</a><a href="#sec-5" data-anchor="sec-5">与 W25Q64JV 的区别</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-239">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

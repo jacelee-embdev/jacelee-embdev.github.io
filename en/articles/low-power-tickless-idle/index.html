@@ -1,26 +1,68 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Low power and tickless idle · Jace Lee</title><meta name="description" content="Configure tickless sleep and test the system’s low-power behavior."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Low power and tickless idle · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/low-power-tickless-idle/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/low-power-tickless-idle/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/low-power-tickless-idle/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/low-power-tickless-idle/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
-      <h1>Low power and tickless idle</h1>
-      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">4 min read</span></div>
-      
-      <div class="note fallback"><p>Configure tickless sleep and test the system’s low-power behavior.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#s12-1" data-anchor="s12-1">12.1　低功耗模式简介</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">为什么需要低功耗模式？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">STM32 低功耗模式对比</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">FreeRTOS 低功耗策略</a><a href="#s12-2" data-anchor="s12-2">12.2　Tickless 模式介绍</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">什么是 Tickless Idle 模式？</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">运行机制</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">时钟补偿</a><a href="#s12-3" data-anchor="s12-3">12.3　Tickless 配置</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">FreeRTOSConfig.h 配置</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">预处理/后处理函数</a><a href="#s12-4" data-anchor="s12-4">12.4　低功耗实验</a></details>
-      <div class="reading" lang="zh-CN">
-<h2 id="s12-1">12.1　低功耗模式简介<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">为什么需要低功耗模式？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Low-power operation and tickless idle · Jace Lee</title>
+  <meta name="description" content="Does the CPU need to wake every millisecond while a task waits five seconds? Follow a blinking LED example as the kernel estimates the idle time, sets an RTC wake-up and adjusts the tick count after sleep.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/low-power-tickless-idle/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/low-power-tickless-idle/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/low-power-tickless-idle/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-2-12">← Articles</a>
+    <h1>Low-power operation and tickless idle</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=FreeRTOS">#FreeRTOS</a><a href="/en/articles/?topic=%E4%BD%8E%E5%8A%9F%E8%80%97">#Low power</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/low-power-tickless-idle/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#s12-1" class="level-2">低功耗模式简介</a><a href="#sec-1-1" class="level-3">为什么需要低功耗模式？</a><a href="#sec-1-2" class="level-3">STM32 低功耗模式对比</a><a href="#sec-1-3" class="level-3">FreeRTOS 低功耗策略</a><a href="#s12-2" class="level-2">Tickless 模式介绍</a><a href="#sec-2-1" class="level-3">什么是 Tickless Idle 模式？</a><a href="#sec-2-2" class="level-3">运行机制</a><a href="#sec-2-3" class="level-3">时钟补偿</a><a href="#s12-3" class="level-2">Tickless 配置</a><a href="#sec-3-1" class="level-3">FreeRTOSConfig.h 配置</a><a href="#sec-3-2" class="level-3">预处理/后处理函数</a><a href="#s12-4" class="level-2">低功耗实验</a><a href="#s12-5" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="s12-1">低功耗模式简介</h2>
+<h3 id="sec-1-1">为什么需要低功耗模式？</h3>
 <p>在默认情况下，FreeRTOS 依赖周期性的 <strong>SysTick（系统滴答定时器）</strong> 中断来调度任务、维护软件定时器和更新系统时间。通常这个频率是 1000Hz（即每 1ms 触发一次）。</p>
 <p>这意味着：即使系统中所有的应用任务都在等待事件（处于阻塞或挂起状态），只有优先级最低的<strong>空闲任务（Idle Task）在运行，MCU 依然会每隔 1ms 被 SysTick 中断强制唤醒一次</strong>。这种频繁的“无效唤醒”使得 MCU 无法真正进入深度的睡眠状态，从而严重浪费电量。</p>
-<h3 id="sec-1-2">STM32 低功耗模式对比<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-2">STM32 低功耗模式对比</h3>
 <table>
 <thead>
 <tr>
@@ -67,7 +109,7 @@
 <p>引脚状态冻结：将所有未使用的悬空 <code>GPIO</code> 引脚配置为模拟输入 （<code>Analog Input</code>） 模式，以切断数字电路的漏电流路径。</p>
 </li>
 </ul>
-<h3 id="sec-1-3">FreeRTOS 低功耗策略<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-3">FreeRTOS 低功耗策略</h3>
 <ul>
 <li>
 <p>动态电压调节：配合 <code>STM32</code> 的动态电压缩放 （<code>DVS</code>） 技术，在系统空闲时将核心电压降低至 <code>1.2V</code>.</p>
@@ -76,13 +118,12 @@
 <p>混合模式管理：将 <code>Sleep Mode</code> 与 <code>Tickless</code> 机制结合起来，以此实现多级功耗阶梯。例如，在短时间空闲时使用 <code>Sleep</code> 模式，在长时间空闲时使用 <code>Stop</code> 模式。</p>
 </li>
 </ul>
-
-<h2 id="s12-2">12.2　Tickless 模式介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-2-1">什么是 Tickless Idle 模式？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="s12-2">Tickless 模式介绍</h2>
+<h3 id="sec-2-1">什么是 Tickless Idle 模式？</h3>
 <p><strong>如果系统发现未来一段时间内没有任何任务需要执行，它就会主动关闭（或挂起）周期的 SysTick 中断，让 MCU 一直睡到下一个任务必须执行的时间点。</strong></p>
-<h3 id="sec-2-2">运行机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-2">运行机制</h3>
 <p>无事可做 （切入 <code>Idle Task</code>） ➔ 算算能睡多久 （判断休眠阈值） ➔ 关掉常规打卡钟 （停用 <code>SysTick</code>） ➔ 睡前关灯断电 （执行 <code>configPRE_SLEEP_PROCESSING</code>） ➔ 深度休眠 （调用 <code>WFI</code> 或 <code>WFE</code> 指令休眠） ➔ 突然被叫醒 （触发唤醒） ➔ 醒后恢复通电 （执行 <code>configPOST_SLEEP_PROCESSING</code>） ➔ 对表补齐时间 （执行 <code>vTaskStepTick</code> 补偿时间） ➔ 恢复正常打卡 （重启 <code>SysTick</code>）</p>
-<h3 id="sec-2-3">时钟补偿<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-3">时钟补偿</h3>
 <ul>
 <li>
 <p>针对休眠停摆导致的<strong>系统节拍丢失</strong>，唤醒后直接调用 <code>vTaskStepTick</code> 补齐时间差</p>
@@ -94,9 +135,8 @@
 <p>针对实际休眠时间偏离预期达到 <code>10%</code> 的情况，触发自适应算法重新修正预测模型</p>
 </li>
 </ul>
-
-<h2 id="s12-3">12.3　Tickless 配置<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/tickless-rtc/">Tickless sleep</a></h3><p class="minor">Use the RTC to wake the system and restore its clocks.</p></div><div class="targets link"><a href="/en/labs/tickless-rtc/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/021_Low_Power" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-3-1">FreeRTOSConfig.h 配置<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="s12-3">Tickless 配置</h2>
+<h3 id="sec-3-1">FreeRTOSConfig.h 配置</h3>
 <ul>
 <li>
 <p><strong><code>configUSE_TICKLESS_IDLE 1</code></strong></p>
@@ -111,7 +151,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-3-2">预处理/后处理函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-2">预处理/后处理函数</h3>
 <ul>
 <li>
 <p>预处理：<strong>“定闹钟、关灯、盖被子”</strong> —— 负责配置唤醒定时器（如 RTC）、关闭非必要的外设时钟，并下达进入深度睡眠的指令</p>
@@ -147,10 +187,10 @@
 </code></pre>
 </li>
 </ul>
-
-<h2 id="s12-4">12.4　低功耗实验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="s12-4">低功耗实验</h2>
 <p>工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/021_Low_Power" target="_blank" rel="noopener noreferrer">021</a> 中，LED 任务每次翻转后延时 5 秒。沿着睡眠前处理、RTC 闹钟中断和唤醒后处理三个入口，查看唤醒时间的设置及系统时钟的恢复。</p>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="s12-5">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -165,8 +205,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/021_Low_Power/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/021_Low_Power/Users/FreeRTOSConfig.h#L14" title="configUSE_TICKLESS_IDLE" target="_blank" rel="noopener noreferrer">FreeRTOSConfig.h</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/021_Low_Power/Drivers/BSP/freertos_test/freertos_test.c#L22" title="PreSleepProcessing" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/021_Low_Power/Drivers/BSP/freertos_test/freertos_test.c#L42" title="PostSleepProcessing" target="_blank" rel="noopener noreferrer">PostSleepProcessing</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/021_Low_Power/Drivers/BSP/rtc/rtc.c#L83" title="bsp_rtc_set_wakeup" target="_blank" rel="noopener noreferrer">rtc.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/021_Low_Power/Drivers/BSP/rtc/rtc.c#L52" title="RTC_Alarm_IRQHandler" target="_blank" rel="noopener noreferrer">RTC_Alarm_IRQHandler</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/software-timers/" class="link">Software timers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-memory-management/" class="link">FreeRTOS memory management <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#s12-1" data-anchor="s12-1">12.1　低功耗模式简介</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">为什么需要低功耗模式？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">STM32 低功耗模式对比</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">FreeRTOS 低功耗策略</a><a href="#s12-2" data-anchor="s12-2">12.2　Tickless 模式介绍</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">什么是 Tickless Idle 模式？</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">运行机制</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">时钟补偿</a><a href="#s12-3" data-anchor="s12-3">12.3　Tickless 配置</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">FreeRTOSConfig.h 配置</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">预处理/后处理函数</a><a href="#s12-4" data-anchor="s12-4">12.4　低功耗实验</a><b>Labs</b><a href="/en/labs/tickless-rtc/">Tickless sleep</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-2-12">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

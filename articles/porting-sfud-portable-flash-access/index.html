@@ -1,29 +1,70 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SFUD 移植与 Flash 驱动可移植性 · Jace Lee</title><meta name="description" content="阅读 SFUD 的接口，了解如何将 Flash 芯片差异留给底层适配代码。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="SFUD 移植与 Flash 驱动可移植性 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/porting-sfud-portable-flash-access/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/porting-sfud-portable-flash-access/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/porting-sfud-portable-flash-access/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/porting-sfud-portable-flash-access/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
-      <h1>SFUD 移植与 Flash 驱动可移植性</h1>
-      <div class="tags"><a href="/articles/?tag=Flash">Flash</a><a href="/articles/?tag=SFUD">SFUD</a><a href="/articles/?tag=%E9%A9%B1%E5%8A%A8%E8%AE%BE%E8%AE%A1">驱动设计</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">SFUD 介绍</a><a href="#sec-2" data-anchor="sec-2">SFUD 的主要优势</a><a href="#sec-3" data-anchor="sec-3">SFUD 在 OTA 升级中的应用</a><a href="#sec-4" data-anchor="sec-4">SFUD 常用 API</a><a href="#sec-5" data-anchor="sec-5">SFUD 移植</a><a href="#sec-6" data-anchor="sec-6">工程源码</a></details>
-      <div class="reading"><h2 id="sec-1">SFUD 介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>SFUD 移植与 Flash 驱动可移植性 · Jace Lee</title>
+  <meta name="description" content="升级程序里到处直接调用某一款 Flash 的驱动，更换芯片时要改多少地方？从移植 SFUD 和替换原有读写接口讲起，分清通用驱动与上层分区、升级状态管理的职责。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/porting-sfud-portable-flash-access/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/porting-sfud-portable-flash-access/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/porting-sfud-portable-flash-access/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-251">← 文章</a>
+    <h1>SFUD 移植与 Flash 驱动可移植性</h1>
+    
+      <div class="tags"><a href="/articles/?topic=Flash">#Flash</a><a href="/articles/?topic=%E9%A9%B1%E5%8A%A8%E7%A7%BB%E6%A4%8D">#驱动移植</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/porting-sfud-portable-flash-access/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">SFUD 介绍</a><a href="#sec-2" class="level-2">SFUD 的主要优势</a><a href="#sec-3" class="level-2">SFUD 在 OTA 升级中的应用</a><a href="#sec-4" class="level-2">SFUD 常用 API</a><a href="#sec-5" class="level-2">SFUD 移植</a><a href="#sec-6" class="level-2">工程源码</a><a href="#sec-7" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">SFUD 介绍</h2>
 <p>SFUD（Serial Flash Universal Driver），即串行 Flash 通用驱动库，是一个用于管理外部 SPI Flash 的开源驱动库。</p>
 <p>核心作用： 通过统一的 API 操作不同品牌、型号的 Flash，更换 Flash 时通常只需适配底层接口，无需大幅修改上层代码。</p>
-<blockquote>
 <ul>
 <li><a href="https://github.com/armink/SFUD" target="_blank" rel="noopener noreferrer">SFUD开源仓库</a></li>
 </ul>
-</blockquote>
-<h2 id="sec-2">SFUD 的主要优势<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">SFUD 的主要优势</h2>
 <ul>
 <li>兼容性强：支持多品牌 SPI Flash，支持 SFDP 标准，可自动识别 Flash 参数。</li>
 <li>资源占用少：RAM 约 0.2 KB，ROM 约 5.5 KB，适合 Bootloader。</li>
@@ -31,7 +72,7 @@
 <li>支持多设备：可以同时管理多个 Flash 设备。</li>
 <li>易于维护：更换或新增 Flash 芯片时，减少驱动适配工作量。</li>
 </ul>
-<h2 id="sec-3">SFUD 在 OTA 升级中的应用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">SFUD 在 OTA 升级中的应用</h2>
 <ol>
 <li>固件存储：为 OTA 固件包提供统一的 Flash 存储操作接口。</li>
 <li>分区管理：配合分区设计，实现 A/B 分区升级。</li>
@@ -39,7 +80,7 @@
 <li>提高兼容性：更换外部 Flash 型号时，减少 Bootloader 的代码修改。</li>
 </ol>
 <p>注意：分区管理、升级状态管理并非 SFUD 自带的完整功能，而是 OTA 系统基于 SFUD 驱动接口实现的。</p>
-<h2 id="sec-4">SFUD 常用 API<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">SFUD 常用 API</h2>
 <table>
 <thead>
 <tr>
@@ -70,21 +111,21 @@
 </tr>
 </tbody>
 </table>
-<p><img data-no-lazy="" width="1169" height="827" src="/media/porting-sfud-portable-flash-access/sfud_files.png" alt="SFUD 文件结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/porting-sfud-portable-flash-access/ch251_sfud_files.png" alt="SFUD 文件结构" loading="lazy" decoding="async" width="1169" height="827" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
 <li>
-<p>源文件:<a href="/media/porting-sfud-portable-flash-access/sfud_files.drawio" download="">SFUD 文件结构（draw.io 源文件）</a></p>
-<p><img data-no-lazy="" width="15360" height="8640" src="/media/porting-sfud-portable-flash-access/sfud_core.png.webp" data-original="/media/porting-sfud-portable-flash-access/sfud_core.png" alt="SFUD 核心源码详解" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>源文件:<a href="/media/articles/porting-sfud-portable-flash-access/ch251_sfud_files.drawio" download="">SFUD 文件结构（draw.io 源文件）</a></p>
+<p><img data-no-lazy="" src="/media/articles/porting-sfud-portable-flash-access/ch251_sfud_core.png.webp" data-original="/media/articles/porting-sfud-portable-flash-access/ch251_sfud_core.png" alt="SFUD 核心源码详解" loading="lazy" decoding="async" width="15360" height="8640" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
-<p>源文件:<a href="/media/porting-sfud-portable-flash-access/sfud_core.drawio" download="">SFUD 核心源码详解（draw.io 源文件）</a></p>
+<p>源文件:<a href="/media/articles/porting-sfud-portable-flash-access/ch251_sfud_core.drawio" download="">SFUD 核心源码详解（draw.io 源文件）</a></p>
 </li>
 </ul>
-<h2 id="sec-5">SFUD 移植<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-5">SFUD 移植</h2>
 <ol>
 <li>
 <p>SFUD 目录结构创建</p>
-<p><img data-no-lazy="" width="1173" height="723" src="/media/porting-sfud-portable-flash-access/sfud_directory.png" alt="SFUD 移植目录" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/porting-sfud-portable-flash-access/ch251_sfud_directory.png" alt="SFUD 移植目录" loading="lazy" decoding="async" width="1173" height="723" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>从SFUD仓库拉取源码并按位置移植(inc,src,port)</p>
@@ -102,13 +143,12 @@
 <p>修改原工程的"w25q"代码</p>
 </li>
 </ol>
-<h2 id="sec-6">工程源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/sfud-ota/">OTA 移植 SFUD</a></h3><p class="minor">移植 SFUD 并适配外部 Flash 读写。</p></div><div class="targets link"><a href="/labs/sfud-ota/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/049_OTA_SFUD_Flash_Integration" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<blockquote>
+<h2 id="sec-6">工程源码</h2>
 <ul>
 <li>工程源码:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/049_OTA_SFUD_Flash_Integration" target="_blank" rel="noopener noreferrer">OTA性能优化_增加驱动可移植性</a></li>
 </ul>
-</blockquote>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-7">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -123,8 +163,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/049_OTA_SFUD_Flash_Integration/03_Firmware/01_Bootloader/Middlewares_User/SFUD/sfud_adapter.c#L49" title="Bootloader / SFUD_W25Q64_Init" target="_blank" rel="noopener noreferrer">sfud_adapter.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/049_OTA_SFUD_Flash_Integration/03_Firmware/01_Bootloader/Middlewares_User/SFUD/port/sfud_port.c#L147" title="Bootloader / sfud_spi_port_init" target="_blank" rel="noopener noreferrer">sfud_port.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/049_OTA_SFUD_Flash_Integration/03_Firmware/01_Bootloader/BSP/W25QXX/w25qxx_Handler.c#L109" title="Bootloader / SFUD_W25Q64_Init" target="_blank" rel="noopener noreferrer">w25qxx_Handler.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/aes-chip-pins-internal-architecture/" class="link">AES 加密芯片的引脚与内部结构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/secure-eeprom-chip-authentication/" class="link">加密芯片的安全 EEPROM 与认证流程 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">SFUD 介绍</a><a href="#sec-2" data-anchor="sec-2">SFUD 的主要优势</a><a href="#sec-3" data-anchor="sec-3">SFUD 在 OTA 升级中的应用</a><a href="#sec-4" data-anchor="sec-4">SFUD 常用 API</a><a href="#sec-5" data-anchor="sec-5">SFUD 移植</a><a href="#sec-6" data-anchor="sec-6">工程源码</a><b>实验工程</b><a href="/labs/sfud-ota/">OTA 移植 SFUD</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-251">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

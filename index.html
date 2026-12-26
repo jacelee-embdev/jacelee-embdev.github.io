@@ -1,129 +1,544 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>嵌入式开发笔记 · Jace Lee</title><meta name="description" content="Jace Lee 的嵌入式开发笔记，涵盖 MCU、FreeRTOS、固件升级、驱动设计与工程调试。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="嵌入式开发笔记 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="index" data-page-layout="home"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/" class="on" aria-current="page">首页</a><a href="/articles/">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap">
- <div class="hero">
-  <div class="hello"><h1>你好，我是 <span>Jace Lee</span></h1><p>嵌入式软件工程师 · MCU 与 FreeRTOS 方向</p>
-   <div class="quote">在不完美中执行，在执行中修正，在修正中进化。</div>
-   <div class="actions"><a href="/articles/" class="cta">开始阅读<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div>
-  </div><div class="silicon"><svg viewBox="0 0 550 390" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="lead" x2="0" y2="1"><stop stop-color="#ccd3de"/><stop offset=".32" stop-color="#6a7282"/><stop offset=".44" stop-color="#fcfdff"/><stop offset=".52" stop-color="#c1ccd1"/><stop offset=".70" stop-color="#868e9e"/><stop offset=".75" stop-color="#fcfdff"/><stop offset="1" stop-color="#a4aabb"/></linearGradient><linearGradient id="sides"><stop stop-color="#303748"/><stop offset=".54" stop-color="#48505f"/><stop offset=".56" stop-color="#161f2e"/><stop offset="1" stop-color="#252d39"/></linearGradient><linearGradient id="cap" x1=".1" x2=".9" y1="0" y2="1"><stop stop-color="#e5dcff"/><stop offset=".29" stop-color="#cbbcff"/><stop offset=".7" stop-color="#ac90fb"/><stop offset="1" stop-color="#9573ed"/></linearGradient><linearGradient id="die" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#252a36"/><stop offset=".64" stop-color="#4b5462"/><stop offset="1" stop-color="#242d3b"/></linearGradient><radialGradient id="mask"><stop offset=".43" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient><mask id="fade"><ellipse cx="275" cy="198" rx="274" ry="192" fill="url(#mask)"/></mask><filter id="shadow" x="-70%" y="-70%" width="240%" height="240%"><feGaussianBlur stdDeviation="16"/></filter><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="3" stitchTiles="stitch"/></filter><rect id="plate" x="-121" y="-121" width="242" height="242" rx="10"/><path id="top" d="M-87-98H72L98-72V87Q98 98 87 98H-87Q-98 98-98 87V-87Q-98-98-87-98Z"/><path id="letters" d="M24.5 19.5V35Q24.5 38.5 21 38.5H14V45H21Q30.5 45 30.5 35V19.5ZM33.5 19.5V45H50V38.5H39.5V19.5Z"/></defs>
-<g mask="url(#fade)" stroke="var(--trace)" stroke-width="1.3" fill="none">
-<g transform="matrix(.862 .357 -.642 .532 276 216)">
-<g transform="rotate(0)"><path d="M-91 141V170l-11 11V203"/><circle cx="-102" cy="206" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M-77 141V186l-10 10V336"/><path d="M-63 141V214l-8 8V362"/><path d="M-49 141V171l-6 6V317"/><path d="M-35 141V195l-5 5V222"/><circle cx="-40" cy="225" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M-21 141V247l-3 3V390"/><path d="M-7 141V174l-1 1V315"/><path d="M7 141V204l0 0V344"/><path d="M21 141V230l2 2V254"/><circle cx="23" cy="257" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M35 141V168l4 4V312"/><path d="M49 141V193l5 5V338"/><path d="M63 141V209l7 7V356"/><path d="M77 141V172l9 9V203"/><circle cx="86" cy="206" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M91 141V185l10 10V335"/></g>
-<g transform="rotate(90)"><path d="M-91 141V170l-18 18V328"/><path d="M-77 141V186l-15 15V341"/><path d="M-63 141V214l-12 12V366"/><path d="M-49 141V171l-10 10V203"/><circle cx="-59" cy="206" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M-35 141V195l-7 7V342"/><path d="M-21 141V247l-4 4V391"/><path d="M-7 141V174l-2 2V316"/><path d="M7 141V204l1 1V227"/><circle cx="8" cy="230" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M21 141V230l3 3V373"/><path d="M35 141V168l6 6V314"/><path d="M49 141V193l9 9V342"/><path d="M63 141V209l11 11V242"/><circle cx="74" cy="245" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M77 141V172l14 14V326"/><path d="M91 141V185l17 17V342"/></g>
-<g transform="rotate(180)"><path d="M-91 141V170l-24 24V334"/><path d="M-77 141V186l-21 21V347"/><path d="M-63 141V214l-17 17V253"/><circle cx="-80" cy="256" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M-49 141V171l-13 13V324"/><path d="M-35 141V195l-10 10V345"/><path d="M-21 141V247l-6 6V393"/><path d="M-7 141V174l-2 2V198"/><circle cx="-9" cy="201" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M7 141V204l1 1V345"/><path d="M21 141V230l5 5V375"/><path d="M35 141V168l9 9V317"/><path d="M49 141V193l12 12V227"/><circle cx="61" cy="230" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M63 141V209l16 16V365"/><path d="M77 141V172l20 20V332"/><path d="M91 141V185l23 23V348"/></g>
-<g transform="rotate(270)"><path d="M-91 141V170l-31 31V341"/><path d="M-77 141V186l-26 26V234"/><circle cx="-103" cy="237" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M-63 141V214l-21 21V375"/><path d="M-49 141V171l-17 17V328"/><path d="M-35 141V195l-12 12V347"/><path d="M-21 141V247l-7 7V276"/><circle cx="-28" cy="279" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M-7 141V174l-3 3V317"/><path d="M7 141V204l2 2V346"/><path d="M21 141V230l6 6V376"/><path d="M35 141V168l11 11V201"/><circle cx="46" cy="204" r="3.3" fill="var(--bg)" stroke-width="2"/><path d="M49 141V193l16 16V349"/><path d="M63 141V209l20 20V369"/><path d="M77 141V172l25 25V337"/><path d="M91 141V185l30 30V237"/><circle cx="121" cy="240" r="3.3" fill="var(--bg)" stroke-width="2"/></g></g></g>
-<g transform="matrix(.862 .357 -.642 .532 276 232)"><use href="#plate" filter="url(#shadow)" fill="#433279" opacity=".33"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 211)">
-<g transform="rotate(0)">
-<g transform="translate(-91 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-77 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-63 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-49 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-35 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-21 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-7 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(7 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(21 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(35 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(49 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(63 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(77 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(91 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g></g>
-<g transform="rotate(90)">
-<g transform="translate(-91 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-77 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-63 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-49 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-35 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-21 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-7 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(7 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(21 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(35 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(49 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(63 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(77 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(91 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g></g>
-<g transform="rotate(180)">
-<g transform="translate(-91 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-77 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-63 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-49 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-35 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-21 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-7 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(7 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(21 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(35 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(49 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(63 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(77 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(91 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g></g>
-<g transform="rotate(270)">
-<g transform="translate(-91 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-77 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-63 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-49 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-35 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-21 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(-7 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(7 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(21 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(35 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(49 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(63 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(77 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g>
-<g transform="translate(91 0)"><path d="M-4 108H4V149Q4 151 2 151H-2Q-4 151 -4 149Z" fill="#525e71" transform="translate(1 2)"/><rect x="-4.2" y="108" width="8.4" height="42" rx="1.8" fill="url(#lead)"/><path d="M-3 141V148H3" fill="none" stroke="#fff" opacity=".55"/></g></g></g>
-<g transform="matrix(.862 .357 -.642 .532 276 212)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 211)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 210)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 209)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 208)"><use href="#plate" fill="#828ba0"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 207)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 206)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 205)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 204)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 203)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 202)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 201)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 200)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 199)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 198)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 197)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 196)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 195)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 194)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 193)"><use href="#plate" fill="url(#sides)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 192)"><use href="#plate" fill="url(#die)"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 192)"><use href="#plate" fill="none" stroke="#98a5b9" stroke-width="2"/><use href="#plate" filter="url(#grain)" opacity=".11"/><circle cx="-108" cy="108" r="4.4" fill="#181e2a" stroke="#9baabe"/><use href="#top" stroke="#18273b" stroke-width="10"/><use href="#top" fill="#8c9bb2" stroke="#f6f9ff" stroke-width="2"/></g>
-<g transform="matrix(.862 .357 -.642 .532 276 187)"><use href="#top" fill="url(#cap)" stroke="#f1e8ff" stroke-width="2.4"/><use href="#top" transform="scale(.97)" fill="none" stroke="#fff" opacity=".45"/><use href="#top" filter="url(#grain)" opacity=".085"/>
-<g transform="scale(3.2) translate(-32 -32)"><use href="#letters" x=".6" y=".8" fill="#7254bc" opacity=".46"/><use href="#letters" fill="white"/></g></g></svg></div>
- </div>
- <div class="stats"><a href="/articles/"><b>453</b><span>技术文章</span></a><a href="/labs/"><b>218</b><span>实验工程</span></a><a href="/topics/"><b>6</b><span>技术专题</span></a><a href="/repositories/"><b>5</b><span>开源仓库</span></a></div>
- <div class="spot"><div><div class="eyebrow">精选专题</div><h2><a href="/topics/ota/">OTA 固件升级</a></h2>
- <p>一份新固件从下载到首次启动，应用程序和 Bootloader 各自负责什么？跟着一个完整的升级工程，从存储分区、状态机一直读到源码和异常恢复。</p>
- <a href="/topics/ota/" class="link">阅读专题　<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><svg viewBox="0 0 390 240" aria-hidden="true"><defs><linearGradient id="pearl" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e8dfff"/></linearGradient><linearGradient id="aqua" x1=".2" x2="1" y2="1"><stop stop-color="#dfceff"/><stop offset="1" stop-color="#9a77f1"/></linearGradient>
-<g id="layer"><rect x="-72" y="-72" width="144" height="144" rx="17"/></g><filter id="bl"><feGaussianBlur stdDeviation="9"/></filter></defs>
-<g transform="translate(196 164)">
-<g transform="translate(0 15) scale(1 .5) rotate(45)" fill="#57467c" opacity=".26" filter="url(#bl)"><use href="#layer"/></g>
-<g transform="translate(0 5) scale(1 .5) rotate(45)"><use href="#layer" fill="#d7c9fc"/></g>
-<g transform="scale(1 .5) rotate(45)"><use href="#layer" fill="url(#pearl)" stroke="#f9fbff" stroke-width="1.4"/><use href="#layer" fill="none" stroke="#fff" opacity=".6" transform="scale(.93)"/></g></g>
-<g transform="translate(196 122)">
-<g transform="translate(0 15) scale(1 .5) rotate(45)" fill="#57467c" opacity=".26" filter="url(#bl)"><use href="#layer"/></g>
-<g transform="translate(0 5) scale(1 .5) rotate(45)"><use href="#layer" fill="#d7c9fc"/></g>
-<g transform="scale(1 .5) rotate(45)"><use href="#layer" fill="url(#pearl)" stroke="#f9fbff" stroke-width="1.4"/><use href="#layer" fill="none" stroke="#fff" opacity=".6" transform="scale(.93)"/></g></g>
-<g transform="translate(196 80)">
-<g transform="translate(0 15) scale(1 .5) rotate(45)" fill="#57467c" opacity=".26" filter="url(#bl)"><use href="#layer"/></g>
-<g transform="translate(0 5) scale(1 .5) rotate(45)"><use href="#layer" fill="#8262d3"/></g>
-<g transform="scale(1 .5) rotate(45)"><use href="#layer" fill="url(#aqua)" stroke="#f9fbff" stroke-width="1.4"/><use href="#layer" fill="none" stroke="#fff" opacity=".6" transform="scale(.93)"/></g></g><path d="M196 103V60m-31 17 31-17 31 17" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
- <section><div class="flexend"><h2>精选文章</h2><a href="/articles/" class="link">全部文章 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="grid"><div class="cell"><div class="meta"><a href="/articles/?cat=1">通信与协议</a>　·　约 2 分钟</div><h3><a href="/articles/uart-driver-layers/">串口驱动分层设计</a></h3><p>面对随时到来的串口数据，驱动层和应用层该如何分工？</p><div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=%E9%A9%B1%E5%8A%A8%E5%88%86%E5%B1%82">驱动分层</a></div></div><div class="cell"><div class="meta"><a href="/articles/?cat=1">通信与协议</a>　·　约 3 分钟</div><h3><a href="/articles/uart-frame-boundary/">串口不定长接收方法</a></h3><p>帧长未知时，如何用空闲中断、协议字段或超时判断接收结束？</p><div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=IDLE">IDLE</a></div></div><div class="cell"><div class="meta"><a href="/articles/?cat=1">通信与协议</a>　·　约 1 分钟</div><h3><a href="/articles/ring-buffer/">环形缓冲区的设计与实现</a></h3><p>从读写下标入手，理解环形缓冲区如何回绕、判空和判满。</p><div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=%E7%8E%AF%E5%BD%A2%E7%BC%93%E5%86%B2%E5%8C%BA">环形缓冲区</a></div></div><div class="cell"><div class="meta"><a href="/articles/?cat=1">通信与协议</a>　·　约 1 分钟</div><h3><a href="/articles/uart-ring-buffer-lab/">串口定长接收与环形缓冲区实验</a></h3><p>用定长帧实验对照中断与 DMA 接收，跟踪双缓冲切换和解包过程。</p><div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=DMA">DMA</a><a href="/articles/?tag=%E7%8E%AF%E5%BD%A2%E7%BC%93%E5%86%B2%E5%8C%BA">环形缓冲区</a></div></div><div class="cell"><div class="meta"><a href="/articles/?cat=5">Bootloader 与 OTA</a>　·　约 6 分钟</div><h3><a href="/articles/ota-workflow/">OTA 升级流程与功能分工</a></h3><p>沿着一次固件升级，理清应用程序和 Bootloader 的职责。</p><div class="tags"><a href="/articles/?tag=OTA">OTA</a><a href="/articles/?tag=Bootloader">Bootloader</a></div></div><div class="cell"><div class="meta"><a href="/articles/?cat=5">Bootloader 与 OTA</a>　·　约 1 分钟</div><h3><a href="/articles/ota-state-machine/">OTA 固件更新流程与状态机</a></h3><p>对照流程图和状态机，追踪固件更新的各个阶段及异常分支。</p><div class="tags"><a href="/articles/?tag=OTA">OTA</a><a href="/articles/?tag=%E7%8A%B6%E6%80%81%E6%9C%BA">状态机</a></div></div></div></section>
- <section><div class="flexend"><h2>精选实验</h2><a href="/labs/" class="link">全部实验 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><div><h3><a href="/labs/aht21-driver-freertos/">AHT21 驱动与 FreeRTOS 测试</a></h3><p class="minor">从对象绑定到初始化，验证采样与电源管理。</p></div><div class="targets link"><a href="/labs/aht21-driver-freertos/">关联笔记 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/063_AHT21_Driver_FreeRTOS_Test" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/aht21-handler-integration/">AHT21 管理层集成测试</a></h3><p class="minor">跟踪一次采样请求，看管理层、驱动层与系统适配层如何协作。</p></div><div class="targets link"><a href="/labs/aht21-handler-integration/">关联笔记 4</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/065_AHT21_Handler_Integration_Test" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/encrypted-ota-integration/">加密 OTA 固件升级综合实验</a></h3><p class="minor">对照 APP 和 Bootloader，验证固件接收、升级与异常恢复。</p></div><div class="targets link"><a href="/labs/encrypted-ota-integration/">关联笔记 32</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/queue-isr-latency/">FreeRTOS 队列传值与传指针的中断耗时对比</a></h3><p class="minor">改变结构体大小，用逻辑分析仪对比两种入队方式的中断耗时。</p></div><div class="targets link"><a href="/labs/queue-isr-latency/">关联笔记 3</a><a href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB001_INT_ResponseTime_Compare" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></section>
- <section><h2>最近更新</h2><p class="sub">这里暂时还没有更新，敬请期待。</p></section></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Jace Lee · 嵌入式开发笔记</title>
+  <meta name="description" content="Jace Lee 的 MCU、FreeRTOS 与嵌入式软件开发笔记。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  <link rel="stylesheet" href="/recommendations.css">
+  
+  
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="home" data-view="home">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/" aria-current="page">首页</a><a href="/articles/">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main><section class="hero" aria-labelledby="wordmark">
+  <div class="wave" aria-hidden="true"></div>
+  <div class="introduction">
+    <p class="hello">你好，我是</p>
+    <h1 id="wordmark">Jace Lee</h1>
+    <p class="role"><span>嵌入式软件工程师</span><i></i><span>MCU 与 FreeRTOS</span></p>
+    <p class="signature">在不完美中执行，在执行中修正，在修正中进化。</p>
+    <div class="hero-actions">
+      <a class="pill solid" href="#featured">精选文章<svg class="ico"><use href="#arrow"/></svg></a>
+      <a class="pill" href="/projects/">查看项目<svg class="ico"><use href="#arrow"/></svg></a>
+    </div>
+  </div>
+  <div class="counts"><a href="/articles/"><em>462</em><span>篇文章</span></a><a href="/labs/"><em>221</em><span>个实验</span></a><a href="/projects/"><em>4</em><span>个项目</span></a></div>
+</section>
+<div class="home-body bound">
+  
+  <section class="spread tools">
+    <div>
+      <div class="eyebrow">01 <i></i> TOOLS</div>
+      <h2>推荐的工具</h2>
+      <div class="tools-list">
+        
+          <a href="https://www.st.com/zh/development-tools/stm32cubemx.html" target="_blank" rel="noopener"><strong>STM32CubeMX<svg class="ico"><use href="#external"/></svg></strong><span>图形化配置 STM32 引脚、时钟树和外设，生成初始化代码。</span></a>
+        
+          <a href="https://www.keil.arm.com/" target="_blank" rel="noopener"><strong>Keil MDK<svg class="ico"><use href="#external"/></svg></strong><span>用 µVision 创建、编译和调试 Arm Cortex-M 单片机工程。</span></a>
+        
+          <a href="https://kb.segger.com/J-Link_RTT_Viewer" target="_blank" rel="noopener"><strong>J-Link RTT Viewer<svg class="ico"><use href="#external"/></svg></strong><span>通过 J-Link 实时查看和保存 MCU 日志，无需占用 UART。</span></a>
+        
+          <a href="https://www.segger.com/downloads/systemview/" target="_blank" rel="noopener"><strong>SystemView<svg class="ico"><use href="#external"/></svg></strong><span>在时间轴上查看 FreeRTOS 任务切换、中断和执行耗时。</span></a>
+        
+      </div>
+    </div>
+    <div class="drawing"><img data-no-lazy="" alt="数字示波器" src="/assets/scope.svg" width="620" height="452" loading="lazy" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></div>
+    
+    <details class="recommendation">
+      <summary>
+        <span class="show-more">查看全部工具</span>
+        <span class="show-less">收起工具列表</span>
+        <svg class="ico" aria-hidden="true"><use href="#chevron"/></svg>
+      </summary>
+      <div class="prose" lang="zh-CN"><h3>嵌入式开发与代码分析</h3>
+<ol>
+<li><strong>Understand</strong>　通过函数调用图和交叉引用梳理陌生工程的模块依赖。 <a href="https://scitools.com/understand" target="_blank" rel="noopener noreferrer">访问官网</a></li>
+<li><strong>Beyond Compare 5</strong>　比对文件和目录，快速找出 CubeMX 重新生成工程后改动的代码。 <a href="https://www.scootersoftware.com/download" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+</ol>
+<h3>硬件调试与性能分析</h3>
+<ol>
+<li><strong>SEGGER J-Link</strong>　配合 J-Link 调试器连接目标芯片、烧录固件并调试程序。 <a href="https://www.segger.com/downloads/jlink/" target="_blank" rel="noopener noreferrer">下载软件包</a></li>
+<li><strong>Ozone</strong>　在源码和反汇编之间切换，跟踪程序执行并分析性能。 <a href="https://www.segger.com/products/development-tools/ozone-j-link-debugger/" target="_blank" rel="noopener noreferrer">访问官网</a></li>
+</ol>
+<h3>串口调试与波形显示</h3>
+<ol>
+<li><strong>串口调试助手</strong>　支持串口数据收发和波形查看，提供安装版和便携版。 <a href="https://9soc.cn/uart.html" target="_blank" rel="noopener noreferrer">下载地址</a></li>
+<li><strong>VOFA+</strong>　把串口或网络数据绘制成实时波形，还能做频谱分析。 <a href="https://www.vofa.plus/downloads/" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+</ol>
+<h3>开源组件与开发软件</h3>
+<ol>
+<li><strong><a href="https://github.com/armink/EasyLogger" target="_blank" rel="noopener noreferrer">EasyLogger</a></strong>　轻量级 C/C++ 日志库，可按级别、标签或关键词过滤日志，用不同颜色区分日志级别。</li>
+<li><strong><a href="https://github.com/armink/CmBacktrace" target="_blank" rel="noopener noreferrer">CmBacktrace</a></strong>　Cortex-M 单片机发生 HardFault 等异常时，可分析故障原因并回溯函数调用栈，帮助定位出错的代码。</li>
+<li><strong><a href="https://github.com/armink/SFUD" target="_blank" rel="noopener noreferrer">SFUD</a></strong>　通用串行 Flash 驱动库，优先读取 JEDEC SFDP 参数表，让不同型号的 SPI Flash 共用一套读写和擦除接口。</li>
+<li><strong>MATLAB / Simulink</strong>　用 MATLAB 开发算法，在 Simulink 中建模和仿真，再用 Simulink Test 验证模型输出是否符合预期。 <a href="https://www.mathworks.com/products/matlab.html" target="_blank" rel="noopener noreferrer">MATLAB 官网</a> · <a href="https://www.mathworks.com/products/simulink.html" target="_blank" rel="noopener noreferrer">Simulink 官网</a> · <a href="https://www.mathworks.com/products/simulink-test.html" target="_blank" rel="noopener noreferrer">Simulink Test</a></li>
+</ol>
+<p>前三个开源组件均来自 <a href="https://github.com/armink" target="_blank" rel="noopener noreferrer">Armink</a>。</p>
+<h3>文本与代码编辑</h3>
+<ol>
+<li><strong>VS Code</strong>　通过扩展配置 C/C++ 开发环境，支持代码跳转、补全和调试。 <a href="https://code.visualstudio.com/Download" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+<li><strong>Notepad++</strong>　支持语法高亮和正则查找替换，适合批量整理串口日志。 <a href="https://github.com/notepad-plus-plus/notepad-plus-plus/releases" target="_blank" rel="noopener noreferrer">下载发布版</a></li>
+<li><strong>Notepad--</strong>　支持跨平台文本编辑、文件对比和按地址查看二进制数据。 <a href="https://github.com/cxasm/notepad--/releases" target="_blank" rel="noopener noreferrer">下载发布版</a></li>
+<li><strong>Sublime Text</strong>　用多光标同时修改多处文本，也能分屏对照代码。 <a href="https://www.sublimetext.com/download" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+</ol>
+<h3>AI 编程与配置</h3>
+<ol>
+<li><strong>Codex</strong>　协助定位 Bug、重构代码、运行测试和审查改动。 <a href="https://openai.com/zh-Hans-CN/codex/" target="_blank" rel="noopener noreferrer">访问官网</a></li>
+<li><strong>Claude Code</strong>　在终端或 IDE 中阅读项目源码、跨文件修改代码并运行命令。 <a href="https://code.claude.com/docs/zh-CN/quickstart" target="_blank" rel="noopener noreferrer">安装指南</a></li>
+<li><strong>CC Switch</strong>　为 Claude Code、Codex 等切换服务商，统一管理 MCP 和提示词。 <a href="https://github.com/farion1231/cc-switch/releases" target="_blank" rel="noopener noreferrer">下载发布版</a></li>
+</ol>
+<h3>终端、远程控制与投屏</h3>
+<ol>
+<li><strong>scrcpy</strong>　通过 USB 或网络将安卓手机投屏到电脑，并用键鼠控制手机。 <a href="https://github.com/Genymobile/scrcpy" target="_blank" rel="noopener noreferrer">开源项目</a></li>
+<li><strong>ToDesk</strong>　远程操作另一台电脑，支持文件传输和多屏切换。 <a href="https://www.todesk.com/download.html" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+<li><strong>SecureCRT</strong>　通过串口或 SSH 连接设备，管理多组终端会话。 <a href="https://www.vandyke.com/products/securecrt/" target="_blank" rel="noopener noreferrer">访问官网</a></li>
+<li><strong>MobaXterm</strong>　在同一窗口通过 SSH 登录开发板，并用 SFTP 传输文件。 <a href="https://mobaxterm.mobatek.net/download.html" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+</ol>
+<h3>笔记、文档与写作</h3>
+<ol>
+<li><strong>飞书</strong>　用多级目录搭建知识库，按专题整理课程笔记和项目文档。 <a href="https://www.feishu.cn/download" target="_blank" rel="noopener noreferrer">下载客户端</a></li>
+<li><strong>Typora</strong>　边写边预览 Markdown，支持表格、公式和代码块。 <a href="https://typora.io/" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+<li><strong>Typeless</strong>　把口述内容整理成文字，直接输入到笔记或文档中，特别适合用来写 AI 提示词。 <a href="https://www.typeless.com/zh-cn" target="_blank" rel="noopener noreferrer">访问官网</a></li>
+<li><strong>福昕 PDF 阅读器与编辑器</strong>　用阅读器高亮、批注芯片手册，用编辑器修改 PDF 中的文字和图片。 <a href="https://www.foxitsoftware.cn/pdf-reader/" target="_blank" rel="noopener noreferrer">下载阅读器</a> · <a href="https://www.foxitsoftware.cn/pdf-editor/" target="_blank" rel="noopener noreferrer">下载编辑器</a></li>
+<li><strong>魔方简历</strong>　直接在网页上选模板、用 AI 润色简历并导出 PDF，无需安装。 <a href="https://magicv.art/zh" target="_blank" rel="noopener noreferrer">在线制作</a></li>
+</ol>
+<h3>绘图、截图与演示</h3>
+<ol>
+<li><strong>draw.io</strong>　可在浏览器中在线绘图，也可安装桌面版，离线绘制软件架构图、流程图和状态机图。 <a href="https://app.diagrams.net/" target="_blank" rel="noopener noreferrer">在线绘图</a> · <a href="https://get.diagrams.net/" target="_blank" rel="noopener noreferrer">官网下载桌面版</a></li>
+<li><strong>PixPin</strong>　支持截图、贴图、滚动长截图和 OCR 文字识别。 <a href="https://pixpin.cn/download/" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+<li><strong>gInk</strong>　用鼠标在屏幕上圈画和批注，适合讲解代码和电路图。 <a href="https://github.com/geovens/gInk/releases" target="_blank" rel="noopener noreferrer">下载电子教鞭</a></li>
+<li><strong>OBS Studio</strong>　将屏幕、摄像头和麦克风组合成场景，用于录屏和直播推流。 <a href="https://obsproject.com/zh-cn/download" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+</ol>
+<h3>系统安全与维护</h3>
+<ol>
+<li><strong>火绒安全软件</strong>　提供病毒查杀、实时防护和弹窗拦截功能。 <a href="https://huorong.cn/person" target="_blank" rel="noopener noreferrer">下载个人版</a></li>
+<li><strong>Geek Uninstaller</strong>　免安装，卸载软件后可扫描并清理残留项。 <a href="https://geekuninstaller.com/download" target="_blank" rel="noopener noreferrer">下载便携版</a></li>
+</ol>
+<h3>任务管理与记账</h3>
+<ol>
+<li><strong>滴答清单</strong>　给暂时办不了、又怕忘的小事设好截止日期和提醒，待办清单可在电脑、平板和手机间同步。 <a href="https://dida365.com/download?language=zh_CN" target="_blank" rel="noopener noreferrer">官网下载</a></li>
+<li><strong>一木记账</strong>　安卓版可自动记录微信、京东、美团、拼多多、云闪付及部分银行应用的支出，淘宝等平台的订单若未识别，可打开支付宝账单详情补记。 <a href="https://www.yimuapp.com/" target="_blank" rel="noopener noreferrer">访问官网</a></li>
+</ol>
+</div>
+    </details>
+  
+  </section>
+  <section class="spread guidelines">
+    <div>
+      <div class="eyebrow">02 <i></i> CODE STYLE</div>
+      <h2>推荐的代码规范</h2>
+      <p>我写 C 有个习惯，同一组变量，连最后的分号都喜欢对齐。</p>
+      <p>对齐是个人喜好，<code>cycle_ms</code> 后面那两个字母倒是挺实用。写 FreeRTOS 程序时，100 毫秒和 100 个系统节拍未必是一回事。把单位带上，过段时间回来改这个值，自己也省得再去翻代码。</p>
+      <div class="style-links"><a href="https://github.com/jacelee-embdev/my-ai-skills/blob/main/001_embedded-code-style/embedded-code-style_v2.0/references/嵌入式代码规范_h.md" target="_blank" rel="noopener">头文件规范 (.h) ↗</a><a href="https://github.com/jacelee-embdev/my-ai-skills/blob/main/001_embedded-code-style/embedded-code-style_v2.0/references/嵌入式代码规范_c.md" target="_blank" rel="noopener">源文件规范 (.c) ↗</a></div>
+    </div>
+    <div class="sample-code"><div class="mono">C <span>·</span> FreeRTOS</div><pre><code><span class="hljs-type">uint8_t</span>  led_level   =   <span class="hljs-number">1U</span>;
+<span class="hljs-type">uint32_t</span> blink_times =  <span class="hljs-number">10U</span>;
+<span class="hljs-type">uint32_t</span> cycle_ms    = <span class="hljs-number">100U</span>;</code></pre></div>
+    
+    <details class="recommendation">
+      <summary>
+        <span class="show-more">展开完整规范</span>
+        <span class="show-less">收起代码规范</span>
+        <svg class="ico" aria-hidden="true"><use href="#chevron"/></svg>
+      </summary>
+      <div class="prose" lang="zh-CN"><p>平时写嵌入式 C 用到的这些约定，我分成了两份文档。下面把两份里共用的写法放在一起，方便查阅。</p>
+<h3>标识符命名规范</h3>
+<h4>变量与参数</h4>
+<p>变量名用小写字母加下划线。前缀的用法借鉴了匈牙利命名法，作用域放在最前面，普通指针加 <code>p_</code>，函数指针加 <code>pf_</code>。</p>
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>普通变量</th>
+<th>普通指针</th>
+<th>函数指针</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>非静态全局</td>
+<td><code>g_led_count</code></td>
+<td><code>g_p_config</code></td>
+<td><code>g_pf_notify</code></td>
+</tr>
+<tr>
+<td>静态全局</td>
+<td><code>sg_led_count</code></td>
+<td><code>sg_p_config</code></td>
+<td><code>sg_pf_notify</code></td>
+</tr>
+<tr>
+<td>普通局部</td>
+<td><code>led_count</code></td>
+<td><code>p_config</code></td>
+<td><code>pf_notify</code></td>
+</tr>
+<tr>
+<td>静态局部</td>
+<td><code>s_led_count</code></td>
+<td><code>s_p_config</code></td>
+<td><code>s_pf_notify</code></td>
+</tr>
+</tbody>
+</table>
+<p>比如，同一个配置指针，作为函数参数时我会写 <code>p_config</code>，放到文件里定义成静态全局变量时就写 <code>sg_p_config</code>。</p>
+<p>数组、结构体对象、联合体对象和枚举变量沿用这套规则，不用再加类型专用前缀。</p>
+<p>函数参数和结构体、联合体成员不加作用域前缀，只按实际用途加 <code>p_</code> 或 <code>pf_</code>。</p>
+<h4>宏</h4>
+<p>宏名全大写，单词用下划线隔开，尽量带上模块名。时间、容量这类量，名字末尾带上 <code>_MS</code>、<code>_BYTES</code> 等单位。数值和表达式整体加括号，无符号整数带大写 <code>U</code>。负数和浮点数不加 <code>U</code>，字符串不用套括号。宏定义末尾不加分号。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">define</span> LED_ON_TIME_MS    (<span class="hljs-number">30U</span>)                               <span class="hljs-comment">/* On time.     */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> LED_OFF_TIME_MS   (<span class="hljs-number">70U</span>)                               <span class="hljs-comment">/* Off time.    */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> LED_CYCLE_TIME_MS (LED_ON_TIME_MS + LED_OFF_TIME_MS)  <span class="hljs-comment">/* Cycle time.  */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> LED_ERROR_RESULT  (<span class="hljs-number">-1</span>)                                <span class="hljs-comment">/* Error.       */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> LED_USE_HANDLER                                       <span class="hljs-comment">/* Handler.     */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">define</span> LED_TASK_NAME     <span class="hljs-string">&quot;led_task&quot;</span>                          <span class="hljs-comment">/* Task name.   */</span></span>
+</code></pre>
+<ul>
+<li>只在当前 <code>.c</code> 用到的宏就放在 <code>.c</code>。几个文件共用的，放到所属模块的 <code>.h</code> 或配置头文件里，同一个含义只定义一次。</li>
+<li>空宏配 <code>#ifdef</code>，数值开关配 <code>#if</code>。把开关改成 <code>(0U)</code>，<code>#ifdef</code> 仍然成立。允许外部覆盖的默认配置，用 <code>#ifndef</code> 包起来。</li>
+<li>函数式宏的名字和左括号紧挨着。运算型宏里，每次用到参数都加括号，整个运算结果也加括号。多条语句用 <code>do { ... } while (0)</code> 包起来，调用时再加分号。</li>
+</ul>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">define</span> LED_MAX(first_value, second_value)                                     \
+    (((first_value) &gt; (second_value)) ? (first_value) : (second_value))</span>
+</code></pre>
+<p>像这个 <code>LED_MAX</code>，比较时用了一次参数，取结果时还可能再用一次。所以别直接传 <code>i++</code>，先算好再传。要是还得判空、检查参数类型、返回错误码，我就直接写成函数或 <code>static inline</code> 了。</p>
+<h4>类型与枚举</h4>
+<p>结构体、联合体和枚举的标签用小写加下划线，<code>typedef</code> 起的别名统一以 <code>_t</code> 结尾。枚举项用大写加下划线，枚举变量跟普通变量一样命名。</p>
+<pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">led_config</span>
+{</span>
+    <span class="hljs-type">uint32_t</span> cycle_time_ms;  <span class="hljs-comment">/* Cycle duration in ms.                         */</span>
+    <span class="hljs-type">uint32_t</span>   blink_times;  <span class="hljs-comment">/* Number of blinks.                             */</span>
+} <span class="hljs-type">led_config_t</span>;  <span class="hljs-comment">/* LED configuration */</span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">enum</span> <span class="hljs-title">led_state</span>
+{</span>
+    LED_STATE_UNKNOWN = <span class="hljs-number">-1</span>,  <span class="hljs-comment">/* State not specified.                          */</span>
+    LED_STATE_OFF     =  <span class="hljs-number">0</span>,  <span class="hljs-comment">/* LED is off.                                   */</span>
+    LED_STATE_ON      =  <span class="hljs-number">1</span>,  <span class="hljs-comment">/* LED is on.                                    */</span>
+} <span class="hljs-type">led_state_t</span>;  <span class="hljs-comment">/* LED state */</span>
+
+<span class="hljs-keyword">typedef</span> <span class="hljs-title function_">void</span> <span class="hljs-params">(*<span class="hljs-type">pf_led_notify_t</span>)</span> <span class="hljs-params">(<span class="hljs-type">uint32_t</span> event_id)</span>;  <span class="hljs-comment">/* LED event callback */</span>
+</code></pre>
+<p>函数指针类型前面加 <code>pf_</code>，后面也要带 <code>_t</code>。我会把回调类型命名为 <code>pf_led_notify_t</code>，把接收这个回调的参数命名为 <code>pf_notify</code>。</p>
+<h4>函数与文件名</h4>
+<p>函数名统一用 <strong>模块名 + 下划线 + 大驼峰功能名</strong>。同一个模块别混用几种前缀。</p>
+<ul>
+<li>芯片型号、专业缩写保留惯用大小写，如 <code>AHT21_ReadTemperature</code>、<code>AT24Cxx_WriteByte</code>、<code>W25Qxx_ReadData</code>、<code>IIC_Init</code>。</li>
+<li>普通英文模块用大驼峰，如 <code>Bootloader_JumpToApp</code>、<code>Debug_PrintLog</code>。</li>
+</ul>
+<p>对应的文件名仍用全小写，单词之间用下划线隔开，比如 <code>w25qxx_handler.c</code> 和 <code>w25qxx_handler.h</code>。第三方库和自动生成的文件保留原名。</p>
+<h3>声明与接口使用规范</h3>
+<h4>头文件包含</h4>
+<p><strong>头文件要能独立使用。</strong> 自己的声明依赖什么，就包含什么，别等使用方提前帮忙包含。</p>
+<p>比如 <code>led_task.h</code> 里的函数参数用到了 <code>uint32_t</code>，就在 <code>led_task.h</code> 里包含 <code>&lt;stdint.h&gt;</code>。如果只有任务内部用到了队列，<code>queue.h</code> 放在 <code>led_task.c</code> 里就够了。</p>
+<p><code>.c</code> 先包含自己对应的 <code>.h</code>，单独成组。这样头文件如果漏了依赖，编译时更容易发现。其余按 C 标准库、芯片 SDK / HAL、中间件、用户模块的顺序往下排。同层连续写，层与层之间空一行，有先后依赖就先满足依赖。</p>
+<pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&quot;led_task.h&quot;</span>              <span class="hljs-comment">/* Module header                           */</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stdint.h&gt;</span>                <span class="hljs-comment">/* C standard library                      */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stddef.h&gt;</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&quot;stm32f4xx_hal.h&quot;</span>         <span class="hljs-comment">/* MCU SDK / HAL                           */</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&quot;FreeRTOS.h&quot;</span>              <span class="hljs-comment">/* Middleware                              */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&quot;task.h&quot;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&quot;queue.h&quot;</span></span>
+
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&quot;bsp_led_driver.h&quot;</span>        <span class="hljs-comment">/* User modules                            */</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&quot;bsp_led_handler.h&quot;</span></span>
+</code></pre>
+<p>头文件保护宏放在文件头注释之后，包住头文件的实际内容。原工程用的是 <code>__BSP_LED_DRIVER_H__</code> 这样的名字。这里提醒一句，双下划线开头的标识符在 C 里是留给编译器和标准库等实现使用的。</p>
+<h4>声明与定义</h4>
+<ul>
+<li><strong>对外函数</strong>在所属模块的 <code>.h</code> 声明，在 <code>.c</code> 实现。内部函数加 <code>static</code>，声明和定义都留在当前 <code>.c</code>。</li>
+<li><strong>跨文件共享的变量</strong>在所属模块的 <code>.c</code> 里定义一次，在对应的 <code>.h</code> 中用 <code>extern</code> 声明。其他模块包含这个头文件就能用，别再抄一份 <code>extern</code>。</li>
+<li><strong>文件级变量</strong>只在当前 <code>.c</code> 里用，就加 <code>static</code>。局部变量要在下次调用时保留上一次的值，才加 <code>static</code>。</li>
+</ul>
+<h4>参数检查</h4>
+<p>局部变量定义时就给初值。用 <code>==</code>、<code>!=</code> 判断时，常数、宏、枚举常量放在左边。</p>
+<p>参数先检查，再访问成员、修改状态或申请资源。内部函数也一样。</p>
+<ul>
+<li>数值看业务范围，枚举看允许项。几个参数之间有关联，还得放在一起检查。</li>
+<li>指针先判空。传进来的是缓冲区，还要看长度够不够、访问会不会越界。允许传 <code>NULL</code> 的参数，提前约定好它代表什么。</li>
+<li>传进来一张回调表，除了检查表的指针，还得逐个检查后面要用到的回调。</li>
+</ul>
+<p>比如下面这份 LED 配置，约定闪烁周期和次数都得大于零。结构体对象用 <code>.</code> 访问成员。这里传进来的是指针，先检查 <code>p_config</code>，再用 <code>-&gt;</code> 取成员。</p>
+<pre><code class="language-c">    <span class="hljs-keyword">if</span> (<span class="hljs-literal">NULL</span> == p_config)
+    {
+        <span class="hljs-keyword">return</span> DEVICE_PARAMETER;
+    }
+
+    <span class="hljs-keyword">if</span> ((<span class="hljs-number">0U</span> == p_config-&gt;cycle_time_ms) || (<span class="hljs-number">0U</span> == p_config-&gt;blink_times))
+    {
+        <span class="hljs-keyword">return</span> DEVICE_PARAMETER;
+    }
+</code></pre>
+<h4>函数返回值</h4>
+<table>
+<thead>
+<tr>
+<th>接口返回什么</th>
+<th>我的约定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>普通执行状态</td>
+<td>用 <code>int</code>，<code>0</code> 表示成功，负值区分错误。调用方用有符号变量接收</td>
+</tr>
+<tr>
+<td>多种业务状态</td>
+<td>优先用枚举。负值表示错误，正常状态按枚举常量判断。<code>DEVICE_PENDING</code> 表示还在处理，<code>DEVICE_OK</code> 表示已完成</td>
+</tr>
+<tr>
+<td>长度或处理数量</td>
+<td>保留正常数据，接口允许时用负值表示错误</td>
+</tr>
+<tr>
+<td>字节、CRC、标志位</td>
+<td>按数据本身的含义判断</td>
+</tr>
+</tbody>
+</table>
+<p>有返回值就接住并检查。第三方库沿用原接口的约定。自己的接口改了，声明、实现、调用处、相关类型和注释也要一起改。</p>
+<p>拿我的 <a href="https://github.com/jacelee-embdev/my-ai-skills/tree/main/001_embedded-code-style/embedded-code-style_v2.0/references" target="_blank" rel="noopener noreferrer">LED 控制模块</a> 来说，调用 <code>pf_led_control</code> 让灯闪 3 次，返回 <code>HANDLER_OK</code> 只说明请求已经入队。灯什么时候闪、能不能顺利闪完，还得看工作线程。这个区别，我会直接写在头文件里。</p>
+<h4>const 与 volatile</h4>
+<p>确定不用改的对象就加 <code>const</code>，数组也一样。用在指针上，要分清是通过指针不能改内容，还是指针本身不能换地址。</p>
+<pre><code class="language-c">    <span class="hljs-type">const</span> <span class="hljs-type">uint8_t</span> levels[] = {<span class="hljs-number">0U</span>, <span class="hljs-number">1U</span>, <span class="hljs-number">2U</span>};
+    <span class="hljs-type">uint32_t</span>      value    =           <span class="hljs-number">0U</span>;
+
+    <span class="hljs-type">const</span> <span class="hljs-type">uint32_t</span> *       p_value     = &amp;value;  <span class="hljs-comment">/* Read-only access.        */</span>
+    <span class="hljs-type">uint32_t</span> * <span class="hljs-type">const</span>       p_fixed     = &amp;value;  <span class="hljs-comment">/* Fixed pointer.           */</span>
+    <span class="hljs-type">const</span> <span class="hljs-type">uint32_t</span> * <span class="hljs-type">const</span> p_read_only = &amp;value;  <span class="hljs-comment">/* Fixed; read-only.        */</span>
+</code></pre>
+<p>硬件寄存器、会被中断异步修改的共享标志，我会用 <code>volatile</code>。它限制的是编译器对相关访问的优化，不能代替 Cache 维护，也不保证原子性或线程同步。</p>
+<h4>调试日志与资源回退</h4>
+<p>用 FreeRTOS 连建两个队列，命令队列建好了，事件队列没建成，这时候直接 <code>return</code>，前一个队列就没人管了。</p>
+<p>我一般先用局部变量接住句柄。每建一个就检查一次，两个都建好了，再把句柄交给对象。下面是 <code>Device_CreateResources</code> 里创建队列的部分。</p>
+<pre><code class="language-c">    <span class="hljs-comment">/****************** 2. Create queues ******************/</span>
+
+    <span class="hljs-comment">/******* 2.1 Command queue ********/</span>
+    p_command_queue = xQueueCreate(DEVICE_QUEUE_DEPTH, <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">uint32_t</span>));
+    <span class="hljs-keyword">if</span> (<span class="hljs-literal">NULL</span> == p_command_queue)
+    {
+        <span class="hljs-keyword">return</span> DEVICE_NOMEMORY;
+    }
+
+    <span class="hljs-comment">/******** 2.2 Event queue *********/</span>
+    p_event_queue = xQueueCreate(DEVICE_QUEUE_DEPTH, <span class="hljs-keyword">sizeof</span>(<span class="hljs-type">uint32_t</span>));
+    <span class="hljs-keyword">if</span> (<span class="hljs-literal">NULL</span> == p_event_queue)
+    {
+        <span class="hljs-comment">/* Release the queue created in step 2.1. */</span>
+        vQueueDelete(p_command_queue);
+        p_command_queue = <span class="hljs-literal">NULL</span>;
+<span class="hljs-meta">#<span class="hljs-keyword">if</span> DEVICE_DEBUG_ENABLE</span>
+        log_d(<span class="hljs-string">&quot;Event queue creation failed.&quot;</span>);
+<span class="hljs-meta">#<span class="hljs-keyword">endif</span>  <span class="hljs-comment">/* DEVICE_DEBUG_ENABLE */</span></span>
+        <span class="hljs-keyword">return</span> DEVICE_NOMEMORY;
+    }
+
+    <span class="hljs-comment">/**************** 3. Commit ownership *****************/</span>
+    <span class="hljs-comment">/* Publish handles only after both queues exist. */</span>
+    p_self-&gt;p_command_queue = p_command_queue;
+    p_self-&gt;p_event_queue   =   p_event_queue;
+</code></pre>
+<p>这里的 <code>#if</code> 和 <code>#endif</code> 之间只放了一条日志。关掉日志，队列照样要删，错误照样要返回。日志参数里也别顺手写个 <code>i++</code>，否则一关日志，连这次自增都没了。</p>
+<p>线程、内存也一样。中途失败，就把这次已经申请到的资源按相反顺序释放。正常销毁时，先确认任务、中断和回调都不再访问这些资源，再释放并清空句柄。借来的资源留给原来的持有者处理。</p>
+<h3>代码与注释的排版规范</h3>
+<h4>代码排版</h4>
+<ul>
+<li>每级缩进 4 个空格，花括号另起一行。代码和注释加起来，每行不超过 80 列。</li>
+<li>同一组变量、赋值和行末注释分别对齐。别拿整个文件里最长的名字硬套所有地方，排不下就分组或换行。</li>
+<li>函数参数放得下就写一行。放不下时，每个参数单独一行，类型左对齐，参数名右对齐，逗号放在第 80 列。</li>
+<li>函数里的 <code>#if</code>、<code>#ifdef</code>、<code>#endif</code> 从第 1 列开始，里面的代码保留当前层级的缩进。</li>
+</ul>
+<h4>注释排版</h4>
+<p>文件头保留版权与许可信息，写清文件名、依赖、作者、功能、使用流程、版本和注意事项。</p>
+<p>分界线的宽度把缩进也算在内。文件分区用 80 列，函数里的主要步骤用 60 列，子步骤用 40 列。比如上面的 <code>2. Create queues</code> 占 60 列，下面的 <code>2.1</code> 和 <code>2.2</code> 各占 40 列。</p>
+<p>函数声明前用 Doxygen 写清参数、返回值和调用时要注意的地方。像下面这个 <code>Device_Write</code>，拿到 <code>-1</code> 就先看传参，拿到 <code>-2</code> 再去查通信。</p>
+<pre><code class="language-c"><span class="hljs-comment">/**
+ * @brief Write data to the device.
+ * @param[in] p_data : Valid input buffer; must not be NULL.
+ * @param[in] size   : Number of bytes to write; must be greater than zero.
+ * @retval 0  Write completed.
+ * @retval -1 Invalid parameter.
+ * @retval -2 Communication failed.
+ */</span>
+<span class="hljs-type">int</span> <span class="hljs-title function_">Device_Write</span><span class="hljs-params">(<span class="hljs-type">const</span> <span class="hljs-type">uint8_t</span> * <span class="hljs-type">const</span> p_data, <span class="hljs-type">uint16_t</span> size)</span>;
+</code></pre>
+<p>函数内部的注释就短一点。比如前面删队列的地方，补一句“释放第 2.1 步建好的队列”就够了。至于参数怎么传、会返回哪些错误，留在函数头里写。</p>
+<h3>完整示例与配套工具</h3>
+<p><strong>LED 控制模块</strong>　<a href="https://github.com/jacelee-embdev/my-ai-skills/blob/main/001_embedded-code-style/embedded-code-style_v2.0/references/bsp_led_handler.h" target="_blank" rel="noopener noreferrer">bsp_led_handler.h</a> · <a href="https://github.com/jacelee-embdev/my-ai-skills/blob/main/001_embedded-code-style/embedded-code-style_v2.0/references/bsp_led_handler.c" target="_blank" rel="noopener noreferrer">bsp_led_handler.c</a></p>
+<p>我还把这套规范做成了 <a href="https://github.com/jacelee-embdev/my-ai-skills/blob/main/001_embedded-code-style/embedded-code-style_v2.0/SKILL.md" target="_blank" rel="noopener noreferrer">embedded-code-style v2.0</a>。想让 AI 帮忙整理已有工程时，可以先看完整的修改清单，确认后再改。如果只想把代码排整齐，也可以单独整理排版和注释，保留原来的命名和逻辑。</p>
+</div>
+    </details>
+  
+  </section>
+  
+    <section class="selection" id="featured">
+      <div class="section-heading">
+        <div><div class="eyebrow">03 <i></i> ARTICLES</div>
+          <h2>精选文章</h2>
+        </div>
+        <a class="forward" href="/articles/">全部文章<svg class="ico"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="pick-list">
+        
+          <a class="pick" href="/articles/binary-counting-semaphores/">
+            <h3>二值信号量与计数型信号量</h3>
+            <p>连续释放两次信号量，任务能获取几次？用两个按键实验对比二值信号量和计数型信号量。</p>
+          </a>
+        
+          <a class="pick" href="/articles/stm32f411ceu6-project-template/">
+            <h3>STM32F411CEU6 工程模板搭建</h3>
+            <p>对照可下载的工程模板，找到 HAL 驱动、板级外设、应用代码和 Keil 工程文件各自的位置。</p>
+          </a>
+        
+          <a class="pick" href="/articles/template-collecting-diagnostic-information/">
+            <h3>嵌入式故障诊断信息采集模板</h3>
+            <p>遇到偶发故障时，按模板记录触发步骤、硬件接线和日志，整理出别人能复现的问题报告。附 Excel 采集表。</p>
+          </a>
+        
+          <a class="pick" href="/articles/freertos-queue-transfers-memory-copies/">
+            <h3>FreeRTOS 队列传输与内存拷贝</h3>
+            <p>同样传入一个地址，队列拷贝的是结构体还是指针？从一次收发的两次拷贝看懂两种写法的差别。</p>
+          </a>
+        
+          <a class="pick" href="/articles/cortex-m4f-registers-exception-stacking/">
+            <h3>Cortex-M4F 内核寄存器与异常压栈</h3>
+            <p>中断发生时，哪些寄存器会自动压栈？对照栈帧偏移表，找到返回地址和中断前的程序状态。</p>
+          </a>
+        
+          <a class="pick" href="/articles/measure-interrupt-latency/">
+            <h3>中断延迟的测量与优化实验</h3>
+            <p>用逻辑分析仪测量中断响应时间，对比四种结构体大小下，队列传值和传指针的耗时。</p>
+          </a>
+        
+          <a class="pick" href="/articles/uart-frame-boundary/">
+            <h3>串口不定长接收方法</h3>
+            <p>串口收到了数据，怎么知道一帧已经收完？对比空闲中断、协议字段和超时判断的适用场景。</p>
+          </a>
+        
+          <a class="pick" href="/articles/ota-workflow/">
+            <h3>OTA 升级流程与功能分工</h3>
+            <p>跟着一份新固件走完下载、校验、备份和安装流程，看 APP 与 Bootloader 如何分工，以及新版本启动失败时如何回滚。</p>
+          </a>
+        
+          <a class="pick" href="/articles/comparing-function-execution-flash-sram/">
+            <h3>函数分散加载与 Flash、SRAM 性能对比实验</h3>
+            <p>同一个函数放在 Flash 和 SRAM 中，执行时间差多少？修改 SCT 文件，用 MAP 文件核对地址，再对照实测日志。</p>
+          </a>
+        
+          <a class="pick" href="/articles/designing-implementing-object-pool/">
+            <h3>对象池的设计与实现</h3>
+            <p>用一个能容纳 5 个对象的 C 语言对象池，演示如何分配、归还和复用内存，再看怎样缩短查找空闲对象的时间。</p>
+          </a>
+        
+      </div>
+    </section>
+  
+    <section class="selection" id="featured-labs">
+      <div class="section-heading">
+        <div><div class="eyebrow">04 <i></i> LABS</div>
+          <h2>精选实验</h2>
+        </div>
+        <a class="forward" href="/labs/">全部实验<svg class="ico"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="pick-list">
+        
+          <a class="pick" href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB001_INT_ResponseTime_Compare" target="_blank" rel="noopener">
+            <h3>LAB001_FreeRTOS 队列传值与传指针的中断耗时对比</h3>
+            <p>用逻辑分析仪测量按键中断的响应时间。本次测试中，408 字节的结构体改为传指针后，耗时从 39.40 µs 降至 10.85 µs。</p>
+          </a>
+        
+          <a class="pick" href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB002_UART_DMA_Transmit_Compare" target="_blank" rel="noopener">
+            <h3>LAB002_串口中断与 DMA 接收耗时对比</h3>
+            <p>每组接收 32 字节数据，对比两种方式的中断处理总耗时。本次实测逐字节中断约为 38.05 µs，DMA 约为 6.15 µs。</p>
+          </a>
+        
+          <a class="pick" href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB003_DMA_FIFO_Burst" target="_blank" rel="noopener">
+            <h3>LAB003_DMA 的 FIFO 阈值与突发传输</h3>
+            <p>把 FIFO 阈值从半满改为全满，观察接收缓冲区每次写入的数据量如何从 8 字节变为 16 字节，再比较不同突发长度下的搬运次数。</p>
+          </a>
+        
+          <a class="pick" href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB004_DMA_Driven_PWM" target="_blank" rel="noopener">
+            <h3>LAB004_用 PWM 和 DMA 驱动语音模块</h3>
+            <p>把播放指令编码成 PWM 波形，用 DMA 更新定时器比较值，让 WT588F02B-8S 语音模块连续播放三段语音。</p>
+          </a>
+        
+          <a class="pick" href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB005_UART_DoubleBuffer_FrameParsing" target="_blank" rel="noopener">
+            <h3>LAB005_串口双缓冲与数据帧解析</h3>
+            <p>用两个环形缓冲区交替接收串口数据，交给 FreeRTOS 任务逐帧解析，观察状态机如何识别帧头、长度或校验出错的数据帧。</p>
+          </a>
+        
+          <a class="pick" href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB006_UART_DMA_rx_HT_TC_Idle_test" target="_blank" rel="noopener">
+            <h3>LAB006_循环 DMA 接收中的 HT、TC 与 IDLE</h3>
+            <p>向 10 字节的循环缓冲区连续发送 12 字节，为什么空闲回调的 Size 只有 2？对照半满、全满和空闲三次回调，追踪 DMA 的写入位置。</p>
+          </a>
+        
+          <a class="pick" href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB007_Bootloader_APP" target="_blank" rel="noopener">
+            <h3>LAB007_从 Bootloader 跳转到 APP</h3>
+            <p>Bootloader 先检查起始地址为 0x08019000 的 APP，再设置主栈指针并跳转。通过串口日志核对两个程序的启动顺序。</p>
+          </a>
+        
+          <a class="pick" href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB008_Encrypted_Firmware_Update" target="_blank" rel="noopener">
+            <h3>LAB008_加密固件升级与失败恢复</h3>
+            <p>从 YMODEM 接收固件开始，跟踪解密、备份和安装过程。新版本首次启动未通过确认时，观察 Bootloader 如何尝试恢复旧版本。</p>
+          </a>
+        
+      </div>
+    </section>
+  
+</div>
+<script>
+  for (const panel of document.querySelectorAll('.recommendation')) {
+    panel.addEventListener('toggle', () => {
+      if (!panel.open && panel.getBoundingClientRect().top < 0) {
+        panel.scrollIntoView({ behavior: 'instant', block: 'start' });
+      }
+    });
+  }
+</script>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/" aria-current="page">首页</a><a href="/articles/">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

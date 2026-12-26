@@ -1,0 +1,77 @@
+.about .profile{padding-bottom:28px;border:none}
+.about #profile{padding-bottom:32px;border-bottom:1px solid var(--line)}
+.about-signature{font:italic 18px/1.85 var(--serif);color:var(--copy)}
+html[lang=zh-CN] .about-signature{font-style:normal}
+.about-topics,.about .about-updated{font:14px/1.8 var(--sans);color:var(--dim)}
+.about-topics{margin-top:8px;text-wrap:pretty}
+.about .contact{flex-wrap:wrap}
+.about .profile>div{min-width:0;overflow-wrap:anywhere}
+.about .profile img{flex:none}
+.about .prose section{display:flow-root}
+.about .prose section+section{margin-top:12px}
+.about #site blockquote{padding:0 0 0 1em;border-left:2px solid var(--line);background:none;color:var(--copy)}
+.about #site blockquote p{display:flex;align-items:last baseline;gap:.45em;margin:0;text-wrap:balance}
+.about #site blockquote p>em{flex:none;max-width:46%;margin-left:auto;text-align:right;color:var(--dim);font:12px/1.65 var(--sans)}
+.about #site:lang(zh) blockquote p>em{max-width:calc(100% - 11.5em);word-break:keep-all;text-wrap:wrap}
+.about .prose :is(#coding,#contact){margin-top:60px;border-top:1px solid var(--line)}
+.about #coding table{display:block;overflow-x:auto;overflow-wrap:normal;width:fit-content}
+.about #coding :is(td,th){white-space:nowrap;width:auto}
+.about .shelf figure{min-width:0}
+.about .shelf img{font:13px/1.45 var(--sans);overflow-wrap:anywhere}
+.about .current-book img{flex:0 0 auto}
+
+/* The outline stays outside the reading column, with the same anchors in both languages. */
+.about-rail{position:sticky;top:calc(var(--bar) + 50px);height:0}
+.about-rail nav{
+  position:absolute;right:calc(100% + 50px);width:min(214px,calc(50vw - 435px));
+  max-height:calc(100dvh - var(--bar) - 92px);overflow:auto;scrollbar-width:thin;
+  font:14px/1.55 var(--sans)
+}
+.about-rail strong{display:block;margin-bottom:12px;padding-left:14px;font-size:15px}
+.about-rail a{display:block;padding:6px 6px 6px 13px;color:var(--quiet);border-left:2px solid var(--line)}
+.about-rail a:is(:hover,:focus-visible){color:var(--accent);border-color:currentColor;outline-offset:-2px}
+.about-jump{display:none}
+
+.about .about-timeline{list-style:none;padding:0 0 0 6px;margin:28px 0 0}
+.about .about-timeline li{position:relative;padding:0 0 22px 24px;margin:0}
+.about-timeline li:not(:last-child)::before{
+  content:"";position:absolute;left:0;top:12px;height:100%;border-left:1px solid var(--line)
+}
+.about-timeline li::after{
+  content:"";position:absolute;left:-4px;top:8px;width:9px;height:9px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 0 4px var(--paper)
+}
+.about .about-timeline li:last-child{padding-bottom:0}
+.about-timeline li div{
+  display:flex;align-items:baseline;gap:0 14px;flex-wrap:wrap;margin-bottom:3px;
+  font:15px/1.7 var(--sans);color:var(--accent)
+}
+.about-timeline span{font:13px/1.85 var(--mono);color:var(--dim);text-wrap:balance}
+
+@media(max-width:1179px){
+  .about-rail{display:none}
+  .about-jump{display:block;border-bottom:1px solid var(--line);font-size:15px}
+  .about-jump summary{padding:12px 0;cursor:pointer;color:var(--accent)}
+  .about-jump nav{display:grid;grid-template-columns:repeat(2,1fr);gap:0 14px;padding-bottom:12px}
+  .about-jump a{display:flex;align-items:center;min-height:44px;color:var(--quiet)}
+  .about-jump a:is(:hover,:focus-visible){color:var(--accent)}
+}
+@media(max-width:800px){
+  .about #coding .table-pan table{display:table;overflow:visible;width:max-content}
+  .about #coding .table-pan :is(td,th){white-space:normal}
+}
+@media(max-width:600px){
+  .about .profile{padding-bottom:18px}
+  .about-signature{font-size:17px}
+  .about #profile{padding-bottom:22px}
+  .about .prose .about-timeline li{padding-left:19px}
+  .about #skills :is(th,td){min-width:0}
+  .about #skills td:first-child{width:34%}
+  .about #skills td{overflow-wrap:break-word}
+  .about .prose :is(#coding,#contact){margin-top:42px}
+  .about .current-book img{width:98px}
+  .about .current-book figure{gap:18px}
+}
+@media(max-width:355px){
+  .about .contact{font-size:13px;column-gap:10px}
+}

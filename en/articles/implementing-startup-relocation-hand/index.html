@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Implementing startup relocation by hand · Jace Lee</title><meta name="description" content="Define the memory layout, use linker symbols and test a custom initialization function."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Implementing startup relocation by hand · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/implementing-startup-relocation-hand/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/implementing-startup-relocation-hand/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/implementing-startup-relocation-hand/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/implementing-startup-relocation-hand/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=7">Tools & process</a></div>
-      <h1>Implementing startup relocation by hand</h1>
-      <div class="tags"><a href="/en/articles/?tag=Tools%20%26%20process">Tools &amp; process</a><span class="minor">2 min read</span></div>
-      
-      <div class="note fallback"><p>Define the memory layout, use linker symbols and test a custom initialization function.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">分配和确定内存布局</a><a href="#sec-2" data-anchor="sec-2">获取链接器生成的边界地址</a><a href="#sec-3" data-anchor="sec-3">实现初始化函数</a><a href="#sec-4" data-anchor="sec-4">接入启动流程</a><a href="#sec-5" data-anchor="sec-5">验证结果</a><a href="#sec-6" data-anchor="sec-6">工程源码</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">分配和确定内存布局<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Implementing startup relocation by hand · Jace Lee</title>
+  <meta name="description" content="Place the RW and ZI regions and the stack, then hook a custom memory initialization routine into the startup sequence. Check that it copies initial values and clears the right locations, then power-cycle the board with the debugger disconnected.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/implementing-startup-relocation-hand/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/implementing-startup-relocation-hand/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/implementing-startup-relocation-hand/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-306">← Articles</a>
+    <h1>Implementing startup relocation by hand</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B">#Startup sequence</a><a href="/en/articles/?topic=%E5%88%86%E6%95%A3%E5%8A%A0%E8%BD%BD">#Scatter-loading</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/implementing-startup-relocation-hand/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">分配和确定内存布局</a><a href="#sec-2" class="level-2">获取链接器生成的边界地址</a><a href="#sec-3" class="level-2">实现初始化函数</a><a href="#sec-4" class="level-2">接入启动流程</a><a href="#sec-5" class="level-2">验证结果</a><a href="#sec-6" class="level-2">工程源码</a><a href="#sec-7" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">分配和确定内存布局</h2>
 <ol>
 <li>
 <p>根据需要，在 SCT 分散加载文件中分配加载域、执行域的地址和容量，确定 RW、ZI 及栈的位置。</p>
@@ -30,7 +73,7 @@
 </ul>
 </li>
 </ol>
-<h2 id="sec-2">获取链接器生成的边界地址<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">获取链接器生成的边界地址</h2>
 <p>以下 <code>region_name</code> 替换为 SCT 中实际的执行域名称。</p>
 <table>
 <thead>
@@ -66,7 +109,7 @@
 <pre><code class="language-text">RW 长度 = RW 执行 Limit − RW 执行 Base
 ZI 长度 = ZI 执行 Limit − ZI 执行 Base
 </code></pre>
-<h2 id="sec-3">实现初始化函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">实现初始化函数</h2>
 <p>按以下对应关系操作：</p>
 <pre><code class="language-text">复制 RW：
 从 RW 加载起点，复制 RW 长度个字节，到 RW 执行起点。
@@ -74,7 +117,7 @@ ZI 长度 = ZI 执行 Limit − ZI 执行 Base
 清零 ZI：
 从 ZI 执行起点开始，将 ZI 长度个字节全部写零。
 </code></pre>
-<h2 id="sec-4">接入启动流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">接入启动流程</h2>
 <p>启动顺序应为：</p>
 <pre><code class="language-text">建立初始栈
     ↓
@@ -87,20 +130,19 @@ ZI 长度 = ZI 执行 Limit − ZI 执行 Base
 进入 main，执行应用初始化
 </code></pre>
 <p>接管原有分散加载流程时，应避免重复初始化，并保留所需的运行库启动工作。初始化期间使用的活动栈必须位于清零范围之外。</p>
-<h2 id="sec-5">验证结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">验证结果</h2>
 <ul>
 <li>检查 MAP：确认源地址、目标地址、长度及栈范围。</li>
 <li>检查反汇编：确认初始化函数没有引入不适用的库调用。</li>
 <li>在初始化前后检查 RAM：RW 应恢复指定初值，ZI 应全部为零。</li>
 <li>验证独立上电启动，避免仅凭调试器运行结果判断成功。</li>
 </ul>
-<h2 id="sec-6">工程源码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/rw-zi-relocation/">Manual startup initialization</a></h3><p class="minor">Copy initialized data and clear zero-initialized memory.</p></div><div class="targets link"><a href="/en/labs/rw-zi-relocation/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/059_Manual_RW_ZI_Relocation" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<blockquote>
+<h2 id="sec-6">工程源码</h2>
 <ul>
 <li>工程源码:<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/059_Manual_RW_ZI_Relocation" target="_blank" rel="noopener noreferrer">自主实现重定位实验</a></li>
 </ul>
-</blockquote>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-7">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -115,8 +157,21 @@ ZI 长度 = ZI 执行 Limit − ZI 执行 Base
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/059_Manual_RW_ZI_Relocation/Core/Src/main.c#L90" title="RelocateData" target="_blank" rel="noopener noreferrer">main.c L90</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/059_Manual_RW_ZI_Relocation/Core/Src/main.c#L74" title="MemoryCopy" target="_blank" rel="noopener noreferrer">main.c L74</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/059_Manual_RW_ZI_Relocation/Core/Src/main.c#L82" title="MemoryZero" target="_blank" rel="noopener noreferrer">main.c L82</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=7" class="link">Tools &amp; process <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/relocation-addresses-linker-symbols/" class="link">Relocation addresses and linker symbols <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/relocation-runtime-libraries-q/" class="link">Relocation and runtime libraries Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">分配和确定内存布局</a><a href="#sec-2" data-anchor="sec-2">获取链接器生成的边界地址</a><a href="#sec-3" data-anchor="sec-3">实现初始化函数</a><a href="#sec-4" data-anchor="sec-4">接入启动流程</a><a href="#sec-5" data-anchor="sec-5">验证结果</a><a href="#sec-6" data-anchor="sec-6">工程源码</a><b>Labs</b><a href="/en/labs/rw-zi-relocation/">Manual startup initialization</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-306">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

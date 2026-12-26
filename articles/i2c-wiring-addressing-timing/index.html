@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IIC · Jace Lee</title><meta name="description" content="跟踪一次读写时序，了解多个器件怎样共享两根总线。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="IIC · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/i2c-wiring-addressing-timing/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/i2c-wiring-addressing-timing/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/i2c-wiring-addressing-timing/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/i2c-wiring-addressing-timing/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
-      <h1>IIC</h1>
-      <div class="tags"><a href="/articles/?tag=I%C2%B2C">I²C</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 3 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">I²C 简介</a><a href="#sec-2" data-anchor="sec-2">I²C 的硬件结构</a><a href="#sec-3" data-anchor="sec-3">I²C 的基本通信时序</a><a href="#sec-4" data-anchor="sec-4">I²C 的通信流程</a><a href="#sec-5" data-anchor="sec-5">I²C 为什么能够挂载多个设备？</a><a href="#sec-6" data-anchor="sec-6">I²C 的通信速率</a><a href="#sec-7" data-anchor="sec-7">硬件 I²C 与软件 I²C</a></details>
-      <div class="reading"><h2 id="sec-1">I²C 简介<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>IIC · Jace Lee</title>
+  <meta name="description" content="两条线上能接多少个从设备，除了地址还受什么限制？沿着起始、寻址、应答和停止的时序理解总线共享，再比较硬件外设与软件模拟在控制时序方面的区别。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/i2c-wiring-addressing-timing/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/i2c-wiring-addressing-timing/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/i2c-wiring-addressing-timing/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-022">← 文章</a>
+    <h1>IIC</h1>
+    
+      <div class="tags"><a href="/articles/?topic=I%C2%B2C">#I²C</a><a href="/articles/?topic=%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE">#通信协议</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/i2c-wiring-addressing-timing/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">I²C 简介</a><a href="#sec-2" class="level-2">I²C 的硬件结构</a><a href="#sec-3" class="level-2">I²C 的基本通信时序</a><a href="#sec-4" class="level-2">I²C 的通信流程</a><a href="#sec-5" class="level-2">I²C 为什么能够挂载多个设备？</a><a href="#sec-6" class="level-2">I²C 的通信速率</a><a href="#sec-7" class="level-2">硬件 I²C 与软件 I²C</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">I²C 简介</h2>
 <p>I²C（Inter-Integrated Circuit）是一种<strong>同步、串行、半双工的总线通信协议</strong>，仅使用两根信号线即可实现主机与多个从机之间的通信。</p>
 <ul>
 <li><strong>同步：</strong> 具有独立的时钟线，用于协调数据传输。</li>
@@ -24,13 +67,13 @@
 <li><strong>总线型：</strong> 多个设备可以挂载在同一条总线上，通过地址进行区分。</li>
 </ul>
 <p>常用于 EEPROM、RTC、温湿度传感器、OLED 等外设。</p>
-<h2 id="sec-2">I²C 的硬件结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">I²C 的硬件结构</h2>
 <p>I²C 只需要两根信号线：</p>
 <ul>
 <li><strong>SCL（Serial Clock）：</strong> 串行时钟线，通常由主机提供时钟信号。</li>
 <li><strong>SDA（Serial Data）：</strong> 串行数据线，用于双向传输数据。</li>
 </ul>
-<p><img data-no-lazy="" width="756" height="337" src="/media/i2c-wiring-addressing-timing/i2c_shared_bus.png" alt="多个从机共用时钟线、数据线与上拉电阻" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/i2c-wiring-addressing-timing/ch022_i2c_shared_bus.png" alt="多个从机共用时钟线、数据线与上拉电阻" loading="lazy" decoding="async" width="756" height="337" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p><strong>开漏输出与上拉电阻</strong></p>
 <p>I²C 的 SCL 和 SDA 均采用开漏输出（Open Drain）结构，并通过上拉电阻连接至 VCC。</p>
 <ul>
@@ -39,7 +82,7 @@
 <li>总线空闲时：SCL 和 SDA 均为高电平。</li>
 </ul>
 <p>采用这种结构，可以避免多个设备同时输出相反电平时产生直接的电源短路，并实现总线共享。</p>
-<h2 id="sec-3">I²C 的基本通信时序<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">I²C 的基本通信时序</h2>
 <ol>
 <li>
 <p><strong>数据传输规则</strong></p>
@@ -52,7 +95,7 @@
 </li>
 <li>
 <p><strong>起始信号与停止信号</strong></p>
-<p><img data-no-lazy="" width="768" height="280" src="/media/i2c-wiring-addressing-timing/i2c_start_stop.png" alt="I²C 起始与停止信号的时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/i2c-wiring-addressing-timing/ch022_i2c_start_stop.png" alt="I²C 起始与停止信号的时序" loading="lazy" decoding="async" width="768" height="280" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
 <li><strong>起始信号（START）：</strong> SCL 为高电平时，SDA 由高电平跳变为低电平，表示通信开始。</li>
 <li><strong>停止信号（STOP）：</strong> SCL 为高电平时，SDA 由低电平跳变为高电平，表示通信结束。</li>
@@ -62,16 +105,16 @@
 <li>
 <p><strong>应答与非应答信号</strong></p>
 <p>每传输完 8 位数据，发送方释放 SDA，由接收方在第 9 个时钟周期给出应答。</p>
-<p><img data-no-lazy="" width="744" height="293" src="/media/i2c-wiring-addressing-timing/i2c_acknowledgement.png" alt="第九个时钟周期的应答与非应答电平" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/i2c-wiring-addressing-timing/ch022_i2c_acknowledgement.png" alt="第九个时钟周期的应答与非应答电平" loading="lazy" decoding="async" width="744" height="293" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
 <li><strong>ACK（Acknowledge）：</strong> SDA 为低电平，表示接收方应答。</li>
 <li><strong>NACK（Not Acknowledge）：</strong> SDA 为高电平，表示无应答、拒绝接收或不再继续接收数据。</li>
 </ul>
 </li>
 </ol>
-<h2 id="sec-4">I²C 的通信流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">I²C 的通信流程</h2>
 <p>以常见的 7 位地址、主机向从机写入数据为例：</p>
-<p><img data-no-lazy="" width="748" height="177" src="/media/i2c-wiring-addressing-timing/i2c_transfer_frame.png" alt="I²C 地址、读写位、数据与应答顺序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/i2c-wiring-addressing-timing/ch022_i2c_transfer_frame.png" alt="I²C 地址、读写位、数据与应答顺序" loading="lazy" decoding="async" width="748" height="177" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>基本流程：</p>
 <ol>
 <li>主机发送起始信号（START）。</li>
@@ -80,11 +123,11 @@
 <li>主机与从机进行数据传输，每传输一个字节进行一次应答。</li>
 <li>主机发送停止信号（STOP），结束通信。</li>
 </ol>
-<h2 id="sec-5">I²C 为什么能够挂载多个设备？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-5">I²C 为什么能够挂载多个设备？</h2>
 <p>I²C 通过<strong>设备地址</strong>区分同一条总线上的不同从机。</p>
 <p>常见的地址模式有 7 位地址和 10 位地址。主机发起通信时，首先发送目标从机的地址，只有地址匹配的从机才会响应，其他从机保持静默。</p>
 <p>因此，同一条总线上的设备通常不能存在地址冲突。</p>
-<h2 id="sec-6">I²C 的通信速率<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-6">I²C 的通信速率</h2>
 <table>
 <thead>
 <tr>
@@ -111,8 +154,8 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/i2c-wiring-addressing-timing/i2c_speed_modes.png" target="_blank" rel="noopener">查看原图《I²C 各工作模式的最高通信速率》</a></p>
-<h2 id="sec-7">硬件 I²C 与软件 I²C<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><a href="/media/articles/i2c-wiring-addressing-timing/ch022_i2c_speed_modes.png" target="_blank" rel="noopener">查看原图《I²C 各工作模式的最高通信速率》</a></p>
+<h2 id="sec-7">硬件 I²C 与软件 I²C</h2>
 <table>
 <thead>
 <tr>
@@ -149,7 +192,21 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/i2c-wiring-addressing-timing/hardware_software_i2c.png" target="_blank" rel="noopener">查看原图《硬件与软件 I²C 的实现方式对照》</a></p>
+<p><a href="/media/articles/i2c-wiring-addressing-timing/ch022_hardware_software_i2c.png" target="_blank" rel="noopener">查看原图《硬件与软件 I²C 的实现方式对照》</a></p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/spi-connections-clock-modes/" class="link">SPI <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/quad-spi/" class="link">QSPI <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">I²C 简介</a><a href="#sec-2" data-anchor="sec-2">I²C 的硬件结构</a><a href="#sec-3" data-anchor="sec-3">I²C 的基本通信时序</a><a href="#sec-4" data-anchor="sec-4">I²C 的通信流程</a><a href="#sec-5" data-anchor="sec-5">I²C 为什么能够挂载多个设备？</a><a href="#sec-6" data-anchor="sec-6">I²C 的通信速率</a><a href="#sec-7" data-anchor="sec-7">硬件 I²C 与软件 I²C</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-022">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

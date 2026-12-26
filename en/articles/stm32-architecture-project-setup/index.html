@@ -1,22 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32 architecture and project setup · Jace Lee</title><meta name="description" content="Build a HAL project template and follow the STM32 startup sequence and clock tree."><meta name="referrer" content="no-referrer"><meta property="og:title" content="STM32 architecture and project setup · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32-architecture-project-setup/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32-architecture-project-setup/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32-architecture-project-setup/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/stm32-architecture-project-setup/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
-      <h1>STM32 architecture and project setup</h1>
-      <div class="tags"><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Build a HAL project template and follow the STM32 startup sequence and clock tree.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">STM32 系统入门</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">F1 系列内核和芯片系统架构</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">存储器映像</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">寄存器映射</a><a href="#sec-2" data-anchor="sec-2">新建 HAL 版本工程模板</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">创建工程模板</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">什么是 CMSIS</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">标准库与 HAL 库</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">两个宏的意义</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">常见文件的意义</a><a href="#sec-3" data-anchor="sec-3">STM32 启动</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">STM32 启动与 map 文件</a><a href="#sec-4" data-anchor="sec-4">时钟树</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">时钟树是什么？</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">系统时钟配置</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">STM32 系统入门<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">F1 系列内核和芯片系统架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>STM32 system architecture and project setup · Jace Lee</title>
+  <meta name="description" content="See how the device macro, startup file and drivers fit together in an STM32F1 HAL project. Use the memory map and clock tree to trace execution from reset through system clock configuration.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32-architecture-project-setup/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32-architecture-project-setup/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/stm32-architecture-project-setup/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-1-03">← Articles</a>
+    <h1>STM32 system architecture and project setup</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=STM32">#STM32</a><a href="/en/articles/?topic=%E5%B7%A5%E7%A8%8B%E6%A8%A1%E6%9D%BF">#Project templates</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/stm32-architecture-project-setup/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">STM32 系统入门</a><a href="#sec-1-1" class="level-3">F1 系列内核和芯片系统架构</a><a href="#sec-1-2" class="level-3">存储器映像</a><a href="#sec-1-3" class="level-3">寄存器映射</a><a href="#sec-2" class="level-2">新建 HAL 版本工程模板</a><a href="#sec-2-1" class="level-3">创建工程模板</a><a href="#sec-2-2" class="level-3">什么是 CMSIS</a><a href="#sec-2-3" class="level-3">标准库与 HAL 库</a><a href="#sec-2-4" class="level-3">两个宏的意义</a><a href="#sec-2-5" class="level-3">常见文件的意义</a><a href="#sec-3" class="level-2">STM32 启动</a><a href="#sec-3-1" class="level-3">STM32 启动与 map 文件</a><a href="#sec-4" class="level-2">时钟树</a><a href="#sec-4-1" class="level-3">时钟树是什么？</a><a href="#sec-4-2" class="level-3">系统时钟配置</a><a href="#sec-5" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">STM32 系统入门</h2>
+<h3 id="sec-1-1">F1 系列内核和芯片系统架构</h3>
 <ul>
 <li>
 <p>四个驱动单元</p>
@@ -54,16 +97,16 @@
 </li>
 </ul>
 <p>详细如下图</p>
-<p><img data-no-lazy="" width="1426" height="4948" src="/media/stm32-architecture-project-setup/stm32f1_system_architecture.png.webp" data-original="/media/stm32-architecture-project-setup/stm32f1_system_architecture.png" alt="STM32F1 系列内核与系统架构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-1-2">存储器映像<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_stm32f1_system_architecture.png.webp" data-original="/media/articles/stm32-architecture-project-setup/ch03_stm32f1_system_architecture.png" alt="STM32F1 系列内核与系统架构" loading="lazy" decoding="async" width="1426" height="4948" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-2">存储器映像</h3>
 <ol>
 <li>
 <p>STM32的寻址范围:2^32=4*2^10*2^10*2^10= 4G</p>
 </li>
 <li>
 <p>存储器本身不具有地址信息,给存储器分配地址的过程就叫存储器映射</p>
-<p><img data-no-lazy="" width="451" height="203" src="/media/stm32-architecture-project-setup/memory_map_concept.png" alt="存储器映像与地址分布的含义" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="1206" height="470" src="/media/stm32-architecture-project-setup/memory_regions.png" alt="存储区域、起始地址与用途对照表" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_memory_map_concept.png" alt="存储器映像与地址分布的含义" loading="lazy" decoding="async" width="451" height="203" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_memory_regions.png" alt="存储区域、起始地址与用途对照表" loading="lazy" decoding="async" width="1206" height="470" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>ROM:只读存储器,掉电不丢(类似硬盘),用于存储程序</p>
@@ -72,18 +115,18 @@
 <p>RAM:随机存储器,掉电丢失(类似内存),用于存储数据</p>
 </li>
 </ol>
-<h3 id="sec-1-3">寄存器映射<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-3">寄存器映射</h3>
 <ol>
 <li>
 <p>寄存器本质也是内存.通过寄存器可以实现对外设工作的控制.</p>
 </li>
 <li>
 <p>寄存器是特殊的存储器,给寄存器地址命名的过程就叫寄存器映射.</p>
-<p><img data-no-lazy="" width="1825" height="336" src="/media/stm32-architecture-project-setup/gpioa_odr_mapping.png" alt="GPIOA 输出数据寄存器的地址映射" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_gpioa_odr_mapping.png" alt="GPIOA 输出数据寄存器的地址映射" loading="lazy" decoding="async" width="1825" height="336" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>操作寄存器</p>
-<p><img data-no-lazy="" width="1198" height="198" src="/media/stm32-architecture-project-setup/register_access_comparison.png" alt="直接访问地址与使用寄存器名的对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_register_access_comparison.png" alt="直接访问地址与使用寄存器名的对比" loading="lazy" decoding="async" width="1198" height="198" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>外设地址映射</p>
@@ -91,12 +134,12 @@
 </li>
 <li>
 <p>杂谈:</p>
-<p><img data-no-lazy="" width="400" height="261" src="/media/stm32-architecture-project-setup/register_mapping_notes.png" alt="总线、外设和寄存器地址偏移的关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="1658" height="1004" src="/media/stm32-architecture-project-setup/peripheral_base_addresses.png" alt="头文件中的外设基地址与偏移量定义" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_register_mapping_notes.png" alt="总线、外设和寄存器地址偏移的关系" loading="lazy" decoding="async" width="400" height="261" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_peripheral_base_addresses.png" alt="头文件中的外设基地址与偏移量定义" loading="lazy" decoding="async" width="1658" height="1004" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-2">新建 HAL 版本工程模板<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-2-1">创建工程模板<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-2">新建 HAL 版本工程模板</h2>
+<h3 id="sec-2-1">创建工程模板</h3>
 <ol>
 <li>
 <p>下载STM32Cube官方固件包:<a href="https://www.st.com/content/st_com/en.html" target="_blank" rel="noopener noreferrer">https://www.st.com/content/st_com/en.html</a></p>
@@ -113,7 +156,7 @@
 </ol>
 </li>
 </ol>
-<h3 id="sec-2-2">什么是 CMSIS<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-2">什么是 CMSIS</h3>
 <ol>
 <li>
 <p>CMSIS:ARM Cortex™  微控制器软件接口标准.</p>
@@ -122,8 +165,8 @@
 <p>作用:解决不同厂商在使用ARM内核芯片生产MCU时,内核之外不一致的问题</p>
 </li>
 </ol>
-<p><img data-no-lazy="" width="1205" height="585" src="/media/stm32-architecture-project-setup/cmsis_architecture.png" alt="CMSIS 在应用程序与 Cortex-M 内核之间的接口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-2-3">标准库与 HAL 库<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_cmsis_architecture.png" alt="CMSIS 在应用程序与 Cortex-M 内核之间的接口" loading="lazy" decoding="async" width="1205" height="585" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-2-3">标准库与 HAL 库</h3>
 <ol>
 <li>
 <p>标准库:ST公司开发,基于寄存器操作,提供对STM32外设的底层访问接口</p>
@@ -148,18 +191,18 @@
 </ol>
 </li>
 </ol>
-<h3 id="sec-2-4">两个宏的意义<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-4">两个宏的意义</h3>
 <ol>
 <li>
 <p><code>USE_HAL_DRIVER</code>:用于启用STM32 HAL驱动库,当定义了它时,STM32固件会包含HAL相关的代码,不定义时使用传统标准库</p>
-<p><img data-no-lazy="" width="690" height="170" src="/media/stm32-architecture-project-setup/use_hal_driver_macro.png" alt="USE_HAL_DRIVER 宏控制 HAL 头文件引入" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_use_hal_driver_macro.png" alt="USE_HAL_DRIVER 宏控制 HAL 头文件引入" loading="lazy" decoding="async" width="690" height="170" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong><code>STM32F103xB</code></strong>: 用于指定MCU的具体型号</p>
-<p><img data-no-lazy="" width="492" height="80" src="/media/stm32-architecture-project-setup/stm32f103_device_macro.png" alt="STM32F103xB 宏与对应芯片头文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_stm32f103_device_macro.png" alt="STM32F103xB 宏与对应芯片头文件" loading="lazy" decoding="async" width="492" height="80" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h3 id="sec-2-5">常见文件的意义<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-5">常见文件的意义</h3>
 <ol>
 <li>
 <p><strong>starup_stm32f102xb.s</strong> 启动文件,初始化硬件、设置堆栈</p>
@@ -169,14 +212,14 @@
 </li>
 <li>
 <p><strong>system_stm32f1xx.c</strong>  用于系统初始化和时钟配置</p>
-<p><img data-no-lazy="" width="367" height="115" src="/media/stm32-architecture-project-setup/system_clock_functions.png" alt="system_stm32f1xx.c 中的系统初始化与时钟函数" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_system_clock_functions.png" alt="system_stm32f1xx.c 中的系统初始化与时钟函数" loading="lazy" decoding="async" width="367" height="115" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>sm32f1xx_hal.c</strong>  HAL库初始化</p>
 </li>
 </ol>
-<h2 id="sec-3">STM32 启动<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-3-1">STM32 启动与 map 文件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-3">STM32 启动</h2>
+<h3 id="sec-3-1">STM32 启动与 map 文件</h3>
 <ol>
 <li>
 <p>map 文件是一个文本文件，详细记录了程序的内存布局信息。</p>
@@ -186,11 +229,11 @@
 </li>
 <li>
 <p>map 文件的组成</p>
-<p><img data-no-lazy="" width="2049" height="2382" src="/media/stm32-architecture-project-setup/map_file_structure.png.webp" data-original="/media/stm32-architecture-project-setup/map_file_structure.png" alt="map 文件的组成与内存占用分析" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_map_file_structure.png.webp" data-original="/media/articles/stm32-architecture-project-setup/ch03_map_file_structure.png" alt="map 文件的组成与内存占用分析" loading="lazy" decoding="async" width="2049" height="2382" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-4">时钟树<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-4-1">时钟树是什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-4">时钟树</h2>
+<h3 id="sec-4-1">时钟树是什么？</h3>
 <ol>
 <li>
 <p>时钟是由电路产生的具有周期性的脉冲信号(通常是方波),为MCU提供时间基准</p>
@@ -236,7 +279,7 @@
 </ol>
 </li>
 </ol>
-<h3 id="sec-4-2">系统时钟配置<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-4-2">系统时钟配置</h3>
 <ol>
 <li>
 <p><strong>时钟树</strong>：用于分配和管理时钟信号的结构,将主时钟信号分发到不同模块和外设</p>
@@ -263,15 +306,16 @@
 <p>时钟输出</p>
 </li>
 </ul>
-<p><img data-no-lazy="" width="1685" height="1206" src="/media/stm32-architecture-project-setup/clock_tree_prescalers.png" alt="STM32 时钟树的时钟源、倍频和分频路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_clock_tree_prescalers.png" alt="STM32 时钟树的时钟源、倍频和分频路径" loading="lazy" decoding="async" width="1685" height="1206" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>系统时钟配置</strong></p>
-<p><img data-no-lazy="" width="3796" height="1662" src="/media/stm32-architecture-project-setup/clock_configuration_code.png.webp" data-original="/media/stm32-architecture-project-setup/clock_configuration_code.png" alt="时钟初始化代码与 CubeMX 时钟树的对应关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-architecture-project-setup/ch03_clock_configuration_code.png.webp" data-original="/media/articles/stm32-architecture-project-setup/ch03_clock_configuration_code.png" alt="时钟初始化代码与 CubeMX 时钟树的对应关系" loading="lazy" decoding="async" width="3796" height="1662" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>(实操)</p>
 </li>
 </ol>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-5">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -286,8 +330,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/00_STM32F103C8T6_Template/Users/main.c#L6" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/00_STM32F103C8T6_Template/Drivers/SYSTEM/sys/sys.c#L7" title="SystemClock_Config" target="_blank" rel="noopener noreferrer">sys.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/00_STM32F103C8T6_Template/Drivers/BSP/led/led.c#L4" title="led_init" target="_blank" rel="noopener noreferrer">led.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/00_STM32F103C8T6_Template/Drivers/SYSTEM/uart1/uart1.c#L24" title="uart1_init" target="_blank" rel="noopener noreferrer">uart1.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/stm32f103-template/">STM32F103C8T6 project template</a></h3><p class="minor">Configure the system clock and initialize onboard peripherals.</p></div><div class="targets link"><a href="/en/labs/stm32f103-template/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/00_STM32F103C8T6_Template" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/gpio-registers/" class="link">Inside STM32 GPIO pins and registers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/getting-started-microcontroller-hardware/" class="link">Getting started with microcontroller hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">STM32 系统入门</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">F1 系列内核和芯片系统架构</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">存储器映像</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">寄存器映射</a><a href="#sec-2" data-anchor="sec-2">新建 HAL 版本工程模板</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">创建工程模板</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">什么是 CMSIS</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">标准库与 HAL 库</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">两个宏的意义</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">常见文件的意义</a><a href="#sec-3" data-anchor="sec-3">STM32 启动</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">STM32 启动与 map 文件</a><a href="#sec-4" data-anchor="sec-4">时钟树</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">时钟树是什么？</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">系统时钟配置</a><b>Labs</b><a href="/en/labs/stm32f103-template/">STM32F103C8T6 project template</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-1-03">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

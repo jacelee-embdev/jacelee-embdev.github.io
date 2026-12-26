@@ -1,36 +1,74 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中断延迟与零拷贝队列知识问答 · Jace Lee</title><meta name="description" content="区分等待响应与处理数据的时间，讨论零拷贝队列的适用条件。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="中断延迟与零拷贝队列知识问答 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/interrupt-latency-zero-copy-queues-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/interrupt-latency-zero-copy-queues-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/interrupt-latency-zero-copy-queues-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/interrupt-latency-zero-copy-queues-q/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
-      <h1>中断延迟与零拷贝队列知识问答</h1>
-      <div class="tags"><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><a href="/articles/?tag=%E9%98%9F%E5%88%97">队列</a><a href="/articles/?tag=%E9%9B%B6%E6%8B%B7%E8%B4%9D">零拷贝</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">中断延迟在系统中是被什么影响的？</a><a href="#sec-2" data-anchor="sec-2">中断延迟很高的该怎么办？</a><a href="#sec-3" data-anchor="sec-3">中断延迟和中断上半部、中断下半部有什么关系吗？</a><a href="#sec-4" data-anchor="sec-4">对于传递大于四字节的变量，为什么指针传递比值传递效率高？</a><a href="#sec-5" data-anchor="sec-5">什么是零拷贝？</a><a href="#sec-6" data-anchor="sec-6">FreeRTOS 的消息队列函数是如何工作的？在哪一行代码实现了数据拷贝？</a><a href="#sec-7" data-anchor="sec-7">本次试验是否是真正的零拷贝？</a><a href="#sec-8" data-anchor="sec-8">const void* const pvItemToQueue 中两个 constant 的作用分别是什么？</a></details>
-      <div class="reading"><h2 id="sec-1">中断延迟在系统中是被什么影响的？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>中断延迟与零拷贝队列知识问答 · Jace Lee</title>
+  <meta name="description" content="中断响应慢，哪些工作可以推迟到任务里做？从屏蔽、嵌套和临界区梳理等待原因，再看传指针减少了哪些复制，以及发送接口参数中的两个 const 分别限制什么。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/interrupt-latency-zero-copy-queues-q/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/interrupt-latency-zero-copy-queues-q/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/interrupt-latency-zero-copy-queues-q/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-116">← 文章</a>
+    <h1>中断延迟与零拷贝队列知识问答</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E4%B8%AD%E6%96%AD%E7%AE%A1%E7%90%86">#中断管理</a><a href="/articles/?topic=%E6%B6%88%E6%81%AF%E9%98%9F%E5%88%97">#消息队列</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/interrupt-latency-zero-copy-queues-q/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">中断延迟在系统中是被什么影响的？</a><a href="#sec-2" class="level-2">中断延迟很高的该怎么办？</a><a href="#sec-3" class="level-2">中断延迟和中断上半部、中断下半部有什么关系吗？</a><a href="#sec-4" class="level-2">对于传递大于四字节的变量，为什么指针传递比值传递效率高？</a><a href="#sec-5" class="level-2">什么是零拷贝？</a><a href="#sec-6" class="level-2">FreeRTOS 的消息队列函数是如何工作的？在哪一行代码实现了数据拷贝？</a><a href="#sec-7" class="level-2">本次试验是否是真正的零拷贝？</a><a href="#sec-8" class="level-2">const void* const pvItemToQueue 中两个 constant 的作用分别是什么？</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">中断延迟在系统中是被什么影响的？</h2>
 <ul>
 <li>中断屏蔽，中断嵌套，OS 临界区，中断优先级</li>
 </ul>
-</blockquote>
-<h2 id="sec-2">中断延迟很高的该怎么办？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-2">中断延迟很高的该怎么办？</h2>
 <ul>
 <li>减少中断阻塞时间</li>
 <li>合理规划中断优先级和嵌套</li>
 <li>优化中断向量访问</li>
 </ul>
-</blockquote>
-<h2 id="sec-3">中断延迟和中断上半部、中断下半部有什么关系吗？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-3">中断延迟和中断上半部、中断下半部有什么关系吗？</h2>
 <p>首先，中断延迟是从中断产生到 CPU 开始执行它的 ISR 的时间。</p>
 <p>上半部和下半部是我们中断处理机制的划分：</p>
 <ol>
@@ -42,27 +80,30 @@
 <p>我们期望的是将上半部的耗时压到极短，把更复杂的任务放到下半部。如果上半部执行时间过长，它会阻塞其他中断，从而增加其他中断的响应延迟。</p>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-4">对于传递大于四字节的变量，为什么指针传递比值传递效率高？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-4">对于传递大于四字节的变量，为什么指针传递比值传递效率高？</h2>
 <p>值传递搬数据，指针传递搬地址；数据越大，传地址越划算。</p>
-</blockquote>
-<h2 id="sec-5">什么是零拷贝？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-5">什么是零拷贝？</h2>
 <p>零拷贝不是“不传数据”，而是“不搬数据，改传数据的位置”。</p>
-</blockquote>
-<h2 id="sec-6">FreeRTOS 的消息队列函数是如何工作的？在哪一行代码实现了数据拷贝？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-6">FreeRTOS 的消息队列函数是如何工作的？在哪一行代码实现了数据拷贝？</h2>
 <p>FreeRTOS 队列默认采用值拷贝。<code>xQueueSend()</code> 实际会调用 <code>xQueueGenericSend()</code>，然后进入 <code>prvCopyDataToQueue()</code>，最终通过 <code>memcpy()</code> 把发送的数据复制到队列内部缓冲区；<code>xQueueReceive()</code> 则调用 <code>prvCopyDataFromQueue()</code>，再通过 <code>memcpy()</code> 把队列数据复制到接收变量。因此一次完整的发送和接收通常存在两次数据拷贝。</p>
-</blockquote>
-<h2 id="sec-7">本次试验是否是真正的零拷贝？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-7">本次试验是否是真正的零拷贝？</h2>
 <p>不是，我们实际上是降低拷贝数据的大小。实际上，拷贝的数据转为了拷贝指针</p>
-</blockquote>
-<h2 id="sec-8"><code>const void* const pvItemToQueue</code> 中两个 constant 的作用分别是什么？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-8"><code>const void* const pvItemToQueue</code> 中两个 constant 的作用分别是什么？</h2>
 <p><code>const void * const pvItemToQueue</code> 中，第一个 <code>const</code> 修饰指针所指向的数据，表示函数不能通过这个指针修改源数据；第二个 <code>const</code> 修饰指针本身，表示在函数内部不能修改 <code>pvItemToQueue</code>，让它重新指向其他地址。因此它既保护了源数据，也固定了指针的指向。</p>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/queue-zero-copy/" class="link">二级指针与队列零拷贝 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/message-queues/" class="link">消息队列的工作原理 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">中断延迟在系统中是被什么影响的？</a><a href="#sec-2" data-anchor="sec-2">中断延迟很高的该怎么办？</a><a href="#sec-3" data-anchor="sec-3">中断延迟和中断上半部、中断下半部有什么关系吗？</a><a href="#sec-4" data-anchor="sec-4">对于传递大于四字节的变量，为什么指针传递比值传递效率高？</a><a href="#sec-5" data-anchor="sec-5">什么是零拷贝？</a><a href="#sec-6" data-anchor="sec-6">FreeRTOS 的消息队列函数是如何工作的？在哪一行代码实现了数据拷贝？</a><a href="#sec-7" data-anchor="sec-7">本次试验是否是真正的零拷贝？</a><a href="#sec-8" data-anchor="sec-8">const void* const pvItemToQueue 中两个 constant 的作用分别是什么？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-116">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

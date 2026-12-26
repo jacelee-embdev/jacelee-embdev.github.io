@@ -1,0 +1,105 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Multimodal sensing and security terminal (Basic project) · Jace Lee</title>
+  <meta name="description" content="This STM32F103ZET6 smart home terminal controls a keypad door lock and automatic lighting. When it detects excessive gas levels, it sounds an alarm and starts an exhaust fan. You can control devices via Bluetooth or voice commands and view environmental data on OneNET.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/projects/smart-home/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/projects/smart-home/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="projects" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/" aria-current="page">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/projects/smart-home/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/projects/">← Projects</a>
+    <h1>Multimodal sensing and security terminal<small class="project-level"> (Basic project)</small></h1>
+    
+      <p class="date">2025.10 – 2025.12　·　Software development lead</p>
+      
+      <div class="project-intro">
+        <p class="intro">I built this smart home terminal around an STM32F103ZET6 development board. You can operate the door lock with a keypad, control the lights, fan, and lock via Bluetooth or voice commands, and view environmental data on OneNET.</p>
+        <img data-no-lazy="" class="mini-plate robot" src="/assets/terminal.svg" alt="Multimodal sensing and security terminal (Basic project)" width="560" height="420" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">
+      </div>
+      <img data-no-lazy="" class="schematic" src="/images/projects/smart-home.svg" alt="System block diagram of the multimodal sensing and security terminal" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">
+    
+  </header>
+  <div class="reading" data-url="/en/projects/smart-home/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#features" class="level-2">01 项目功能</a><a href="#role" class="level-2">02 个人职责</a><a href="#implementation" class="level-2">03 核心技术与实现</a><a href="#resources" class="level-2">04 项目资料</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="features">01 项目功能</h2>
+<ul>
+<li><strong>密码门禁</strong>　支持开锁、自动回锁和改密，连续输错三次密码后蜂鸣提示。</li>
+<li><strong>灯光调节</strong>　随环境光自动调节亮度，也可手动开关和调光。</li>
+<li><strong>报警与排风</strong>　燃气传感器读数超限时，蜂鸣器报警，风扇启动排风。</li>
+<li><strong>环境监测</strong>　定期上报温度、相对湿度和光敏传感器电压。</li>
+</ul>
+<h2 id="role">02 个人职责</h2>
+<p>负责 STM32 外设驱动开发、设备联动逻辑设计、云平台接入和整机联调。</p>
+<h2 id="implementation">03 核心技术与实现</h2>
+<ul>
+<li>完成 <strong>GPIO、ADC、DMA、TIM、PWM、UART、SPI、I2C</strong> 等多类 STM32 外设驱动开发，实现系统底层硬件资源的统一初始化与模块化管理。</li>
+<li>基于 <strong>SPI 驱动 W25Q Flash</strong> 实现门锁密码的掉电存储，支持系统上电后读取并恢复用户设置。基于 <strong>I2C 驱动 OLED 显示屏</strong>，实现密码输入、操作提示、校验结果和系统状态等信息的人机交互显示。</li>
+<li>实现 <strong>串口中断接收、缓冲区管理和空闲帧判断机制</strong>，提高 ESP8266、蓝牙等串口通信模块的数据接收稳定性。</li>
+<li>使用 <strong>ADC + DMA 循环采集</strong> 实现光照和燃气传感器数据读取，降低主循环轮询开销并提高传感器数据获取效率。</li>
+<li>基于 <strong>PWM</strong> 实现 LED 灯光亮度调节，支持手动调光和根据光照传感器数据进行自动亮度控制。</li>
+<li>基于 <strong>ESP8266 AT 指令</strong> 实现 WiFi 连接、TCP 连接和透传通信，完成 STM32 设备与云服务器之间的数据链路建立。手动封装 <strong>MQTT CONNECT、PUBLISH、SUBSCRIBE、心跳包</strong> 等报文逻辑，实现嵌入式端与物联网平台的轻量级通信。</li>
+<li>设计<strong>定时器中断驱动的任务调度机制</strong>，将灯光控制、燃气检测、数据上传、风扇控制和门锁控制等功能拆分为周期性任务，提高系统运行逻辑的清晰度和实时性。</li>
+<li>设计<strong>矩阵键盘</strong>密码门锁系统，实现密码输入、密码校验、密码修改、错误次数报警以及门锁电机开关控制。</li>
+</ul>
+<h2 id="resources">04 项目资料</h2>
+<p><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/main/76_Smart_Home_NB_ZET6" target="_blank" rel="noopener noreferrer">GitHub 源码</a>　·　<a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/main/76_Smart_Home_NB_ZET6/README_zh.md" target="_blank" rel="noopener noreferrer">工程使用说明</a></p>
+</div>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/projects/">← All projects</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/" aria-current="page">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

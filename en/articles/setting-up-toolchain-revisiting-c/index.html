@@ -1,22 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Setting up the toolchain and revisiting C · Jace Lee</title><meta name="description" content="Configure MDK5, explore the debugger and review the C constructs used in firmware."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Setting up the toolchain and revisiting C · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/setting-up-toolchain-revisiting-c/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/setting-up-toolchain-revisiting-c/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/setting-up-toolchain-revisiting-c/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/setting-up-toolchain-revisiting-c/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
-      <h1>Setting up the toolchain and revisiting C</h1>
-      <div class="tags"><a href="/en/articles/?tag=C">C</a><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">1 min read</span></div>
-      
-      <div class="note fallback"><p>Configure MDK5, explore the debugger and review the C constructs used in firmware.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">开发环境搭建</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">官方安装包/器件包获取</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">安装 STM32CubeMX</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">为什么要安装 CH340 驱动？</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">五种方法下载程序</a><a href="#sec-2" data-anchor="sec-2">MDK5 配置与使用</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">MDK5 的使用技巧</a><a href="#sec-3" data-anchor="sec-3">MDK5 的调试功能</a><a href="#sec-4" data-anchor="sec-4">C 语言基础复习</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">数据类型</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">宏定义</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">typedef</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">条件编译</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">开发环境搭建<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">官方安装包/器件包获取<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Setting up the development environment and learning C · Jace Lee</title>
+  <meta name="description" content="Connect a serial port, flash a HEX file and step through code in MDK5 using breakpoints and watches. The article also covers five ways to program a chip, macros, type aliases and conditional compilation.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/setting-up-toolchain-revisiting-c/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/setting-up-toolchain-revisiting-c/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/setting-up-toolchain-revisiting-c/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-1-02">← Articles</a>
+    <h1>Setting up the development environment and learning C</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E5%BC%80%E5%8F%91%E7%8E%AF%E5%A2%83">#Development environment</a><a href="/en/articles/?topic=C%E8%AF%AD%E8%A8%80">#C programming</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/setting-up-toolchain-revisiting-c/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">开发环境搭建</a><a href="#sec-1-1" class="level-3">官方安装包/器件包获取</a><a href="#sec-1-2" class="level-3">安装 STM32CubeMX</a><a href="#sec-1-3" class="level-3">为什么要安装 CH340 驱动？</a><a href="#sec-1-4" class="level-3">五种方法下载程序</a><a href="#sec-2" class="level-2">MDK5 配置与使用</a><a href="#sec-2-1" class="level-3">MDK5 的使用技巧</a><a href="#sec-3" class="level-2">MDK5 的调试功能</a><a href="#sec-4" class="level-2">C 语言基础复习</a><a href="#sec-4-1" class="level-3">数据类型</a><a href="#sec-4-2" class="level-3">宏定义</a><a href="#sec-4-3" class="level-3">typedef</a><a href="#sec-4-4" class="level-3">条件编译</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">开发环境搭建</h2>
+<h3 id="sec-1-1">官方安装包/器件包获取</h3>
 <ol>
 <li>
 <p>MDK官方安装包获取:<a href="https://www.keil.com/demo/eval/arm.htm#/DOWNLOAD" target="_blank" rel="noopener noreferrer">https://www.keil.com/demo/eval/arm.htm#/DOWNLOAD</a></p>
@@ -28,7 +71,7 @@
 <p>STM32CubeMX官方安装包获取(速度慢):<a href="https://www.st.com/content/st_com/zh/stm32cubemx.html" target="_blank" rel="noopener noreferrer">https://www.st.com/content/st_com/zh/stm32cubemx.html</a></p>
 </li>
 </ol>
-<h3 id="sec-1-2">安装 STM32CubeMX<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-2">安装 STM32CubeMX</h3>
 <ol>
 <li>
 <p>作用:通过界面的方式,快速生成工程文件.</p>
@@ -37,9 +80,9 @@
 <p>安装→配置</p>
 </li>
 </ol>
-<h3 id="sec-1-3">为什么要安装 CH340 驱动？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-3">为什么要安装 CH340 驱动？</h3>
 <p>USB使用USB电平标准,STM32使用COMS电平标准</p>
-<h3 id="sec-1-4">五种方法下载程序<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-4">五种方法下载程序</h3>
 <ol>
 <li>
 <p>串口下载</p>
@@ -71,8 +114,8 @@
 <p>STVP下载</p>
 </li>
 </ol>
-<h2 id="sec-2">MDK5 配置与使用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-2-1">MDK5 的使用技巧<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-2">MDK5 配置与使用</h2>
+<h3 id="sec-2-1">MDK5 的使用技巧</h3>
 <ul>
 <li>
 <p>查找花括号匹配:CTRL+E</p>
@@ -90,7 +133,7 @@
 <p>查找与替换</p>
 </li>
 </ul>
-<h2 id="sec-3">MDK5 的调试功能<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">MDK5 的调试功能</h2>
 <ol>
 <li>
 <p>仿真测试</p>
@@ -106,13 +149,13 @@
 </li>
 <li>
 <p>各种寄存器</p>
-<p><img data-no-lazy="" width="749" height="898" src="/media/setting-up-toolchain-revisiting-c/mdk_peripheral_debug.png" alt="MDK5 调试器的内核与外设查看菜单" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/setting-up-toolchain-revisiting-c/ch02_mdk_peripheral_debug.png" alt="MDK5 调试器的内核与外设查看菜单" loading="lazy" decoding="async" width="749" height="898" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-4">C 语言基础复习<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-4-1">数据类型<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1195" height="1078" src="/media/setting-up-toolchain-revisiting-c/c_data_types.png" alt="C 语言数据类型、位宽与取值范围" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-4-2">宏定义<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-4">C 语言基础复习</h2>
+<h3 id="sec-4-1">数据类型</h3>
+<p><img data-no-lazy="" src="/media/articles/setting-up-toolchain-revisiting-c/ch02_c_data_types.png" alt="C 语言数据类型、位宽与取值范围" loading="lazy" decoding="async" width="1195" height="1078" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-2">宏定义</h3>
 <ol>
 <li>
 <p>好处:提升易读性且方便修改</p>
@@ -124,15 +167,29 @@
 <p>宏函数</p>
 </li>
 </ol>
-<h3 id="sec-4-3">typedef<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-4-3">typedef</h3>
 <ol>
 <li>功能:给数据类型起别名</li>
 </ol>
 <pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span> usi;
 usi a=<span class="hljs-number">10</span>;
 </code></pre>
-<h3 id="sec-4-4">条件编译<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1199" height="1446" src="/media/setting-up-toolchain-revisiting-c/conditional_compilation.png" alt="条件编译指令及用法示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-4">条件编译</h3>
+<p><img data-no-lazy="" src="/media/articles/setting-up-toolchain-revisiting-c/ch02_conditional_compilation.png" alt="条件编译指令及用法示例" loading="lazy" decoding="async" width="1199" height="1446" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/comma-operator-increments-c-q/" class="link">The comma operator and increments in C Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/software-needs-layers/" class="link">Why software needs layers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">开发环境搭建</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">官方安装包/器件包获取</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">安装 STM32CubeMX</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">为什么要安装 CH340 驱动？</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">五种方法下载程序</a><a href="#sec-2" data-anchor="sec-2">MDK5 配置与使用</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">MDK5 的使用技巧</a><a href="#sec-3" data-anchor="sec-3">MDK5 的调试功能</a><a href="#sec-4" data-anchor="sec-4">C 语言基础复习</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">数据类型</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">宏定义</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">typedef</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">条件编译</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-1-02">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

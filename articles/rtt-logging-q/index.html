@@ -1,38 +1,87 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTT 日志输出知识问答 · Jace Lee</title><meta name="description" content="RTT 的 RAM 缓冲区由谁写、谁读？输出拥堵时会发生什么？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="RTT 日志输出知识问答 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/rtt-logging-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/rtt-logging-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/rtt-logging-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/rtt-logging-q/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
-      <h1>RTT 日志输出知识问答</h1>
-      <div class="tags"><a href="/articles/?tag=RTT">RTT</a><a href="/articles/?tag=%E7%9F%A5%E8%AF%86%E9%97%AE%E7%AD%94">知识问答</a><a href="/articles/?tag=%E6%97%A5%E5%BF%97">日志</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">为什么 RTT 的 log 不影响 MCU 运行的实时性?</a><a href="#sec-2" data-anchor="sec-2">RTT 的 log 相较于 串口输出 log 优势是什么?</a><a href="#sec-3" data-anchor="sec-3">RTT 输出原理是什么? 为什么能把数据传出来?</a><a href="#sec-4" data-anchor="sec-4">什么是日志的异步输出?</a></details>
-      <div class="reading"><h2 id="sec-1">为什么 RTT 的 log 不影响 MCU 运行的实时性?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>RTT 日志输出知识问答 · Jace Lee</title>
+  <meta name="description" content="输出一行日志时，处理器需要等电脑把它读完吗？从 RAM 缓冲区和 J-Link 后台读取的分工，理解 RTT 怎样减少等待，再看异步日志如何把记录与实际输出分开。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/rtt-logging-q/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/rtt-logging-q/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/rtt-logging-q/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-156">← 文章</a>
+    <h1>RTT 日志输出知识问答</h1>
+    
+      <div class="tags"><a href="/articles/?topic=RTT">#RTT</a><a href="/articles/?topic=%E6%97%A5%E5%BF%97%E8%BE%93%E5%87%BA">#日志输出</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/rtt-logging-q/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">为什么 RTT 的 log 不影响 MCU 运行的实时性?</a><a href="#sec-2" class="level-2">RTT 的 log 相较于 串口输出 log 优势是什么?</a><a href="#sec-3" class="level-2">RTT 输出原理是什么? 为什么能把数据传出来?</a><a href="#sec-4" class="level-2">什么是日志的异步输出?</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">为什么 RTT 的 log 不影响 MCU 运行的实时性?</h2>
 <p>RTT 采用 <strong>RAM 缓冲区 + J-Link 后台读取</strong> 的方式。MCU 输出日志时，只需要把数据快速写入 RAM 中的 RTT Buffer，之后就可以继续执行程序；真正的数据读取和传输由 J-Link 通过 SWD/JTAG 完成，因此不需要 MCU 像 UART 那样等待数据逐字节发送。</p>
 <p>所以 RTT <strong>不会完全没有开销</strong>，但通常开销很小，对 MCU 实时性的影响也比较小。</p>
-</blockquote>
-<h2 id="sec-2">RTT 的 log 相较于 串口输出 log 优势是什么?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-2">RTT 的 log 相较于 串口输出 log 优势是什么?</h2>
 <p>RTT 相比串口 Log 的主要优势是<strong>速度更快、对 MCU 实时性影响更小，而且不占用 UART 外设</strong>。RTT 将日志先写入 RAM 缓冲区，再由 J-Link 通过调试接口后台读取，因此避免了串口受波特率限制、逐字节发送带来的较大时间开销。同时使用现有的 SWD/JTAG 调试接口即可，无需额外的串口硬件。</p>
-</blockquote>
-<h2 id="sec-3">RTT 输出原理是什么? 为什么能把数据传出来?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-3">RTT 输出原理是什么? 为什么能把数据传出来?</h2>
 <p>RTT 的输出原理是在 MCU 的 RAM 中建立一块 RTT 缓冲区，MCU 只负责把 Log 写入这块缓冲区。J-Link 通过 SWD/JTAG 调试接口可以直接访问 MCU 内存，因此能够找到并读取 RTT Buffer 中的新数据，再传送到 PC 端显示。
 所以 RTT 能把数据传出来的关键，是 <strong>J-Link 本身具有通过调试接口访问 MCU RAM 的能力</strong>。</p>
-</blockquote>
-<h2 id="sec-4">什么是日志的异步输出?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-4">什么是日志的异步输出?</h2>
 <p>日志异步输出是指程序产生日志后，<strong>不立即等待日志真正发送完成，而是先将日志写入缓冲区或消息队列，然后由独立的日志任务或后台机制负责输出。</strong> 这样可以减少日志输出对业务代码的阻塞，提高系统实时性。</p>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/integrating-segger-rtt-easylogger/" class="link">SEGGER RTT 与 EasyLogger 联合移植 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/checking-serial-logs-mobaxterm/" class="link">MobaXterm 串口日志查看与验证 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">为什么 RTT 的 log 不影响 MCU 运行的实时性?</a><a href="#sec-2" data-anchor="sec-2">RTT 的 log 相较于 串口输出 log 优势是什么?</a><a href="#sec-3" data-anchor="sec-3">RTT 输出原理是什么? 为什么能把数据传出来?</a><a href="#sec-4" data-anchor="sec-4">什么是日志的异步输出?</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-156">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

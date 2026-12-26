@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ring-title ring-desc" viewBox="0 0 680 240" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+  <title id="ring-title">环形缓冲区读写位置与回绕</title>
+  <desc id="ring-desc">用 8 个槽位演示回绕。下次读取位置是 6，依次可读 A、B、C、D，分别位于 6、7、0、1。下次写入位置是 2。</desc>
+  <style>
+    svg{color:#2a2a6d;--pen:#4943be;--shade:#e0e1f7;--paper:#f5f7ff}
+    text{font-family:"JetBrains Mono",Consolas,monospace;font-size:21px;text-anchor:middle;stroke:none;fill:currentColor}
+    .data text{fill:var(--paper);font-size:28px;font-weight:700}
+    .data rect{fill:var(--pen)}
+    .pointer{font-weight:700;stroke-width:2.4}
+    .write{color:var(--pen)}
+    @media(prefers-reduced-motion:no-preference){
+      .write{animation:advance 2s steps(1,end) both}
+      .b{animation:store-b 2s steps(1,end) both}
+      .c{animation:store-c 2s steps(1,end) both}
+      .d{animation:store-d 2s steps(1,end) both}
+      .wrap{stroke-dasharray:1;animation:trace .29s linear .42s both}
+      .finish{animation-delay:.71s}
+      .tip{animation:show .08s linear .99s both}
+    }
+    @keyframes advance{0%{transform:translateX(350px)}21%{transform:translateX(-140px)}53%{transform:translateX(-70px)}78%,100%{transform:translateX(0)}}
+    @keyframes store-b{0%{opacity:0}21%,100%{opacity:1}}
+    @keyframes store-c{0%{opacity:0}53%,100%{opacity:1}}
+    @keyframes store-d{0%{opacity:0}78%,100%{opacity:1}}
+    @keyframes trace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+    @keyframes show{from{opacity:0}to{opacity:1}}
+  </style>
+  <defs>
+    <pattern id="ring-hatch" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M-1 1 1-1M0 6 6 0M5 7 7 5" stroke-width="1" opacity=".22"/>
+    </pattern>
+  </defs>
+  <g stroke-width="1" opacity=".35">
+    <path d="M60 53v140M130 53v140M200 53v140M270 53v140M340 53v140M410 53v140M480 53v140M550 53v140M620 53v140" stroke-dasharray="3 6"/>
+    <path d="M40 83h600M40 147h600M60 76v14m560-14v14M60 140v14m560-14v14"/>
+  </g>
+  <rect x="60" y="83" width="560" height="64" rx="5" fill="var(--paper)"/>
+  <rect x="60" y="83" width="560" height="64" rx="5" fill="url(#ring-hatch)" stroke="none"/>
+  <g class="data" stroke="none">
+    <g><rect x="480" y="83" width="70" height="64"/><text x="515" y="124">A</text></g>
+    <g class="b"><rect x="550" y="83" width="70" height="64" rx="4"/><text x="585" y="124">B</text></g>
+    <g class="c"><rect x="60" y="83" width="70" height="64" rx="4"/><text x="95" y="124">C</text></g>
+    <g class="d"><rect x="130" y="83" width="70" height="64"/><text x="165" y="124">D</text></g>
+  </g>
+  <rect x="60" y="83" width="560" height="64" rx="5"/>
+  <path d="M130 83v64m70-64v64m70-64v64m70-64v64m70-64v64m70-64v64m70-64v64"/>
+  <g class="pointer">
+    <text x="515" y="33">READ</text>
+    <path d="M515 44v31m-7-9 7 9 7-9"/>
+    <g class="write">
+      <text x="235" y="33">WRITE</text>
+      <path d="M235 44v31m-7-9 7 9 7-9"/>
+      <rect x="205" y="88" width="60" height="54" rx="3" fill="var(--shade)" stroke-dasharray="5 5"/>
+    </g>
+  </g>
+  <g>
+    <text x="95" y="176">0</text><text x="165" y="176">1</text>
+    <text x="235" y="176">2</text><text x="305" y="176">3</text>
+    <text x="375" y="176">4</text><text x="445" y="176">5</text>
+    <text x="515" y="176">6</text><text x="585" y="176">7</text>
+  </g>
+  <g color="#4943be">
+    <path class="wrap" pathLength="1" d="M626 115h8q20 0 20 20v58q0 20-20 20H431"/>
+    <path class="wrap finish" pathLength="1" d="M249 213H46q-20 0-20-20v-58q0-20 20-20h8"/>
+    <path class="tip" d="M44 108l10 7-10 7"/>
+    <text x="340" y="220">WRAP  7 → 0</text>
+  </g>
+</svg>

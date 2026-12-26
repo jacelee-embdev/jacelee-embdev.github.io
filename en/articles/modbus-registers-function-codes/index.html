@@ -1,0 +1,475 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Modbus data areas, registers and function codes · Jace Lee</title>
+  <meta name="description" content="Map relay outputs, button states and sensor readings to the four Modbus data areas and their function codes. Convert manual reference numbers to frame addresses and distinguish an exception response from no reply.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/modbus-registers-function-codes/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/modbus-registers-function-codes/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/modbus-registers-function-codes/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-067">← Articles</a>
+    <h1>Modbus data areas, registers and function codes</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=Modbus">#Modbus</a><a href="/en/articles/?topic=%E5%AF%84%E5%AD%98%E5%99%A8">#Registers</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/modbus-registers-function-codes/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">四类数据区</a><a href="#sec-2" class="level-2">寄存器模型与地址映射</a><a href="#sec-3" class="level-2">常用功能码</a><a href="#sec-4" class="level-2">正常应答与异常应答</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">四类数据区</h2>
+<ol>
+<li>
+<p><strong>为什么划分四类数据区？</strong></p>
+<p>工业现场的设备具有不同的数据类型和访问需求，例如继电器的通断、按键的状态、传感器的测量值、电机的目标转速等。</p>
+<p>Modbus 根据两个维度对这些数据进行划分。</p>
+<ul>
+<li><strong>数据宽度</strong>：1 bit 开关量、16 bit 数值。</li>
+<li><strong>访问权限</strong>：只读、可读可写。</li>
+</ul>
+<p>两个维度相互组合，形成了四类数据区。</p>
+</li>
+<li>
+<p><strong>四类数据区对比</strong></p>
+<table>
+<thead>
+<tr>
+<th>数据区</th>
+<th>英文名称</th>
+<th>数据宽度</th>
+<th>访问权限</th>
+<th>典型应用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>线圈</td>
+<td>Coil</td>
+<td>1 bit</td>
+<td>读写</td>
+<td>LED、继电器</td>
+</tr>
+<tr>
+<td>离散输入</td>
+<td>Discrete Input</td>
+<td>1 bit</td>
+<td>只读</td>
+<td>按键、限位开关</td>
+</tr>
+<tr>
+<td>保持寄存器</td>
+<td>Holding Register</td>
+<td>16 bit</td>
+<td>读写</td>
+<td>目标温度、电机转速设定值</td>
+</tr>
+<tr>
+<td>输入寄存器</td>
+<td>Input Register</td>
+<td>16 bit</td>
+<td>只读</td>
+<td>实际温度、ADC 采集值</td>
+</tr>
+</tbody>
+</table>
+<p>这里的读写权限均以主站的视角而言。</p>
+</li>
+<li>
+<p><strong>四类数据区的理解</strong></p>
+<p>以一个温度控制系统为例。</p>
+<ul>
+<li><strong>线圈</strong>：控制加热器的开启与关闭。</li>
+<li><strong>离散输入</strong>：读取急停按钮是否按下。</li>
+<li><strong>保持寄存器</strong>：设置目标温度为 30 ℃。</li>
+<li><strong>输入寄存器</strong>：读取当前实际温度为 25 ℃。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-2">寄存器模型与地址映射</h2>
+<ol>
+<li>
+<p><strong>什么是 Modbus 寄存器？</strong></p>
+<p>Modbus 中的寄存器是协议定义的<strong>逻辑数据单元</strong>，与 STM32 内部的硬件寄存器属于不同概念。</p>
+<p>Modbus 通过逻辑地址描述设备对外提供的数据和控制能力，设备内部则负责将这些逻辑地址映射到具体的变量、传感器或硬件资源。</p>
+<p>在 MCU 中，可以使用数组来实现这些数据区。</p>
+</li>
+<li>
+<p><strong>逻辑地址与硬件资源的映射</strong></p>
+<p>以主站控制 STM32 上的 LED 为例。</p>
+<p><img data-no-lazy="" src="/media/articles/modbus-registers-function-codes/ch067_modbus_coil_gpio_mapping.png" alt="STM32 将 Modbus 线圈地址映射到 GPIO 并控制 LED 的流程" loading="lazy" decoding="async" width="452" height="664" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p>主站只需要知道线圈地址及其功能，无须了解 LED 对应哪个 GPIO、使用什么控制逻辑。</p>
+<p><strong>这种映射机制实现了通信协议与底层硬件的解耦。</strong></p>
+</li>
+<li>
+<p><strong>位与寄存器的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>位（Bit）</th>
+<th>寄存器（Register）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>对应数据区</td>
+<td>线圈、离散输入</td>
+<td>保持寄存器、输入寄存器</td>
+</tr>
+<tr>
+<td>每个地址的数据宽度</td>
+<td>1 bit</td>
+<td>16 bit</td>
+</tr>
+<tr>
+<td>编址单位</td>
+<td>位</td>
+<td>寄存器</td>
+</tr>
+<tr>
+<td>读取 10 个所需的数据字节数</td>
+<td>2 字节</td>
+<td>20 字节</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>位数据在应答中按字节打包，每个字节最多容纳 8 个开关量。</li>
+<li>每个寄存器占 2 字节，传输时高字节在前、低字节在后。</li>
+</ul>
+</li>
+<li>
+<p><strong>多寄存器数据表示</strong></p>
+<p>一个寄存器只能容纳 16 bit 数据，因此较宽的数据需要使用多个连续的寄存器进行存储。</p>
+<table>
+<thead>
+<tr>
+<th>数据类型</th>
+<th>占用寄存器数量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uint16_t</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>int16_t</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>uint32_t</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>float</code>（32 位）</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>double</code>（64 位）</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<p>Modbus 规定了单个寄存器的传输字节序，但跨寄存器的排列顺序、数据类型及数值含义由设备厂商约定，使用时需要查阅设备手册。</p>
+</li>
+<li>
+<p><strong>文档地址与协议地址</strong></p>
+<p>设备手册和上位机软件中，常使用不同的数字前缀区分四类数据区。</p>
+<table>
+<thead>
+<tr>
+<th>数据区</th>
+<th>常用文档地址格式</th>
+<th>第一个文档地址</th>
+<th>对应协议地址</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>线圈</td>
+<td>0xxxx</td>
+<td>00001</td>
+<td>0</td>
+</tr>
+<tr>
+<td>离散输入</td>
+<td>1xxxx</td>
+<td>10001</td>
+<td>0</td>
+</tr>
+<tr>
+<td>输入寄存器</td>
+<td>3xxxx</td>
+<td>30001</td>
+<td>0</td>
+</tr>
+<tr>
+<td>保持寄存器</td>
+<td>4xxxx</td>
+<td>40001</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>协议报文中的地址从 0 开始，各数据区分别编址。</p>
+<p>例如，按照上述编号方式，读取保持寄存器 <code>40003</code> 时，实际发送的协议地址为 <code>0x0002</code>。</p>
+<p><strong>数据区由功能码区分，数据区内部的位置由协议地址确定。</strong></p>
+<p>实际开发时，需要确认设备手册的地址表示方式及调试软件的地址基准，避免出现偏移 1 的问题。</p>
+</li>
+</ol>
+<h2 id="sec-3">常用功能码</h2>
+<ol>
+<li>
+<p><strong>功能码的作用</strong></p>
+<p>功能码（Function Code）占用 1 字节，用于告诉从站需要对哪个数据区执行什么操作。</p>
+<p>主站访问从站数据时，主要需要明确以下信息。</p>
+<ul>
+<li><strong>从站地址</strong>：访问哪台设备。</li>
+<li><strong>功能码</strong>：对哪类数据执行什么操作。</li>
+<li><strong>起始地址</strong>：从哪个位置开始操作。</li>
+<li><strong>数量</strong>：操作多少个位或寄存器。</li>
+</ul>
+</li>
+<li>
+<p><strong>常用功能码对照表</strong></p>
+<table>
+<thead>
+<tr>
+<th>数据区</th>
+<th>读取</th>
+<th>写单个</th>
+<th>写多个</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>线圈</td>
+<td>01（0x01）</td>
+<td>05（0x05）</td>
+<td>15（0x0F）</td>
+</tr>
+<tr>
+<td>离散输入</td>
+<td>02（0x02）</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>保持寄存器</td>
+<td>03（0x03）</td>
+<td>06（0x06）</td>
+<td>16（0x10）</td>
+</tr>
+<tr>
+<td>输入寄存器</td>
+<td>04（0x04）</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>表中括号外为十进制，括号内为十六进制。</p>
+</li>
+<li>
+<p><strong>读操作与写操作</strong></p>
+<table>
+<thead>
+<tr>
+<th>操作类型</th>
+<th>请求的主要内容</th>
+<th>正常应答的主要内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>读取数据</td>
+<td>起始地址、数量</td>
+<td>字节数、读取的数据</td>
+</tr>
+<tr>
+<td>写单个数据</td>
+<td>目标地址、写入值</td>
+<td>回显目标地址及写入值</td>
+</tr>
+<tr>
+<td>写多个数据</td>
+<td>起始地址、数量、字节数、写入数据</td>
+<td>起始地址、写入数量</td>
+</tr>
+</tbody>
+</table>
+<p>读取多个数据时，只需指定起始地址和数量，即可连续访问相应的数据单元。</p>
+</li>
+<li>
+<p><strong>功能码与地址的配合</strong></p>
+<p>假设需要读取 1 号从站中，文档地址为 <code>40001～40003</code> 的三个保持寄存器。</p>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>取值</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>从站地址</td>
+<td>0x01</td>
+<td>访问 1 号从站</td>
+</tr>
+<tr>
+<td>功能码</td>
+<td>0x03</td>
+<td>读取保持寄存器</td>
+</tr>
+<tr>
+<td>起始地址</td>
+<td>0x0000</td>
+<td>从第一个寄存器开始</td>
+</tr>
+<tr>
+<td>寄存器数量</td>
+<td>0x0003</td>
+<td>连续读取三个寄存器</td>
+</tr>
+</tbody>
+</table>
+<p>从站正常应答时，返回的有效寄存器数据共占 6 字节。</p>
+</li>
+</ol>
+<h2 id="sec-4">正常应答与异常应答</h2>
+<ol>
+<li>
+<p><strong>应答机制</strong></p>
+<p>从站收到有效请求后，如果能够正常执行，则返回正常应答。如果无法执行，则返回异常应答。</p>
+<ul>
+<li><strong>正常应答</strong>：应答功能码与请求功能码相同。</li>
+<li><strong>异常应答</strong>：将请求功能码的最高位置 1，并附带一个字节的异常码。</li>
+</ul>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>异常应答功能码</mtext><mo>=</mo><mtext>请求功能码</mtext><mo>+</mo><mtext>0x80</mtext></mrow><annotation encoding="application/x-tex">\text{异常应答功能码} = \text{请求功能码} + \text{0x80}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">异常应答功能码</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">请求功能码</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord text"><span class="mord">0x80</span></span></span></span></span></eq></p>
+<p>例如，请求功能码为 <code>0x03</code>，正常应答功能码为 <code>0x03</code>，异常应答功能码为 <code>0x83</code>。</p>
+</li>
+<li>
+<p><strong>常见异常码</strong></p>
+<table>
+<thead>
+<tr>
+<th>异常码</th>
+<th>含义</th>
+<th>典型原因</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x01</td>
+<td>非法功能</td>
+<td>从站不支持该功能码</td>
+</tr>
+<tr>
+<td>0x02</td>
+<td>非法数据地址</td>
+<td>地址不存在或访问范围越界</td>
+</tr>
+<tr>
+<td>0x03</td>
+<td>非法数据值</td>
+<td>请求数量或报文参数不符合规定</td>
+</tr>
+<tr>
+<td>0x04</td>
+<td>从站设备故障</td>
+<td>从站执行操作时发生内部错误</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>超时与异常应答的区别</strong></p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>超时无应答</th>
+<th>异常应答</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>是否收到有效应答</td>
+<td>否</td>
+<td>是</td>
+</tr>
+<tr>
+<td>典型原因</td>
+<td>接线错误、波特率不匹配、站号错误</td>
+<td>功能码、地址、请求参数错误或设备故障</td>
+</tr>
+<tr>
+<td>排查方向</td>
+<td>通信链路及通信配置</td>
+<td>请求内容及从站运行状态</td>
+</tr>
+</tbody>
+</table>
+<p><strong>收到异常应答，说明本次请求已经到达从站，且从站能够返回错误信息。</strong> 这与通信超时具有不同的排查方向。</p>
+</li>
+</ol>
+</div>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-067">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

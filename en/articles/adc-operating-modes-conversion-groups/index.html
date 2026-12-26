@@ -1,28 +1,71 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ADC operating modes and conversion groups · Jace Lee</title><meta name="description" content="Compare regular and injected conversions and inspect a sample ADC configuration."><meta name="referrer" content="no-referrer"><meta property="og:title" content="ADC operating modes and conversion groups · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/adc-operating-modes-conversion-groups/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/adc-operating-modes-conversion-groups/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/adc-operating-modes-conversion-groups/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/adc-operating-modes-conversion-groups/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
-      <h1>ADC operating modes and conversion groups</h1>
-      <div class="tags"><a href="/en/articles/?tag=ADC">ADC</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Compare regular and injected conversions and inspect a sample ADC configuration.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">ADC 的概念与作用</a><a href="#sec-2" data-anchor="sec-2">ADC 的基本工作原理</a><a href="#sec-3" data-anchor="sec-3">ADC 的关键参数</a><a href="#sec-4" data-anchor="sec-4">ADC 的常见工作模式</a><a href="#sec-5" data-anchor="sec-5">ADC 分组：规则组与注入组</a><a href="#sec-6" data-anchor="sec-6">实验：ADC1_Voltage_Measurement</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">实验目的</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">程序运行流程</a><a href="#sec-6-3" class="subheading" data-anchor="sec-6-3">参考结果</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">ADC 的概念与作用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Sampling an analog voltage with ADC1 · Jace Lee</title>
+  <meta name="description" content="How do resolution, reference voltage and conversion mode affect the reading you see over UART for a voltage on PA1? The example starts a single ADC1 conversion and prints that same sample at regular intervals.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/adc-operating-modes-conversion-groups/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/adc-operating-modes-conversion-groups/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/adc-operating-modes-conversion-groups/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-018">← Articles</a>
+    <h1>Sampling an analog voltage with ADC1</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=ADC">#ADC</a><a href="/en/articles/?topic=STM32H7">#STM32H7</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/adc-operating-modes-conversion-groups/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">ADC 的概念与作用</a><a href="#sec-2" class="level-2">ADC 的基本工作原理</a><a href="#sec-3" class="level-2">ADC 的关键参数</a><a href="#sec-4" class="level-2">ADC 的常见工作模式</a><a href="#sec-5" class="level-2">ADC 分组：规则组与注入组</a><a href="#sec-6" class="level-2">实验：ADC1_Voltage_Measurement</a><a href="#sec-6-1" class="level-3">实验目的</a><a href="#sec-6-2" class="level-3">程序运行流程</a><a href="#sec-6-3" class="level-3">参考结果</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">ADC 的概念与作用</h2>
 <p>ADC（Analog to Digital Converter）即模数转换器，用于将连续变化的模拟信号转换为 CPU 能够处理的离散数字量。</p>
 <p>在嵌入式系统中，ADC 常用于采集传感器输出、电池电压、电机电流等模拟信号，为后续的数据计算、逻辑判断和控制提供依据。</p>
-<h2 id="sec-2">ADC 的基本工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<p><img data-no-lazy="" width="793" height="624" src="/media/adc-operating-modes-conversion-groups/adc_conversion_flow.png" alt="模拟信号采样、转换与结果读取流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">ADC 的基本工作原理</h2>
+<p><img data-no-lazy="" src="/media/articles/adc-operating-modes-conversion-groups/ch018_adc_conversion_flow.png" alt="模拟信号采样、转换与结果读取流程" loading="lazy" decoding="async" width="793" height="624" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>ADC 对输入的模拟电压进行采样，根据参考电压和分辨率将其量化为对应的数字值。转换完成后，结果存入数据寄存器（DR），由 CPU 主动读取或 DMA 自动搬运。</p>
 <p><strong>ADC 的本质是建立模拟电压与数字量之间的映射关系。</strong></p>
-<h2 id="sec-3">ADC 的关键参数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">ADC 的关键参数</h2>
 <table>
 <thead>
 <tr>
@@ -52,7 +95,7 @@
 <p>对于 N 位 ADC，其数字量取值范围为 0 ～ 2ⁿ − 1。</p>
 <p><strong>理论量化步长：</strong> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">B</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>V</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">f</mi></mrow></msub><msup><mn>2</mn><mi>N</mi></msup></mfrac></mrow><annotation encoding="application/x-tex">V_{\mathrm{LSB}}=\frac{V_{\mathrm{ref}}}{2^N}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">LSB</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2461em;vertical-align:-0.3519em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8942em;"><span style="top:-2.6481em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7741em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4159em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.2222em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight" style="margin-right:0.0778em;">ref</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3519em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></eq></p>
 <p><strong>电压换算公式：</strong> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>≈</mo><mfrac><mrow><mi>A</mi><mi>D</mi><msub><mi>C</mi><mrow><mi mathvariant="normal">v</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">e</mi></mrow></msub></mrow><mrow><msup><mn>2</mn><mi>N</mi></msup><mo>−</mo><mn>1</mn></mrow></mfrac><mo>×</mo><msub><mi>V</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">f</mi></mrow></msub></mrow><annotation encoding="application/x-tex">V_{\mathrm{in}}\approx\frac{ADC_{\mathrm{value}}}{2^N-1}\times V_{\mathrm{ref}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">in</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.3044em;vertical-align:-0.4102em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8942em;"><span style="top:-2.6481em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mtight">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7741em;"><span style="top:-2.786em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span></span></span></span></span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4159em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">A</span><span class="mord mathnormal mtight" style="margin-right:0.0278em;">D</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.0715em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">value</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4102em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight" style="margin-right:0.0778em;">ref</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></eq></p>
-<h2 id="sec-4">ADC 的常见工作模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">ADC 的常见工作模式</h2>
 <table>
 <thead>
 <tr>
@@ -81,7 +124,7 @@
 </table>
 <p>单次转换与连续转换决定的是<strong>是否自动开始下一轮转换</strong>，扫描模式决定的是<strong>一轮转换中是否依次转换多个通道</strong>，两者可以组合使用。</p>
 <p>对于高速、连续或多通道采样，通常配合 DMA 使用，由 DMA 自动将 ADC 转换结果搬运至内存，减少 CPU 的数据读取负担。</p>
-<h2 id="sec-5">ADC 分组：规则组与注入组<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">ADC 分组：规则组与注入组</h2>
 <p>ADC 分组的设计目的是将普通采样任务与高优先级采样任务区分开来，使关键采样任务能够在特定时刻优先执行。</p>
 <table>
 <thead>
@@ -119,18 +162,32 @@
 </tr>
 </tbody>
 </table>
-<p><img data-no-lazy="" width="770" height="332" src="/media/adc-operating-modes-conversion-groups/injected_conversion_priority.png" alt="注入组中断规则组转换的时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/adc-operating-modes-conversion-groups/ch018_injected_conversion_priority.png" alt="注入组中断规则组转换的时序" loading="lazy" decoding="async" width="770" height="332" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>规则组与注入组并不是两套独立的 ADC 硬件，而是<strong>同一个 ADC 内部两类具有不同优先级的转换任务</strong>。</p>
-<h2 id="sec-6">实验：ADC1_Voltage_Measurement<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/adc1-voltage/">ADC1 voltage measurement</a></h3><p class="minor">Convert an ADC sample to a voltage.</p></div><div class="targets link"><a href="/en/labs/adc1-voltage/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/009_ADC1_Voltage_Measurement" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-6-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-6">实验：ADC1_Voltage_Measurement</h2>
+<h3 id="sec-6-1">实验目的</h3>
 <p>利用 ADC1 采集外部模拟电压，将采样结果换算为实际电压值，并通过串口周期性输出。</p>
-<h3 id="sec-6-2">程序运行流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="697" height="953" src="/media/adc-operating-modes-conversion-groups/voltage_measurement_flow.png" alt="ADC 电压采集与串口输出流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-6-3">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-6-2">程序运行流程</h3>
+<p><img data-no-lazy="" src="/media/articles/adc-operating-modes-conversion-groups/ch018_voltage_measurement_flow.png" alt="ADC 电压采集与串口输出流程" loading="lazy" decoding="async" width="697" height="953" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-6-3">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/009_ADC1_Voltage_Measurement" target="_blank" rel="noopener noreferrer">009_ADC1_Voltage_Measurement</a></p>
 <p>CM7 启动时通过 ADC1 对 PA1 采样一次，将结果换算为电压并通过 USART1 定时输出。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/timer-periods-update-interrupts/" class="link">Timer periods and update interrupts <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32h757-clock-tree/" class="link">The STM32H757 clock tree <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">ADC 的概念与作用</a><a href="#sec-2" data-anchor="sec-2">ADC 的基本工作原理</a><a href="#sec-3" data-anchor="sec-3">ADC 的关键参数</a><a href="#sec-4" data-anchor="sec-4">ADC 的常见工作模式</a><a href="#sec-5" data-anchor="sec-5">ADC 分组：规则组与注入组</a><a href="#sec-6" data-anchor="sec-6">实验：ADC1_Voltage_Measurement</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">实验目的</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">程序运行流程</a><a href="#sec-6-3" class="subheading" data-anchor="sec-6-3">参考结果</a><b>Labs</b><a href="/en/labs/adc1-voltage/">ADC1 voltage measurement</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-018">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

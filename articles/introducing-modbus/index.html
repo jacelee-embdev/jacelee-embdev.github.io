@@ -1,0 +1,253 @@
+<!doctype html>
+
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Modbus 的概念 · Jace Lee</title>
+  <meta name="description" content="一台控制器怎样依次读取多台仪表？从主站请求、从站应答和循环轮询理解通信模型，再把 RTU、ASCII 和 TCP 放在一起，分清共用的业务含义和不同的传输形式。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/introducing-modbus/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/introducing-modbus/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/introducing-modbus/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-066">← 文章</a>
+    <h1>Modbus 的概念</h1>
+    
+      <div class="tags"><a href="/articles/?topic=Modbus">#Modbus</a><a href="/articles/?topic=%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE">#通信协议</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/introducing-modbus/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">产生背景与基础认识</a><a href="#sec-2" class="level-2">协议分层与常见形式</a><a href="#sec-3" class="level-2">主从结构与通信模型</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">产生背景与基础认识</h2>
+<ol>
+<li>
+<p><strong>产生背景</strong></p>
+<p>工业自动化系统中，不同厂商的设备可能采用不同的私有通信协议，导致控制器需要分别适配各个设备，增加了开发和维护成本。</p>
+<p>为解决这一问题，Modbus 通过统一通信规则，使不同厂商的设备能够以相同的方式完成数据交互。</p>
+</li>
+<li>
+<p><strong>什么是 Modbus？</strong></p>
+<p>Modbus 是由 Modicon 公司于 1979 年提出的一种<strong>应用层通信协议</strong>，主要用于工业自动化中控制器、传感器、执行器和上位机之间的数据交互。</p>
+<p>典型应用包括：</p>
+<ul>
+<li>读取传感器温度。</li>
+<li>设置变频器频率。</li>
+<li>读取一组开关状态。</li>
+<li>批量写入设备参数。</li>
+</ul>
+</li>
+<li>
+<p><strong>Modbus 规定了什么？</strong></p>
+<ul>
+<li><strong>报文格式</strong>：数据如何组织。</li>
+<li><strong>功能含义</strong>：数据代表什么操作。</li>
+<li><strong>通信规则</strong>：设备之间如何进行交互。</li>
+</ul>
+</li>
+</ol>
+<h2 id="sec-2">协议分层与常见形式</h2>
+<ol>
+<li>
+<p><strong>Modbus 的协议分层</strong></p>
+<p>Modbus 属于应用层协议，不限定具体的底层通信方式，可以运行在串口、RS-485、USB 虚拟串口、TCP/IP 等多种通信链路上。</p>
+<p>以 STM32 通过 RS-485 进行 Modbus RTU 通信为例。</p>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>主要职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modbus RTU</td>
+<td>规定报文格式、功能含义及通信规则</td>
+</tr>
+<tr>
+<td>UART</td>
+<td>负责字节与串行比特流之间的转换</td>
+</tr>
+<tr>
+<td>RS-485</td>
+<td>负责通过差分电信号传输比特流</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Modbus 解决数据如何组织与交互的问题，底层通信接口解决数据如何传输的问题。</strong></p>
+</li>
+<li>
+<p><strong>Modbus 的三种常见形式</strong></p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>主要特点</th>
+<th>应用场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modbus RTU</td>
+<td>二进制编码，传输效率较高</td>
+<td>嵌入式设备、工业现场</td>
+</tr>
+<tr>
+<td>Modbus ASCII</td>
+<td>ASCII 字符编码，传输效率较低</td>
+<td>新项目较少使用</td>
+</tr>
+<tr>
+<td>Modbus TCP</td>
+<td>基于 TCP/IP 传输</td>
+<td>工业以太网、网关</td>
+</tr>
+</tbody>
+</table>
+<p>三者具有相同的应用层读写规则，但报文封装方式不同。</p>
+</li>
+</ol>
+<h2 id="sec-3">主从结构与通信模型</h2>
+<ol>
+<li>
+<p><strong>主站与从站</strong></p>
+<p>串行 Modbus 采用<strong>一主多从</strong>的通信结构，一条总线上可以连接一个主站和多个从站。</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>主站（Master）</th>
+<th>从站（Slave）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>通信角色</td>
+<td>主动方</td>
+<td>被动方</td>
+</tr>
+<tr>
+<td>工作方式</td>
+<td>发起请求，等待应答</td>
+<td>监听总线，解析并应答</td>
+</tr>
+<tr>
+<td>典型设备</td>
+<td>PLC、工控机、触摸屏</td>
+<td>传感器、变频器、仪表</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>一问一答机制</strong></p>
+<p>Modbus 采用请求与应答的通信模式。正常单播通信流程如下。</p>
+<ol>
+<li>
+<p>主站发送一帧请求。</p>
+</li>
+<li>
+<p>从站判断地址是否匹配、校验是否正确。</p>
+</li>
+<li>
+<p>目标从站处理请求，并返回一帧应答。</p>
+</li>
+<li>
+<p>主站接收并解析应答。</p>
+</li>
+</ol>
+<p>若主站在规定时间内未收到有效应答，则判定本次通信失败，可进行重试或报警。</p>
+</li>
+<li>
+<p><strong>从站地址</strong></p>
+<p>由于同一总线上存在多个从站，主站需要通过从站地址区分不同设备，因此各从站的地址必须唯一。</p>
+<table>
+<thead>
+<tr>
+<th>地址范围</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>广播地址</td>
+</tr>
+<tr>
+<td>1～247</td>
+<td>有效从站地址</td>
+</tr>
+<tr>
+<td>248～255</td>
+<td>保留地址</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>单播</strong>：主站指定一个从站进行通信，目标从站进行应答。</li>
+<li><strong>广播</strong>：主站向所有从站发送写请求，各从站均不应答。</li>
+</ul>
+</li>
+<li>
+<p><strong>轮询机制（Polling）</strong></p>
+<p>标准串行 Modbus 中，从站不能主动向主站上报数据。因此，为了持续获取各个从站的最新状态，主站需要周期性地依次访问各个从站。</p>
+<p>例如，主站依次读取 1 号站、2 号站、3 号站的数据，随后重新从 1 号站开始，循环往复。</p>
+<p>这种周期性、依次访问各个从站的工作方式称为<strong>轮询</strong>。</p>
+</li>
+</ol>
+</div>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-066">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

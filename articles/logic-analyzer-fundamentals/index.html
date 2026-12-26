@@ -1,25 +1,67 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>逻辑分析仪基础 · Jace Lee</title><meta name="description" content="看逻辑分析仪怎样按阈值判断高低电平，并记录数字信号。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="逻辑分析仪基础 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/logic-analyzer-fundamentals/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/logic-analyzer-fundamentals/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/logic-analyzer-fundamentals/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/logic-analyzer-fundamentals/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
-      <h1>逻辑分析仪基础</h1>
-      <div class="tags"><a href="/articles/?tag=%E6%B3%A2%E5%BD%A2%E6%B5%8B%E9%87%8F">波形测量</a><a href="/articles/?tag=%E6%95%85%E9%9A%9C%E5%AE%9A%E4%BD%8D">故障定位</a><span class="minor">约 3 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">采样原理与关键参数</a><a href="#sec-2" data-anchor="sec-2">采样率、采样时长与存储深度 的关系</a><a href="#sec-3" data-anchor="sec-3">两种存储模式</a><a href="#sec-4" data-anchor="sec-4">逻辑分析仪的基本使用流程</a><a href="#sec-5" data-anchor="sec-5">协议解码</a><a href="#sec-6" data-anchor="sec-6">触发功能</a></details>
-      <div class="reading"><h2 id="sec-1">采样原理与关键参数<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>逻辑分析仪基础 · Jace Lee</title>
+  <meta name="description" content="逻辑分析仪怎样把引脚电压变成一串 0 和 1？从触发阈值、采样率与存储深度算出可记录的时间，再对比两种存储模式，按采集、触发与协议解码的流程查看数据。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/logic-analyzer-fundamentals/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/logic-analyzer-fundamentals/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/logic-analyzer-fundamentals/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-110">← 文章</a>
+    <h1>逻辑分析仪基础</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E9%80%BB%E8%BE%91%E5%88%86%E6%9E%90%E4%BB%AA">#逻辑分析仪</a><a href="/articles/?topic=%E4%BF%A1%E5%8F%B7%E6%B5%8B%E9%87%8F">#信号测量</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/logic-analyzer-fundamentals/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">采样原理与关键参数</a><a href="#sec-2" class="level-2">采样率、采样时长与存储深度 的关系</a><a href="#sec-3" class="level-2">两种存储模式</a><a href="#sec-4" class="level-2">逻辑分析仪的基本使用流程</a><a href="#sec-5" class="level-2">协议解码</a><a href="#sec-6" class="level-2">触发功能</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">采样原理与关键参数</h2>
 <ol>
 <li>
 <p><strong>阈值电压</strong></p>
-<blockquote>
 <ol>
 <li>输入信号首先经过比较器，与设定的<strong>阈值电压</strong>进行比较：
 <ul>
@@ -35,21 +77,17 @@
 </ul>
 </li>
 </ol>
-</blockquote>
 </li>
 <li>
 <p>采样率</p>
-<blockquote>
 <ol>
 <li><strong>采样率 = 单位时间内采集的采样点数量。</strong></li>
 <li>样率由采样时钟决定：<strong>采样时钟越快 → 采样率越高 → 获取的时序信息越完整。</strong> 采样率过低时，会出现采样点不足，无法正确还原被测信号的情况。</li>
 <li>经验原则:<strong>逻辑分析仪采样率通常取被测信号频率的 4～10 倍。</strong></li>
 </ol>
-</blockquote>
 </li>
 </ol>
-<h2 id="sec-2">采样率、采样时长与存储深度 的关系<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-2">采样率、采样时长与存储深度 的关系</h2>
 <ol>
 <li>
 <p>逻辑分析仪采集的数据需要存储，因此三个参数存在直接关系：<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>采集数据量</mtext><mo>=</mo><mtext>采样率</mtext><mo>×</mo><mtext>采样时长</mtext></mrow><annotation encoding="application/x-tex">\text{采集数据量}=\text{采样率}\times\text{采样时长}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">采集数据量</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord text"><span class="mord cjk_fallback">采样率</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">采样时长</span></span></span></span></span></eq></p>
@@ -64,8 +102,7 @@
 </ul>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-3">两种存储模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">两种存储模式</h2>
 <table>
 <thead>
 <tr>
@@ -93,11 +130,10 @@
 </tr>
 </tbody>
 </table>
-<h2 id="sec-4">逻辑分析仪的基本使用流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">逻辑分析仪的基本使用流程</h2>
 <ol>
 <li>
 <p>硬件连接</p>
-<blockquote>
 <ul>
 <li>逻辑分析仪通过 USB / Type-C 与电脑连接；</li>
 <li>测量线连接对应通道；</li>
@@ -105,11 +141,9 @@
 <li><strong>至少连接一个 GND 到被测系统参考地</strong>；  <strong>共地</strong> 是基础条件，否则测量结果可能失去正确的电平参考。</li>
 <li>软件识别到设备后开始采集</li>
 </ul>
-</blockquote>
 </li>
 <li>
 <p>软件参数</p>
-<blockquote>
 <p>采集前重点检查：</p>
 <ul>
 <li>阈值电压</li>
@@ -118,22 +152,18 @@
 <li>存储模式</li>
 <li>使用的通道</li>
 </ul>
-</blockquote>
 </li>
 </ol>
-<h2 id="sec-5">协议解码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-5">协议解码</h2>
 <ul>
 <li>逻辑分析仪不仅显示 <code>0 / 1</code> 波形，还可以使用软件中的<strong>协议解码器</strong>直接解析数字通信数据.</li>
 <li>基本操作：<strong>添加解码器 → 选择对应协议 → 指定对应通道 → 查看解析结果</strong></li>
 <li>这样可以<em>把原本需要人工分析的时序转换成更直观的信息，并直接显示在波形附近</em>。</li>
 </ul>
-</blockquote>
-<h2 id="sec-6">触发功能<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-6">触发功能</h2>
 <ol>
 <li>
 <p>触发的作用</p>
-<blockquote>
 <p>触发条件一直没有满足，逻辑分析仪会继续等待，因此特别适合捕获：</p>
 <ul>
 <li>启动瞬间异常</li>
@@ -141,27 +171,36 @@
 <li>某个特定边沿</li>
 <li>某种特定逻辑状态</li>
 </ul>
-</blockquote>
 </li>
 <li>
 <p>简单触发与高级触发</p>
-<blockquote>
 <ul>
 <li>简单触发可以直接针对某个通道设置边沿等条件。</li>
 <li>多个通道同时设置简单触发时，各通道条件之间是“与”关系。即必须在同一个采样点同时满足所有条件，才会触发。</li>
 </ul>
-</blockquote>
 </li>
 <li>
 <p>单次采集与重复采集</p>
-<blockquote>
 <ul>
 <li>单次采集:采集操作只执行一次，到达设定采样时长后自动停止。</li>
 <li>重复采集:采集完成后会自动重新开始，直到手动停止。</li>
 </ul>
-</blockquote>
 </li>
 </ol>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/choosing-oscilloscope/" class="link">示波器的核心参数与选型 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/oscilloscope-triggering-waveform-measurement/" class="link">示波器的触发与波形测量 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">采样原理与关键参数</a><a href="#sec-2" data-anchor="sec-2">采样率、采样时长与存储深度 的关系</a><a href="#sec-3" data-anchor="sec-3">两种存储模式</a><a href="#sec-4" data-anchor="sec-4">逻辑分析仪的基本使用流程</a><a href="#sec-5" data-anchor="sec-5">协议解码</a><a href="#sec-6" data-anchor="sec-6">触发功能</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-110">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

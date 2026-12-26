@@ -1,82 +1,144 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Designing a layered UART driver · Jace Lee</title><meta name="description" content="How should a driver and an application divide the work when bytes can arrive at any time?"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Designing a layered UART driver · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/uart-driver-layers/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/uart-driver-layers/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/uart-driver-layers/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/uart-driver-layers/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
-      <h1>Designing a layered UART driver</h1>
-      <div class="tags"><a href="/en/articles/?tag=UART">UART</a><span class="minor">2 min read</span></div>
-      <div class="tags series-links">In this series <a href="/en/topics/uart-reception/#entry-uart-driver-layers" class="link" data-series="uart-reception">UART reception and framing</a></div>
-      
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">What a UART driver needs to handle</a><a href="#sec-2" data-anchor="sec-2">Splitting the UART driver into layers</a></details>
-      <div class="reading"><h2 id="sec-1">What a UART driver needs to handle<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<p>The hard part of working with a serial device is that <strong>we can’t predict when data will arrive or how much of it there will be, and we usually can’t ask the sender to wait</strong>. Devices that use AT commands and GPS receivers are common examples. If the receiver isn’t ready or its buffer runs out of space, the UART can overrun and bytes can be lost. That affects the reliability of the entire system.</p>
-<p>These constraints give us three design goals.</p>
-<ol>
-<li><strong>Asynchronous reception.</strong> Data can arrive at any time, so the receiver must stay ready.</li>
-<li><strong>Variable-length input.</strong> The receive path must work without assuming a fixed packet size.</li>
-<li><strong>Reliable operation.</strong> Even under sustained traffic, the driver must avoid losing data to buffer overwrites or slow interrupt handling.</li>
-</ol>
-<p>The UART delivers a stream of bytes. A higher layer identifies packet boundaries and interprets the protocol. The first priority is to <strong>capture the bytes reliably, then organize and parse them</strong>.</p>
-<h2 id="sec-2">Splitting the UART driver into layers<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<p><strong>The front end receives and buffers data.</strong> It works close to the UART interrupt handler, manages the receive buffers and signals when a block of data is ready.</p>
-<p><strong>The back end parses packets.</strong> It finds frames in the received bytes, reads the protocol fields and handles the resulting application logic.</p>
-<blockquote>
-<p>UART hardware / DMA → Interrupt handler → Front-end buffering → Back-end parsing / Application</p>
-</blockquote>
-<p>This split keeps time-critical reception independent of the variable time needed to parse a packet.</p>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Designing a layered UART driver · Jace Lee</title>
+  <meta name="description" content="Keep application processing from slowing reception when data arrives at unpredictable intervals and in varying lengths. Separate interrupt handling, buffer management and frame parsing, then weigh the cost of an extra copy against parsing in place.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/uart-driver-layers/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/uart-driver-layers/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/uart-driver-layers/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-174">← Articles</a>
+    <h1>Designing a layered UART driver</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1">#UART</a><a href="/en/articles/?topic=%E9%A9%B1%E5%8A%A8%E8%AE%BE%E8%AE%A1">#Driver design</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/uart-driver-layers/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">串口应用背景与设计目标</a><a href="#sec-2" class="level-2">串口的驱动分层</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">串口应用背景与设计目标</h2>
+<p>串口类设备的核心问题不在于串口本身的基本收发，而在于<strong>外部数据到达时间不可预测、数据长度不确定，并且接收过程通常不能主动阻塞</strong>。AT 指令设备、GPS 等传感器均属于典型场景。若数据到达时串口没有及时进入可接收状态，或缓冲空间不足，可能出现上溢错误或直接丢失数据，最终影响整个系统的稳定性</p>
+<p>因此，针对上述三个要点,串口驱动架构主要需要保证三个特性：</p>
 <ol>
 <li>
-<p>Front-end buffering options</p>
+<p><strong>异步接收能力</strong>：外部数据可在任意时间到达，接收端必须始终处于可接收状态。</p>
+</li>
+<li>
+<p><strong>不定长数据处理能力</strong>：不能依赖固定长度的数据包组织接收流程。</p>
+</li>
+<li>
+<p><strong>稳定性</strong>：持续运行时不能因缓冲区覆盖、处理中断过慢等问题丢失数据。</p>
+<p>串口底层本质上持续产生字节流，数据包边界和协议语义需要在更高层完成解析。因此，驱动架构的重点是：<strong>先可靠地接住数据，再完成数据的组织和解包。</strong></p>
+</li>
+</ol>
+<h2 id="sec-2">串口的驱动分层</h2>
+<p><strong>前端：数据接收与缓冲。</strong>
+靠近串口中断，负责及时接收数据、管理缓冲区，并把“某一块数据已经接收完成”的信息传递出去。</p>
+<p><strong>后端：数据解包。</strong>
+从已经接收的数据中识别协议帧、读取字段并执行后续业务处理。</p>
+<p>串口硬件 / DMA → 中断服务 → 前端缓冲管理 → 后端解包 / APP</p>
+<p>这种分层的核心是将<strong>实时性很强的数据接收</strong>与<strong>处理时间不确定的协议解析</strong>解耦。</p>
+<ol>
+<li>
+<p>前端缓冲方式</p>
 <table>
 <thead>
 <tr>
-<th>Method</th>
-<th>How it works</th>
+<th>缓冲方式</th>
+<th>特点</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Explicit double buffer</strong></td>
-<td>Two separate buffers occupy noncontiguous memory.</td>
+<td><strong>显式双 Buffer</strong></td>
+<td>具有地址不连续的两块缓冲空间</td>
 </tr>
 <tr>
-<td><strong>Implicit double buffer</strong></td>
-<td>Hardware alternates between two parts of a contiguous buffer. DMA half-transfer and transfer-complete events are a typical example.</td>
+<td><strong>隐式双 Buffer</strong></td>
+<td>使用一块连续缓冲空间，由硬件在两个区域之间切换，典型如 DMA 半满/全满机制</td>
 </tr>
 <tr>
-<td><strong>Ring buffer</strong></td>
-<td>Storage wraps back to the start. Read and write positions let the producer and consumer move through the buffer continuously.</td>
+<td><strong>环形缓冲区</strong></td>
+<td>具有连续的多块缓冲空间,首尾相连，通过读写位置持续接收和消费数据</td>
 </tr>
 <tr>
-<td><strong>Stream buffer</strong></td>
-<td>Contiguous blocks of memory accommodate a continuous stream of bytes.</td>
+<td><strong>流缓冲</strong></td>
+<td>使用连续的多块缓冲空间，适合持续数据流场景</td>
 </tr>
 </tbody>
 </table>
 </li>
 <li>
-<p>Back-end parsing options</p>
-<p><strong>Parse in place.</strong> Read the packet directly from the UART receive buffer.</p>
-<ul>
-<li>Avoiding an extra copy makes this efficient.</li>
-<li>Parsing must finish before the receiver reuses the buffer, or the data may be overwritten.</li>
-</ul>
-<p><strong>Copy before parsing.</strong> Use the CPU or DMA to copy received bytes into separate storage for processing.</p>
-<ul>
-<li>The receiver can reuse its buffer independently of the parser.</li>
-<li>This reduces the risk of overwriting the parser’s data.</li>
-<li>The trade-off is one extra copy.</li>
-</ul>
+<p>后端解包方式</p>
+<p>原地解包:直接在串口接收 Buffer 中解析数据。</p>
 </li>
 </ol>
+<ul>
+<li>无额外数据拷贝，效率较高；</li>
+<li>后端必须在 Buffer 被重新使用前完成处理，否则可能出现数据覆盖。</li>
+</ul>
+<p>异地解包:先通过 CPU 或 DMA 将数据复制到独立空间，再进行解析。</p>
+<ul>
+<li>接收 Buffer 与后端处理解耦；</li>
+<li>不易发生数据踩踏；</li>
+<li>代价是增加一次数据拷贝。</li>
+</ul>
 </div>
-      <div class="note series" data-topic="uart-reception" hidden><a href="/en/topics/uart-reception/#entry-uart-driver-layers" class="link">UART reception and framing　·　2 / 6</a>
-   <div class="neighbors"><a href="/en/articles/usart-communication/?topic=uart-reception"><small>Previous</small><span>Serial communication with USART</span></a><a href="/en/articles/uart-frame-boundary/?topic=uart-reception"><small>Next</small><span>Receiving variable-length UART frames</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/uart-double-buffering-packet-parsing/" class="link">UART double buffering and packet parsing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/uart-interrupt-handling-performance-estimates/" class="link">UART interrupt handling and performance estimates <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">What a UART driver needs to handle</a><a href="#sec-2" data-anchor="sec-2">Splitting the UART driver into layers</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-174">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

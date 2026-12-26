@@ -1,58 +1,93 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Git 团队协作与分支管理 · Jace Lee</title><meta name="description" content="从项目负责人和开发成员两种角色看分支、提交与合并。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Git 团队协作与分支管理 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/git-collaboration-branch-management/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/git-collaboration-branch-management/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/git-collaboration-branch-management/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/git-collaboration-branch-management/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=7">工程实践与工具</a></div>
-      <h1>Git 团队协作与分支管理</h1>
-      <div class="tags"><a href="/articles/?tag=Git">Git</a><a href="/articles/?tag=%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7">开发工具</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">企业Git项目管理流程</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">👥 团队角色分工</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">🔄 企业 Git 协作核心流程</a><a href="#sec-2" data-anchor="sec-2">Git进阶</a></details>
-      <div class="reading"><h2 id="sec-1">企业Git项目管理流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-1-1">👥 团队角色分工<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Git 团队协作与分支管理 · Jace Lee</title>
+  <meta name="description" content="两名开发者同时修改一个工程，怎样把各自的工作合回主干？跟着负责人、开发者与测试人员的分工，看分支同步、本地验证、提交合并请求和代码审核怎样衔接。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/git-collaboration-branch-management/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/git-collaboration-branch-management/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/git-collaboration-branch-management/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-013">← 文章</a>
+    <h1>Git 团队协作与分支管理</h1>
+    
+      <div class="tags"><a href="/articles/?topic=Git">#Git</a><a href="/articles/?topic=%E5%9B%A2%E9%98%9F%E5%8D%8F%E4%BD%9C">#团队协作</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/git-collaboration-branch-management/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">企业Git项目管理流程</a><a href="#sec-1-1" class="level-3">👥 团队角色分工</a><a href="#sec-1-2" class="level-3">🔄 企业 Git 协作核心流程</a><a href="#sec-2" class="level-2">Git进阶</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">企业Git项目管理流程</h2>
+<h3 id="sec-1-1">👥 团队角色分工</h3>
 <ul>
 <li><strong>👨‍💻 项目负责人 A</strong>：把控全局（建仓、分配权限、搭底层框架、审核最终代码）。</li>
 <li><strong>🧑‍💻 开发者 B、C</strong>：打工人（负责具体业务模块或驱动代码的编写）。</li>
 <li><strong>🕵️‍♂️ 测试人员 D</strong>：质检员（负责对最终打包好的代码进行系统测试）。</li>
 </ul>
-<h3 id="sec-1-2">🔄 企业 Git 协作核心流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-2">🔄 企业 Git 协作核心流程</h3>
 <p>一、 阶段 1：项目初始化</p>
-<blockquote>
 <ol>
 <li><em>创建与授权</em> (负责人 A)： A 创建全新的云端仓库，将 B、C、D 拉入项目。为了保证主分支（Master）的安全，通常只有 A 拥有将代码合入主干的权限。</li>
 <li><em>搭建基础工程</em> (负责人 A)： A 搭建好包含底层配置、能正常编译运行的初始代码环境，推送到主分支，让全员在统一的标准起点开发。</li>
 </ol>
-</blockquote>
 <p>二、 阶段 2：独立开发</p>
-<blockquote>
 <ol>
 <li><em>认领分支</em> (开发者 B、C)： B 和 C 绝对不能直接在主分支上改代码！必须基于主分支，分别创建并拉取属于自己的独立“开发分支”，实现代码隔离。</li>
 <li><em>本地开发</em> (开发者 B、C)： 在各自电脑的本地仓库里，切换到自己的分支，开始疯狂写代码。</li>
 </ol>
-</blockquote>
 <p>三、 阶段 3：提交与合并</p>
-<blockquote>
 <ol>
 <li><em>同步与解决冲突</em> (开发者 B、C) 【关键一步】： 代码写完后，<strong>绝对不能直接提交</strong>。必须先从主分支拉取最新的代码到本地对比。因为别人可能在你写代码时已经更新了主干，<em>提前在本地同步能防止互相覆盖代码</em>。</li>
 <li><em>提交合并请求 PR</em> (开发者 B、C)： 本地测试没问题后，B 和 C 把代码推到云端自己的分支上，并向 A 发起 PR（Pull Request 合并请求），请求 A 来验收。</li>
 <li><em>审核与合并</em> (负责人 A)： A 仔细审查 B 和 C 的代码，确认符合规范且无误后，点击同意，将其合并到主分支中。此时主干汇聚了全组的心血。</li>
 </ol>
-</blockquote>
 <p>四、 阶段 4：测试与发布</p>
-<blockquote>
 <ol>
 <li>*冻结测试版 *(负责人 A)： A 基于最新的主干代码，打上版本标签（Tag）或拉出一个专属测试分支，锁定当前代码状态。即使后续继续开发新功能，也不会干扰测试。</li>
 <li><em>拉取测试</em> (测试人员 D)： D 将这个锁定的“测试版本”拉取下来，进行专业的暴力测试，保障最终交付质量。</li>
 </ol>
-</blockquote>
-<h2 id="sec-2">Git进阶<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">Git进阶</h2>
 <ol>
 <li>简单阅读<a href="https://missing-semester-cn.github.io/2020/version-control/" target="_blank" rel="noopener noreferrer">本文</a>,也可观看视频:<a href="https://www.bilibili.com/video/BV1vy4y1s7k6/?vd_source=ac7ad48fad2d51586372acb197b9492a" target="_blank" rel="noopener noreferrer">尚硅谷Git教程</a></li>
 <li>阅读开源书籍 <a href="https://git-scm.com/book/en/v2" target="_blank" rel="noopener noreferrer">Pro Git</a> (<a href="https://git-scm.com/book/zh/v2" target="_blank" rel="noopener noreferrer">中文版</a>)的chapter1 - chapter5</li>
@@ -61,5 +96,19 @@
 <li>ohters: <a href="https://learngitbranching.js.org/?locale=zh_CN" target="_blank" rel="noopener noreferrer">Git在线小游戏</a> , <a href="https://zhuanlan.zhihu.com/p/132573100" target="_blank" rel="noopener noreferrer">动图展示10Git指令</a></li>
 </ol>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=7" class="link">工程实践与工具 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/git-ignore-rules-everyday-commands/" class="link">Git 忽略规则与常用命令 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/branch-commit-conventions-lab-projects/" class="link">实验工程的分支提交规范 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">企业Git项目管理流程</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">👥 团队角色分工</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">🔄 企业 Git 协作核心流程</a><a href="#sec-2" data-anchor="sec-2">Git进阶</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-013">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,22 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FatFs on embedded systems · Jace Lee</title><meta name="description" content="Connect FAT storage structures to the FatFs architecture and porting steps."><meta name="referrer" content="no-referrer"><meta property="og:title" content="FatFs on embedded systems · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/fatfs-embedded-systems/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/fatfs-embedded-systems/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/fatfs-embedded-systems/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/fatfs-embedded-systems/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
-      <h1>FatFs on embedded systems</h1>
-      <div class="tags"><a href="/en/articles/?tag=FatFs">FatFs</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">8 min read</span></div>
-      
-      <div class="note fallback"><p>Connect FAT storage structures to the FatFs architecture and porting steps.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">FatFs 基础概念</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是 FatFs？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">为什么需要文件系统？</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">支持的存储设备与文件系统格式</a><a href="#sec-2" data-anchor="sec-2">FAT 文件系统的存储组织</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">扇区（Sector）与簇（Cluster）</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">FAT32 的存储空间布局</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">FAT 表与簇链</a><a href="#sec-3" data-anchor="sec-3">FatFs 软件架构</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">分层结构</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">工程文件组成</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">Disk I/O 标准接口</a><a href="#sec-4" data-anchor="sec-4">FatFs 的移植与使用</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">移植的基本思路</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">核心数据结构</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">文件系统使用流程</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">常用 API</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">文件打开模式</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">文件读写指针</a><a href="#sec-5" data-anchor="sec-5">FatFs 内部工作机制</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">文件读取过程</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">文件写入过程</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">缓存机制与数据同步</a><a href="#sec-6" data-anchor="sec-6">实际开发中的关键配置与注意事项</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">ffconf.h 配置文件</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">常见错误返回值</a><a href="#sec-6-3" class="subheading" data-anchor="sec-6-3">工程开发注意事项</a><a href="#sec-7" data-anchor="sec-7">实验：FatFs</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">FatFs 相关文件及目录结构</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">FatFs 软件架构</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">实验目的</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">参考结果</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">FatFs 基础概念<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">什么是 FatFs？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>From SD NAND blocks to files with FatFs · Jace Lee</title>
+  <meta name="description" content="See how FatFs turns block-level SD NAND access into files and directories you can open by name. Follow nine tests covering volume mounting, appending to files, seeking, truncation and directory traversal.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/fatfs-embedded-systems/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/fatfs-embedded-systems/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/fatfs-embedded-systems/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-032">← Articles</a>
+    <h1>From SD NAND blocks to files with FatFs</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=FatFs">#FatFs</a><a href="/en/articles/?topic=%E6%96%87%E4%BB%B6%E7%B3%BB%E7%BB%9F">#File systems</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/fatfs-embedded-systems/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">FatFs 基础概念</a><a href="#sec-1-1" class="level-3">什么是 FatFs？</a><a href="#sec-1-2" class="level-3">为什么需要文件系统？</a><a href="#sec-1-3" class="level-3">支持的存储设备与文件系统格式</a><a href="#sec-2" class="level-2">FAT 文件系统的存储组织</a><a href="#sec-2-1" class="level-3">扇区（Sector）与簇（Cluster）</a><a href="#sec-2-2" class="level-3">FAT32 的存储空间布局</a><a href="#sec-2-3" class="level-3">FAT 表与簇链</a><a href="#sec-3" class="level-2">FatFs 软件架构</a><a href="#sec-3-1" class="level-3">分层结构</a><a href="#sec-3-2" class="level-3">工程文件组成</a><a href="#sec-3-3" class="level-3">Disk I/O 标准接口</a><a href="#sec-4" class="level-2">FatFs 的移植与使用</a><a href="#sec-4-1" class="level-3">移植的基本思路</a><a href="#sec-4-2" class="level-3">核心数据结构</a><a href="#sec-4-3" class="level-3">文件系统使用流程</a><a href="#sec-4-4" class="level-3">常用 API</a><a href="#sec-4-5" class="level-3">文件打开模式</a><a href="#sec-4-6" class="level-3">文件读写指针</a><a href="#sec-5" class="level-2">FatFs 内部工作机制</a><a href="#sec-5-1" class="level-3">文件读取过程</a><a href="#sec-5-2" class="level-3">文件写入过程</a><a href="#sec-5-3" class="level-3">缓存机制与数据同步</a><a href="#sec-6" class="level-2">实际开发中的关键配置与注意事项</a><a href="#sec-6-1" class="level-3">ffconf.h 配置文件</a><a href="#sec-6-2" class="level-3">常见错误返回值</a><a href="#sec-6-3" class="level-3">工程开发注意事项</a><a href="#sec-7" class="level-2">实验：FatFs</a><a href="#sec-7-1" class="level-3">FatFs 相关文件及目录结构</a><a href="#sec-7-2" class="level-3">FatFs 软件架构</a><a href="#sec-7-3" class="level-3">实验目的</a><a href="#sec-7-4" class="level-3">参考结果</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">FatFs 基础概念</h2>
+<h3 id="sec-1-1">什么是 FatFs？</h3>
 <p>FatFs（FAT File System）是由 ChaN 开发的、面向嵌入式系统的轻量级 FAT 文件系统模块，采用 C 语言编写，独立于具体的硬件平台和操作系统，可以运行在裸机或 RTOS 环境中。</p>
 <p>这里需要区分两个概念：</p>
 <table>
@@ -38,14 +81,14 @@
 </tbody>
 </table>
 <p>FatFs 属于嵌入式软件架构中的<strong>中间件（Middleware）</strong>，不是硬件外设，也不是底层存储驱动。</p>
-<h3 id="sec-1-2">为什么需要文件系统？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-2">为什么需要文件系统？</h3>
 <p>以 STM32 操作 SD NAND 为例：</p>
 <ul>
 <li><strong>没有文件系统：</strong> MCU 只能通过底层驱动访问指定扇区，需要自行管理数据的存储位置、长度和剩余空间。</li>
 <li><strong>具有文件系统：</strong> MCU 可以通过文件名访问数据，文件的存储位置、空间分配等工作由文件系统负责。</li>
 </ul>
-<p><img data-no-lazy="" width="756" height="388" src="/media/fatfs-embedded-systems/block_and_file_access.png" alt="裸设备按扇区访问与文件系统按路径访问" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-1-3">支持的存储设备与文件系统格式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_block_and_file_access.png" alt="裸设备按扇区访问与文件系统按路径访问" loading="lazy" decoding="async" width="756" height="388" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-3">支持的存储设备与文件系统格式</h3>
 <table>
 <thead>
 <tr>
@@ -69,8 +112,8 @@
 </tbody>
 </table>
 <p>在嵌入式开发中，FatFs 常用于日志记录、配置参数保存、图片及音频资源读取、固件升级等场景。</p>
-<h2 id="sec-2">FAT 文件系统的存储组织<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-2-1">扇区（Sector）与簇（Cluster）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-2">FAT 文件系统的存储组织</h2>
+<h3 id="sec-2-1">扇区（Sector）与簇（Cluster）</h3>
 <table>
 <thead>
 <tr>
@@ -102,10 +145,10 @@
 </tr>
 </tbody>
 </table>
-<p><img data-no-lazy="" width="735" height="392" src="/media/fatfs-embedded-systems/cluster_sector_layout.png" alt="文件、簇与扇区的组织关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_cluster_sector_layout.png" alt="文件、簇与扇区的组织关系" loading="lazy" decoding="async" width="735" height="392" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>假设一个扇区为 512 Byte，一个簇包含 8 个扇区，那么一个簇就是 4 KiB。即使文件只有 100 Byte，也需要占用一个完整的簇。</p>
-<h3 id="sec-2-2">FAT32 的存储空间布局<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="741" height="342" src="/media/fatfs-embedded-systems/fat_volume_layout.png" alt="FAT32 逻辑卷的保留区、文件分配表与数据区" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-2-2">FAT32 的存储空间布局</h3>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_fat_volume_layout.png" alt="FAT32 逻辑卷的保留区、文件分配表与数据区" loading="lazy" decoding="async" width="741" height="342" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -128,20 +171,20 @@
 </tr>
 </tbody>
 </table>
-<h3 id="sec-2-3">FAT 表与簇链<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-3">FAT 表与簇链</h3>
 <p>一个文件占用的多个簇不一定在存储空间中连续排列，因此 FAT 表需要记录这些簇之间的连接关系，这种关系称为<strong>簇链（Cluster Chain）</strong>。</p>
-<p><img data-no-lazy="" width="754" height="503" src="/media/fatfs-embedded-systems/fat_cluster_chain.png" alt="文件目录项与非连续簇链的对应关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_fat_cluster_chain.png" alt="文件目录项与非连续簇链的对应关系" loading="lazy" decoding="async" width="754" height="503" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>目录项负责记录文件名、文件大小、起始簇号、属性和时间信息；FAT 表负责记录后续簇的位置。这就是 FAT 文件系统能够通过文件名找到实际存储数据的基本原理。</p>
-<h2 id="sec-3">FatFs 软件架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-3-1">分层结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-3">FatFs 软件架构</h2>
+<h3 id="sec-3-1">分层结构</h3>
 <p>以 STM32H757 + SDMMC + SD NAND / TF 卡为例：</p>
-<p><img data-no-lazy="" width="732" height="769" src="/media/fatfs-embedded-systems/fatfs_layer_stack.png" alt="FatFs 从应用到存储介质的分层接口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_fatfs_layer_stack.png" alt="FatFs 从应用到存储介质的分层接口" loading="lazy" decoding="async" width="732" height="769" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>FatFs 采用分层设计，将文件管理与硬件驱动解耦。更换存储设备时，通常只需要重新适配 Disk I/O 层，而不需要修改 FatFs 核心代码和上层文件操作逻辑。</p>
-<h3 id="sec-3-2">工程文件组成<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-2">工程文件组成</h3>
 <p>在 STM32CubeMX 生成的典型 FatFs 工程中：</p>
-<p><img data-no-lazy="" width="745" height="487" src="/media/fatfs-embedded-systems/fatfs_module_files.png" alt="FatFs 核心文件和移植接口职责" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_fatfs_module_files.png" alt="FatFs 核心文件和移植接口职责" loading="lazy" decoding="async" width="745" height="487" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>其中 <code>ff.c</code> 是 FatFs 的核心，而实际进行 STM32 平台移植时，需要重点关注的是 <code>diskio</code> 相关文件。具体文件名可能随 CubeMX、固件包及 FatFs 版本有所变化。</p>
-<h3 id="sec-3-3">Disk I/O 标准接口<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-3">Disk I/O 标准接口</h3>
 <p>Disk I/O 是 FatFs 与底层存储驱动之间的桥梁。</p>
 <table>
 <thead>
@@ -174,8 +217,8 @@
 </tbody>
 </table>
 <p>此外，还可以通过 <code>get_fattime()</code> 提供文件时间戳，通常与 RTC 配合使用。</p>
-<h2 id="sec-4">FatFs 的移植与使用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-4-1">移植的基本思路<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-4">FatFs 的移植与使用</h2>
+<h3 id="sec-4-1">移植的基本思路</h3>
 <p>FatFs 移植的核心工作是<strong>将标准磁盘访问接口与实际硬件驱动建立映射关系</strong>。</p>
 <p>以 SDMMC 为例：</p>
 <table>
@@ -210,7 +253,7 @@
 </table>
 <p>上述映射可能经过 BSP 层及 ST 的驱动分发层，并非要求直接一对一调用。</p>
 <p>使用 STM32CubeMX 时，大部分适配代码可以自动生成，但仍需要验证底层驱动是否正常工作。</p>
-<h3 id="sec-4-2">核心数据结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-4-2">核心数据结构</h3>
 <table>
 <thead>
 <tr>
@@ -248,9 +291,9 @@
 </tbody>
 </table>
 <p>这些对象之间的关系如下：</p>
-<p><img data-no-lazy="" width="752" height="363" src="/media/fatfs-embedded-systems/fatfs_object_relations.png" alt="文件系统、文件对象与目录对象的关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-4-3">文件系统使用流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="503" height="685" src="/media/fatfs-embedded-systems/fatfs_mount_sequence.png" alt="从初始化、挂载到关闭文件的操作流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_fatfs_object_relations.png" alt="文件系统、文件对象与目录对象的关系" loading="lazy" decoding="async" width="752" height="363" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-3">文件系统使用流程</h3>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_fatfs_mount_sequence.png" alt="从初始化、挂载到关闭文件的操作流程" loading="lazy" decoding="async" width="503" height="685" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>需要区分三个操作：</p>
 <table>
 <thead>
@@ -275,7 +318,7 @@
 </tbody>
 </table>
 <p>格式化通常只需要在首次建立文件系统时执行，而不是每次上电都执行。</p>
-<h3 id="sec-4-4">常用 API<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-4-4">常用 API</h3>
 <p><strong>文件系统管理</strong></p>
 <table>
 <thead>
@@ -377,7 +420,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="sec-4-5">文件打开模式<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-4-5">文件打开模式</h3>
 <p><code>f_open()</code> 的第三个参数用于指定文件访问权限和打开方式。</p>
 <table>
 <thead>
@@ -420,16 +463,16 @@
 <p>访问权限与打开方式可以通过按位或运算进行组合，例如：</p>
 <pre><code class="language-c">f_open(&amp;file, <span class="hljs-string">"0:/log.txt"</span>, FA_WRITE | FA_OPEN_APPEND);
 </code></pre>
-<h3 id="sec-4-6">文件读写指针<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-4-6">文件读写指针</h3>
 <p>文件对象 <code>FIL</code> 内部维护一个读写指针，用于记录下一次读写操作的位置。</p>
-<p><img data-no-lazy="" width="760" height="400" src="/media/fatfs-embedded-systems/file_pointer_offset.png" alt="读写指针偏移与读取范围示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_file_pointer_offset.png" alt="读写指针偏移与读取范围示例" loading="lazy" decoding="async" width="760" height="400" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>每次成功读写后，指针会根据实际读写的字节数自动向后移动，也可以通过 <code>f_lseek()</code> 主动修改其位置。</p>
-<h2 id="sec-5">FatFs 内部工作机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-5-1">文件读取过程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-5">FatFs 内部工作机制</h2>
+<h3 id="sec-5-1">文件读取过程</h3>
 <p>以调用 <code>f_read()</code> 读取一个已经打开的文件为例：</p>
-<p><img data-no-lazy="" width="649" height="584" src="/media/fatfs-embedded-systems/file_read_flow.png" alt="从读取文件到定位簇和扇区的过程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_file_read_flow.png" alt="从读取文件到定位簇和扇区的过程" loading="lazy" decoding="async" width="649" height="584" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>实际运行时，如果需要的数据已经位于缓存中，则不一定发生底层设备读取。</p>
-<h3 id="sec-5-2">文件写入过程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-5-2">文件写入过程</h3>
 <p>相比读取，写入还涉及存储空间的分配及文件元数据的更新。</p>
 <p>主要过程为：</p>
 <ol>
@@ -439,17 +482,17 @@
 <li>更新文件大小及读写指针。</li>
 <li>在同步或关闭文件时提交尚未写入的数据及相关元数据。</li>
 </ol>
-<h3 id="sec-5-3">缓存机制与数据同步<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-5-3">缓存机制与数据同步</h3>
 <p>应用程序可以按任意字节长度读写文件，但是底层存储设备通常只能按完整扇区进行访问，因此 FatFs 内部需要设置扇区缓存。</p>
-<p><img data-no-lazy="" width="720" height="448" src="/media/fatfs-embedded-systems/sector_cache_sync.png" alt="文件写入经扇区缓存同步到存储介质" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_sector_cache_sync.png" alt="文件写入经扇区缓存同步到存储介质" loading="lazy" decoding="async" width="720" height="448" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>因此，<code>f_write()</code> 执行成功并不意味着所有数据都已经持久化到存储介质中。</p>
 <ul>
 <li><code>f_sync()</code>：提交缓存及相关文件元数据，文件保持打开。</li>
 <li><code>f_close()</code>：完成必要的数据同步，并使文件对象失效。</li>
 </ul>
 <p>在持续记录日志的工程中，可以定期执行 <code>f_sync()</code>，降低意外断电造成的数据丢失风险，但无法完全保证断电安全。</p>
-<h2 id="sec-6">实际开发中的关键配置与注意事项<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-6-1">ffconf.h 配置文件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-6">实际开发中的关键配置与注意事项</h2>
+<h3 id="sec-6-1">ffconf.h 配置文件</h3>
 <p><code>ffconf.h</code> 用于根据项目需求裁剪和配置 FatFs 的功能。</p>
 <table>
 <thead>
@@ -505,7 +548,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="sec-6-2">常见错误返回值<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-6-2">常见错误返回值</h3>
 <p>FatFs 的大多数操作函数通过 <code>FRESULT</code> 返回执行结果。</p>
 <table>
 <thead>
@@ -553,7 +596,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="sec-6-3">工程开发注意事项<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-6-3">工程开发注意事项</h3>
 <p>结合 STM32H757 的实际开发环境，需要重点关注以下问题：</p>
 <table>
 <thead>
@@ -598,19 +641,33 @@
 </tbody>
 </table>
 <p>其中，<strong>DMA 与 D-Cache 一致性、双核访问冲突</strong>是 STM32H757 平台上尤其值得注意的问题。FatFs 的可重入配置并不直接解决两个独立内核之间的文件系统一致性问题。</p>
-<h2 id="sec-7">实验：FatFs<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/fatfs-sdnand/">FatFs on SD NAND</a></h3><p class="minor">Inspect file and directory operations.</p></div><div class="targets link"><a href="/en/labs/fatfs-sdnand/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/018_SDNAND_FatFs_File_and_Directory_Tests" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-7-1">FatFs 相关文件及目录结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-7">实验：FatFs</h2>
+<h3 id="sec-7-1">FatFs 相关文件及目录结构</h3>
 <p>先来认识一下整个工程中，与文件系统和存储相关的文件。</p>
-<p><img data-no-lazy="" width="1102" height="1054" src="/media/fatfs-embedded-systems/fatfs_project_tree.png" alt="FatFs 实验的工程目录与文件分工" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-7-2">FatFs 软件架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1102" height="1018" src="/media/fatfs-embedded-systems/fatfs_project_layers.png" alt="FatFs 实验各软件层的调用关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-7-3">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_fatfs_project_tree.png" alt="FatFs 实验的工程目录与文件分工" loading="lazy" decoding="async" width="1102" height="1054" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-7-2">FatFs 软件架构</h3>
+<p><img data-no-lazy="" src="/media/articles/fatfs-embedded-systems/ch032_fatfs_project_layers.png" alt="FatFs 实验各软件层的调用关系" loading="lazy" decoding="async" width="1102" height="1018" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-7-3">实验目的</h3>
 <p>利用 STM32H757 的 SDMMC2 外设访问 SD NAND 存储器，移植 FatFs 文件系统，实现文件系统挂载、容量查询、文件读写、追加写入、文件定位与截断、目录遍历、文件重命名及删除等操作，并通过 USART1 输出各项测试结果，验证 FatFs 文件系统的基本功能。</p>
-<h3 id="sec-7-4">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-7-4">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/018_SDNAND_FatFs_File_and_Directory_Tests" target="_blank" rel="noopener noreferrer">018_SDNAND_FatFs_File_and_Directory_Tests</a></p>
 <p>CM7 通过 SDMMC2 访问 SD NAND，运行 FatFs 卷挂载、文件读写、定位截断和目录遍历等九项测试，通过 USART1 输出测试结果。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/sd-nand-storage/" class="link">SD NAND storage <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/eeprom-access-bl24c16f/" class="link">EEPROM access with the BL24C16F <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">FatFs 基础概念</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是 FatFs？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">为什么需要文件系统？</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">支持的存储设备与文件系统格式</a><a href="#sec-2" data-anchor="sec-2">FAT 文件系统的存储组织</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">扇区（Sector）与簇（Cluster）</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">FAT32 的存储空间布局</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">FAT 表与簇链</a><a href="#sec-3" data-anchor="sec-3">FatFs 软件架构</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">分层结构</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">工程文件组成</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">Disk I/O 标准接口</a><a href="#sec-4" data-anchor="sec-4">FatFs 的移植与使用</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">移植的基本思路</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">核心数据结构</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">文件系统使用流程</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">常用 API</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">文件打开模式</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">文件读写指针</a><a href="#sec-5" data-anchor="sec-5">FatFs 内部工作机制</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">文件读取过程</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">文件写入过程</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">缓存机制与数据同步</a><a href="#sec-6" data-anchor="sec-6">实际开发中的关键配置与注意事项</a><a href="#sec-6-1" class="subheading" data-anchor="sec-6-1">ffconf.h 配置文件</a><a href="#sec-6-2" class="subheading" data-anchor="sec-6-2">常见错误返回值</a><a href="#sec-6-3" class="subheading" data-anchor="sec-6-3">工程开发注意事项</a><a href="#sec-7" data-anchor="sec-7">实验：FatFs</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">FatFs 相关文件及目录结构</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">FatFs 软件架构</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">实验目的</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">参考结果</a><b>Labs</b><a href="/en/labs/fatfs-sdnand/">FatFs on SD NAND</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-032">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,127 +1,200 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Application source walkthrough · Firmware update task · Jace Lee</title><meta name="description" content="Trace the update task from its entry point in fw_update.c."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Application source walkthrough · Firmware update task · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/app-firmware-update/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/app-firmware-update/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/app-firmware-update/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/app-firmware-update/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
-      <h1>Application source walkthrough · Firmware update task</h1>
-      <div class="tags"><a href="/en/articles/?tag=OTA">OTA</a><span class="minor">2 min read</span></div>
-      <div class="tags series-links">In this series <a href="/en/topics/ota/#entry-app-firmware-update" class="link" data-series="ota">OTA firmware upgrades</a></div>
-      
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">fw_update.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">fw_update.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">fw_update.h</a></details>
-      <div class="reading"><h2 id="sec-1">fw_update.c/h<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Inside the application’s firmware update task · Jace Lee</title>
+  <meta name="description" content="Trace the download command as the update task starts a writer, records the package length and sets the pending installation flag. If button confirmation times out after the install command, the flag remains set.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/app-firmware-update/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/app-firmware-update/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/app-firmware-update/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-287">← Articles</a>
+    <h1>Inside the application’s firmware update task</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=OTA">#OTA</a><a href="/en/articles/?topic=FreeRTOS">#FreeRTOS</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/app-firmware-update/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">fw_update.c/h</a><a href="#sec-1-1" class="level-3">fw_update.c</a><a href="#sec-1-2" class="level-3">fw_update.h</a><a href="#sec-2" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">fw_update.c/h</h2>
 <ul>
-<li>Source files · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/02_APP1/Business/OTA/fw_update.c#L449" target="_blank" rel="noopener noreferrer">fw_update.c</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/02_APP1/Business/OTA/fw_update.h" target="_blank" rel="noopener noreferrer">fw_update.h</a></li>
+<li>源码：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/02_APP1/Business/OTA/fw_update.c#L449" target="_blank" rel="noopener noreferrer">fw_update.c</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/02_APP1/Business/OTA/fw_update.h" target="_blank" rel="noopener noreferrer">fw_update.h</a></li>
 </ul>
-<p>The FW Update module <strong>receives commands, downloads the encrypted package into region A, saves the update metadata and requests a software reset after installation is confirmed</strong>. It coordinates online updates in App1. The bootloader handles decryption, backup and installation.</p>
-<h3 id="sec-1-1">fw_update.c<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>FW Update 模块负责 <strong>接收升级命令、组织加密包下载和 A 区写入、保存升级信息，并在安装确认后软件复位</strong>。它是 App1 在线升级的业务调度中心，后续解密、备份和安装由 Bootloader 完成。</p>
+<h3 id="sec-1-1">fw_update.c</h3>
 <ol>
 <li>
 <p><code>FWUpdate_TaskEntry()</code></p>
-<p>Starts a download on command <strong><code>11 22 33</code></strong> and replies <strong><code>44 55 66</code></strong> once the package has been committed. After the install command <strong><code>77 88 99</code></strong>, a button press confirms the reset. If confirmation times out, the task waits for another download but retains the pending-install flag.</p>
+<p>收到下载命令 <strong><code>11 22 33</code></strong> 后组织下载，提交成功后回复 <strong><code>44 55 66</code></strong>；收到安装命令 <strong><code>77 88 99</code></strong> 并确认按键后复位。按键超时则重新等待下载，但保留待安装标志。</p>
 </li>
 <li>
 <p><code>FWUpdate_PrepareDownload()</code></p>
-<p>Records the incomplete download, resets the region A management state and creates the data queue, synchronization semaphores and firmware writer task.</p>
+<p>保存下载未完成状态，重置 A 区管理状态，创建数据队列、同步信号量和固件写入任务。</p>
 </li>
 <li>
 <p><code>FWUpdate_WriteTaskEntry()</code></p>
-<p>Receives the file length first, then takes data pointers from the queue and appends the valid bytes to region A. A semaphore signals YMODEM after each operation.</p>
+<p>先接收文件长度，再循环获取数据指针，将有效数据追加到 A 区；每次处理完成后通过信号量通知 Ymodem。</p>
 </li>
 <li>
 <p><code>FWUpdate_ReleaseResources()</code></p>
-<p>Tells the writer to stop, waits for acknowledgment and deletes the task, data queue and associated semaphores.</p>
+<p>通知写入任务停止，等待停止确认后，删除写入任务、数据队列和相关信号量。</p>
 </li>
 <li>
 <p><code>FWUpdate_StartCommandReceive()</code></p>
-<p>Clears the previous receive state, starts DMA reception until the line goes idle and disables the half-transfer interrupt.</p>
+<p>清理旧接收状态，使用 DMA 接收至空闲方式准备命令接收，并关闭半传输中断。</p>
 </li>
 <li>
 <p><code>FWUpdate_ReceiveCommand()</code></p>
-<p>Waits for the serial receive length notification. The command must contain exactly <strong>three bytes</strong> before the task compares it with the expected command.</p>
+<p>等待串口接收长度通知，要求收到 <strong>3 字节</strong>，再与目标命令比较。</p>
 </li>
 <li>
 <p><code>FWUpdate_WaitKeyConfirm()</code></p>
-<p>Checks the button every <strong>50 ms</strong> for up to <strong>400 attempts</strong>, giving the user roughly <strong>20 seconds</strong>.</p>
+<p>每隔 <strong>50 ms</strong> 检测一次按键，最多检测 <strong>400 次</strong>，等待约 <strong>20 秒</strong>。</p>
 </li>
 <li>
 <p><code>FWUpdate_WaitWriteComplete()</code></p>
-<p>Polls for an EEPROM acknowledgment for up to about <strong>10 ms</strong> while waiting for the device to become ready.</p>
+<p>轮询 EEPROM 应答，等待器件就绪，最长约 <strong>10 ms</strong>。</p>
 </li>
 <li>
 <p><code>FWUpdate_SaveState()</code></p>
-<p>Writes the update state to EEPROM, waits for the device to become ready and checks the value by reading it back.</p>
+<p>将升级状态写入 EEPROM，等待器件就绪后回读比较，确认保存结果。</p>
 </li>
 <li>
 <p><code>FWUpdate_SaveMetadata()</code></p>
-<p>Stores the encrypted package length and reads it back. On success, it writes <strong><code>0x22</code></strong>, marking the image ready for installation.</p>
+<p>保存并回读校验加密包长度，成功后写入 <strong><code>0x22</code> 待安装状态</strong>。</p>
 </li>
 <li>
 <p><code>FWUpdate_SoftReset()</code></p>
-<p>Masks exceptions and requests a software reset so the bootloader can handle startup and the update.</p>
+<p>屏蔽异常并请求系统软件复位，由 Bootloader 接管后续启动和升级流程。</p>
 </li>
 </ol>
-<h3 id="sec-1-2">fw_update.h<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><strong>Public functions</strong></p>
+<h3 id="sec-1-2">fw_update.h</h3>
+<p>对外函数：</p>
 <ol>
 <li>
 <p><code>void FWUpdate_SoftReset(void);</code></p>
-<p>Requests a system reset. The bootloader processes the EEPROM state after reset.</p>
+<p>请求系统软件复位，复位后由 Bootloader 处理 EEPROM 状态。</p>
 </li>
 <li>
 <p><code>void FWUpdate_TaskEntry(void *p_argument);</code></p>
-<p>The update task entry point handles downloading, committing the package and confirming installation. The argument is currently unused. The task runs continuously until it triggers a reset.</p>
-<p><strong>Shared variables</strong></p>
+<p>提供固件更新任务入口，处理下载、提交和安装确认；参数当前未使用，任务持续运行或触发复位。</p>
+<p>共享变量：</p>
 </li>
 <li>
 <p><code>extern QueueHandle_t g_fw_data_queue;</code></p>
-<p>Passes pointers to the file length and data buffers to the writer task.</p>
+<p>向写入任务交接文件长度指针和数据指针。</p>
 </li>
 <li>
 <p><code>extern SemaphoreHandle_t g_fw_write_done_semaphore;</code></p>
-<p>Signals YMODEM when file preparation or processing of the current block finishes.</p>
+<p>通知 Ymodem 文件准备或当前数据处理已经完成。</p>
 </li>
 <li>
 <p><code>extern volatile uint8_t g_fw_write_fault;</code></p>
-<p>Holds the write fault status for this operation. A nonzero value indicates failure.</p>
-<p><strong>State and capacity macros</strong></p>
+<p>保存本次写入故障状态；非零表示处理失败。</p>
+<p>状态与容量宏：</p>
 </li>
 <li>
 <p><code>APP_STATE_NORMAL_BOOT</code></p>
-<p><strong><code>0x00</code></strong> indicates a normal boot.</p>
+<p>值为 <strong><code>0x00</code></strong>，表示正常启动。</p>
 </li>
 <li>
 <p><code>APP_STATE_DOWNLOAD_INCOMPLETE</code></p>
-<p><strong><code>0x11</code></strong> marks an incomplete download.</p>
+<p>值为 <strong><code>0x11</code></strong>，表示下载未完成。</p>
 </li>
 <li>
 <p><code>APP_STATE_INSTALL_PENDING</code></p>
-<p><strong><code>0x22</code></strong> indicates that the encrypted package has been committed and is awaiting installation.</p>
+<p>值为 <strong><code>0x22</code></strong>，表示加密包已提交，等待安装。</p>
 </li>
 <li>
 <p><code>APP_STATE_FIRST_BOOT_PENDING</code></p>
-<p><strong><code>0x33</code></strong> indicates that installation has finished and the first boot is pending.</p>
+<p>值为 <strong><code>0x33</code></strong>，表示安装完成，等待首次启动。</p>
 </li>
 <li>
 <p><code>APP_STATE_UPDATE_FAILED</code></p>
-<p><strong><code>0x44</code></strong> indicates that the first trial run has yet to be confirmed.</p>
+<p>值为 <strong><code>0x44</code></strong>，表示首次试运行尚未确认。</p>
 </li>
 <li>
 <p><code>APP_STATE_DOWNLOAD_REQUIRED</code></p>
-<p>The device needs to download the firmware again when the state is <strong><code>0x55</code></strong>.</p>
+<p>值为 <strong><code>0x55</code></strong>，表示需要重新下载固件。</p>
 </li>
 <li>
 <p><code>FW_UPDATE_MAX_SIZE</code></p>
-<p>The maximum encrypted package size equals the capacity of region A, currently <strong>64 KiB</strong>.</p>
+<p>等于 A 区容量，当前为 <strong>64 KiB</strong>，限制可接收的加密包大小。</p>
 </li>
 </ol>
+<h2 id="sec-2">相关工程</h2>
+<table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">052_Encrypted_OTA_Integrated_Project</a></td>
+<td>APP1 · 固件更新任务</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/02_APP1/Business/OTA/fw_update.c#L449" title="APP1 / FWUpdate_TaskEntry" target="_blank" rel="noopener noreferrer">fw_update.c</a></td>
+</tr>
+</tbody>
+</table>
 </div>
-      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/encrypted-ota-integration/">Integrated encrypted OTA update</a></h3><p class="minor">Trace reception, installation and recovery across the app and bootloader.</p></div><div class="targets link"><a href="/en/labs/encrypted-ota-integration/">Notes 32</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div class="note series" data-topic="ota" hidden><a href="/en/topics/ota/#entry-app-firmware-update" class="link">OTA firmware upgrades　·　7 / 8</a>
-   <div class="neighbors"><a href="/en/articles/ota-ymodem-aes/?topic=ota"><small>Previous</small><span>YMODEM and AES diagrams for the OTA example</span></a><a href="/en/articles/bootloader-update/?topic=ota"><small>Next</small><span>Bootloader source walkthrough · Firmware updates</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/application-source-walkthrough-application-tasks/" class="link">Application source walkthrough · Application tasks <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/application-source-walkthrough-os-initialization/" class="link">Application source walkthrough · OS initialization <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">fw_update.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">fw_update.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">fw_update.h</a><b>Labs</b><a href="/en/labs/encrypted-ota-integration/">Integrated encrypted OTA update</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-287">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

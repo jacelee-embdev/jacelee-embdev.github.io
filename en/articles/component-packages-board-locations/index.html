@@ -1,53 +1,96 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Component packages and board locations · Jace Lee</title><meta name="description" content="Identify capacitors, IC packages and connectors by their board positions."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Component packages and board locations · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/component-packages-board-locations/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/component-packages-board-locations/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/component-packages-board-locations/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/component-packages-board-locations/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
-      <h1>Component packages and board locations</h1>
-      <div class="tags"><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">1 min read</span></div>
-      
-      <div class="note fallback"><p>Identify capacitors, IC packages and connectors by their board positions.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">0603电容</a><a href="#sec-2" data-anchor="sec-2">SOP16</a><a href="#sec-3" data-anchor="sec-3">SOT-23</a><a href="#sec-4" data-anchor="sec-4">SOT-23-5</a><a href="#sec-5" data-anchor="sec-5">LQFP48</a><a href="#sec-6" data-anchor="sec-6">SOIC-8</a><a href="#sec-7" data-anchor="sec-7">MINI-USB</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">0603电容<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
-<p><img data-no-lazy="" width="1448" height="1086" src="/media/component-packages-board-locations/capacitor_0603.png" alt="0603 电容封装尺寸" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Component packages, pinouts and pad layouts · Jace Lee</title>
+  <meta name="description" content="Decode the imperial size code to find the length and width of a 0603 capacitor. Compare the outlines and pinouts of SOP16, SOT-23 and LQFP48 packages, then inspect the pad layout of a Mini-USB connector.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/component-packages-board-locations/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/component-packages-board-locations/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/component-packages-board-locations/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-031">← Articles</a>
+    <h1>Component packages, pinouts and pad layouts</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E7%A1%AC%E4%BB%B6%E5%9F%BA%E7%A1%80">#Hardware basics</a><a href="/en/articles/?topic=%E5%85%83%E5%99%A8%E4%BB%B6%E5%B0%81%E8%A3%85">#Component packages</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/component-packages-board-locations/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">0603电容</a><a href="#sec-2" class="level-2">SOP16</a><a href="#sec-3" class="level-2">SOT-23</a><a href="#sec-4" class="level-2">SOT-23-5</a><a href="#sec-5" class="level-2">LQFP48</a><a href="#sec-6" class="level-2">SOIC-8</a><a href="#sec-7" class="level-2">MINI-USB</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">0603电容</h2>
+<p><img data-no-lazy="" src="/media/articles/component-packages-board-locations/ch031_capacitor_0603.png" alt="0603 电容封装尺寸" loading="lazy" decoding="async" width="1448" height="1086" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>0603 表示英制尺寸封装，实际尺寸为 1.6 × 0.8 毫米。</p>
-</blockquote>
-<h2 id="sec-2">SOP16<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">SOP16</h2>
 <p><strong>SOP = Small Outline Package（小外形封装）</strong></p>
-<blockquote>
-<p><img data-no-lazy="" width="1448" height="1086" src="/media/component-packages-board-locations/sop16_package.png" alt="SOP16 封装尺寸" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-</blockquote>
-<h2 id="sec-3">SOT-23<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
-<p><img data-no-lazy="" width="1212" height="1298" src="/media/component-packages-board-locations/sot23_package.png" alt="SOT-23 封装尺寸" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-</blockquote>
-<h2 id="sec-4">SOT-23-5<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/component-packages-board-locations/ch031_sop16_package.png" alt="SOP16 封装尺寸" loading="lazy" decoding="async" width="1448" height="1086" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">SOT-23</h2>
+<p><img data-no-lazy="" src="/media/articles/component-packages-board-locations/ch031_sot23_package.png" alt="SOT-23 封装尺寸" loading="lazy" decoding="async" width="1212" height="1298" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-4">SOT-23-5</h2>
 <p><strong>SOT = Small Outline Transistor（小外形晶体管封装）</strong></p>
-<blockquote>
-<p><img data-no-lazy="" width="1366" height="1151" src="/media/component-packages-board-locations/sot23_5_package.png" alt="SOT-23-5 封装尺寸" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-</blockquote>
-<h2 id="sec-5">LQFP48<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/component-packages-board-locations/ch031_sot23_5_package.png" alt="SOT-23-5 封装尺寸" loading="lazy" decoding="async" width="1366" height="1151" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-5">LQFP48</h2>
 <p><strong>LQFP = Low-profile Quad Flat Package（低外形四方扁平封装）</strong></p>
-<blockquote>
-<p><img data-no-lazy="" width="1055" height="1491" src="/media/component-packages-board-locations/lqfp48_package.png" alt="LQFP48 封装尺寸" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-</blockquote>
-<h2 id="sec-6">SOIC-8<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/component-packages-board-locations/ch031_lqfp48_package.png" alt="LQFP48 封装尺寸" loading="lazy" decoding="async" width="1055" height="1491" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-6">SOIC-8</h2>
 <p><strong>SOIC = Small Outline Integrated Circuit（小外形集成电路封装）</strong></p>
-<blockquote>
-<p><img data-no-lazy="" width="1448" height="1086" src="/media/component-packages-board-locations/soic8_package.png" alt="SOIC-8 封装尺寸" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-</blockquote>
-<h2 id="sec-7">MINI-USB<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
-<p><img data-no-lazy="" width="1448" height="1086" src="/media/component-packages-board-locations/mini_usb_footprint.png" alt="Mini-USB 封装与焊盘" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-</blockquote>
+<p><img data-no-lazy="" src="/media/articles/component-packages-board-locations/ch031_soic8_package.png" alt="SOIC-8 封装尺寸" loading="lazy" decoding="async" width="1448" height="1086" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-7">MINI-USB</h2>
+<p><img data-no-lazy="" src="/media/articles/component-packages-board-locations/ch031_mini_usb_footprint.png" alt="Mini-USB 封装与焊盘" loading="lazy" decoding="async" width="1448" height="1086" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/soldering-essentials/" class="link">Soldering essentials <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/i-o-ports-evolved/" class="link">How I/O ports evolved <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">0603电容</a><a href="#sec-2" data-anchor="sec-2">SOP16</a><a href="#sec-3" data-anchor="sec-3">SOT-23</a><a href="#sec-4" data-anchor="sec-4">SOT-23-5</a><a href="#sec-5" data-anchor="sec-5">LQFP48</a><a href="#sec-6" data-anchor="sec-6">SOIC-8</a><a href="#sec-7" data-anchor="sec-7">MINI-USB</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-031">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,22 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>内存布局 · Jace Lee</title><meta name="description" content="梳理片内各块 RAM 的位置与访问条件，决定工程数据放在哪里。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="内存布局 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32h757-memory/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32h757-memory/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32h757-memory/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/stm32h757-memory/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
-      <h1>内存布局</h1>
-      <div class="tags"><a href="/articles/?tag=%E5%86%85%E5%AD%98%E5%B8%83%E5%B1%80">内存布局</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 6 分钟</span></div>
-      <div class="tags series-links">相关专题 <a href="/topics/dual-core-ipc/#entry-stm32h757-memory" class="link" data-series="dual-core-ipc">STM32H757 双核通信</a></div>
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">内存架构概述</a><a href="#sec-2" data-anchor="sec-2">Flash 与 RAM</a><a href="#sec-3" data-anchor="sec-3">STM32H757 内部 RAM 分区</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">ITCM 与 DTCM</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">AXI SRAM</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">SRAM1、SRAM2、SRAM3</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">SRAM4 与 Backup SRAM</a><a href="#sec-4" data-anchor="sec-4">内存分配与项目开发注意事项</a></details>
-      <div class="reading"><p><img data-no-lazy="" width="1803" height="1850" src="/media/stm32h757-memory/internal_memory_map.png.webp" data-original="/media/stm32h757-memory/internal_memory_map.png" alt="STM32H757XIH6 内部存储区域分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-1">内存架构概述<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>内存布局 · Jace Lee</title>
+  <meta name="description" content="同一颗 H757 上的 RAM，为什么换个地址就可能影响访问速度或 DMA 传输？对照存储分布图，按访问路径、容量和用途区分紧耦合内存、AXI SRAM 与后备存储区。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32h757-memory/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32h757-memory/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/stm32h757-memory/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-010">← 文章</a>
+    <h1>内存布局</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E5%86%85%E5%AD%98%E5%B8%83%E5%B1%80">#内存布局</a><a href="/articles/?topic=STM32H7">#STM32H7</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/stm32h757-memory/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">内存架构概述</a><a href="#sec-2" class="level-2">Flash 与 RAM</a><a href="#sec-3" class="level-2">STM32H757 内部 RAM 分区</a><a href="#sec-3-1" class="level-3">ITCM 与 DTCM</a><a href="#sec-3-2" class="level-3">AXI SRAM</a><a href="#sec-3-3" class="level-3">SRAM1、SRAM2、SRAM3</a><a href="#sec-3-4" class="level-3">SRAM4 与 Backup SRAM</a><a href="#sec-4" class="level-2">内存分配与项目开发注意事项</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><p><img data-no-lazy="" src="/media/articles/stm32h757-memory/ch010_internal_memory_map.png.webp" data-original="/media/articles/stm32h757-memory/ch010_internal_memory_map.png" alt="STM32H757XIH6 内部存储区域分布" loading="lazy" decoding="async" width="1803" height="1850" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-1">内存架构概述</h2>
 <p>STM32H757XIH6 采用 <strong>Cortex-M7 + Cortex-M4 异构双核架构</strong>，M7 最高运行频率为 480 MHz，M4 为 240 MHz。</p>
 <p>与常见的 STM32F1、F4 相比，H757 的内存结构更加分散，不同内存区域在访问速度、总线连接、DMA 可访问性及用途上存在区别。</p>
 <p>芯片将系统划分为三个总线与电源域：</p>
@@ -26,12 +69,12 @@
 <li><strong>D3 域</strong>：主要负责系统控制、低功耗管理及部分存储资源。</li>
 </ul>
 <p>这样设计主要是为了让不同内核、外设和 DMA 能够通过各自的总线访问内存，减少访问冲突，并支持双核协作和分域低功耗管理。</p>
-<h2 id="sec-2">Flash 与 RAM<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">Flash 与 RAM</h2>
 <ul>
 <li><strong>Flash</strong>：非易失性存储器，用于保存程序代码、常量及配置数据。H757 内置 2 MB Flash，分为两个 1 MB Bank，可用于双 Bank 更新、Bootloader 等设计。</li>
 <li><strong>RAM</strong>：易失性存储器，用于保存程序运行时的数据，包括全局变量、栈、堆及各种缓冲区。H757 内部具有多个独立的 RAM 区域，总容量为 <strong>1060 KB</strong>（包含 4 KB Backup SRAM）。ST 官方也常将其概括为约 1 MB RAM。</li>
 </ul>
-<h2 id="sec-3">STM32H757 内部 RAM 分区<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">STM32H757 内部 RAM 分区</h2>
 <p>以下容量与地址依据 ST 官方 STM32H757 数据手册及 RM0399 参考手册整理。地址主要用于理解内存映射和后续修改链接脚本。</p>
 <table>
 <thead>
@@ -93,7 +136,7 @@
 </tr>
 </tbody>
 </table>
-<h3 id="sec-3-1">ITCM 与 DTCM<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-1">ITCM 与 DTCM</h3>
 <p>TCM（Tightly Coupled Memory，紧耦合存储器）通过专用接口连接 Cortex-M7，不需要通过普通系统总线访问，具有低延迟、确定性较强的特点。</p>
 <p><strong>ITCM（Instruction TCM）——高速指令存储器</strong></p>
 <p>主要用于存放对执行速度和实时性要求较高的代码，例如关键中断服务程序、时间敏感的控制算法等。</p>
@@ -132,7 +175,7 @@
 </tbody>
 </table>
 <p>需要注意，<strong>TCM 并不是普通的共享 SRAM</strong>。它们专门服务于 Cortex-M7，普通 DMA1、DMA2 无法直接访问，但 <strong>MDMA 可以通过 M7 的专用从接口访问</strong>。</p>
-<h3 id="sec-3-2">AXI SRAM<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-2">AXI SRAM</h3>
 <p>AXI SRAM 位于 D1 域，容量为 <strong>512 KB</strong>，是芯片内部最大的一块连续通用 SRAM。</p>
 <p>它通过 AXI 总线连接系统，适合存放：</p>
 <ul>
@@ -142,7 +185,7 @@
 </ul>
 <p>与 DTCM 相比，AXI SRAM 的容量更大，而且可供其他总线主设备访问，通用性更强。但其访问延迟受到总线和 Cache 配置等因素影响，不具有 TCM 那样直接的访问特性。</p>
 <p><strong>AXI SRAM 与 ITCM/DTCM 的主要区别，是大容量通用存储与低延迟专用存储之间的取舍。</strong></p>
-<h3 id="sec-3-3">SRAM1、SRAM2、SRAM3<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-3">SRAM1、SRAM2、SRAM3</h3>
 <p>这三块内存均位于 D2 域，通过 AHB 总线访问，总容量为 288 KB。</p>
 <ul>
 <li><strong>SRAM1 / SRAM2</strong>：适合 Cortex-M4 的代码或运行数据，也常用于 DMA 收发缓冲区。</li>
@@ -150,7 +193,7 @@
 </ul>
 <p>需要明确，<strong>D2 SRAM 并不是 Cortex-M4 独占的内存</strong>。M7 也可以通过总线访问，因此可以按照应用需求划分为 M4 专用区、DMA 缓冲区或双核共享区。</p>
 <p>在双核项目中，两核访问同一块 SRAM 时，还需要通过 HSEM 等机制实现必要的同步，避免数据竞争。</p>
-<h3 id="sec-3-4">SRAM4 与 Backup SRAM<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-4">SRAM4 与 Backup SRAM</h3>
 <p>这两块内存都位于 D3 相关区域，但用途存在明显区别。</p>
 <p><strong>SRAM4（64 KB）</strong></p>
 <p>属于普通系统 SRAM，可以被多个总线主设备访问，适用于 D3 域的 BDMA 缓冲区、双核共享数据，以及部分低功耗场景下的数据保留。</p>
@@ -164,7 +207,7 @@
 <li>开发板引出了 VBAT 引脚，可外接纽扣电池。</li>
 <li>若没有外部备份电源，不能保证主电源断开后 Backup SRAM 的数据仍然保留。</li>
 </ul>
-<h2 id="sec-4">内存分配与项目开发注意事项<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">内存分配与项目开发注意事项</h2>
 <p>理解 H7 内存布局，重点不在于记住每一块内存的地址，而是明确 <strong>CPU、DMA 与各块内存之间的访问关系</strong>。</p>
 <ol>
 <li>
@@ -226,6 +269,19 @@
 </li>
 </ol>
 </div>
-      <div class="note series" data-topic="dual-core-ipc" hidden><a href="/topics/dual-core-ipc/#entry-stm32h757-memory" class="link">STM32H757 双核通信　·　2 / 5</a>
-   <div class="neighbors"><a href="/articles/stm32h757-dual-core/?topic=dual-core-ipc"><small>上一篇</small><span>STM32H757XIH6 双核单片机介绍</span></a><a href="/articles/stm32h757-cache/?topic=dual-core-ipc"><small>下一篇</small><span>Cache</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/memory-protection-unit-mpu/" class="link">MPU <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/interrupt-priorities-external-interrupts/" class="link">中断 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">内存架构概述</a><a href="#sec-2" data-anchor="sec-2">Flash 与 RAM</a><a href="#sec-3" data-anchor="sec-3">STM32H757 内部 RAM 分区</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">ITCM 与 DTCM</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">AXI SRAM</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">SRAM1、SRAM2、SRAM3</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">SRAM4 与 Backup SRAM</a><a href="#sec-4" data-anchor="sec-4">内存分配与项目开发注意事项</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-010">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

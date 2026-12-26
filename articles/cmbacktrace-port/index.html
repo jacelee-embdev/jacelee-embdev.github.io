@@ -1,34 +1,77 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CmBacktrace 移植 · Jace Lee</title><meta name="description" content="将回溯库加入 Keil，设置头文件路径和平台配置。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="CmBacktrace 移植 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/cmbacktrace-port/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/cmbacktrace-port/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/cmbacktrace-port/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/cmbacktrace-port/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
-      <h1>CmBacktrace 移植</h1>
-      <div class="tags"><a href="/articles/?tag=CmBacktrace">CmBacktrace</a><a href="/articles/?tag=HardFault">HardFault</a><span class="minor">约 3 分钟</span></div>
-      <div class="tags series-links">相关专题 <a href="/topics/hardfault/#entry-cmbacktrace-port" class="link" data-series="hardfault">HardFault 故障定位</a></div>
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">获取 CmBacktrace 源码</a><a href="#sec-2" data-anchor="sec-2">将 CmBacktrace 源码加入工程目录</a><a href="#sec-3" data-anchor="sec-3">在 Keil 中添加源文件及头文件搜索路径</a><a href="#sec-4" data-anchor="sec-4">在 cmb_cfg.h 中配置 CmBacktrace</a><a href="#sec-5" data-anchor="sec-5">在中断处理文件中移交 HardFault 异常入口</a><a href="#sec-6" data-anchor="sec-6">在 main .c 中配置固件信息并初始化 CmBacktrace</a><a href="#sec-7" data-anchor="sec-7">扩展 FreeRTOS 任务信息接口，支持任务栈回溯</a><a href="#sec-8" data-anchor="sec-8">移植成功后的工程</a></details>
-      <div class="reading"><p><a href="https://github.com/armink/CmBacktrace" target="_blank" rel="noopener noreferrer">CmBacktrace 开源库地址</a></p>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>CmBacktrace 移植 · Jace Lee</title>
+  <meta name="description" content="怎样让故障日志里带上出错的任务与调用栈？从加入 CmBacktrace 源文件和配置输出接口开始，处理原有异常入口的冲突，再接入任务名称与栈范围查询。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/cmbacktrace-port/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/cmbacktrace-port/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/cmbacktrace-port/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-289">← 文章</a>
+    <h1>CmBacktrace 移植</h1>
+    
+      <div class="tags"><a href="/articles/?topic=CmBacktrace">#CmBacktrace</a><a href="/articles/?topic=FreeRTOS">#FreeRTOS</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/cmbacktrace-port/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">获取 CmBacktrace 源码</a><a href="#sec-2" class="level-2">将 CmBacktrace 源码加入工程目录</a><a href="#sec-3" class="level-2">在 Keil 中添加源文件及头文件搜索路径</a><a href="#sec-4" class="level-2">在 cmb_cfg.h 中配置 CmBacktrace</a><a href="#sec-5" class="level-2">在中断处理文件中移交 HardFault 异常入口</a><a href="#sec-6" class="level-2">在 main .c 中配置固件信息并初始化 CmBacktrace</a><a href="#sec-7" class="level-2">扩展 FreeRTOS 任务信息接口，支持任务栈回溯</a><a href="#sec-8" class="level-2">移植成功后的工程</a><a href="#sec-9" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><p><a href="https://github.com/armink/CmBacktrace" target="_blank" rel="noopener noreferrer">CmBacktrace 开源库地址</a></p>
 <p>前置条件：基础工程已完成串口 <code>printf</code> 重定向、SEGGER RTT 和 EasyLogger 移植。</p>
 <p>前置工程：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/015_RTT_EasyLogger_Template_V1" target="_blank" rel="noopener noreferrer">015_RTT_EasyLogger_Template_V1</a></p>
-<h2 id="sec-1">获取 CmBacktrace 源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-1">获取 CmBacktrace 源码</h2>
 <p>从<a href="https://github.com/armink/CmBacktrace" target="_blank" rel="noopener noreferrer">CmBacktrace 开源库地址</a> 下载源码。</p>
 <p>在 CubeMX 中启用 FreeRTOS，选择 CMSIS_V2，将 HAL 时基设为 TIM1，并完成代码生成。</p>
-<h2 id="sec-2">将 CmBacktrace 源码加入工程目录<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">将 CmBacktrace 源码加入工程目录</h2>
 <p>将下载源码中的 <code>cm_backtrace</code> 目录复制到基础工程的 <code>Middlewares_User</code> 目录下。本工程将该目录命名为 <code>CmBacktrace</code>。</p>
-<p><img data-no-lazy="" width="2986" height="980" src="/media/cmbacktrace-port/cmbacktrace_directory.png" alt="CmBacktrace 文件复制路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-3">在 Keil 中添加源文件及头文件搜索路径<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_cmbacktrace_directory.png" alt="CmBacktrace 文件复制路径" loading="lazy" decoding="async" width="2986" height="980" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">在 Keil 中添加源文件及头文件搜索路径</h2>
 <p>将 <code>cm_backtrace.c</code> 和适用于 Keil 的异常入口文件 <code>fault_handler/keil/cmb_fault.S</code> 加入工程，并配置 CmBacktrace 相关头文件的搜索路径。</p>
-<p><img data-no-lazy="" width="939" height="691" src="/media/cmbacktrace-port/cmbacktrace_sources.png" alt="添加 CmBacktrace 源文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="752" height="513" src="/media/cmbacktrace-port/cmbacktrace_includes.png" alt="配置 CmBacktrace 头文件路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-4">在 <code>cmb_cfg.h</code> 中配置 CmBacktrace<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_cmbacktrace_sources.png" alt="添加 CmBacktrace 源文件" loading="lazy" decoding="async" width="939" height="691" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_cmbacktrace_includes.png" alt="配置 CmBacktrace 头文件路径" loading="lazy" decoding="async" width="752" height="513" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-4">在 <code>cmb_cfg.h</code> 中配置 CmBacktrace</h2>
 <ol>
 <li>
 <p>输出接口适配</p>
@@ -55,14 +98,14 @@
 <pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">define</span> CMB_USING_DUMP_STACK_INFO</span>
 <span class="hljs-meta">#<span class="hljs-keyword">define</span> CMB_PRINT_LANGUAGE CMB_PRINT_LANGUAGE_ENGLISH</span>
 </code></pre>
-<p><img data-no-lazy="" width="2203" height="1596" src="/media/cmbacktrace-port/cmbacktrace_config.png.webp" data-original="/media/cmbacktrace-port/cmbacktrace_config.png" alt="CmBacktrace 配置宏" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_cmbacktrace_config.png.webp" data-original="/media/articles/cmbacktrace-port/ch289_cmbacktrace_config.png" alt="CmBacktrace 配置宏" loading="lazy" decoding="async" width="2203" height="1596" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-5">在中断处理文件中移交 HardFault 异常入口<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-5">在中断处理文件中移交 HardFault 异常入口</h2>
 <p>在 <code>stm32f4xx_it.c</code> 中注释原有的 <code>HardFault_Handler()</code> 函数实现，由 CmBacktrace 的 <code>cmb_fault.S</code> 提供异常入口，避免两个实现参与链接时产生重复定义。</p>
 <p><code>stm32f4xx_it.h</code> 中的对应声明可同步注释；声明本身不会造成重复定义。</p>
-<p><img data-no-lazy="" width="1365" height="975" src="/media/cmbacktrace-port/fault_handler.png" alt="原有 HardFault 处理函数" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-6">在 <code>main .c</code> 中配置固件信息并初始化 CmBacktrace<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_fault_handler.png" alt="原有 HardFault 处理函数" loading="lazy" decoding="async" width="1365" height="975" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-6">在 <code>main .c</code> 中配置固件信息并初始化 CmBacktrace</h2>
 <ol>
 <li>
 <p>引入 CmBacktrace 头文件</p>
@@ -72,23 +115,23 @@
 </li>
 <li>
 <p>调用 CmBacktrace 初始化函数</p>
-<p><img data-no-lazy="" width="626" height="255" src="/media/cmbacktrace-port/cmbacktrace_header.png" alt="引入 CmBacktrace 头文件" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="766" height="199" src="/media/cmbacktrace-port/firmware_version.png" alt="固件名称与版本宏" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="1294" height="189" src="/media/cmbacktrace-port/cmbacktrace_init.png" alt="CmBacktrace 初始化调用" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_cmbacktrace_header.png" alt="引入 CmBacktrace 头文件" loading="lazy" decoding="async" width="626" height="255" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_firmware_version.png" alt="固件名称与版本宏" loading="lazy" decoding="async" width="766" height="199" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_cmbacktrace_init.png" alt="CmBacktrace 初始化调用" loading="lazy" decoding="async" width="1294" height="189" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-7">扩展 FreeRTOS 任务信息接口，支持任务栈回溯<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-7">扩展 FreeRTOS 任务信息接口，支持任务栈回溯</h2>
 <p>为 CmBacktrace 提供当前任务的栈起始地址、栈深度和任务名称。本次移植方式需要在 <code>tasks.c</code> 中补充栈深度记录，并同步调整 <code>FreeRTOS.h</code> 中的静态任务控制块定义。</p>
 <ol>
 <li>
 <p>在 <code>tsks.c</code> 的任务控制块中添加栈深度成员</p>
 <p>在 <code>tskTaskControlBlock</code> 结构体中，按截图所示条件添加 <code>uxSizeOfStack</code> 成员，用于保存任务创建时分配的栈深度。</p>
-<p><img data-no-lazy="" width="1891" height="1631" src="/media/cmbacktrace-port/freertos_task.png.webp" data-original="/media/cmbacktrace-port/freertos_task.png" alt="FreeRTOS 任务控制块配置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_freertos_task.png.webp" data-original="/media/articles/cmbacktrace-port/ch289_freertos_task.png" alt="FreeRTOS 任务控制块配置" loading="lazy" decoding="async" width="1891" height="1631" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>在 <code>tasks.c</code> 的任务初始化函数中记录栈深度</p>
 <p>在截图所示的 <code>portSTACK_GROWTH &lt; 0</code> 分支中，将创建任务时传入的 <code>ulStackDepth</code> 保存到新任务的控制块中。</p>
-<p><img data-no-lazy="" width="1565" height="883" src="/media/cmbacktrace-port/task_stack_end.png" alt="记录任务栈结束地址" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_task_stack_end.png" alt="记录任务栈结束地址" loading="lazy" decoding="async" width="1565" height="883" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>在 <code>tasks.c</code> 中添加当前任务信息查询函数</p>
@@ -98,21 +141,20 @@
 <li><code>vTaskStackSize()</code>：获取任务栈深度，以栈元素个数为单位。</li>
 <li><code>vTaskName()</code>：获取任务名称。</li>
 </ul>
-<p><img data-no-lazy="" width="1728" height="1665" src="/media/cmbacktrace-port/fault_example.png" alt="故障测试代码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_fault_example.png" alt="故障测试代码" loading="lazy" decoding="async" width="1728" height="1665" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>在 <code>FreeRTOS.h</code> 中同步调整静态任务控制块大小</p>
 <p>在 <code>xSTATIC_TCB</code>（即 <code>StaticTask_t</code> 对应的结构体）中，按截图所示条件补充同类型成员，使其大小及对齐与修改后的内部任务控制块保持一致。</p>
-<p><img data-no-lazy="" width="1521" height="1019" src="/media/cmbacktrace-port/fault_trigger.png" alt="触发异常的测试入口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/cmbacktrace-port/ch289_fault_trigger.png" alt="触发异常的测试入口" loading="lazy" decoding="async" width="1521" height="1019" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-8">移植成功后的工程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-8">移植成功后的工程</h2>
 <ul>
 <li>完成工程：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/054_FreeRTOS_CmBacktrace_Template" target="_blank" rel="noopener noreferrer">054_FreeRTOS_CmBacktrace_Template</a></li>
 </ul>
-</blockquote>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-9">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -132,9 +174,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/054_FreeRTOS_CmBacktrace_Template/Core/Src/main.c#L103" title="cm_backtrace_init" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/054_FreeRTOS_CmBacktrace_Template/Middlewares_User/CmBacktrace/fault_handler/keil/cmb_fault.S#L34" title="HardFault_Handler" target="_blank" rel="noopener noreferrer">cmb_fault.S</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/054_FreeRTOS_CmBacktrace_Template/Middlewares_User/CmBacktrace/cm_backtrace.c#L615" title="cm_backtrace_fault" target="_blank" rel="noopener noreferrer">cm_backtrace.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <details class="note related" open><summary>相关实验　2</summary><div class="row"><div><h3><a href="/labs/rtt-easylogger/">RTT 与 EasyLogger 裸机模板</a></h3><p class="minor">将 EasyLogger 与 RTT 输出集成到裸机模板。</p></div><div class="targets link"><a href="/labs/rtt-easylogger/">关联笔记 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/015_RTT_EasyLogger_Template_V1" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/cmbacktrace/">CmBacktrace 移植</a></h3><p class="minor">接入 Keil 异常入口，检查调用栈回溯流程。</p></div><div class="targets link"><a href="/labs/cmbacktrace/">关联笔记 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/054_FreeRTOS_CmBacktrace_Template" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div class="note series" data-topic="hardfault" hidden><a href="/topics/hardfault/#entry-cmbacktrace-port" class="link">HardFault 故障定位　·　4 / 5</a>
-   <div class="neighbors"><a href="/articles/hardfault-demo/?topic=hardfault"><small>上一篇</small><span>函数调用与 HardFault 演示工程</span></a><a href="/articles/cmbacktrace-addr2line/?topic=hardfault"><small>下一篇</small><span>addr2line 与 CmBacktrace 故障定位实验</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/hardfault-demo/" class="link">函数调用与 HardFault 演示工程 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/cmbacktrace-addr2line/" class="link">addr2line 与 CmBacktrace 故障定位实验 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">获取 CmBacktrace 源码</a><a href="#sec-2" data-anchor="sec-2">将 CmBacktrace 源码加入工程目录</a><a href="#sec-3" data-anchor="sec-3">在 Keil 中添加源文件及头文件搜索路径</a><a href="#sec-4" data-anchor="sec-4">在 cmb_cfg.h 中配置 CmBacktrace</a><a href="#sec-5" data-anchor="sec-5">在中断处理文件中移交 HardFault 异常入口</a><a href="#sec-6" data-anchor="sec-6">在 main .c 中配置固件信息并初始化 CmBacktrace</a><a href="#sec-7" data-anchor="sec-7">扩展 FreeRTOS 任务信息接口，支持任务栈回溯</a><a href="#sec-8" data-anchor="sec-8">移植成功后的工程</a><b>实验工程</b><a href="/labs/rtt-easylogger/">RTT 与 EasyLogger 裸机模板</a><a href="/labs/cmbacktrace/">CmBacktrace 移植</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-289">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

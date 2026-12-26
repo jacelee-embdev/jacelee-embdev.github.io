@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAN 通信协议 · Jace Lee</title><meta name="description" content="从总线上的差分信号、报文仲裁读到 STM32 的 CAN 控制器。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="CAN 通信协议 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/can-protocol-stm32-controller/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/can-protocol-stm32-controller/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/can-protocol-stm32-controller/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/can-protocol-stm32-controller/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
-      <h1>CAN 通信协议</h1>
-      <div class="tags"><a href="/articles/?tag=CAN">CAN</a><a href="/articles/?tag=%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE">通信协议</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 5 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">CAN 简介</a><a href="#sec-2" data-anchor="sec-2">CAN 物理层介绍</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">总线拓扑图</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">电平标准</a><a href="#sec-3" data-anchor="sec-3">CAN 数据帧</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">CAN 帧种类介绍</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">CAN 数据帧介绍</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">CAN 位时序</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">CAN 仲裁机制</a><a href="#can-controller" data-anchor="can-controller">STM32 CAN 控制器介绍</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">CAN 控制器</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">CAN 控制器模式</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">CAN 控制器框图</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">CAN 控制器位时序</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">CAN 寄存器及库函数介绍</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">CAN 基本驱动流程</a></details>
-      <div class="reading"><h2 id="sec-1">CAN 简介<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>CAN 通信协议 · Jace Lee</title>
+  <meta name="description" content="两个节点同时发报文，为什么一个退出后，另一个还能把整帧发完？结合显性和隐性电平看懂 CAN 的逐位仲裁，再对照控制器框图找到发送邮箱和接收过滤器。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/can-protocol-stm32-controller/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/can-protocol-stm32-controller/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/can-protocol-stm32-controller/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-1-18">← 文章</a>
+    <h1>CAN 通信协议</h1>
+    
+      <div class="tags"><a href="/articles/?topic=CAN">#CAN</a><a href="/articles/?topic=%E9%80%9A%E4%BF%A1%E5%8D%8F%E8%AE%AE">#通信协议</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/can-protocol-stm32-controller/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">CAN 简介</a><a href="#sec-2" class="level-2">CAN 物理层介绍</a><a href="#sec-2-1" class="level-3">总线拓扑图</a><a href="#sec-2-2" class="level-3">电平标准</a><a href="#sec-3" class="level-2">CAN 数据帧</a><a href="#sec-3-1" class="level-3">CAN 帧种类介绍</a><a href="#sec-3-2" class="level-3">CAN 数据帧介绍</a><a href="#sec-3-3" class="level-3">CAN 位时序</a><a href="#sec-3-4" class="level-3">CAN 仲裁机制</a><a href="#can-controller" class="level-2">STM32 CAN 控制器介绍</a><a href="#sec-4-1" class="level-3">CAN 控制器</a><a href="#sec-4-2" class="level-3">CAN 控制器模式</a><a href="#sec-4-3" class="level-3">CAN 控制器框图</a><a href="#sec-4-4" class="level-3">CAN 控制器位时序</a><a href="#sec-4-5" class="level-3">CAN 寄存器及库函数介绍</a><a href="#sec-4-6" class="level-3">CAN 基本驱动流程</a><a href="#sec-5" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">CAN 简介</h2>
 <ol>
 <li>
 <p><strong>定义</strong>：CAN协议是一种基于<strong>差分信号</strong>的异步串行通信协议，采用双绞线作为传输介质，具有高性能、高可靠性和独特的设计特点。</p>
@@ -41,7 +84,7 @@
 </ol>
 </li>
 </ol>
-<h2 id="sec-2">CAN 物理层介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">CAN 物理层介绍</h2>
 <ol>
 <li>
 <p><strong>CAN控制器</strong>：负责处理数据的收发和协议转换。</p>
@@ -50,10 +93,10 @@
 <p><strong>CAN收发器</strong>：负责将控制器的数字信号转换为差分信号进行传输，同时也负责将总线上的差分信号转换为数字信号供控制器处理</p>
 </li>
 </ol>
-<h3 id="sec-2-1">总线拓扑图<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1138" height="586" src="/media/can-protocol-stm32-controller/high_speed_can_topology.png" alt="高速 CAN 总线拓扑与两端终端电阻" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="1365" height="583" src="/media/can-protocol-stm32-controller/low_speed_can_topology.png" alt="低速 CAN 总线拓扑与端接方式" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-2-2">电平标准<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-2-1">总线拓扑图</h3>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_high_speed_can_topology.png" alt="高速 CAN 总线拓扑与两端终端电阻" loading="lazy" decoding="async" width="1138" height="586" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_low_speed_can_topology.png" alt="低速 CAN 总线拓扑与端接方式" loading="lazy" decoding="async" width="1365" height="583" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-2-2">电平标准</h3>
 <p>CAN使用差分信号进行数据传输，根据CAN_H和CAN_L上的电位差来判断总线电平。</p>
 <ol>
 <li>
@@ -63,9 +106,9 @@
 <p><strong>隐性电平</strong>表示逻辑 1 ，通常 CAN_H 和 CAN_L 有 0V 的压差</p>
 </li>
 </ol>
-<p><img data-no-lazy="" width="1188" height="411" src="/media/can-protocol-stm32-controller/can_voltage_levels.png" alt="高速与低速 CAN 的显性和隐性电平" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-3">CAN 数据帧<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-3-1">CAN 帧种类介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_voltage_levels.png" alt="高速与低速 CAN 的显性和隐性电平" loading="lazy" decoding="async" width="1188" height="411" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">CAN 数据帧</h2>
+<h3 id="sec-3-1">CAN 帧种类介绍</h3>
 <ol>
 <li>
 <p>数据帧</p>
@@ -83,7 +126,7 @@
 <p>帧间隔</p>
 </li>
 </ol>
-<h3 id="sec-3-2">CAN 数据帧介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-2">CAN 数据帧介绍</h3>
 <ol>
 <li>
 <p>帧起始</p>
@@ -107,8 +150,8 @@
 <p>帧结束</p>
 </li>
 </ol>
-<p><img data-no-lazy="" width="1317" height="682" src="/media/can-protocol-stm32-controller/can_frame_formats.png" alt="CAN 标准帧与扩展帧的字段布局" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-3-3">CAN 位时序<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_frame_formats.png" alt="CAN 标准帧与扩展帧的字段布局" loading="lazy" decoding="async" width="1317" height="682" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-3-3">CAN 位时序</h3>
 <ol>
 <li>
 <p>位数据有四段组成:</p>
@@ -126,7 +169,7 @@
 <p>相位缓冲段2(PBS2)</p>
 </li>
 </ol>
-<p><img data-no-lazy="" width="1291" height="1157" src="/media/can-protocol-stm32-controller/can_bit_segments.png" alt="CAN 位时间分段与采样点位置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_bit_segments.png" alt="CAN 位时间分段与采样点位置" loading="lazy" decoding="async" width="1291" height="1157" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>CAN总线通过时钟同步机制确保各个节点在通信中保持同步.时钟同步机制包括硬同步和再同步</p>
@@ -149,10 +192,10 @@
 </ol>
 </li>
 </ol>
-<p><img data-no-lazy="" width="1543" height="1434" src="/media/can-protocol-stm32-controller/can_resynchronization.png" alt="CAN 边沿偏移与重同步调整示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_resynchronization.png" alt="CAN 边沿偏移与重同步调整示例" loading="lazy" decoding="async" width="1543" height="1434" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h3 id="sec-3-4">CAN 仲裁机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-4">CAN 仲裁机制</h3>
 <ol>
 <li>
 <p>CAN总线处于空闲状态时,最先开始发送消息的单元获得发送权.</p>
@@ -186,9 +229,8 @@
 <p>一旦仲裁结束，优先级最高的节点将获得总线控制权并开始传输数据。其他节点则成为接收节点并监听总线上的数据，并会自动检测总线空闲，在第一时间再次尝试发送。</p>
 </li>
 </ol>
-
-<h2 id="can-controller">STM32 CAN 控制器介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/can-tx-rx/">CAN 控制器收发</a></h3><p class="minor">初始化 CAN 控制器并查看收发驱动。</p></div><div class="targets link"><a href="/labs/can-tx-rx/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/57_CAN_TX_RX" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<h3 id="sec-4-1">CAN 控制器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="can-controller">STM32 CAN 控制器介绍</h2>
+<h3 id="sec-4-1">CAN 控制器</h3>
 <ol>
 <li>
 <p><strong>协议支持</strong>：支持CAN协议2.0A和2.0B的主动模式</p>
@@ -202,7 +244,7 @@
 <p>具有3级深度的2个FIFO（First In First Out，先进先出队列），每个FIFO都可以存放3个完整的报文，完全由硬件管理。</p>
 </li>
 </ol>
-<h3 id="sec-4-2">CAN 控制器模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-2">CAN 控制器模式</h3>
 <ol>
 <li>
 <p>CAN控制器的工作模式有三种:初始化模式,正常模式,睡眠模式</p>
@@ -249,9 +291,9 @@
 </ol>
 </li>
 </ol>
-<p><img data-no-lazy="" width="1447" height="332" src="/media/can-protocol-stm32-controller/can_operating_modes.png" alt="CAN 正常、静默、环回及静默环回模式" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-4-3">CAN 控制器框图<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1597" height="1468" src="/media/can-protocol-stm32-controller/can_controller_architecture.png" alt="CAN 控制器、发送邮箱与接收队列框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_operating_modes.png" alt="CAN 正常、静默、环回及静默环回模式" loading="lazy" decoding="async" width="1447" height="332" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-3">CAN 控制器框图</h3>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_controller_architecture.png" alt="CAN 控制器、发送邮箱与接收队列框图" loading="lazy" decoding="async" width="1597" height="1468" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ol>
 <li>
 <p>CAN控制器内核:包含各种控制/状态/配置寄存器,用于配置CAN控制器的模式与波特率等参数</p>
@@ -275,20 +317,20 @@
 <p>标识符列表模式，可以选择出几个特定ID的报文。寄存器内容功能就是标识符本身。</p>
 </li>
 </ol>
-<p><img data-no-lazy="" width="1568" height="1253" src="/media/can-protocol-stm32-controller/can_filter_banks.png" alt="CAN 标识符过滤器的位宽和匹配模式" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_filter_banks.png" alt="CAN 标识符过滤器的位宽和匹配模式" loading="lazy" decoding="async" width="1568" height="1253" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>发送处理过程:</p>
-<p><img data-no-lazy="" width="1501" height="1092" src="/media/can-protocol-stm32-controller/can_transmit_mailbox_states.png" alt="CAN 发送邮箱状态转换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_transmit_mailbox_states.png" alt="CAN 发送邮箱状态转换" loading="lazy" decoding="async" width="1501" height="1092" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>接收处理过程:</p>
-<p><img data-no-lazy="" width="1632" height="1461" src="/media/can-protocol-stm32-controller/can_receive_fifo_states.png" alt="CAN 接收 FIFO 填充与溢出状态转换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_receive_fifo_states.png" alt="CAN 接收 FIFO 填充与溢出状态转换" loading="lazy" decoding="async" width="1632" height="1461" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h3 id="sec-4-4">CAN 控制器位时序<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1596" height="1351" src="/media/can-protocol-stm32-controller/can_bit_rate_calculation.png" alt="CAN 位时序参数与波特率计算" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-4-5">CAN 寄存器及库函数介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-4">CAN 控制器位时序</h3>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_bit_rate_calculation.png" alt="CAN 位时序参数与波特率计算" loading="lazy" decoding="async" width="1596" height="1351" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-5">CAN 寄存器及库函数介绍</h3>
 <ol>
 <li>
 <p>CAN有三大类寄存器</p>
@@ -305,9 +347,10 @@
 </ol>
 </li>
 </ol>
-<h3 id="sec-4-6">CAN 基本驱动流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1333" height="1308" src="/media/can-protocol-stm32-controller/can_driver_setup.png" alt="CAN 驱动初始化、过滤器配置与收发流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h3 id="sec-4-6">CAN 基本驱动流程</h3>
+<p><img data-no-lazy="" src="/media/articles/can-protocol-stm32-controller/ch18_can_driver_setup.png" alt="CAN 驱动初始化、过滤器配置与收发流程" loading="lazy" decoding="async" width="1333" height="1308" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-5">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -322,8 +365,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/57_CAN_TX_RX/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/57_CAN_TX_RX/Drivers/BSP/can/can.c#L5" title="can_init" target="_blank" rel="noopener noreferrer">can.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/57_CAN_TX_RX/Drivers/BSP/key/key.c#L22" title="KeyScan" target="_blank" rel="noopener noreferrer">key.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/mqtt-messages-connections/" class="link">MQTT 通信协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/spi-protocol/" class="link">SPI 通信协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">CAN 简介</a><a href="#sec-2" data-anchor="sec-2">CAN 物理层介绍</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">总线拓扑图</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">电平标准</a><a href="#sec-3" data-anchor="sec-3">CAN 数据帧</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">CAN 帧种类介绍</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">CAN 数据帧介绍</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">CAN 位时序</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">CAN 仲裁机制</a><a href="#can-controller" data-anchor="can-controller">STM32 CAN 控制器介绍</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">CAN 控制器</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">CAN 控制器模式</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">CAN 控制器框图</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">CAN 控制器位时序</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">CAN 寄存器及库函数介绍</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">CAN 基本驱动流程</a><b>实验工程</b><a href="/labs/can-tx-rx/">CAN 控制器收发</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-1-18">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,39 +1,77 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FPB 闪存补丁与断点单元 · Jace Lee</title><meta name="description" content="了解断点单元的两级使能、地址比较和补丁功能。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="FPB 闪存补丁与断点单元 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/flash-patch-breakpoint-unit-fpb/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/flash-patch-breakpoint-unit-fpb/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/flash-patch-breakpoint-unit-fpb/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/flash-patch-breakpoint-unit-fpb/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
-      <h1>FPB 闪存补丁与断点单元</h1>
-      <div class="tags"><a href="/articles/?tag=FPB">FPB</a><a href="/articles/?tag=Cortex-M">Cortex-M</a><a href="/articles/?tag=CoreSight">CoreSight</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">核心定位</a><a href="#sec-2" data-anchor="sec-2">Comparator 资源</a><a href="#sec-3" data-anchor="sec-3">硬件断点</a><a href="#sec-4" data-anchor="sec-4">Flash Patch / 地址重映射</a><a href="#sec-5" data-anchor="sec-5">使能规则</a><a href="#sec-6" data-anchor="sec-6">核心关系</a></details>
-      <div class="reading"><h2 id="sec-1">核心定位<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>FPB 闪存补丁与断点单元 · Jace Lee</title>
+  <meta name="description" content="一组地址比较器，怎样既能触发硬件断点，又能替换处理器取到的内容？从 FPB 的指令和文字地址比较器出发，对照两级使能条件，区分断点匹配与闪存补丁。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/flash-patch-breakpoint-unit-fpb/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/flash-patch-breakpoint-unit-fpb/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/flash-patch-breakpoint-unit-fpb/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-135">← 文章</a>
+    <h1>FPB 闪存补丁与断点单元</h1>
+    
+      <div class="tags"><a href="/articles/?topic=CoreSight">#CoreSight</a><a href="/articles/?topic=%E6%96%AD%E7%82%B9%E8%B0%83%E8%AF%95">#断点调试</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/flash-patch-breakpoint-unit-fpb/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">核心定位</a><a href="#sec-2" class="level-2">Comparator 资源</a><a href="#sec-3" class="level-2">硬件断点</a><a href="#sec-4" class="level-2">Flash Patch / 地址重映射</a><a href="#sec-5" class="level-2">使能规则</a><a href="#sec-6" class="level-2">核心关系</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">核心定位</h2>
 <p>FPB 主要有两项功能：</p>
 <ul>
 <li><strong>Hardware Breakpoint</strong>：地址匹配后产生断点调试事件；</li>
 <li><strong>Flash Patch / Remap</strong>：将代码区中的指令或 Literal Load 重映射到 SRAM。</li>
 </ul>
-</blockquote>
-<h2 id="sec-2">Comparator 资源<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-2">Comparator 资源</h2>
 <p>FPB 共包含：</p>
 <ul>
 <li><strong>6 个 Instruction Comparator</strong>(指令比较器):用于指令地址匹配，可用于硬件断点或指令重映射；</li>
 <li><strong>2 个 Literal Comparator</strong>(字面值比较器):用于代码区 Literal Load 的重映射。</li>
 </ul>
 <p>硬件断点数量有限，本质上就是因为可用的 Instruction Comparator 数量有限。</p>
-</blockquote>
-<h2 id="sec-3">硬件断点<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-3">硬件断点</h2>
 <p>当 Instruction Comparator 与目标指令地址匹配时，可产生 Breakpoint Debug Event，使处理器进入调试模式.</p>
 <pre><code class="language-text">目标指令地址
     ↓
@@ -43,9 +81,7 @@ Breakpoint Event
     ↓
 处理器进入调试模式
 </code></pre>
-</blockquote>
-<h2 id="sec-4">Flash Patch / 地址重映射<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-4">Flash Patch / 地址重映射</h2>
 <ol>
 <li>
 <p>FPB 可以在地址命中时，将原本对 Flash / ROM 中指令或 Literal 的访问重映射到 SRAM.</p>
@@ -64,12 +100,10 @@ Comparator 命中
 </li>
 <li>
 <p>该机制可用于临时替换指令、Literal，甚至通过替换跳转指令实现函数级 Patch，而无需真正修改原有 ROM / Flash 内容。</p>
-<p><img data-no-lazy="" width="1479" height="1344" src="/media/flash-patch-breakpoint-unit-fpb/fpb_address_map.png" alt="FPB 与存储器地址分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/flash-patch-breakpoint-unit-fpb/ch135_fpb_address_map.png" alt="FPB 与存储器地址分布" loading="lazy" decoding="async" width="1479" height="1344" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-5">使能规则<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-5">使能规则</h2>
 <p>FPB 存在两级使能,两者必须同时有效。</p>
 <pre><code class="language-text">FPB 总使能
    +
@@ -77,11 +111,22 @@ Comparator 单独使能
    ↓
 Comparator 才能工作
 </code></pre>
-</blockquote>
-<h2 id="sec-6">核心关系<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
-<p><img data-no-lazy="" width="766" height="302" src="/media/flash-patch-breakpoint-unit-fpb/fpb_functions.png" alt="FPB 断点与闪存补丁功能" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-</blockquote>
+<h2 id="sec-6">核心关系</h2>
+<p><img data-no-lazy="" src="/media/articles/flash-patch-breakpoint-unit-fpb/ch135_fpb_functions.png" alt="FPB 断点与闪存补丁功能" loading="lazy" decoding="async" width="766" height="302" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/trace-port-interface-unit-tpiu/" class="link">TPIU 跟踪端口接口单元 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ahb-access-port/" class="link">AHB 访问端口 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">核心定位</a><a href="#sec-2" data-anchor="sec-2">Comparator 资源</a><a href="#sec-3" data-anchor="sec-3">硬件断点</a><a href="#sec-4" data-anchor="sec-4">Flash Patch / 地址重映射</a><a href="#sec-5" data-anchor="sec-5">使能规则</a><a href="#sec-6" data-anchor="sec-6">核心关系</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-135">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,0 +1,27 @@
+Chinese.woff
+
+Noto Serif SC, Version 2.02 (241114204558).
+© 2017-2023 Adobe (http://www.adobe.com/).
+Original file from the local font collection, NotoSerifSC-VF.ttf.
+SIL Open Font License 1.1, reproduced in OFL.txt.
+http://scripts.sil.org/OFL
+
+This web edition uses the characters found in the blog sources and interface,
+plus available CJK punctuation and fullwidth forms. It retains the original
+variable weight axis from 200 to 900. It was converted to WOFF for distribution.
+
+Regular.woff, Italic.woff, Bold.woff and BoldItalic.woff
+
+Noto Serif, Version 1.02.
+Copyright 2012 Google Inc. All Rights Reserved.
+Original files from the local font collection, NotoSerif-Regular.ttf,
+NotoSerif-Italic.ttf, NotoSerif-Bold.ttf and NotoSerif-BoldItalic.ttf.
+Apache License 2.0, reproduced in Apache-2.0.txt.
+http://www.apache.org/licenses/LICENSE-2.0
+
+These four fonts were converted to WOFF with their full character coverage.
+The regular and italic weights are 400. Both bold weights are 700.
+
+All five conversions retain the original font names and licensing metadata.
+The font description records the conversion. The site uses fontTools 4.57.0
+and tools/fonts.py to refresh the assets. Noto is a trademark of Google Inc.

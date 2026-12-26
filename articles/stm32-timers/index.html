@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TIM 定时器 · Jace Lee</title><meta name="description" content="从计数溢出到 PWM 和输入捕获，用定时器生成和测量脉冲。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="TIM 定时器 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32-timers/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32-timers/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32-timers/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/stm32-timers/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
-      <h1>TIM 定时器</h1>
-      <div class="tags"><a href="/articles/?tag=TIM">TIM</a><a href="/articles/?tag=%E5%AE%9A%E6%97%B6%E5%99%A8">定时器</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">定时器介绍</a><a href="#sec-2" data-anchor="sec-2">定时器工作原理</a><a href="#sec-3" data-anchor="sec-3">三种定时器介绍</a><a href="#sec-4" data-anchor="sec-4">定时器框图</a><a href="#sec-5" data-anchor="sec-5">定时器计数模式</a><a href="#sec-6" data-anchor="sec-6">定时器溢出时间计算</a><a href="#sec-7" data-anchor="sec-7">定时器中断配置步骤</a><a href="#pwm" data-anchor="pwm">输出比较原理</a><a href="#sec-9" data-anchor="sec-9">PWM 介绍</a><a href="#sec-10" data-anchor="sec-10">定时器输出 PWM 波配置步骤</a><a href="#input-capture" data-anchor="input-capture">输入捕获原理</a><a href="#sec-12" data-anchor="sec-12">定时器输入捕获配置步骤</a><a href="#sec-13" data-anchor="sec-13">测量按键按下时长思路</a><a href="#sec-14" data-anchor="sec-14">脉冲计数原理</a><a href="#sec-15" data-anchor="sec-15">脉冲计数配置</a></details>
-      <div class="reading"><h2 id="sec-1">定时器介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>TIM 定时器 · Jace Lee</title>
+  <meta name="description" content="同一个定时器，既能输出 PWM 波形，也能测量按键按了多久。对照计数波形，看输出比较怎样调节占空比，输入捕获又怎样记下按下和松开两个时刻。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32-timers/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32-timers/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/stm32-timers/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-1-07">← 文章</a>
+    <h1>TIM 定时器</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E5%AE%9A%E6%97%B6%E5%99%A8">#定时器</a><a href="/articles/?topic=PWM">#PWM</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/stm32-timers/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">定时器介绍</a><a href="#sec-2" class="level-2">定时器工作原理</a><a href="#sec-3" class="level-2">三种定时器介绍</a><a href="#sec-4" class="level-2">定时器框图</a><a href="#sec-5" class="level-2">定时器计数模式</a><a href="#sec-6" class="level-2">定时器溢出时间计算</a><a href="#sec-7" class="level-2">定时器中断配置步骤</a><a href="#pwm" class="level-2">输出比较原理</a><a href="#sec-9" class="level-2">PWM 介绍</a><a href="#sec-10" class="level-2">定时器输出 PWM 波配置步骤</a><a href="#input-capture" class="level-2">输入捕获原理</a><a href="#sec-12" class="level-2">定时器输入捕获配置步骤</a><a href="#sec-13" class="level-2">测量按键按下时长思路</a><a href="#sec-14" class="level-2">脉冲计数原理</a><a href="#sec-15" class="level-2">脉冲计数配置</a><a href="#sec-16" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">定时器介绍</h2>
 <ol>
 <li>
 <p>作用:定时中断、计数、脉冲宽度调制（PWM）、输入捕获、编码器接口</p>
@@ -24,52 +67,51 @@
 <p>定时器核心定位与分类</p>
 </li>
 </ol>
-<h2 id="sec-2">定时器工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">定时器工作原理</h2>
 <ol>
 <li>
 <p><strong>定时器的核心就是计数器</strong></p>
-<p><img data-no-lazy="" width="1305" height="508" src="/media/stm32-timers/timer_prescaler_counter.png" alt="定时器的预分频器、计数器与自动重装载寄存器" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_timer_prescaler_counter.png" alt="定时器的预分频器、计数器与自动重装载寄存器" loading="lazy" decoding="async" width="1305" height="508" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-3">三种定时器介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">三种定时器介绍</h2>
 <ol>
 <li>
-<p><img data-no-lazy="" width="1204" height="513" src="/media/stm32-timers/timer_types.png" alt="三类定时器的编号、总线和功能对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_timer_types.png" alt="三类定时器的编号、总线和功能对照" loading="lazy" decoding="async" width="1204" height="513" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
-<p><img data-no-lazy="" width="804" height="787" src="/media/stm32-timers/timer_bus_clocks.png" alt="APB1 和 APB2 的定时器时钟路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_timer_bus_clocks.png" alt="APB1 和 APB2 的定时器时钟路径" loading="lazy" decoding="async" width="804" height="787" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-4">定时器框图<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">定时器框图</h2>
 <ol>
 <li>
 <p>基本定时器框图</p>
-<p><img data-no-lazy="" width="1407" height="931" src="/media/stm32-timers/basic_timer_block_diagram.png" alt="基本定时器框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_basic_timer_block_diagram.png" alt="基本定时器框图" loading="lazy" decoding="async" width="1407" height="931" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>通用定时器框图</p>
-<p><img data-no-lazy="" width="1215" height="985" src="/media/stm32-timers/general_purpose_timer_block_diagram.png" alt="通用定时器框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_general_purpose_timer_block_diagram.png" alt="通用定时器框图" loading="lazy" decoding="async" width="1215" height="985" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>高级定时器框图</p>
-<p><img data-no-lazy="" width="1236" height="1191" src="/media/stm32-timers/advanced_timer_block_diagram.png" alt="高级控制定时器框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_advanced_timer_block_diagram.png" alt="高级控制定时器框图" loading="lazy" decoding="async" width="1236" height="1191" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>定时器时钟来源</p>
-<p><img data-no-lazy="" width="1007" height="694" src="/media/stm32-timers/timer_clock_sources.png" alt="定时器内部时钟、外部时钟与编码器模式" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_timer_clock_sources.png" alt="定时器内部时钟、外部时钟与编码器模式" loading="lazy" decoding="async" width="1007" height="694" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-5">定时器计数模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1503" height="799" src="/media/stm32-timers/timer_counting_modes.png" alt="向上、向下与中心对齐计数模式的波形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-6">定时器溢出时间计算<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1245" height="437" src="/media/stm32-timers/timer_overflow_period.png" alt="定时器溢出周期公式与计算示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-7">定时器中断配置步骤<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1193" height="1228" src="/media/stm32-timers/timer_interrupt_setup.png" alt="定时器中断配置与 HAL 回调流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-
-<h2 id="pwm">输出比较原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/pwm-breathing-led/">PWM 呼吸灯</a></h3><p class="minor">改变 PWM 比较值，实现呼吸灯。</p></div><div class="targets link"><a href="/labs/pwm-breathing-led/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/19_PWM_Breathing_LED" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h2 id="sec-5">定时器计数模式</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_timer_counting_modes.png" alt="向上、向下与中心对齐计数模式的波形" loading="lazy" decoding="async" width="1503" height="799" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-6">定时器溢出时间计算</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_timer_overflow_period.png" alt="定时器溢出周期公式与计算示例" loading="lazy" decoding="async" width="1245" height="437" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-7">定时器中断配置步骤</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_timer_interrupt_setup.png" alt="定时器中断配置与 HAL 回调流程" loading="lazy" decoding="async" width="1193" height="1228" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="pwm">输出比较原理</h2>
 <p>输出比较可以通过比较定时计数器的值 CNT 与设定的比较值 CCR，可以控制输出引脚的电平状态（置高或置低），从而实现生成一定频率和占空比的 PWM 波形</p>
-<p><img data-no-lazy="" width="1290" height="1191" src="/media/stm32-timers/timer_output_compare.png" alt="输出比较电路与 PWM 波形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-9">PWM 介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_timer_output_compare.png" alt="输出比较电路与 PWM 波形" loading="lazy" decoding="async" width="1290" height="1191" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-9">PWM 介绍</h2>
 <ul>
 <li>
 <p>周期 T = (ARR + 1) × (1 / 定时器时钟频率)</p>
@@ -80,21 +122,27 @@
 <li>
 <p>占空比 D = (CCR / (ARR + 1)) × 100%</p>
 </li>
-</ul>
-<h2 id="sec-10">定时器输出 PWM 波配置步骤<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1069" height="886" src="/media/stm32-timers/pwm_output_setup.png" alt="PWM 输出配置与比较值更新步骤" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-
-<h2 id="input-capture">输入捕获原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　4</summary><div class="row"><div><h3><a href="/labs/timer-input-capture/">定时器输入捕获</a></h3><p class="minor">配置输入捕获，在捕获回调中打印结果。</p></div><div class="targets link"><a href="/labs/timer-input-capture/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/21_Input_Capture" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/button-pulse-capture/">捕获按键脉冲</a></h3><p class="minor">从输入捕获回调读取按键产生的脉冲。</p></div><div class="targets link"><a href="/labs/button-pulse-capture/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/22_Button_Press_Capture" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/button-duration/">按键时长测量</a></h3><p class="minor">根据按下和释放时刻计算按键持续时间。</p></div><div class="targets link"><a href="/labs/button-duration/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/23_Button_Press_Duration" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/pulse-counter/">外部脉冲计数</a></h3><p class="minor">配置定时器并读取外部脉冲累计值。</p></div><div class="targets link"><a href="/labs/pulse-counter/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/24_Pulse_Count" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<p><img data-no-lazy="" width="1725" height="389" src="/media/stm32-timers/timer_input_capture.png" alt="输入捕获通道的滤波、边沿检测与捕获寄存器" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-12">定时器输入捕获配置步骤<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1241" height="1379" src="/media/stm32-timers/input_capture_setup.png" alt="输入捕获中断的配置与处理流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-13">测量按键按下时长思路<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1346" height="1419" src="/media/stm32-timers/button_press_duration.png" alt="使用输入捕获测量按键按下时长的流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-14">脉冲计数原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+</ul><figure class="diagram" lang="zh-CN">
+    <img data-no-lazy="" src="/assets/still/pwm.svg" data-motion="/assets/pwm.svg" width="680" height="230" alt="周期不变时，高电平占比从 25% 增到 75%，高电平点亮的 LED 逐渐变亮。" loading="lazy" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">
+    <figcaption><span>周期不变时，高电平占比从 25% 增到 75%，高电平点亮的 LED 逐渐变亮。</span><button type="button" class="replay" hidden="">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.7 10a8.6 8.6 0 1 1 .65 6"></path></svg>重播
+    </button></figcaption>
+  </figure>
+<h2 id="sec-10">定时器输出 PWM 波配置步骤</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_pwm_output_setup.png" alt="PWM 输出配置与比较值更新步骤" loading="lazy" decoding="async" width="1069" height="886" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="input-capture">输入捕获原理</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_timer_input_capture.png" alt="输入捕获通道的滤波、边沿检测与捕获寄存器" loading="lazy" decoding="async" width="1725" height="389" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-12">定时器输入捕获配置步骤</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_input_capture_setup.png" alt="输入捕获中断的配置与处理流程" loading="lazy" decoding="async" width="1241" height="1379" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-13">测量按键按下时长思路</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_button_press_duration.png" alt="使用输入捕获测量按键按下时长的流程" loading="lazy" decoding="async" width="1346" height="1419" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-14">脉冲计数原理</h2>
 <p>此处笔记未记录，仅保留目录。</p>
-<h2 id="sec-15">脉冲计数配置<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1141" height="957" src="/media/stm32-timers/pulse_counter_setup.png" alt="外部脉冲计数与从模式配置流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<details class="source-table"><summary>原文工程与源码</summary><p>完成 PWM 呼吸灯（19）后，可先查看 20 号工程中 <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/20_UART_Print/Drivers/SYSTEM/uart1/uart1.c#L14" title="fputc" target="_blank" rel="noopener noreferrer">uart1.c</a> 的串口打印实现，再在输入捕获（21）的回调中输出测量结果。</p><table>
+<h2 id="sec-15">脉冲计数配置</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-timers/ch07_pulse_counter_setup.png" alt="外部脉冲计数与从模式配置流程" loading="lazy" decoding="async" width="1141" height="957" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-16">相关工程</h2>
+<p>完成 PWM 呼吸灯（19）后，可先查看 20 号工程中 <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/20_UART_Print/Drivers/SYSTEM/uart1/uart1.c#L14" title="fputc" target="_blank" rel="noopener noreferrer">uart1.c</a> 的串口打印实现，再在输入捕获（21）的回调中输出测量结果。</p>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -134,9 +182,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/24_Pulse_Count/Users/main.c#L7" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/24_Pulse_Count/Drivers/BSP/counter/counter.c#L17" title="counter_init" target="_blank" rel="noopener noreferrer">counter.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
-
+</table>
 </div>
-      <details class="note related" open><summary>相关实验　2</summary><div class="row"><div><h3><a href="/labs/timer-led/">定时器中断翻转 LED</a></h3><p class="minor">配置定时器中断并翻转 LED。</p></div><div class="targets link"><a href="/labs/timer-led/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/18_Timer_Interrupt_LED" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/uart-printf/">串口重定向输出</a></h3><p class="minor">检查 fputc 如何把格式化输出送到串口。</p></div><div class="targets link"><a href="/labs/uart-printf/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/20_UART_Print" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/systick-system-timer/" class="link">SysTick 系统定时器 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/independent-watchdog-iwdg/" class="link">IWDG 独立看门狗 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">定时器介绍</a><a href="#sec-2" data-anchor="sec-2">定时器工作原理</a><a href="#sec-3" data-anchor="sec-3">三种定时器介绍</a><a href="#sec-4" data-anchor="sec-4">定时器框图</a><a href="#sec-5" data-anchor="sec-5">定时器计数模式</a><a href="#sec-6" data-anchor="sec-6">定时器溢出时间计算</a><a href="#sec-7" data-anchor="sec-7">定时器中断配置步骤</a><a href="#pwm" data-anchor="pwm">输出比较原理</a><a href="#sec-9" data-anchor="sec-9">PWM 介绍</a><a href="#sec-10" data-anchor="sec-10">定时器输出 PWM 波配置步骤</a><a href="#input-capture" data-anchor="input-capture">输入捕获原理</a><a href="#sec-12" data-anchor="sec-12">定时器输入捕获配置步骤</a><a href="#sec-13" data-anchor="sec-13">测量按键按下时长思路</a><a href="#sec-14" data-anchor="sec-14">脉冲计数原理</a><a href="#sec-15" data-anchor="sec-15">脉冲计数配置</a><b>实验工程</b><a href="/labs/timer-led/">定时器中断翻转 LED</a><a href="/labs/pwm-breathing-led/">PWM 呼吸灯</a><a href="/labs/uart-printf/">串口重定向输出</a><a href="/labs/timer-input-capture/">定时器输入捕获</a><a href="/labs/button-pulse-capture/">捕获按键脉冲</a><a href="/labs/button-duration/">按键时长测量</a><a href="/labs/pulse-counter/">外部脉冲计数</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-1-07">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

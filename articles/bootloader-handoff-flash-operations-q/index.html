@@ -1,22 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootloader 跳转与 Flash 操作知识问答 · Jace Lee</title><meta name="description" content="讨论应用入口、向量表位置与 Flash 擦写边界的关系。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Bootloader 跳转与 Flash 操作知识问答 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/bootloader-handoff-flash-operations-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloader-handoff-flash-operations-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloader-handoff-flash-operations-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/bootloader-handoff-flash-operations-q/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
-      <h1>Bootloader 跳转与 Flash 操作知识问答</h1>
-      <div class="tags"><a href="/articles/?tag=Flash">Flash</a><a href="/articles/?tag=Bootloader">Bootloader</a><a href="/articles/?tag=%E6%8E%A7%E5%88%B6%E6%B5%81">控制流</a><span class="minor">约 3 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">为什么需要 Bootloader？</a><a href="#sec-2" data-anchor="sec-2">基于 Bootloader 实现的 IAP 是怎么回事？</a><a href="#sec-3" data-anchor="sec-3">Flash 是以什么为单位（扇区,块）进行擦除的？</a><a href="#sec-4" data-anchor="sec-4">if(((*(__IO uint32_t*)APPLICATION_ADDR) &amp; 0x2FFE0000) == 0x20000000) 这句话是什么意思?</a></details>
-      <div class="reading"><h2 id="sec-1">为什么需要 Bootloader？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Bootloader 跳转与 Flash 操作知识问答 · Jace Lee</title>
+  <meta name="description" content="芯片上电后凭什么决定进入升级还是启动应用？逐项梳理升级请求、Flash 擦写与完整性检查，再拆开栈顶地址的判断表达式，看它对应用向量表做了哪项初步检查。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/bootloader-handoff-flash-operations-q/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloader-handoff-flash-operations-q/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/bootloader-handoff-flash-operations-q/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-207">← 文章</a>
+    <h1>Bootloader 跳转与 Flash 操作知识问答</h1>
+    
+      <div class="tags"><a href="/articles/?topic=Bootloader">#Bootloader</a><a href="/articles/?topic=%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B">#启动流程</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/bootloader-handoff-flash-operations-q/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">为什么需要 Bootloader？</a><a href="#sec-2" class="level-2">基于 Bootloader 实现的 IAP 是怎么回事？</a><a href="#sec-3" class="level-2">Flash 是以什么为单位（扇区,块）进行擦除的？</a><a href="#sec-4" class="level-2">if(((*(__IO uint32_t*)APPLICATION_ADDR) &amp; 0x2FFE0000) == 0x20000000) 这句话是什么意思?</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">为什么需要 Bootloader？</h2>
 <ol>
 <li><strong>方便固件升级</strong>：可以通过 UART、USB、SPI、CAN 等接口更新固件，不需要每次都使用 ST-Link、J-Link 这类编程器，特别适合已经部署到现场的设备。</li>
 <li><strong>分离启动逻辑和应用程序</strong>：Bootloader 负责底层启动、升级和跳转，Application 主要负责业务逻辑，使程序结构更加清晰，也方便后期维护。</li>
@@ -25,9 +67,7 @@
 <li><strong>支持多应用或多镜像管理</strong>：可以根据启动条件选择不同的 Application，比如正常程序、测试程序或者 A/B 分区固件。</li>
 <li><strong>提供故障恢复机制</strong>：如果升级过程中断电，或者新固件运行失败，可以保留旧版本、回滚或者进入升级模式，避免设备直接“变砖”。</li>
 </ol>
-</blockquote>
-<h2 id="sec-2">基于 Bootloader 实现的 IAP 是怎么回事？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-2">基于 Bootloader 实现的 IAP 是怎么回事？</h2>
 <p>基于 Bootloader 实现 IAP，本质上就是：MCU 上电后先运行 Bootloader，由 Bootloader 判断是否需要升级；如果需要，就接收新固件并写入 Flash，校验成功后再启动新的 APP。</p>
 <ol>
 <li>
@@ -49,22 +89,33 @@
 <p>固件全部写入后，Bootloader 会再次对整个新固件进行完整性校验，例如 <strong>CRC、Hash 或签名校验</strong>。校验通过后，就清除升级标志，然后复位 MCU 或直接跳转到新的 APP 运行。</p>
 </li>
 </ol>
+<blockquote>
 <ul>
 <li>注:<em>在本课工程中，Bootloader 位于主 Flash 起始区，因此复位后先执行 Bootloader。它检查升级标志和 APP 状态；无升级请求且 APP 有效时，设置 APP 启动环境后跳转到 APP；有升级请求时，接收或读取新固件，校验长度、完整性及来源，再按分区方案擦写并读回验证，成功后清除或更新升级状态并启动新 APP.</em></li>
 </ul>
 </blockquote>
-<h2 id="sec-3">Flash 是以什么为单位（扇区,块）进行擦除的？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-3">Flash 是以什么为单位（扇区,块）进行擦除的？</h2>
 <p><strong>Flash 的擦除单位和 Flash 类型有关。</strong></p>
 <ul>
 <li><strong>NOR Flash</strong>：通常以 <strong>Sector（扇区）</strong> 为单位进行擦除。</li>
 <li><strong>NAND Flash</strong>：通常以 <strong>Block（块）</strong> 为单位进行擦除。</li>
 </ul>
-</blockquote>
-<h2 id="sec-4"><code>if(((*(__IO uint32_t*)APPLICATION_ADDR) &amp; 0x2FFE0000) == 0x20000000)</code> 这句话是什么意思?<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-4"><code>if(((*(__IO uint32_t*)APPLICATION_ADDR) &amp; 0x2FFE0000) == 0x20000000)</code> 这句话是什么意思?</h2>
 <p><em><code>(__IO uint32_t</code></em><code>)APPLICATION_ADDR</code>是读取 APP 向量表的第一个 32 位数据，也就是 APP 的初始栈指针 MSP。因为 Cortex-M 的栈应该位于 SRAM，而 STM32 的 SRAM 通常从 <code>0x20000000</code> 开始，所以通过和 <code>0x2FFE0000</code> 做按位与，再判断结果是否等于 <code>0x20000000</code>，来初步判断 APP 的栈顶地址是否合法。如果合法，说明 APP 大概率存在，可以进一步读取 <code>APPLICATION_ADDR + 4</code> 中的 Reset_Handler 地址并跳转到 APP。</p>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/partitioning-flash-bootloader-application/" class="link">Bootloader 与应用程序分区实验 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/preparing-ota-hardware-projects/" class="link">OTA 实验物料与工程准备 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">为什么需要 Bootloader？</a><a href="#sec-2" data-anchor="sec-2">基于 Bootloader 实现的 IAP 是怎么回事？</a><a href="#sec-3" data-anchor="sec-3">Flash 是以什么为单位（扇区,块）进行擦除的？</a><a href="#sec-4" data-anchor="sec-4">if(((*(__IO uint32_t*)APPLICATION_ADDR) &amp; 0x2FFE0000) == 0x20000000) 这句话是什么意思?</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-207">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

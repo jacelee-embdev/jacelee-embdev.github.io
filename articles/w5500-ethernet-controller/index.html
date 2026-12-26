@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>W5500 · Jace Lee</title><meta name="description" content="通过 SPI 访问 W5500，了解寄存器、内部缓冲区和硬件套接字。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="W5500 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/w5500-ethernet-controller/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/w5500-ethernet-controller/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/w5500-ethernet-controller/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/w5500-ethernet-controller/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
-      <h1>W5500</h1>
-      <div class="tags"><a href="/articles/?tag=W5500">W5500</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 6 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">W5500 基础认识</a><a href="#sec-2" data-anchor="sec-2">芯片内部结构与工作原理</a><a href="#sec-3" data-anchor="sec-3">引脚定义与硬件连接</a><a href="#sec-4" data-anchor="sec-4">SPI 通信与访问机制</a><a href="#sec-5" data-anchor="sec-5">寄存器与内部存储空间</a><a href="#sec-6" data-anchor="sec-6">硬件 Socket</a><a href="#sec-7" data-anchor="sec-7">驱动库与软件架构</a><a href="#sec-8" data-anchor="sec-8">配置与开发流程</a><a href="#sec-9" data-anchor="sec-9">实验：W5500</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a></details>
-      <div class="reading"><h2 id="sec-1">W5500 基础认识<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>W5500 · Jace Lee</title>
+  <meta name="description" content="使用 W5500 时，为什么主控只通过 SPI 就能建立网络连接？从芯片内部的协议栈与套接字缓冲区讲起，再用 TCP 回显实验核对连接状态和收发字节数。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/w5500-ethernet-controller/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/w5500-ethernet-controller/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/w5500-ethernet-controller/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-041">← 文章</a>
+    <h1>W5500</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E4%BB%A5%E5%A4%AA%E7%BD%91">#以太网</a><a href="/articles/?topic=SPI">#SPI</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/w5500-ethernet-controller/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">W5500 基础认识</a><a href="#sec-2" class="level-2">芯片内部结构与工作原理</a><a href="#sec-3" class="level-2">引脚定义与硬件连接</a><a href="#sec-4" class="level-2">SPI 通信与访问机制</a><a href="#sec-5" class="level-2">寄存器与内部存储空间</a><a href="#sec-6" class="level-2">硬件 Socket</a><a href="#sec-7" class="level-2">驱动库与软件架构</a><a href="#sec-8" class="level-2">配置与开发流程</a><a href="#sec-9" class="level-2">实验：W5500</a><a href="#sec-9-1" class="level-3">实验目的</a><a href="#sec-9-2" class="level-3">参考结果</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">W5500 基础认识</h2>
 <ol>
 <li>
 <p><strong>芯片介绍</strong></p>
@@ -37,11 +80,11 @@
 <p>因此，MCU 不需要运行 LwIP 等软件协议栈，只需要操作 W5500 即可实现网络通信。</p>
 </li>
 </ol>
-<h2 id="sec-2">芯片内部结构与工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">芯片内部结构与工作原理</h2>
 <ol>
 <li>
 <p><strong>内部整体架构</strong></p>
-<p><img data-no-lazy="" width="1038" height="408" src="/media/w5500-ethernet-controller/w5500_block_diagram.png" alt="W5500 内部模块及与主控、网口的连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_w5500_block_diagram.png" alt="W5500 内部模块及与主控、网口的连接" loading="lazy" decoding="async" width="1038" height="408" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -80,7 +123,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/w5500-ethernet-controller/w5500_module_roles.png" target="_blank" rel="noopener">查看原图《W5500 内部功能模块及职责》</a></p>
+<p><a href="/media/articles/w5500-ethernet-controller/ch041_w5500_module_roles.png" target="_blank" rel="noopener">查看原图《W5500 内部功能模块及职责》</a></p>
 </li>
 <li>
 <p><strong>工作原理</strong></p>
@@ -88,13 +131,13 @@
 <p>两者之间的分工是：<strong>MCU 负责业务，W5500 负责网络通信。</strong></p>
 </li>
 </ol>
-<h2 id="sec-3">引脚定义与硬件连接<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">引脚定义与硬件连接</h2>
 <ol>
 <li>
 <p><strong>裸芯片引脚分布</strong></p>
-<p><img data-no-lazy="" width="1053" height="427" src="/media/w5500-ethernet-controller/chip_module_photos.png" alt="W5500 裸芯片与成品模块实物" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_chip_module_photos.png" alt="W5500 裸芯片与成品模块实物" loading="lazy" decoding="async" width="1053" height="427" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>W5500 采用 LQFP48 封装，四周各有 12 个引脚。</p>
-<p><img data-no-lazy="" width="1194" height="1119" src="/media/w5500-ethernet-controller/chip_pinout.png" alt="W5500 裸芯片引脚分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_chip_pinout.png" alt="W5500 裸芯片引脚分布" loading="lazy" decoding="async" width="1194" height="1119" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p><strong>引脚功能分类</strong></p>
 <table>
 <thead>
@@ -182,7 +225,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/w5500-ethernet-controller/chip_pin_groups.png" target="_blank" rel="noopener">查看原图《W5500 芯片引脚功能分类》</a></p>
+<p><a href="/media/articles/w5500-ethernet-controller/ch041_chip_pin_groups.png" target="_blank" rel="noopener">查看原图《W5500 芯片引脚功能分类》</a></p>
 </li>
 <li>
 <p><strong>W5500 芯片与成品模块</strong></p>
@@ -225,12 +268,12 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/w5500-ethernet-controller/module_components.png" target="_blank" rel="noopener">查看原图《W5500 成品模块的器件组成与规格》</a></p>
+<p><a href="/media/articles/w5500-ethernet-controller/ch041_module_components.png" target="_blank" rel="noopener">查看原图《W5500 成品模块的器件组成与规格》</a></p>
 <p>该模块已经完成 W5500 所需的外围电路设计，开发时无需直接处理裸芯片的全部 48 个引脚。</p>
 </li>
 <li>
 <p><strong>模块引脚定义</strong></p>
-<p><img data-no-lazy="" width="996" height="477" src="/media/w5500-ethernet-controller/module_header_layout.png" alt="W5500 模块双排接口引脚分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_module_header_layout.png" alt="W5500 模块双排接口引脚分布" loading="lazy" decoding="async" width="996" height="477" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -277,16 +320,16 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/w5500-ethernet-controller/module_signal_roles.png" target="_blank" rel="noopener">查看原图《W5500 模块接口各信号的作用》</a></p>
+<p><a href="/media/articles/w5500-ethernet-controller/ch041_module_signal_roles.png" target="_blank" rel="noopener">查看原图《W5500 模块接口各信号的作用》</a></p>
 <p>该模块内部具有 5 V 转 3.3 V 稳压电路，因此模块与裸芯片的供电方式需要区分。</p>
 </li>
 <li>
 <p><strong>与 STM32 的硬件连接</strong></p>
-<p><img data-no-lazy="" width="1003" height="385" src="/media/w5500-ethernet-controller/stm32_spi_wiring.png" alt="STM32H757 与 W5500 模块之间的 SPI 接线" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_stm32_spi_wiring.png" alt="STM32H757 与 W5500 模块之间的 SPI 接线" loading="lazy" decoding="async" width="1003" height="385" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>使用 W5500 时，STM32 只需要配置 SPI 和相关 GPIO，不需要使用片内 ETH 外设。</p>
 </li>
 </ol>
-<h2 id="sec-4">SPI 通信与访问机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">SPI 通信与访问机制</h2>
 <ol>
 <li>
 <p><strong>SPI 通信方式</strong></p>
@@ -295,7 +338,7 @@
 <li>
 <p><strong>SPI 数据帧结构</strong></p>
 <p>W5500 在标准 SPI 通信的基础上，定义了自己的数据访问格式。</p>
-<p><img data-no-lazy="" width="1019" height="161" src="/media/w5500-ethernet-controller/spi_frame_format.png" alt="W5500 的地址段、控制段和数据段" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_spi_frame_format.png" alt="W5500 的地址段、控制段和数据段" loading="lazy" decoding="async" width="1019" height="161" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>其中控制段包含三个信息：</p>
 <ul>
 <li>BSB：选择访问哪个内部存储块。</li>
@@ -326,11 +369,11 @@
 <p>实际开发通常采用 VDM，由 MCU 控制 CS 信号确定一次 SPI 数据帧的起止，方便连续读写数据。</p>
 </li>
 </ol>
-<h2 id="sec-5">寄存器与内部存储空间<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-5">寄存器与内部存储空间</h2>
 <ol>
 <li>
 <p><strong>内部存储空间划分</strong></p>
-<p><img data-no-lazy="" width="1027" height="950" src="/media/w5500-ethernet-controller/socket_register_map.png" alt="公共寄存器与各 Socket 的寄存器及缓存区" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_socket_register_map.png" alt="公共寄存器与各 Socket 的寄存器及缓存区" loading="lazy" decoding="async" width="1027" height="950" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>W5500 采用<strong>块选择 + 块内偏移地址</strong>的寻址方式，而不是直接通过一个连续地址访问所有内部资源。</p>
 </li>
 <li>
@@ -357,11 +400,11 @@
 </li>
 <li>
 <p><strong>收发缓冲区</strong></p>
-<p><img data-no-lazy="" width="1021" height="458" src="/media/w5500-ethernet-controller/socket_buffer_allocation.png" alt="八个 Socket 的收发缓存默认分配" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_socket_buffer_allocation.png" alt="八个 Socket 的收发缓存默认分配" loading="lazy" decoding="async" width="1021" height="458" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>32 KB 内存分为独立的 16 KB TX 和 16 KB RX，每个 Socket 默认各分配 2 KB，也可以根据实际通信需求重新分配。</p>
 </li>
 </ol>
-<h2 id="sec-6">硬件 Socket<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-6">硬件 Socket</h2>
 <ol>
 <li>
 <p><strong>什么是硬件 Socket</strong></p>
@@ -395,11 +438,11 @@
 </li>
 <li>
 <p><strong>Socket 工作流程</strong></p>
-<p><img data-no-lazy="" width="992" height="383" src="/media/w5500-ethernet-controller/socket_state_flows.png" alt="TCP 服务端、客户端与 UDP 的 Socket 操作顺序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_socket_state_flows.png" alt="TCP 服务端、客户端与 UDP 的 Socket 操作顺序" loading="lazy" decoding="async" width="992" height="383" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>W5500 内部具有硬件状态机，MCU 通过寄存器发送命令、查询状态即可控制 Socket，不需要自行实现 TCP 握手、重传等机制。</p>
 </li>
 </ol>
-<h2 id="sec-7">驱动库与软件架构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-7">驱动库与软件架构</h2>
 <ol>
 <li>
 <p><strong>官方驱动库</strong></p>
@@ -430,11 +473,11 @@
 </li>
 <li>
 <p><strong>软件分层</strong></p>
-<p><img data-no-lazy="" width="978" height="439" src="/media/w5500-ethernet-controller/driver_layer_stack.png" alt="W5500 驱动库、移植接口和硬件分层" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_driver_layer_stack.png" alt="W5500 驱动库、移植接口和硬件分层" loading="lazy" decoding="async" width="978" height="439" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>实际开发时，不需要重新编写整套驱动，只需要实现 SPI 读写、CS 控制等平台相关接口，并通过回调函数接入官方驱动库。</p>
 </li>
 </ol>
-<h2 id="sec-8">配置与开发流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-8">配置与开发流程</h2>
 <ol>
 <li>
 <p><strong>MCU 侧需要配置的内容</strong></p>
@@ -493,18 +536,32 @@
 </li>
 <li>
 <p><strong>整体开发流程</strong></p>
-<p><img data-no-lazy="" width="1038" height="339" src="/media/w5500-ethernet-controller/ethernet_setup_flow.png" alt="从外设初始化到网络应用的开发流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w5500-ethernet-controller/ch041_ethernet_setup_flow.png" alt="从外设初始化到网络应用的开发流程" loading="lazy" decoding="async" width="1038" height="339" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>开发及调试时，按照 SPI 通信、PHY 物理链路、IP 通信、Socket 通信的顺序逐层验证。</p>
 </li>
 </ol>
-<h2 id="sec-9">实验：W5500<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/w5500-echo/">W5500 TCP 回显服务</a></h3><p class="minor">检查 SPI1 外设通信和 TCP 数据回显。</p></div><div class="targets link"><a href="/labs/w5500-echo/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/023_SPI1_W5500_TCP_Echo_Server" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<h3 id="sec-9-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="sec-9">实验：W5500</h2>
+<h3 id="sec-9-1">实验目的</h3>
 <p>在 STM32H757 的 CM7 上，通过 SPI1 驱动 W5500 搭建 TCP 回显服务器。用电脑发送测试数据，比对返回内容，并通过 USART1 观察连接状态和收发字节数，理解 TCP 连接建立、数据接收和回传的过程。</p>
-<h3 id="sec-9-2">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-9-2">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/023_SPI1_W5500_TCP_Echo_Server" target="_blank" rel="noopener noreferrer">023_SPI1_W5500_TCP_Echo_Server</a></p>
 <p>CM7 通过 SPI1 驱动 W5500，回显 TCP 客户端数据，并通过 USART1 输出连接状态和收发字节数。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ltdc-dma2d/" class="link">LTDC 与 DMA2D <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/touchscreen-driver-development/" class="link">触摸屏驱动开发 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">W5500 基础认识</a><a href="#sec-2" data-anchor="sec-2">芯片内部结构与工作原理</a><a href="#sec-3" data-anchor="sec-3">引脚定义与硬件连接</a><a href="#sec-4" data-anchor="sec-4">SPI 通信与访问机制</a><a href="#sec-5" data-anchor="sec-5">寄存器与内部存储空间</a><a href="#sec-6" data-anchor="sec-6">硬件 Socket</a><a href="#sec-7" data-anchor="sec-7">驱动库与软件架构</a><a href="#sec-8" data-anchor="sec-8">配置与开发流程</a><a href="#sec-9" data-anchor="sec-9">实验：W5500</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a><b>实验工程</b><a href="/labs/w5500-echo/">W5500 TCP 回显服务</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-041">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

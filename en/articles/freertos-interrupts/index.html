@@ -1,26 +1,68 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Managing interrupts in FreeRTOS · Jace Lee</title><meta name="description" content="Relate interrupt priorities to critical sections and scheduler suspension."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Managing interrupts in FreeRTOS · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/freertos-interrupts/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/freertos-interrupts/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/freertos-interrupts/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/freertos-interrupts/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
-      <h1>Managing interrupts in FreeRTOS</h1>
-      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">7 min read</span></div>
-      
-      <div class="note fallback"><p>Relate interrupt priorities to critical sections and scheduler suspension.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#s3-1" data-anchor="s3-1">3.1　中断优先级管理</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">优先级分组与范围</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">BASEPRI 寄存器机制</a><a href="#s3-2" data-anchor="s3-2">3.2　临界区保护</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">原理</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">任务级临界区保护</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">中断级临界区保护</a><a href="#s3-3" data-anchor="s3-3">3.3　调度器挂起与恢复</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">调度器挂起</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">调度器恢复</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">临界区保护与调度器挂起对比</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">示例</a><a href="#s3-4" data-anchor="s3-4">3.4　中断 API 实验</a></details>
-      <div class="reading" lang="zh-CN">
-<h2 id="s3-1">3.1　中断优先级管理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/task-resume-isr/">Resume a task from an ISR</a></h3><p class="minor">Resume an LED task from EXTI and request a context switch if needed.</p></div><div class="targets link"><a href="/en/labs/task-resume-isr/">Notes 2</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/005_Task_Suspend_Resume_From_ISR" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-1-1">优先级分组与范围<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Managing interrupts in FreeRTOS · Jace Lee</title>
+  <meta name="description" content="Which interrupt handlers can call the FreeRTOS API? Examine priority grouping and the BASEPRI mask, then see how to defer time-consuming work to a task.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/freertos-interrupts/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/freertos-interrupts/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/freertos-interrupts/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-2-03">← Articles</a>
+    <h1>Managing interrupts in FreeRTOS</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=FreeRTOS">#FreeRTOS</a><a href="/en/articles/?topic=%E4%B8%AD%E6%96%AD%E7%AE%A1%E7%90%86">#Interrupt handling</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/freertos-interrupts/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#s3-1" class="level-2">中断优先级管理</a><a href="#sec-1-1" class="level-3">优先级分组与范围</a><a href="#sec-1-1-1" class="level-4">采用 Group 4 优先级分组</a><a href="#sec-1-1-2" class="level-4">划清界限（到底归不归系统管？）</a><a href="#sec-1-1-3" class="level-4">中断里调 API，必须带 FromISR 后缀</a><a href="#sec-1-1-4" class="level-4">“快进快出”（推迟处理机制）</a><a href="#sec-1-2" class="level-3">BASEPRI 寄存器机制</a><a href="#sec-1-2-1" class="level-4">BASEPRI 的作用</a><a href="#sec-1-2-2" class="level-4">FreeRTOS 如何使用 BASEPRI？</a><a href="#sec-1-2-3" class="level-4">硬件映射：位对齐与赋值</a><a href="#s3-2" class="level-2">临界区保护</a><a href="#sec-2-1" class="level-3">原理</a><a href="#sec-2-1-1" class="level-4">为什么需要保护？</a><a href="#sec-2-1-2" class="level-4">怎么保护？</a><a href="#sec-2-2" class="level-3">任务级临界区保护</a><a href="#sec-2-2-1" class="level-4">方法</a><a href="#sec-2-2-2" class="level-4">特点：支持嵌套</a><a href="#sec-2-3" class="level-3">中断级临界区保护</a><a href="#sec-2-3-1" class="level-4">机制：状态快照</a><a href="#sec-2-3-2" class="level-4">操作流程</a><a href="#sec-2-3-3" class="level-4">价值：应对嵌套</a><a href="#s3-3" class="level-2">调度器挂起与恢复</a><a href="#sec-3-1" class="level-3">调度器挂起</a><a href="#sec-3-1-1" class="level-4">什么是调度器挂起？</a><a href="#sec-3-1-2" class="level-4">为什么用调度器挂起？</a><a href="#sec-3-1-3" class="level-4">挂起任务调度器（vTaskSuspendAll）</a><a href="#sec-3-2" class="level-3">调度器恢复</a><a href="#sec-3-2-1" class="level-4">什么是调度器恢复？</a><a href="#sec-3-2-2" class="level-4">为什么要恢复调度器？</a><a href="#sec-3-2-3" class="level-4">恢复任务调度器（xTaskResumeAll）</a><a href="#sec-3-3" class="level-3">临界区保护与调度器挂起对比</a><a href="#sec-3-4" class="level-3">示例</a><a href="#s3-4" class="level-2">中断 API 实验</a><a href="#s3-5" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="s3-1">中断优先级管理</h2>
+<h3 id="sec-1-1">优先级分组与范围</h3>
 <p>在裸机（Bare-metal）环境中，中断完全是由硬件（ARM Cortex-M 内核的 NVIC，即嵌套向量中断控制器）来管理的。</p>
 <p>引入 FreeRTOS 后，情况发生了本质变化。操作系统本身也需要使用中断（通常是 SysTick 中断和 PendSV 中断）来进行任务调度和时间管理。为了保证操作系统不崩溃，FreeRTOS 必须对硬件中断进行<strong>接管和限制。</strong></p>
-<h4 id="sec-1-1-1">采用 Group 4 优先级分组<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-1-1-1">采用 Group 4 优先级分组</h4>
 <ul>
 <li>
 <p>必须将 NVIC 优先级分组配置为 <strong>Group 4</strong>（即 4 位全部用于抢占优先级，0 位用于响应/子优先级，共 16 个抢占优先级：0–15）</p>
@@ -29,7 +71,7 @@
 <p><em>数值越小，优先级越高</em>.在 Cortex-M 内核中，<strong>数字越小，优先级越高</strong>（0 优先级最高，15 优先级最低）</p>
 </li>
 </ul>
-<h4 id="sec-1-1-2">划清界限（到底归不归系统管？）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-1-1-2">划清界限（到底归不归系统管？）</h4>
 <p>系统通过 <code>configMAX_SYSCALL_INTERRUPT_PRIORITY</code> 划分“受控区”与“禁区”（假设宏值为 5）</p>
 <ol>
 <li>
@@ -50,7 +92,7 @@
 </ol>
 </li>
 </ol>
-<h4 id="sec-1-1-3">中断里调 API，必须带 <code>FromISR</code> 后缀<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-1-1-3">中断里调 API，必须带 <code>FromISR</code> 后缀</h4>
 <ul>
 <li>
 <p>在归系统管的中断（5–15）里发信号或消息，<strong>绝对不能</strong>用普通的 API，必须用带 <code>FromISR</code> 后缀的专属函数（如 <code>xSemaphoreGiveFromISR</code>）,</p>
@@ -59,7 +101,7 @@
 </ul>
 </li>
 </ul>
-<h4 id="sec-1-1-4">“快进快出”（推迟处理机制）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-1-1-4">“快进快出”（推迟处理机制）</h4>
 <p>中断服务函数（ISR）必须<strong>越短越好</strong></p>
 <p><strong>实现方法</strong>：</p>
 <ul>
@@ -70,8 +112,8 @@
 <p><strong>任务层</strong>：将耗时的运算、数据解析或总线通信交由被唤醒的“中断处理任务”去完成。</p>
 </li>
 </ul>
-<h3 id="sec-1-2">BASEPRI 寄存器机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<h4 id="sec-1-2-1">BASEPRI 的作用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h3 id="sec-1-2">BASEPRI 寄存器机制</h3>
+<h4 id="sec-1-2-1">BASEPRI 的作用</h4>
 <p><code>BASEPRI</code> 就像一个能用代码随时调节的限高杆。</p>
 <ul>
 <li>
@@ -81,7 +123,7 @@
 <p>若将 <code>BASEPRI</code> 设置为 0，则代表<strong>闸门完全开启</strong>，系统不再主动屏蔽任何中断</p>
 </li>
 </ul>
-<h4 id="sec-1-2-2">FreeRTOS 如何使用 BASEPRI？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-1-2-2">FreeRTOS 如何使用 BASEPRI？</h4>
 <p>我们平时写代码保护核心数据不被打断，会用到“临界区”（关中断和开中断）.FreeRTOS 底层其实就是在对 <code>BASEPRI</code> 反复横跳:</p>
 <ul>
 <li>
@@ -91,7 +133,7 @@
 <p><strong>退出临界区（开中断）</strong>：系统往 <code>BASEPRI</code> 里写 <strong>0</strong>.在内核规则里，写 0 意味着撤掉限高杆，所有中断瞬间恢复正常。</p>
 </li>
 </ul>
-<h4 id="sec-1-2-3">硬件映射：位对齐与赋值<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-1-2-3">硬件映射：位对齐与赋值</h4>
 <p>最终的物理落实需要参考 STM32 的 IPR 寄存器设计：</p>
 <ul>
 <li>
@@ -101,12 +143,11 @@
 <p><strong>赋值计算</strong>：在操作 <code>BASEPRI</code> 时必须遵循同样的对齐方式。例如，设置阈值为 5，在寄存器层面实际写入的是 <code>0x50</code>（即 <code>5 &lt;&lt; 4</code>）</p>
 </li>
 </ul>
-
-<h2 id="s3-2">3.2　临界区保护<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/printf-critical-section/">Serial output in a critical section</a></h3><p class="minor">Compare concurrent output with and without task-level protection.</p></div><div class="targets link"><a href="/en/labs/printf-critical-section/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/006_Printf_Garbled_Output_Fix" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-2-1">原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="s3-2">临界区保护</h2>
+<h3 id="sec-2-1">原理</h3>
 <p><strong>临界段代码</strong>是指那些必须 <code>完整执行</code> 且 <code>不可被打断</code> 的代码段，例如硬件初始化或访问共享资源。</p>
 <p>在 <code>FreeRTOS</code> 中，<strong>临界段</strong>是指那些必须 <code>原子性</code> 执行、绝对不能被外界打扰的代码块。</p>
-<h4 id="sec-2-1-1">为什么需要保护？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-1-1">为什么需要保护？</h4>
 <p>在多任务或中断并发的环境下，为了防止多个任务同时 <code>操作共享资源</code>，我们需要确保操作的完整性。常见的受保护对象包括：</p>
 <ul>
 <li>
@@ -119,7 +160,7 @@
 <p><strong>数据缓冲区</strong>：保证数据包的连续性。</p>
 </li>
 </ul>
-<h4 id="sec-2-1-2">怎么保护？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-1-2">怎么保护？</h4>
 <p><code>FreeRTOS</code> 的保护机制非常直接，主要通过以下两招来锁定 <code>CPU</code> 的执行权：</p>
 <ul>
 <li>
@@ -129,9 +170,9 @@
 <p><strong>禁止任务切换</strong>：通过屏蔽调度器中断（如 <code>SysTick</code>），让系统无法在此时进行任务轮转。</p>
 </li>
 </ul>
-<h3 id="sec-2-2">任务级临界区保护<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-2">任务级临界区保护</h3>
 <p><strong>任务级临界区保护</strong>是指在 <code>FreeRTOS</code> 的任务（Task）中，为了保护一段关键代码不被中断或其它任务打断而采取的措施。</p>
-<h4 id="sec-2-2-1">方法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-2-1">方法</h4>
 <p>在代码中，你只需要用一对“开关”把核心代码包裹起来：</p>
 <pre><code class="language-c"><span class="hljs-comment">/* 进入临界区： */</span>
 taskENTER_CRITICAL(); 
@@ -142,7 +183,7 @@ taskENTER_CRITICAL();
 <span class="hljs-comment">/* 退出临界区 */</span>
 taskEXIT_CRITICAL(); 
 </code></pre>
-<h4 id="sec-2-2-2">特点：支持嵌套<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-2-2">特点：支持嵌套</h4>
 <p>任务级保护有一个非常智能的特性——<strong>嵌套管理</strong>：</p>
 <ol>
 <li>
@@ -164,9 +205,9 @@ taskEXIT_CRITICAL();
 </li>
 </ol>
 <p><strong>任务级的概念很简单：就是给任务里的代码加一把“支持嵌套”的锁。</strong></p>
-<h3 id="sec-2-3">中断级临界区保护<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-3">中断级临界区保护</h3>
 <p>当保护动作发生在 <code>中断服务函数 (ISR)</code> 内部时，必须使用专门的中断级保护机制。</p>
-<h4 id="sec-2-3-1">机制：状态快照<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-3-1">机制：状态快照</h4>
 <p>与任务级使用的计数器不同，中断级保护采用 <strong>现场快照</strong> 模式。</p>
 <ul>
 <li>
@@ -176,7 +217,7 @@ taskEXIT_CRITICAL();
 <p><strong>原样恢复</strong>：退出临界区时，利用该变量将寄存器恢复至进入前的状态，而不是盲目地开启所有中断。</p>
 </li>
 </ul>
-<h4 id="sec-2-3-2">操作流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-3-2">操作流程</h4>
 <p>中断级的操作分为以下三步：</p>
 <pre><code class="language-c"><span class="hljs-comment">/* 定义变量用于保存快照 */</span>
 <span class="hljs-type">uint32_t</span> ulReturn;
@@ -187,7 +228,7 @@ ulReturn = taskENTER_CRITICAL_FROM_ISR();
 <span class="hljs-comment">/* II. 执行必须原子性完成的代码逻辑 */</span>
 taskEXIT_CRITICAL_FROM_ISR(ulReturn);
 </code></pre>
-<h4 id="sec-2-3-3">价值：应对嵌套<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-3-3">价值：应对嵌套</h4>
 <p>这种“保存+恢复”的设计方案是为了 <strong>适配中断嵌套</strong>.</p>
 <ul>
 <li>
@@ -197,10 +238,9 @@ taskEXIT_CRITICAL_FROM_ISR(ulReturn);
 <p>这种方式避免了因简单开启中断而破坏原有系统逻辑的风险，保证了 <strong>状态恢复的绝对准确</strong>.</p>
 </li>
 </ul>
-
-<h2 id="s3-3">3.3　调度器挂起与恢复<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-3-1">调度器挂起<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<h4 id="sec-3-1-1">什么是调度器挂起？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h2 id="s3-3">调度器挂起与恢复</h2>
+<h3 id="sec-3-1">调度器挂起</h3>
+<h4 id="sec-3-1-1">什么是调度器挂起？</h4>
 <p>它就是强行暂停所有任务的切换让当前任务独占 CPU，但绝不关闭底层的硬件中断</p>
 <ul>
 <li>
@@ -232,9 +272,9 @@ taskEXIT_CRITICAL_FROM_ISR(ulReturn);
 </ul>
 </li>
 </ul>
-<h4 id="sec-3-1-2">为什么用调度器挂起？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-3-1-2">为什么用调度器挂起？</h4>
 <p>当只需保护任务之间（不涉及中断）的共享资源时，<em>用它代替临界区能避免因暴力关中断而影响系统响应外部信号的实时性。</em></p>
-<h4 id="sec-3-1-3">挂起任务调度器（<code>vTaskSuspendAll</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-3-1-3">挂起任务调度器（<code>vTaskSuspendAll</code>）</h4>
 <p>暂停 FreeRTOS 的任务调度机制，使当前任务独占 CPU 执行权，但不关闭硬件中断</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskSuspendAll</span><span class="hljs-params">( <span class="hljs-type">void</span> )</span>;
 </code></pre>
@@ -249,12 +289,12 @@ taskEXIT_CRITICAL_FROM_ISR(ulReturn);
 <p><strong>配置项</strong>：无</p>
 </li>
 </ul>
-<h3 id="sec-3-2">调度器恢复<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<h4 id="sec-3-2-1">什么是调度器恢复？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h3 id="sec-3-2">调度器恢复</h3>
+<h4 id="sec-3-2-1">什么是调度器恢复？</h4>
 <p>解除系统“免打扰”状态、将 CPU 控制权重新交还给 RTOS 调度器的操作。</p>
-<h4 id="sec-3-2-2">为什么要恢复调度器？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-3-2-2">为什么要恢复调度器？</h4>
 <p>为了让系统回归正常的多任务并发运转，并及时去执行那些在挂起期间已经被外部中断唤醒、正在排队的高优先级任务。</p>
-<h4 id="sec-3-2-3">恢复任务调度器（<code>xTaskResumeAll</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-3-2-3">恢复任务调度器（<code>xTaskResumeAll</code>）</h4>
 <p>每次调用 <code>xTaskResumeAll()</code> 会让底层的嵌套计数器减一，当彻底清零时，系统会统一处理挂起期间积压的就绪任务，如果发现有比当前优先级更高的任务，会立刻触发一次任务切换。</p>
 <p>解除任务调度的挂起状态，并在发现有更高优先级任务就绪时，立即触发一次任务切换</p>
 <pre><code class="language-c">BaseType_t <span class="hljs-title function_">xTaskResumeAll</span><span class="hljs-params">( <span class="hljs-type">void</span> )</span>;
@@ -278,17 +318,17 @@ taskEXIT_CRITICAL_FROM_ISR(ulReturn);
 <p><strong>配置项</strong>：无</p>
 </li>
 </ul>
-<h3 id="sec-3-3">临界区保护与调度器挂起对比<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1109" height="308" src="/media/freertos-interrupts/critical_section_vs_scheduler_suspension.png" alt="临界区保护与调度器挂起对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-3-4">示例<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-3">临界区保护与调度器挂起对比</h3>
+<p><img data-no-lazy="" src="/media/articles/freertos-interrupts/ch03_critical_section_vs_scheduler_suspension.png" alt="临界区保护与调度器挂起对比" loading="lazy" decoding="async" width="1109" height="308" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-3-4">示例</h3>
 <pre><code class="language-c">vTaskSuspendAll();
 <span class="hljs-built_in">memcpy</span>(buffer, source, LARGE_SIZE); <span class="hljs-comment">// 这里的保护力度是“防任务抢占”</span>
 xTaskResumeAll();
 </code></pre>
-
-<h2 id="s3-4">3.4　中断 API 实验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="s3-4">中断 API 实验</h2>
 <p>工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/005_Task_Suspend_Resume_From_ISR" target="_blank" rel="noopener noreferrer">005</a> 中，按键任务挂起 LED1 任务，EXTI1 回调调用 <code>xTaskResumeFromISR</code>，再用 <code>portYIELD_FROM_ISR</code> 处理调度请求。工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/006_Printf_Garbled_Output_Fix" target="_blank" rel="noopener noreferrer">006</a> 则把串口打印放进任务级临界区，可以对照普通 <code>printf</code> 的调用位置。</p>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="s3-5">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -308,8 +348,21 @@ xTaskResumeAll();
 <td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/006_Printf_Garbled_Output_Fix/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/006_Printf_Garbled_Output_Fix/Drivers/BSP/freertos_test/freertos_test.c#L21" title="led1_task" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/006_Printf_Garbled_Output_Fix/Drivers/SYSTEM/uart1/uart1.h#L14" title="debug_printf" target="_blank" rel="noopener noreferrer">uart1.h</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/006_Printf_Garbled_Output_Fix/Drivers/SYSTEM/uart1/uart1.c#L14" title="fputc" target="_blank" rel="noopener noreferrer">uart1.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-task-scheduling/" class="link">Task management and scheduling <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/relative-absolute-delays/" class="link">Relative and absolute delays <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#s3-1" data-anchor="s3-1">3.1　中断优先级管理</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">优先级分组与范围</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">BASEPRI 寄存器机制</a><a href="#s3-2" data-anchor="s3-2">3.2　临界区保护</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">原理</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">任务级临界区保护</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">中断级临界区保护</a><a href="#s3-3" data-anchor="s3-3">3.3　调度器挂起与恢复</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">调度器挂起</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">调度器恢复</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">临界区保护与调度器挂起对比</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">示例</a><a href="#s3-4" data-anchor="s3-4">3.4　中断 API 实验</a><b>Labs</b><a href="/en/labs/task-resume-isr/">Resume a task from an ISR</a><a href="/en/labs/printf-critical-section/">Serial output in a critical section</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-2-03">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

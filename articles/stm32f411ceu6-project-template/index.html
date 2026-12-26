@@ -1,25 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32F411CEU6 工程模板搭建 · Jace Lee</title><meta name="description" content="为 STM32F411CEU6 准备可复用的工程模板。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="STM32F411CEU6 工程模板搭建 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32f411ceu6-project-template/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32f411ceu6-project-template/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32f411ceu6-project-template/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/stm32f411ceu6-project-template/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=7">工程实践与工具</a></div>
-      <h1>STM32F411CEU6 工程模板搭建</h1>
-      <div class="tags"><a href="/articles/?tag=%E5%B7%A5%E7%A8%8B%E6%A8%A1%E6%9D%BF">工程模板</a><a href="/articles/?tag=%E5%BC%80%E5%8F%91%E5%B7%A5%E5%85%B7">开发工具</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">基于STM32F411CEU6的Template</a></details>
-      <div class="reading"><h2 id="sec-1">基于STM32F411CEU6的Template<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
-<ul>
-<li>
-<p>工程目录</p>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>STM32F411CEU6 工程模板搭建 · Jace Lee</title>
+  <meta name="description" content="沿着固件目录找到 STM32F411CEU6 主应用，分清 HAL 驱动、板级外设、业务代码与 Keil 工程文件的位置。文中附有可下载的工程目录模板。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32f411ceu6-project-template/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32f411ceu6-project-template/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/stm32f411ceu6-project-template/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-037">← 文章</a>
+    <h1>STM32F411CEU6 工程模板搭建</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E5%B7%A5%E7%A8%8B%E6%A8%A1%E6%9D%BF">#工程模板</a><a href="/articles/?topic=STM32">#STM32</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/stm32f411ceu6-project-template/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">工程目录</a><a href="#sec-2" class="level-2">固件目录结构</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><p><a href="/media/articles/stm32f411ceu6-project-template/ch037_stm32f411ceu6_project_template.zip" download="">STM32F411CEU6 工程目录模板（ZIP）</a></p>
+<h2 id="sec-1">工程目录</h2>
 <pre><code class="language-text">├─00_Project_Management                 # 项目管理与开发过程文档
 │  ├─00_需求导入_QFD
 │  ├─01_需求约束_Pugh
@@ -32,59 +72,68 @@
 │  ├─06_持续集成与测试_DevOps
 │  ├─07_产品生产管理_Six_Sigma
 │  └─08_缺陷管理追踪_Jira
-├─00_Reference                            # 项目公共参考资料
+├─00_Reference                          # 项目公共参考资料
 │  └─01_Docs
 ├─01_Function_Map                       # 功能需求、清单和流程图
-├─02_Hardware                              # 硬件相关资料
-│  ├─00_Ref                                   # 硬件参考资料
-│  │  └─00_HDK                            # 硬件开发工具包资料
-│  └─01_Project                              # 原理图和 PCB 工程
-├─03_Firmware                               # 可发布的固件文件
-├─04_Software                                # 软件相关资料与代码
-│  ├─00_Ref                                    # 软件开发参考资料
-│  │  └─00_SDK                             # 软件开发包资料
-│  └─01_Source_Code                    # 工程源代码，详细结构见下文
-├─05_Mechanical                            # 机械结构资料
-├─06_FCT                                       # 生产测试工具
-├─07_Tools                                      # 开发与辅助工具
+├─02_Hardware                           # 硬件相关资料
+│  ├─00_Ref                             # 硬件参考资料
+│  │  └─00_HDK                          # 硬件开发工具包资料
+│  └─01_Project                         # 原理图和 PCB 工程
+├─03_Firmware                           # 嵌入式固件工程
+│  ├─01_APP                             # 主应用固件
+│  │  └─STM32F411CEU6                   # STM32F411CEU6 主应用工程
+│  └─02_Bootloader                      # Bootloader 固件，当前预留
+├─04_Software                           # 上位机、移动端等配套软件
+│  ├─00_Ref                             # 配套软件参考资料
+│  └─01_Source_Code                     # 配套软件源代码
+├─05_Mechanical                         # 机械结构资料
+├─06_FCT                                # 生产测试工具
+├─07_Tools                              # 开发与辅助工具
 └─README.md
-
-核心代码位于 04_Software/01_Source_Code/STM32F411CEU6
 </code></pre>
-</li>
-<li>
-<p>软件源码结构</p>
+<p>核心固件代码位于 <code>03_Firmware/01_APP/STM32F411CEU6</code>。</p>
+<h2 id="sec-2">固件目录结构</h2>
 <pre><code class="language-text">03_Firmware
 ├─01_APP
 │  └─STM32F411CEU6                      # STM32F411CEU6 主应用工程
-│     ├─00_System                             # 全局系统与 HAL 编译配置
-│     │  ├─Inc                                    # stm32f4xx_hal_conf.h 等配置头文件
-│     │  └─Src                                    # 系统配置实现，当前预留
-│     ├─01_Drivers                              # ARM/ST 厂商 SDK
+│     ├─00_System                       # 全局系统与 HAL 编译配置
+│     │  ├─Inc                          # stm32f4xx_hal_conf.h 等配置头文件
+│     │  └─Src                          # 系统配置实现，当前预留
+│     ├─01_Drivers                      # ARM/ST 厂商 SDK
 │     │  └─STM32F4_HAL_V1_8_5
-│     │     ├─CMSIS                           # Cortex-M4 与 STM32F4 设备支持
+│     │     ├─CMSIS                     # Cortex-M4 与 STM32F4 设备支持
 │     │     └─STM32F4xx_HAL_Driver      # STM32F4 HAL/LL 外设驱动
-│     ├─02_Core                                 # MCU 时钟、UART、SysTick 和主入口
+│     ├─02_Core                         # MCU 时钟、UART、SysTick 和主入口
 │     │  ├─Inc
 │     │  └─Src
-│     ├─03_BSP                                  # 板载外部器件驱动
+│     ├─03_BSP                          # 板载外部器件驱动
 │     │  ├─Inc
 │     │  └─Src
-│     ├─04_OS                                    # 嵌入式操作系统，当前预留
-│     ├─05_Middlewares                    # 中间件，当前预留
-│     ├─06_APP                                  # 产品业务逻辑
+│     ├─04_OS                           # 嵌入式操作系统，当前预留
+│     ├─05_Middlewares                  # 中间件，当前预留
+│     ├─06_APP                          # 产品业务逻辑
 │     │  ├─Inc
 │     │  └─Src
-│     ├─07_Projects                            # 构建工具工程文件
+│     ├─07_Projects                     # 构建工具工程文件
 │     │  └─MDK-ARM
 │     │     └─STM32F411CEU6.uvprojx     # Keil 工程主文件
-│     └─08_Output                              # 编译中间文件与固件产物
-└─02_Bootloader                               # Bootloader 工程，当前预留
+│     └─08_Output                       # 编译中间文件与固件产物
+└─02_Bootloader                         # Bootloader 工程，当前预留
 </code></pre>
-<p><a href="/media/stm32f411ceu6-project-template/stm32f411ceu6_project_template.zip" download="">STM32F411CEU6 工程目录模板（ZIP）</a></p>
-</li>
-</ul>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=7" class="link">工程实践与工具 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/organizing-embedded-project-directory/" class="link">嵌入式工程目录设计 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/development-review-procedures/" class="link">流程规范 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">基于STM32F411CEU6的Template</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-037">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Watchdog timers on STM32H7 · Jace Lee</title><meta name="description" content="Compare independent and window watchdogs, then try an IWDG experiment."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Watchdog timers on STM32H7 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/watchdog-timers-stm32h7/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/watchdog-timers-stm32h7/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/watchdog-timers-stm32h7/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/watchdog-timers-stm32h7/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
-      <h1>Watchdog timers on STM32H7</h1>
-      <div class="tags"><a href="/en/articles/?tag=STM32H757">STM32H757</a><a href="/en/articles/?tag=STM32H7">STM32H7</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Compare independent and window watchdogs, then try an IWDG experiment.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">看门狗基础</a><a href="#sec-2" data-anchor="sec-2">独立看门狗（IWDG）</a><a href="#sec-3" data-anchor="sec-3">窗口看门狗（WWDG）</a><a href="#sec-4" data-anchor="sec-4">实验：独立看门狗</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">实验目的</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">程序运行流程</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">参考结果</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">看门狗基础<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Independent and window watchdogs · Jace Lee</title>
+  <meta name="description" content="Compare the clock sources and counters that determine when each watchdog must be refreshed. Deliberately delay the IWDG1 refresh on CM7 and watch the serial log for a restart after the timeout.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/watchdog-timers-stm32h7/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/watchdog-timers-stm32h7/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/watchdog-timers-stm32h7/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-020">← Articles</a>
+    <h1>Independent and window watchdogs</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E7%9C%8B%E9%97%A8%E7%8B%97">#Watchdog timers</a><a href="/en/articles/?topic=%E7%B3%BB%E7%BB%9F%E5%A4%8D%E4%BD%8D">#System reset</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/watchdog-timers-stm32h7/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">看门狗基础</a><a href="#sec-2" class="level-2">独立看门狗（IWDG）</a><a href="#sec-3" class="level-2">窗口看门狗（WWDG）</a><a href="#sec-4" class="level-2">实验：独立看门狗</a><a href="#sec-4-1" class="level-3">实验目的</a><a href="#sec-4-2" class="level-3">程序运行流程</a><a href="#sec-4-3" class="level-3">参考结果</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">看门狗基础</h2>
 <ol>
 <li>
 <p><strong>看门狗的概念</strong></p>
@@ -72,10 +115,10 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/watchdog-timers-stm32h7/watchdog_components.png" target="_blank" rel="noopener">查看原图《看门狗的组成及各部件作用》</a></p>
+<p><a href="/media/articles/watchdog-timers-stm32h7/ch020_watchdog_components.png" target="_blank" rel="noopener">查看原图《看门狗的组成及各部件作用》</a></p>
 </li>
 </ol>
-<h2 id="sec-2">独立看门狗（IWDG）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">独立看门狗（IWDG）</h2>
 <ol>
 <li>
 <p><strong>概念</strong></p>
@@ -94,10 +137,10 @@
 <li>
 <p><strong>工作机制</strong></p>
 <p>在未启用窗口限制的情况下，只需要在规定的超时时间内喂狗即可。</p>
-<p><img data-no-lazy="" width="741" height="181" src="/media/watchdog-timers-stm32h7/independent_watchdog_timeout.png" alt="独立看门狗的喂狗期限和超时复位" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/watchdog-timers-stm32h7/ch020_independent_watchdog_timeout.png" alt="独立看门狗的喂狗期限和超时复位" loading="lazy" decoding="async" width="741" height="181" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-3">窗口看门狗（WWDG）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">窗口看门狗（WWDG）</h2>
 <ol>
 <li>
 <p><strong>概念</strong></p>
@@ -117,19 +160,33 @@
 <li>
 <p><strong>工作机制</strong></p>
 <p>窗口看门狗将喂狗时间划分为三个区域：</p>
-<p><img data-no-lazy="" width="740" height="197" src="/media/watchdog-timers-stm32h7/window_watchdog_timing.png" alt="窗口看门狗的有效喂狗时间范围" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/watchdog-timers-stm32h7/ch020_window_watchdog_timing.png" alt="窗口看门狗的有效喂狗时间范围" loading="lazy" decoding="async" width="740" height="197" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-4">实验：独立看门狗<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/h757-iwdg/">IWDG timeout reset</a></h3><p class="minor">Observe the restart after a watchdog timeout.</p></div><div class="targets link"><a href="/en/labs/h757-iwdg/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/010_IWDG_Timeout_Reset" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-4-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-4">实验：独立看门狗</h2>
+<h3 id="sec-4-1">实验目的</h3>
 <p>在 STM32H757XIH6 的 CM7 核上配置独立看门狗 IWDG1，观察及时刷新计数器和刷新超时两种情况下的程序行为。通过 USART1 输出启动和运行日志，判断程序在何处复位，以及复位后是否重新启动。</p>
-<h3 id="sec-4-2">程序运行流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="302" height="790" src="/media/watchdog-timers-stm32h7/watchdog_reset_flow.png" alt="独立看门狗超时复位实验流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-4-3">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-4-2">程序运行流程</h3>
+<p><img data-no-lazy="" src="/media/articles/watchdog-timers-stm32h7/ch020_watchdog_reset_flow.png" alt="独立看门狗超时复位实验流程" loading="lazy" decoding="async" width="302" height="790" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-3">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/010_IWDG_Timeout_Reset" target="_blank" rel="noopener noreferrer">010_IWDG_Timeout_Reset</a></p>
 <p>CM7 故意延迟刷新 IWDG1 以触发超时复位，并通过 USART1 输出运行和重启日志。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32h757-clock-tree/" class="link">The STM32H757 clock tree <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/rtc-clock-source/" class="link">RTC clock sources and backup power <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">看门狗基础</a><a href="#sec-2" data-anchor="sec-2">独立看门狗（IWDG）</a><a href="#sec-3" data-anchor="sec-3">窗口看门狗（WWDG）</a><a href="#sec-4" data-anchor="sec-4">实验：独立看门狗</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">实验目的</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">程序运行流程</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">参考结果</a><b>Labs</b><a href="/en/labs/h757-iwdg/">IWDG timeout reset</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-020">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

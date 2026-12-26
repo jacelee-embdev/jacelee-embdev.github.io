@@ -1,37 +1,78 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MPU6050 管理层接口设计 · Jace Lee</title><meta name="description" content="结合 FIFO 容量、缓冲区大小和采样频率设计读取接口。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="MPU6050 管理层接口设计 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/designing-mpu6050-management-interface/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/designing-mpu6050-management-interface/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/designing-mpu6050-management-interface/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/designing-mpu6050-management-interface/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
-      <h1>MPU6050 管理层接口设计</h1>
-      <div class="tags"><a href="/articles/?tag=MPU6050">MPU6050</a><a href="/articles/?tag=%E6%8E%A5%E5%8F%A3%E8%AE%BE%E8%AE%A1">接口设计</a><span class="minor">约 4 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">Handler 层的定位与设计思想</a><a href="#sec-2" data-anchor="sec-2">FIFO、Buffer 与采集频率的平衡</a><a href="#sec-3" data-anchor="sec-3">Handler.h 的具体设计</a><a href="#sec-4" data-anchor="sec-4">工程源码</a></details>
-      <div class="reading"><blockquote>
-<ul>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>MPU6050 管理层接口设计 · Jace Lee</title>
+  <meta name="description" content="采集频率提高后，硬件 FIFO、软件缓冲区和处理任务怎样协调？从中断回调注册讲到两条队列的分工，追踪原始数据进入解包任务、处理结果交给应用的过程。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/designing-mpu6050-management-interface/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/designing-mpu6050-management-interface/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/designing-mpu6050-management-interface/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-356">← 文章</a>
+    <h1>MPU6050 管理层接口设计</h1>
+    
+      <div class="tags"><a href="/articles/?topic=MPU6050">#MPU6050</a><a href="/articles/?topic=%E6%B6%88%E6%81%AF%E9%98%9F%E5%88%97">#消息队列</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/designing-mpu6050-management-interface/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">Handler 层的定位与设计思想</a><a href="#sec-2" class="level-2">FIFO、Buffer 与采集频率的平衡</a><a href="#sec-3" class="level-2">Handler.h 的具体设计</a><a href="#sec-4" class="level-2">工程源码</a><a href="#sec-5" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><ul>
 <li>分层解耦（Decoupling）</li>
 <li>空间换时间（Space-Time Tradeoff）</li>
 <li>反向注册（Callback Registration）</li>
 <li>生产者—消费者模型（Producer-Consumer）</li>
 </ul>
 <p><strong>Driver 层解决如何高效地采集数据，Handler 层解决如何高效地管理和使用数据。</strong></p>
-</blockquote>
-<h2 id="sec-1">Handler 层的定位与设计思想<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-1">Handler 层的定位与设计思想</h2>
 <ol>
 <li>
 <p><strong>Handler 层的作用</strong></p>
 <p>MPU6050 属于高速实时数据采集设备，其数据采集频率较高、数据量较大。如果频繁产生中断，就会不断打断 CPU 的正常执行，影响操作系统的实时性和稳定性。</p>
 <p>但另一方面，MPU6050 又需要保证数据的连续性，数据丢失可能影响后续的滤波、姿态解算等操作。</p>
 <p>因此，需要通过 Handler 层在 Driver 与 OS 之间建立一个桥接关系。</p>
-<p><img data-no-lazy="" width="750" height="649" src="/media/designing-mpu6050-management-interface/handler_interfaces.png" alt="管理层接口与职责" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/designing-mpu6050-management-interface/ch356_handler_interfaces.png" alt="管理层接口与职责" loading="lazy" decoding="async" width="750" height="649" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>Driver 层关注如何正确、高效地驱动设备，而 Handler 层更加关注如何管理设备、组织数据，以及如何让设备适应整个操作系统的运行需求。</p>
 </li>
 <li>
@@ -76,12 +117,12 @@
 <p>而 MPU6050 的加速度、角速度数据具有较强的实时性，因此不再重点维护数据保鲜机制，而是更加关注数据的缓冲、解包与传递。</p>
 </li>
 </ol>
-<h2 id="sec-2">FIFO、Buffer 与采集频率的平衡<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">FIFO、Buffer 与采集频率的平衡</h2>
 <ol>
 <li>
 <p>如何确定 FIFO、Buffer 与采集频率？</p>
 <p>MPU6050 内部具有 FIFO，可以暂存多组采样数据；而 Handler 层则需要为 Driver 提供相应的目标 Buffer，用于存储通过 I²C + DMA 读取的数据。</p>
-<p><img data-no-lazy="" width="737" height="593" src="/media/designing-mpu6050-management-interface/mpu6050_buffers.png" alt="MPU6050 双缓冲数据交换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/designing-mpu6050-management-interface/ch356_mpu6050_buffers.png" alt="MPU6050 双缓冲数据交换" loading="lazy" decoding="async" width="737" height="593" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>通过批量读取 FIFO 中的数据，可以减少数据传输操作的次数；通过双 Buffer 或环形缓冲区，则可以实现数据搬运与 CPU 数据处理之间的分离。</p>
 <p>这仍然是之前所讲的<strong>空间换时间</strong>的设计思想。</p>
 </li>
@@ -98,11 +139,11 @@
 <li>系统对数据采集频率和实时性的要求。</li>
 </ul>
 <p>如果每次批量读取的数据更多，可以降低传输及传输完成中断的频率，但也可能增加数据被处理前的等待时间。</p>
-<p><img data-no-lazy="" width="743" height="427" src="/media/designing-mpu6050-management-interface/design_tradeoffs.png" alt="空间、效率与实时性的平衡" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/designing-mpu6050-management-interface/ch356_design_tradeoffs.png" alt="空间、效率与实时性的平衡" loading="lazy" decoding="async" width="743" height="427" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>具体的采集频率由 Handler 层根据系统需求决定，并且可以进一步向上暴露采样频率配置接口。</p>
 <p><strong>架构设计并不是单独追求某一项性能的极致，而是在多个约束条件下寻找合理的平衡。</strong></p>
 <p>需要注意，MPU6050 的物理 FIFO 容量是固定的，实际可以调整的是 FIFO 的使用方式、批量读取数量及外部 Buffer 的容量；增大 Buffer 本身并不会直接降低数据就绪中断的频率。</p>
-<h2 id="sec-3">Handler.h 的具体设计<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">Handler.h 的具体设计</h2>
 <ol>
 <li>
 <p><strong>对象的属性与接口</strong></p>
@@ -151,7 +192,7 @@
 </li>
 <li>
 <p>DMA 传输完成中断回调函数。</p>
-<p><img data-no-lazy="" width="753" height="604" src="/media/designing-mpu6050-management-interface/callback_registration.png" alt="回调注册与运行期调用" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/designing-mpu6050-management-interface/ch356_callback_registration.png" alt="回调注册与运行期调用" loading="lazy" decoding="async" width="753" height="604" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ul>
 <ol>
@@ -159,18 +200,17 @@
 <p><strong>双队列与数据解包流程</strong></p>
 <p>Handler 在初始化过程中，需要创建相应的队列，并完成 Driver 的构造与挂载。</p>
 <p>涉及两个队列：一个用于内部原始数据的传递，另一个用于解包后数据的对外传递。</p>
-<p><img data-no-lazy="" width="753" height="594" src="/media/designing-mpu6050-management-interface/queue_flow.png" alt="数据采集与处理队列" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/designing-mpu6050-management-interface/ch356_queue_flow.png" alt="数据采集与处理队列" loading="lazy" decoding="async" width="753" height="594" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>正常情况下，解包任务阻塞在队列接收接口中。当底层数据准备完成后，通过队列通知任务进行解包，再将处理后的数据放入另一个队列，供上层应用使用。</p>
 <p>通过这种生产者—消费者模型，将底层数据采集、数据解包和上层数据消费进一步解耦。</p>
 </li>
 </ol>
-<h2 id="sec-4">工程源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-4">工程源码</h2>
 <ul>
 <li>工程源码：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z01_BSP/MPU6050/handler/Inc/sw_bsp_mpuxxxx_handler.h#L31" target="_blank" rel="noopener noreferrer">MPU6050 handler.h</a></li>
 </ul>
-</blockquote>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-5">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -185,8 +225,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z01_BSP/MPU6050/handler/Inc/sw_bsp_mpuxxxx_handler.h#L31" title="bsp_mpuxxxx_handler" target="_blank" rel="noopener noreferrer">sw_bsp_mpuxxxx_handler.h L31</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z01_BSP/MPU6050/handler/Inc/sw_bsp_mpuxxxx_handler.h#L98" title="MPUxxxx_HandlerInst" target="_blank" rel="noopener noreferrer">sw_bsp_mpuxxxx_handler.h L98</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/mpu6050-integration/">MPU6050 驱动与管理层集成</a></h3><p class="minor">MPU6050 双中断驱动与管理层任务集成。</p></div><div class="targets link"><a href="/labs/mpu6050-integration/">关联笔记 4</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/066_MPU6050_Driver_Handler_Integration" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/mpu6050-management-layer-project/" class="link">MPU6050 管理层实现：配套工程 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/mpu6050-transfers-two-interrupts/" class="link">MPU6050 双中断传输与同步优化 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">Handler 层的定位与设计思想</a><a href="#sec-2" data-anchor="sec-2">FIFO、Buffer 与采集频率的平衡</a><a href="#sec-3" data-anchor="sec-3">Handler.h 的具体设计</a><a href="#sec-4" data-anchor="sec-4">工程源码</a><b>实验工程</b><a href="/labs/mpu6050-integration/">MPU6050 驱动与管理层集成</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-356">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

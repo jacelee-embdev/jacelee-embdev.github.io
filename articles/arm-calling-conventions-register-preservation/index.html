@@ -1,22 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ARM 调用约定与寄存器保存 · Jace Lee</title><meta name="description" content="调用函数前后，哪些寄存器由调用方保存，哪些由被调用方保存？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="ARM 调用约定与寄存器保存 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/arm-calling-conventions-register-preservation/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/arm-calling-conventions-register-preservation/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/arm-calling-conventions-register-preservation/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/arm-calling-conventions-register-preservation/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
-      <h1>ARM 调用约定与寄存器保存</h1>
-      <div class="tags"><a href="/articles/?tag=%E5%AF%84%E5%AD%98%E5%99%A8">寄存器</a><a href="/articles/?tag=%E8%B0%83%E7%94%A8%E6%A0%88">调用栈</a><a href="/articles/?tag=Arm">Arm</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">ABI</a><a href="#sec-2" data-anchor="sec-2">AAPCS</a><a href="#sec-3" data-anchor="sec-3">Caller 与 Callee</a><a href="#sec-4" data-anchor="sec-4">寄存器保存约定</a><a href="#sec-5" data-anchor="sec-5">栈对齐</a></details>
-      <div class="reading"><h2 id="sec-1">ABI<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>ARM 调用约定与寄存器保存 · Jace Lee</title>
+  <meta name="description" content="一次函数调用中，哪些寄存器由调用方保存，哪些由被调用方恢复？结合嵌套调用里双方角色的变化，理解 ARM 调用约定为什么还要规定参数位置与栈的对齐方式。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/arm-calling-conventions-register-preservation/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/arm-calling-conventions-register-preservation/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/arm-calling-conventions-register-preservation/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-141">← 文章</a>
+    <h1>ARM 调用约定与寄存器保存</h1>
+    
+      <div class="tags"><a href="/articles/?topic=Cortex-M">#Cortex-M</a><a href="/articles/?topic=%E5%87%BD%E6%95%B0%E8%B0%83%E7%94%A8">#函数调用</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/arm-calling-conventions-register-preservation/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">ABI</a><a href="#sec-2" class="level-2">AAPCS</a><a href="#sec-3" class="level-2">Caller 与 Callee</a><a href="#sec-4" class="level-2">寄存器保存约定</a><a href="#sec-5" class="level-2">栈对齐</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">ABI</h2>
 <p>ABI（Application Binary Interface，应用二进制接口）规定二进制层面的交互规则，包括：</p>
 <ul>
 <li>参数如何传递；</li>
@@ -26,9 +68,7 @@
 <li>函数之间如何完成调用与返回。</li>
 </ul>
 <p>可以理解为：<strong>不同目标代码之间能够正确配合的一套二进制层面约定。</strong></p>
-</blockquote>
-<h2 id="sec-2">AAPCS<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-2">AAPCS</h2>
 <p>AAPCS（ARM Architecture Procedure Call Standard）是 ARM 架构下的函数调用标准。</p>
 <ul>
 <li>参数传递
@@ -48,9 +88,7 @@
 </ul>
 </li>
 </ul>
-</blockquote>
-<h2 id="sec-3">Caller 与 Callee<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-3">Caller 与 Callee</h2>
 <ul>
 <li><strong>Caller（调用者）</strong>：发起函数调用的一方。</li>
 <li><strong>Callee（被调用者）</strong>：被调用执行的一方。</li>
@@ -67,18 +105,14 @@
 <li>funcB 是 Callee</li>
 </ul>
 <p>因此一个函数可以同时具有 Caller 和 Callee 两种身份</p>
-</blockquote>
-<h2 id="sec-4">寄存器保存约定<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">寄存器保存约定</h2>
 <ol>
 <li>
 <p>调用者保存（Caller-saved）</p>
-<blockquote>
 <p>主要包括：R0～R3, R12, LR（调用关系中需要特别关注）,如果 Caller 在函数调用之后还需要这些寄存器中原来的值，就需要<strong>在调用前自行保存，调用后自行恢复</strong>。</p>
-</blockquote>
 </li>
 <li>
 <p>被调用者保存（Callee-saved）</p>
-<blockquote>
 <ul>
 <li>主要包括：R4～R11, 使用 FPU 时还可能涉及：S16～S31</li>
 <li>原则：Callee 如果要修改这些寄存器，就应先保存，在返回 Caller 前恢复。</li>
@@ -88,11 +122,9 @@
 <span class="hljs-symbol">...</span>
 <span class="hljs-keyword">POP</span>  {...}
 </code></pre>
-</blockquote>
 </li>
 </ol>
-<h2 id="sec-5">栈对齐<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-5">栈对齐</h2>
 <ul>
 <li>
 <p>函数调用过程中需要关注 <strong>8 字节对齐</strong>：SP % 8 == 0</p>
@@ -110,7 +142,20 @@
 </li>
 </ul>
 <p>来保证函数调用过程中的栈空间和对齐要求。</p>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stack-operations-function-frames-cortex-m/" class="link">Cortex-M 栈操作与函数栈帧 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/function-calls-branches-argument-passing/" class="link">函数调用、跳转与参数传递 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">ABI</a><a href="#sec-2" data-anchor="sec-2">AAPCS</a><a href="#sec-3" data-anchor="sec-3">Caller 与 Callee</a><a href="#sec-4" data-anchor="sec-4">寄存器保存约定</a><a href="#sec-5" data-anchor="sec-5">栈对齐</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-141">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

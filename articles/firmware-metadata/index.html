@@ -1,0 +1,145 @@
+<!doctype html>
+
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>元数据 · Jace Lee</title>
+  <meta name="description" content="两份应用都在 Flash 里，引导程序如何决定下一次启动哪一份？从镜像长度、版本、校验值和升级状态读懂元数据，跟踪固件校验后启动槽怎样更新。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/firmware-metadata/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/firmware-metadata/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/firmware-metadata/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-063">← 文章</a>
+    <h1>元数据</h1>
+    
+      <div class="tags"><a href="/articles/?topic=OTA">#OTA</a><a href="/articles/?topic=%E5%85%83%E6%95%B0%E6%8D%AE">#元数据</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/firmware-metadata/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">元数据的概念</a><a href="#sec-2" class="level-2">元数据的组成</a><a href="#sec-3" class="level-2">元数据的存储</a><a href="#sec-4" class="level-2">元数据的工作机制</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">元数据的概念</h2>
+<p><strong>元数据（Metadata）</strong> 是用于描述和管理其他数据的数据。</p>
+<p>在 A/B 双分区升级中，升级元数据用于描述固件信息、记录启动配置，为 Bootloader 选择启动分区提供依据。</p>
+<h2 id="sec-2">元数据的组成</h2>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>魔数 <code>magic</code></td>
+<td>识别元数据是否具有预期标识</td>
+</tr>
+<tr>
+<td>启动槽 <code>boot_slot</code></td>
+<td>指定启动分区，0 为 A，1 为 B</td>
+</tr>
+<tr>
+<td>结构版本 <code>meta_ver</code></td>
+<td>兼容不同版本的元数据结构</td>
+</tr>
+<tr>
+<td>固件版本</td>
+<td>版本管理、防降级</td>
+</tr>
+<tr>
+<td>镜像长度、CRC</td>
+<td>校验固件完整性</td>
+</tr>
+<tr>
+<td>升级状态</td>
+<td>记录待切换、待确认、需回滚等状态</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-3">元数据的存储</h2>
+<p>元数据的存储需要满足两个条件。</p>
+<ol>
+<li>
+<p><strong>掉电保持</strong>。保证重新上电后仍能获取启动信息。</p>
+</li>
+<li>
+<p><strong>独立擦写</strong>。避免更新 APP 时误擦除启动信息。</p>
+</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>存储方式</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>片外 EEPROM</td>
+<td>独立存储，适合小规模、反复更新</td>
+</tr>
+<tr>
+<td>片内 Flash</td>
+<td>单独划分扇区，无需额外硬件</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sec-4">元数据的工作机制</h2>
+<p><img data-no-lazy="" src="/media/articles/firmware-metadata/ch063_metadata_workflow.png" alt="固件校验、启动槽更新与 Bootloader 分区选择流程" loading="lazy" decoding="async" width="495" height="986" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</div>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-063">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" role="img" aria-labelledby="title"
+     fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+  <title id="title">带 OLED 密码显示、矩阵键盘、传感器和排风扇的安防终端</title>
+  <style>
+    svg{color:#242b49;--bg:#fafbff;--screen:#ecedff;--shade:#dddef8;--pen:#6355da}
+    .paper{fill:var(--bg)}.shade{fill:var(--shade)}.glass{fill:var(--screen)}
+    .signal{stroke:var(--pen)}.solid{fill:var(--pen)}
+    @media(prefers-reduced-motion:no-preference){
+      .rotor{transform-origin:0 0;animation:turn 1.95s cubic-bezier(.28,.04,.21,1) .15s both}
+      .lit{animation:light .55s ease-out .34s both}
+    }
+    @keyframes turn{from{transform:rotate(-360deg)}to{transform:rotate(0deg)}}
+    @keyframes light{from{opacity:.18}to{opacity:1}}
+  </style>
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse">
+      <path d="M-1 1 1-1M0 5 5 0M4 6 6 4" stroke-width=".86" opacity=".6"/>
+    </pattern>
+    <pattern id="mesh" width="4.6" height="4.6" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.12" fill="currentColor" stroke="none"/>
+      <circle cx="3.8" cy="3.8" r=".8" fill="currentColor" stroke="none"/>
+    </pattern>
+    <g id="screw">
+      <circle r="6.2" class="paper"/><circle r="4" class="glass" stroke-width="1"/>
+      <path d="M-2 2 2-2m-4 0 4 4" stroke-width="1.2"/>
+    </g>
+    <g id="key">
+      <rect x="3" y="-3" width="32" height="25" rx="5" class="shade"/>
+      <rect width="32" height="25" rx="5" class="paper"/>
+      <path d="M5 21h22" stroke-width=".9" opacity=".48"/>
+    </g>
+    <g id="keyrow"><use href="#key"/><use href="#key" x="39"/><use href="#key" x="78"/><use href="#key" x="117"/></g>
+    <g id="fin">
+      <path d="M-4-10Q-10-25-31-34Q-21-51 1-49Q13-48 11-34Q10-20 5-10Z" class="paper"/>
+      <path d="M-29-34Q-17-29-9-20Q-13-31-24-40Z" fill="url(#hatch)" stroke="none"/>
+    </g>
+    <path id="pins" d="M-24-36v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8m6-8v8" stroke-width="2.8"/>
+    <g id="socket"><rect width="9" height="9" class="shade"/><rect x="3" y="3" width="3" height="3" fill="currentColor" stroke="none"/></g>
+    <g id="bank"><use href="#socket"/><use href="#socket" x="9"/><use href="#socket" x="18"/><use href="#socket" x="27"/><use href="#socket" x="36"/></g>
+  </defs>
+
+  <g transform="matrix(1 .095 0 1 57 62)">
+    <!-- Construction lines and the shadow of the board's lower edge. -->
+    <path d="M-37 6H474M-25 287H470M12-32V319M407-41V321" stroke-width="1" stroke-dasharray="5 7" opacity=".36"/>
+    <path d="M-10 302h435l37-26H27Z" fill="url(#hatch)" stroke="none" opacity=".32"/>
+    <path d="M27 295v9h42l13-9v-12m250 12v9h42l13-9v-12" class="shade" stroke-width="2.3"/>
+    <path d="M68 295v9m306-9v9"/>
+
+    <!-- Fan harness looping over the top of the chassis. -->
+    <path d="M233 10C202-55 316-71 348-12Q359 13 372 22" stroke-width="7"/>
+    <path d="M233 10C202-55 316-71 348-12Q359 13 372 22" stroke="var(--bg)" stroke-width="2.7"/>
+    <path d="M232 9C209-52 314-53 340-8L354 27" class="signal" stroke-width="3"/>
+    <path d="M0 14Q0 8 5 4L30-14Q34-17 42-17H436Q445-17 445-8V268Q445 275 439 279L416 295H12Z" class="paper" stroke-width="2.6"/>
+    <path d="M418 4 442-14V275L418 293Z" fill="url(#hatch)"/>
+    <path d="M427-1v285m-8-278 22-17M11 6l22-15h161" stroke-width="1.3"/>
+    <rect width="420" height="296" rx="11" class="paper" stroke-width="2.8"/>
+    <rect x="5" y="5" width="410" height="286" rx="8" stroke-width="1"/>
+    <use href="#screw" x="15" y="15"/><use href="#screw" x="404" y="15"/>
+    <use href="#screw" x="15" y="280"/><use href="#screw" x="404" y="280"/>
+    <g stroke-width="1.2" opacity=".65">
+      <path d="M176 32h21l15 15v78l25 25v27M180 43h17l8 8v81l24 24v21M175 134h22l22 23v20"/>
+      <path d="M176 191h23l13 13h24M176 202h21l11 11h32M176 246h23l10-10h26M176 255h26l10-11h22"/>
+      <path d="M279 207h23l28-28h52l20-20V60M276 213h30l27-27h52l21-21V60M278 234h32l17 17h17"/>
+      <path d="M239 236v29l-13 13h-44M245 239v33l-12 12H124M264 249v15l15 15h109"/>
+      <circle cx="219" cy="177" r="2.5"/><circle cx="229" cy="177" r="2.5"/><circle cx="237" cy="177" r="2.5"/>
+      <circle cx="402" cy="60" r="2.5"/><circle cx="406" cy="51" r="2.5"/><circle cx="388" cy="279" r="2.5"/>
+    </g>
+    <g transform="translate(42 10)"><use href="#bank"/><use href="#bank" x="45"/><use href="#bank" x="90"/></g>
+    <g transform="translate(214 9)"><rect width="31" height="13" rx="2" class="shade"/><path d="M8 3v7m7-7v7m7-7v7"/></g>
+
+    <!-- Raised OLED module. The password field is deliberately masked. -->
+    <g transform="translate(20 34)">
+      <path d="M0 0 11-8h168V69L168 77H0Z" class="shade" stroke-width="2.1"/>
+      <path d="M168 0l11-8V69l-11 8Z" fill="url(#hatch)"/>
+      <rect width="168" height="77" rx="5" class="paper" stroke-width="2.3"/>
+      <rect x="9" y="9" width="150" height="59" rx="4" class="glass" stroke-width="2.5"/>
+      <g class="signal lit" stroke-width="3.4">
+        <rect x="26" y="35" width="29" height="21" rx="4"/>
+        <path d="M31 35v-6a9.5 9.5 0 0 1 19 0v6M40 44v4"/>
+        <path d="M123 24q11-10 22 0m-17 5q6-6 12 0m-6 5h.1" stroke-width="2.6"/>
+        <path d="M73 46h.2m14 0h.2m14 0h.2m14 0h.2" stroke-width="7"/>
+        <path d="M72 55h64" stroke-width="1.5"/>
+      </g>
+    </g>
+
+    <!-- Sixteen tactile switches. -->
+    <g transform="translate(20 133)">
+      <path d="M0 1 10-7h172v126l-10 8H0Z" class="shade" stroke-width="2"/>
+      <path d="M171 1l11-8v126l-11 8Z" fill="url(#hatch)"/>
+      <rect width="172" height="127" rx="5" class="glass" stroke-width="2.2"/>
+      <g transform="translate(10 9)">
+        <use href="#keyrow"/><use href="#keyrow" y="29"/><use href="#keyrow" y="58"/><use href="#keyrow" y="87"/>
+        <g fill="currentColor" stroke="none" text-anchor="middle" font-family="Consolas,monospace" font-size="17" font-weight="bold">
+          <text x="16 55 94" y="17">123</text><text x="16 55 94" y="46">456</text>
+          <text x="16 55 94" y="75">789</text><text x="16 55 94" y="104">∗0#</text>
+        </g>
+        <path d="M128 14l5-5 5 5m-10 26 5 5 5-5m-10 24 10 10m0-10-10 10" stroke-width="2.3"/>
+        <rect x="117" y="87" width="32" height="25" rx="5" class="solid lit"/>
+        <path d="M126 99l5 5 9-10" stroke="var(--bg)" stroke-width="3"/>
+      </g>
+    </g>
+
+    <!-- Axial fan with separate frame, bearings and rotor. -->
+    <g transform="translate(317 99)">
+      <path d="M-66-64l23-17H82Q91-81 91-72V47L67 65H-66Z" class="paper" stroke-width="2.5"/>
+      <path d="M68-64l21-15V47L68 63Z" fill="url(#hatch)"/>
+      <path d="M73-66V58M-54-66l14-10H65" stroke-width="1.3"/>
+      <rect x="-68" y="-68" width="136" height="136" rx="10" class="paper" stroke-width="2.7"/>
+      <use href="#screw" x="-55" y="-55"/><use href="#screw" x="55" y="-55"/>
+      <use href="#screw" x="-55" y="55"/><use href="#screw" x="55" y="55"/>
+      <circle r="60" class="shade" stroke-width="2.6"/>
+      <circle r="55" fill="url(#hatch)" opacity=".52"/>
+      <path d="M-39-39 39 39m-78 0L39-39" stroke-width="4" opacity=".62"/>
+      <g class="rotor">
+        <use href="#fin"/><use href="#fin" transform="rotate(72)"/><use href="#fin" transform="rotate(144)"/>
+        <use href="#fin" transform="rotate(216)"/><use href="#fin" transform="rotate(288)"/>
+      </g>
+      <circle r="15" class="paper" stroke-width="2.4"/><circle r="10" class="glass"/><circle r="4" class="solid"/>
+    </g>
+
+    <!-- MCU package, status indicators, crystal and mesh-capped gas sensor. -->
+    <g transform="translate(248 220)">
+      <use href="#pins"/><use href="#pins" transform="rotate(90)"/><use href="#pins" transform="rotate(180)"/><use href="#pins" transform="rotate(270)"/>
+      <rect x="-29" y="-29" width="58" height="58" rx="4" class="shade" stroke-width="2.5"/>
+      <rect x="-25" y="-25" width="50" height="50" rx="2" class="paper" stroke-width="1.2"/>
+      <circle cx="-18" cy="-18" r="2.2"/>
+      <path d="M-15-4h30m-30 7H6m-21 7H0" stroke-width="1.4"/>
+    </g>
+    <g transform="translate(225 57)">
+      <circle r="7" class="glass"/><circle r="4" class="solid lit" stroke="none"/>
+      <circle cy="23" r="7" class="glass"/><circle cy="23" r="4" class="solid lit" stroke="none"/>
+      <rect x="-6" y="41" width="12" height="32" rx="5" class="shade"/>
+      <path d="M-2 46v22" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(337 222)">
+      <path d="M-32-22l9-8h72v60l-9 8h-72Z" class="shade"/>
+      <rect x="-32" y="-22" width="72" height="60" rx="3" class="glass"/>
+      <ellipse cx="5" cy="4" rx="31" ry="29" class="paper"/>
+      <path d="M-35-13l20-9C13-34 42-6 28 18L7 34Z" class="shade" stroke-width="2.2"/>
+      <path d="M-35-13l20-9C13-34 42-6 28 18L7 34Z" fill="url(#hatch)"/>
+      <circle cx="-16" cy="11" r="30" class="paper" stroke-width="2.5"/>
+      <circle cx="-16" cy="11" r="25" class="glass"/>
+      <circle cx="-16" cy="11" r="22" fill="url(#mesh)" stroke-width=".9"/>
+      <path d="M33-7h9m-9 8h9m-9 8h9m-9 8h9" stroke-width="2.3"/>
+    </g>
+    <g transform="translate(40 270)"><use href="#bank"/><use href="#bank" x="45"/><use href="#bank" x="90"/></g>
+  </g>
+</svg>

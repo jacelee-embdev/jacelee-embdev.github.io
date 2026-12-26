@@ -1,27 +1,70 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>低功耗管理 · Jace Lee</title><meta name="description" content="比较不同低功耗模式下仍在工作的时钟、外设和唤醒源。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="低功耗管理 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/power-management-stm32/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/power-management-stm32/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/power-management-stm32/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/power-management-stm32/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
-      <h1>低功耗管理</h1>
-      <div class="tags"><a href="/articles/?tag=%E4%BD%8E%E5%8A%9F%E8%80%97">低功耗</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">什么是低功耗？</a><a href="#sec-2" data-anchor="sec-2">STM32 电源系统结构</a><a href="#sec-3" data-anchor="sec-3">低功耗模式介绍</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">睡眠模式</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">停机模式</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">待机模式</a><a href="#sec-4" data-anchor="sec-4">寄存器及库函数</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">核心控制位</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">模式切换逻辑</a></details>
-      <div class="reading"><h2 id="sec-1">什么是低功耗？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>低功耗管理 · Jace Lee</title>
+  <meta name="description" content="设备等候下一次按键时，哪些时钟可以关掉？比较睡眠、停机与待机三种模式下的外设状态和唤醒条件，看处理器醒来后是接着往下执行，还是从复位入口重新启动。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/power-management-stm32/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/power-management-stm32/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/power-management-stm32/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-1-17">← 文章</a>
+    <h1>低功耗管理</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E4%BD%8E%E5%8A%9F%E8%80%97">#低功耗</a><a href="/articles/?topic=STM32">#STM32</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/power-management-stm32/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">什么是低功耗？</a><a href="#sec-2" class="level-2">STM32 电源系统结构</a><a href="#sec-3" class="level-2">低功耗模式介绍</a><a href="#sec-3-1" class="level-3">睡眠模式</a><a href="#sec-3-2" class="level-3">停机模式</a><a href="#sec-3-3" class="level-3">待机模式</a><a href="#sec-4" class="level-2">寄存器及库函数</a><a href="#sec-4-1" class="level-3">核心控制位</a><a href="#sec-4-2" class="level-3">模式切换逻辑</a><a href="#sec-5" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">什么是低功耗？</h2>
 <p>在满足功能需求的前提下，通过选择低功耗模式、优化外设配置与时钟管理，最小化芯片的电流消耗，延长电池供电设备的续航时间。</p>
-<h2 id="sec-2">STM32 电源系统结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1168" height="938" src="/media/power-management-stm32/stm32_power_domains.png" alt="STM32 电源域及供电结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-3">低功耗模式介绍<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1158" height="471" src="/media/power-management-stm32/low_power_modes.png" alt="睡眠、停机和待机模式的唤醒与时钟对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-3-1">睡眠模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="sec-2">STM32 电源系统结构</h2>
+<p><img data-no-lazy="" src="/media/articles/power-management-stm32/ch17_stm32_power_domains.png" alt="STM32 电源域及供电结构" loading="lazy" decoding="async" width="1168" height="938" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">低功耗模式介绍</h2>
+<p><img data-no-lazy="" src="/media/articles/power-management-stm32/ch17_low_power_modes.png" alt="睡眠、停机和待机模式的唤醒与时钟对比" loading="lazy" decoding="async" width="1158" height="471" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-3-1">睡眠模式</h3>
 <ol>
 <li>
 <p>CPU停止工作,所有外设以及时钟继续运转</p>
@@ -36,7 +79,7 @@
 <p>唤醒条件:任意一个中断</p>
 </li>
 </ol>
-<h3 id="sec-3-2">停机模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-2">停机模式</h3>
 <ol>
 <li>
 <p>CPU和核心外围设备的(不是全部)时钟会停止</p>
@@ -52,7 +95,7 @@
 <p>RTC闹钟事件、USB唤醒、以太网（ETH）唤醒等也可以作为唤醒源，但这些通常需要通过外部中断来触发。</p>
 </li>
 </ol>
-<h3 id="sec-3-3">待机模式<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-3">待机模式</h3>
 <ol>
 <li>
 <p>CPU,外围设备,时钟都关闭</p>
@@ -75,9 +118,9 @@
 </ol>
 </li>
 </ol>
-<p><img data-no-lazy="" width="1391" height="618" src="/media/power-management-stm32/low_power_mode_selection.png" alt="低功耗模式选择与控制位设置流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-4">寄存器及库函数<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-4-1">核心控制位<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<p><img data-no-lazy="" src="/media/articles/power-management-stm32/ch17_low_power_mode_selection.png" alt="低功耗模式选择与控制位设置流程" loading="lazy" decoding="async" width="1391" height="618" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-4">寄存器及库函数</h2>
+<h3 id="sec-4-1">核心控制位</h3>
 <ol>
 <li>
 <p>SCB_SCR 位 1（SLEEPDEEP）</p>
@@ -102,7 +145,7 @@
 </ul>
 </li>
 </ol>
-<h3 id="sec-4-2">模式切换逻辑<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-2">模式切换逻辑</h3>
 <ul>
 <li>
 <p>睡眠：SLEEPDEEP=0</p>
@@ -114,7 +157,8 @@
 <p>待机：SLEEPDEEP=1 + PDDS=1</p>
 </li>
 </ul>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-5">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -129,8 +173,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/56_Low_Power/Users/main.c#L8" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/56_Low_Power/Drivers/BSP/lpwr/lpwr.c#L46" title="lpwr_enter_standby_mode" target="_blank" rel="noopener noreferrer">lpwr.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/56_Low_Power/Drivers/BSP/KEY/key.c#L22" title="KeyScan" target="_blank" rel="noopener noreferrer">key.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/standby-mode/">按键进入待机模式</a></h3><p class="minor">通过按键进入待机模式。</p></div><div class="targets link"><a href="/labs/standby-mode/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/56_Low_Power" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/rtc-registers/" class="link">RTC 后备区域与寄存器 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/backup-registers-bkp/" class="link">BKP 备份寄存器 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">什么是低功耗？</a><a href="#sec-2" data-anchor="sec-2">STM32 电源系统结构</a><a href="#sec-3" data-anchor="sec-3">低功耗模式介绍</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">睡眠模式</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">停机模式</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">待机模式</a><a href="#sec-4" data-anchor="sec-4">寄存器及库函数</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">核心控制位</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">模式切换逻辑</a><b>实验工程</b><a href="/labs/standby-mode/">按键进入待机模式</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-1-17">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

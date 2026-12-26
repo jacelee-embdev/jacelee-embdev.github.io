@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 230" role="img"
+     aria-labelledby="pwm-title pwm-description" fill="none" stroke="currentColor"
+     stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+  <title id="pwm-title">PWM 占空比与 LED 亮度</title>
+  <desc id="pwm-description">三个高电平点亮的 LED 使用相同周期 T。每个周期中高电平分别占四分之一、二分之一和四分之三，平均亮度从上至下逐渐增加。</desc>
+  <style>
+    svg { color:#2a2a6d; --pen:#4943be }
+    text { fill:currentColor; stroke:none; font:17px "JetBrains Mono",Consolas,monospace; text-anchor:middle }
+    .value { font-size:21px; font-weight:600 }
+    .signal { stroke:var(--pen); stroke-width:2.5; stroke-dasharray:1;
+      animation:plot .86s cubic-bezier(.23,.66,.38,1) var(--start) both }
+    .high { fill:var(--pen); opacity:.11; stroke:none; animation:show .52s ease-out calc(var(--start) + .34s) both }
+    .light { animation:show .46s ease-out calc(var(--start) + .56s) both }
+    @keyframes plot { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+    @keyframes show { from {opacity:0} }
+    @media (prefers-reduced-motion:reduce) { svg * { animation:none!important } }
+  </style>
+  <defs>
+    <radialGradient id="pwm-glow">
+      <stop stop-color="#f7feff"/>
+      <stop offset=".35" stop-color="#a6dcff"/>
+      <stop offset=".52" stop-color="#7096ff" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#766bff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="pwm-led">
+      <circle r="15" fill="#eeeffd"/>
+      <circle r="11.5" stroke-width="1.1" fill="#38366c"/>
+      <path d="M-4 12.8H4" stroke-width=".95"/>
+    </g>
+    <g id="pwm-beams" stroke="var(--pen)" stroke-width="1.8">
+      <path d="M0 -19v-4M19 0h4M0 19v4M-19 0h-4"/>
+      <path d="M0 -19v-4M19 0h4M0 19v4M-19 0h-4" transform="rotate(45)"/>
+    </g>
+    <g id="pwm-grid" stroke-width="1">
+      <path d="M0 31V202" stroke-dasharray="3 4" opacity=".38"/>
+      <path d="M30 35V192M60 35V192M90 35V192" stroke-dasharray="1 5" opacity=".2"/>
+      <path d="M0 202v11M30 205v5M60 205v5M90 205v5"/>
+    </g>
+  </defs>
+  <text x="43" y="24">Duty</text>
+  <text x="156" y="24">T</text>
+  <path d="M96 11v16M216 11v16M96 19h45M171 19h45M103 15l-7 4 7 4M209 15l7 4-7 4"/>
+  <text x="376" y="24">f = 1/T</text>
+  <text x="632" y="24">LED</text>
+  <use href="#pwm-grid" x="96"/>
+  <use href="#pwm-grid" x="216"/>
+  <use href="#pwm-grid" x="336"/>
+  <use href="#pwm-grid" x="456"/>
+  <path d="M576 31V202" stroke-width="1" stroke-dasharray="3 4" opacity=".38"/>
+  <path d="M96 43H576M96 73H576M96 100H576M96 130H576M96 157H576M96 187H576"
+        stroke-width="1" opacity=".2"/>
+  <!-- Four periods, each 120 units wide. High times are 30, 60 and 90 units. -->
+  <g style="--start:.06s">
+    <text class="value" x="43" y="65">25%</text>
+    <path class="high" d="M96 73V43h30v30zM216 73V43h30v30zM336 73V43h30v30zM456 73V43h30v30z"/>
+    <path class="signal" pathLength="1" d="M96 73V43h30v30h90V43h30v30h90V43h30v30h90V43h30v30h90"/>
+    <g transform="translate(632 58)">
+      <use href="#pwm-led"/>
+      <g class="light" stroke="none">
+        <circle r="10.7" fill="#9dc6ff" opacity=".38"/>
+        <circle r="17" fill="url(#pwm-glow)" opacity=".23"/>
+      </g>
+    </g>
+  </g>
+  <g style="--start:.32s">
+    <text class="value" x="43" y="122">50%</text>
+    <path class="high" d="M96 130V100h60v30zM216 130V100h60v30zM336 130V100h60v30zM456 130V100h60v30z"/>
+    <path class="signal" pathLength="1" d="M96 130V100h60v30h60V100h60v30h60V100h60v30h60V100h60v30h60"/>
+    <g transform="translate(632 115)">
+      <use href="#pwm-led"/>
+      <g class="light" stroke="none">
+        <circle r="10.7" fill="#9dc6ff" opacity=".68"/>
+        <circle r="21" fill="url(#pwm-glow)" opacity=".65"/>
+        <use href="#pwm-beams" opacity=".45" transform="scale(.94)"/>
+      </g>
+    </g>
+  </g>
+  <g style="--start:.58s">
+    <text class="value" x="43" y="179">75%</text>
+    <path class="high" d="M96 187V157h90v30zM216 187V157h90v30zM336 187V157h90v30zM456 187V157h90v30z"/>
+    <path class="signal" pathLength="1" d="M96 187V157h90v30h30V157h90v30h30V157h90v30h30V157h90v30h30"/>
+    <g transform="translate(632 172)">
+      <use href="#pwm-led"/>
+      <g class="light" stroke="none">
+        <circle r="10.7" fill="#e5f8ff"/>
+        <circle r="27" fill="url(#pwm-glow)"/>
+        <use href="#pwm-beams"/>
+      </g>
+    </g>
+  </g>
+  <path d="M88 206H588l-7-4M588 206l-7 4M576 202v11"/>
+  <text x="604" y="212">t</text>
+</svg>

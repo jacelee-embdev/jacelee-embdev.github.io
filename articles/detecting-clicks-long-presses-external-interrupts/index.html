@@ -1,22 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>外部中断识别按键单击与长按 · Jace Lee</title><meta name="description" content="用按下与松开时的边沿中断识别按键动作和持续时间。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="外部中断识别按键单击与长按 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/detecting-clicks-long-presses-external-interrupts/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/detecting-clicks-long-presses-external-interrupts/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/detecting-clicks-long-presses-external-interrupts/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/detecting-clicks-long-presses-external-interrupts/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
-      <h1>外部中断识别按键单击与长按</h1>
-      <div class="tags"><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><a href="/articles/?tag=%E6%8C%89%E9%94%AE">按键</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">调试思路</a><a href="#sec-2" data-anchor="sec-2">按键业务逻辑</a><a href="#sec-3" data-anchor="sec-3">工程实现</a></details>
-      <div class="reading"><h2 id="sec-1">调试思路<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>外部中断识别按键单击与长按 · Jace Lee</title>
+  <meta name="description" content="按键按下后系统卡住，怎样从引脚电平一路查到队列和接收任务？沿着中断执行路径复现问题，再用下降沿和上升沿记录的时刻识别短按、长按与异常边沿。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/detecting-clicks-long-presses-external-interrupts/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/detecting-clicks-long-presses-external-interrupts/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/detecting-clicks-long-presses-external-interrupts/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-101">← 文章</a>
+    <h1>外部中断识别按键单击与长按</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E6%8C%89%E9%94%AE%E6%A3%80%E6%B5%8B">#按键检测</a><a href="/articles/?topic=%E5%A4%96%E9%83%A8%E4%B8%AD%E6%96%AD">#外部中断</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/detecting-clicks-long-presses-external-interrupts/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">调试思路</a><a href="#sec-2" class="level-2">按键业务逻辑</a><a href="#sec-3" class="level-2">工程实现</a><a href="#sec-4" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">调试思路</h2>
 <p>调试 RTOS 卡死问题时，不要只观察程序表面现象，而应沿着实际执行路径逐步定位：</p>
 <pre><code class="language-text">复现问题
 → 查看调用栈
@@ -24,32 +66,26 @@
 → 使用断点缩小范围
 → 不断进入调用的子程序，缩小至出问题的地方
 </code></pre>
-</blockquote>
-<h2 id="sec-2">按键业务逻辑<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">按键业务逻辑</h2>
 <ol>
 <li>
 <p>按键按下</p>
-<blockquote>
 <ul>
 <li>引脚由高电平变为低电平，触发下降沿中断。</li>
 <li>中断服务函数记录下降沿类型和当前时间 <code>T1</code>。</li>
 <li>通过 <code>xQueueSendFromISR()</code> 将事件发送到按键内部队列。</li>
 <li>将中断触发方式切换为上升沿，等待按键释放。</li>
 </ul>
-</blockquote>
 </li>
 <li>
 <p>按键释放</p>
-<blockquote>
 <p>引脚由低电平恢复为高电平，触发上升沿中断。</p>
 <p>中断服务函数记录上升沿类型和当前时间 <code>T2</code>。</p>
 <p>将事件发送到按键内部队列。</p>
 <p>将中断触发方式重新切换为下降沿，等待下一次按键按下。</p>
-</blockquote>
 </li>
 <li>
 <p>按键线程处理（状态机）</p>
-<blockquote>
 <p><strong>状态 0：等待下降沿</strong></p>
 <ol>
 <li>
@@ -71,26 +107,22 @@
 </li>
 <li>判断完成后，重新回到状态 0，等待下一次下降沿。</li>
 </ul>
-</blockquote>
 </li>
 <li>
 <p>发送按键结果</p>
-<blockquote>
 <p>按键线程完成判断后，不再发送原始的下降沿、上升沿信息，而是将最终的按键结果发送到 <code>key_queue</code>：</p>
 <ul>
 <li><code>KEY_SHORT_PRESSED</code>：短按；</li>
 <li><code>KEY_LONG_PRESSED</code>：长按。</li>
 </ul>
-</blockquote>
 </li>
 </ol>
-<h2 id="sec-3">工程实现<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-3">工程实现</h2>
 <ul>
 <li><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/009_FreeRTOS_Button_EXTI_V1" target="_blank" rel="noopener noreferrer">工程源码</a></li>
 </ul>
-</blockquote>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-4">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -105,8 +137,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/009_FreeRTOS_Button_EXTI_V1/BSP/key/src/bsp_key.c#L182" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">bsp_key.c L182</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/009_FreeRTOS_Button_EXTI_V1/BSP/key/src/bsp_key.c#L54" title="key_task_entry" target="_blank" rel="noopener noreferrer">bsp_key.c L54</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/009_FreeRTOS_Button_EXTI_V1/Core/Src/freertos.c#L126" title="StartDefaultTask" target="_blank" rel="noopener noreferrer">freertos.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/button-isr-v1/">FreeRTOS 按键中断 V1</a></h3><p class="minor">按键中断回调通过 FromISR 接口发送消息。</p></div><div class="targets link"><a href="/labs/button-isr-v1/">关联笔记 2</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/009_FreeRTOS_Button_EXTI_V1" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/cortex-m4f-registers-exception-stacking/" class="link">Cortex-M4F 内核寄存器与异常压栈 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/pending-interrupts-two-ways-miss-event/" class="link">中断挂起与两种丢中断情形 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">调试思路</a><a href="#sec-2" data-anchor="sec-2">按键业务逻辑</a><a href="#sec-3" data-anchor="sec-3">工程实现</a><b>实验工程</b><a href="/labs/button-isr-v1/">FreeRTOS 按键中断 V1</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-101">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

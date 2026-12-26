@@ -1,25 +1,67 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>互斥信号量与优先级翻转 · Jace Lee</title><meta name="description" content="用三个不同优先级的任务还原优先级翻转与继承。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="互斥信号量与优先级翻转 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/mutexes-priority-inversion/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/mutexes-priority-inversion/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/mutexes-priority-inversion/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/mutexes-priority-inversion/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=2">FreeRTOS</a></div>
-      <h1>互斥信号量与优先级翻转</h1>
-      <div class="tags"><a href="/articles/?tag=%E4%BF%A1%E5%8F%B7%E9%87%8F">信号量</a><a href="/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">约 5 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#s7-1" data-anchor="s7-1">7.1　优先级翻转</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是优先级翻转？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">优先级翻转的危害</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">FreeRTOS 的解决方案：优先级继承</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">优先级继承的局限性</a><a href="#s7-2" data-anchor="s7-2">7.2　互斥信号量概念</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">什么是互斥信号量？</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">互斥信号量与二值信号量的区别</a><a href="#s7-3" data-anchor="s7-3">7.3　工作机制</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">优先级翻转问题</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">优先级继承机制</a><a href="#s7-4" data-anchor="s7-4">7.4　互斥信号量 API</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">创建互斥量（xSemaphoreCreateMutex）</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">释放信号量（xSemaphoreGive）</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">获取信号量（xSemaphoreTake）</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">删除信号量（vSemaphoreDelete）</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">获取互斥量持有者（xSemaphoreGetMutexHolder）</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">为什么互斥量没有 ISR API？</a><a href="#s7-5" data-anchor="s7-5">7.5　典型应用场景</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">硬件资源保护</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">共享数据结构访问</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">文件系统操作</a><a href="#s7-6" data-anchor="s7-6">7.6　互斥信号量 API 实验</a></details>
-      <div class="reading">
-<h2 id="s7-1">7.1　优先级翻转<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/priority-inversion/">优先级翻转</a></h3><p class="minor">用二值信号量和三个不同优先级的任务演示优先级翻转。</p></div><div class="targets link"><a href="/labs/priority-inversion/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/012_Priority_Inversion" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<h3 id="sec-1-1">什么是优先级翻转？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>互斥信号量与优先级翻转 · Jace Lee</title>
+  <meta name="description" content="中优先级任务没有使用共享资源，怎么也会让高优先级任务等得更久？对照三个任务的运行顺序，看低优先级任务持有互斥量时，优先级继承怎样缩短这段等待。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/mutexes-priority-inversion/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/mutexes-priority-inversion/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/mutexes-priority-inversion/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-2-07">← 文章</a>
+    <h1>互斥信号量与优先级翻转</h1>
+    
+      <div class="tags"><a href="/articles/?topic=FreeRTOS">#FreeRTOS</a><a href="/articles/?topic=%E4%BC%98%E5%85%88%E7%BA%A7%E7%BF%BB%E8%BD%AC">#优先级翻转</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/mutexes-priority-inversion/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#s7-1" class="level-2">优先级翻转</a><a href="#sec-1-1" class="level-3">什么是优先级翻转？</a><a href="#sec-1-1-1" class="level-4">示例</a><a href="#sec-1-2" class="level-3">优先级翻转的危害</a><a href="#sec-1-3" class="level-3">FreeRTOS 的解决方案：优先级继承</a><a href="#sec-1-4" class="level-3">优先级继承的局限性</a><a href="#s7-2" class="level-2">互斥信号量概念</a><a href="#sec-2-1" class="level-3">什么是互斥信号量？</a><a href="#sec-2-2" class="level-3">互斥信号量与二值信号量的区别</a><a href="#s7-3" class="level-2">工作机制</a><a href="#sec-3-1" class="level-3">优先级翻转问题</a><a href="#sec-3-2" class="level-3">优先级继承机制</a><a href="#s7-4" class="level-2">互斥信号量 API</a><a href="#sec-4-1" class="level-3">创建互斥量（xSemaphoreCreateMutex）</a><a href="#sec-4-2" class="level-3">释放信号量（xSemaphoreGive）</a><a href="#sec-4-3" class="level-3">获取信号量（xSemaphoreTake）</a><a href="#sec-4-4" class="level-3">删除信号量（vSemaphoreDelete）</a><a href="#sec-4-5" class="level-3">获取互斥量持有者（xSemaphoreGetMutexHolder）</a><a href="#sec-4-6" class="level-3">为什么互斥量没有 ISR API？</a><a href="#s7-5" class="level-2">典型应用场景</a><a href="#sec-5-1" class="level-3">硬件资源保护</a><a href="#sec-5-2" class="level-3">共享数据结构访问</a><a href="#sec-5-3" class="level-3">文件系统操作</a><a href="#s7-6" class="level-2">互斥信号量 API 实验</a><a href="#s7-7" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="s7-1">优先级翻转</h2>
+<h3 id="sec-1-1">什么是优先级翻转？</h3>
 <p>优先级翻转是指高优先级任务因等待低优先级任务占用的共享资源而被阻塞，期间中优先级任务抢占了低优先级任务，导致高优先级任务被迫等待不相关的中、低优先级任务运行完成，从而破坏系统实时性的异常现象。</p>
-<h4 id="sec-1-1-1">示例<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-1-1">示例</h4>
 <ol>
 <li>
 <p><strong>L 占资源</strong>：低优先级任务 L 获取信号量。</p>
@@ -31,7 +73,7 @@
 <p><strong>M 搅局</strong>：中优先级任务 M 抢占 L 运行. <strong>结果</strong>：L 无法运行导致 H 无法获得资源，H 实际上在等待不相关的 M 结束，优先级发生<strong>翻转</strong>.</p>
 </li>
 </ol>
-<h3 id="sec-1-2">优先级翻转的危害<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-2">优先级翻转的危害</h3>
 <ul>
 <li>
 <p><strong>实时性彻底丧失</strong>（致命伤）:响应逾期，高优先级任务无法及时处理紧急事件</p>
@@ -51,7 +93,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-1-3">FreeRTOS 的解决方案：优先级继承<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-3">FreeRTOS 的解决方案：优先级继承</h3>
 <p>其本质是<strong>临时提权，快速让路</strong>.</p>
 <ul>
 <li>
@@ -64,7 +106,7 @@
 <p><strong>还原与释放</strong>：一旦 L 释放互斥量，其优先级立即<strong>恢复原状</strong>.此时 H 成功抢占 CPU，继续执行。</p>
 </li>
 </ul>
-<h3 id="sec-1-4">优先级继承的局限性<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-4">优先级继承的局限性</h3>
 <ul>
 <li>
 <p>它只能<strong>缓解</strong>翻转，无法完全消除阻塞（毕竟资源还在别人手里）。</p>
@@ -76,9 +118,8 @@
 <p><strong>严禁在 ISR 中使用</strong>：互斥信号量<strong>绝对不能</strong>在中断服务函数中使用（中断不能阻塞，且没有优先级继承概念）</p>
 </li>
 </ul>
-
-<h2 id="s7-2">7.2　互斥信号量概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-2-1">什么是互斥信号量？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="s7-2">互斥信号量概念</h2>
+<h3 id="sec-2-1">什么是互斥信号量？</h3>
 <p><strong>互斥信号量是一个具备“优先级继承”机制的资源锁，用于确保同一时间只有一个任务能够合法持有并访问特定的共享资源</strong></p>
 <p>你可以把互斥信号量想象成一个<strong>令牌</strong>.</p>
 <ol>
@@ -92,11 +133,10 @@
 <p><strong>任务 A</strong> 用完后归还令牌，<strong>任务 B</strong> 才能拿到令牌并开始工作。</p>
 </li>
 </ol>
-<h3 id="sec-2-2">互斥信号量与二值信号量的区别<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1129" height="478" src="/media/mutexes-priority-inversion/mutex_vs_binary_semaphore.png" alt="互斥信号量与二值信号量对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-
-<h2 id="s7-3">7.3　工作机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/priority-inheritance/">互斥量与优先级继承</a></h3><p class="minor">将二值信号量换成互斥量，观察优先级继承。</p></div><div class="targets link"><a href="/labs/priority-inheritance/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/013_Mutex_Semaphore" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<h3 id="sec-3-1">优先级翻转问题<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-2-2">互斥信号量与二值信号量的区别</h3>
+<p><img data-no-lazy="" src="/media/articles/mutexes-priority-inversion/ch07_mutex_vs_binary_semaphore.png" alt="互斥信号量与二值信号量对比" loading="lazy" decoding="async" width="1129" height="478" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="s7-3">工作机制</h2>
+<h3 id="sec-3-1">优先级翻转问题</h3>
 <ul>
 <li>
 <p><strong>场景</strong>：低优先级任务 （L） 占用资源 →中优先级任务 （M） 抢占执行 →高优先级任务 （H） 因资源被 L 占用而阻塞。</p>
@@ -105,7 +145,7 @@
 <p><strong>结果</strong>：H 被迫等待 L 和 M 执行完成，导致高优先级任务被“无限期延迟”，违背实时性要求</p>
 </li>
 </ul>
-<h3 id="sec-3-2">优先级继承机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-2">优先级继承机制</h3>
 <ul>
 <li>
 <p><strong>流程</strong>：</p>
@@ -125,9 +165,8 @@
 <p><strong>意义</strong>：将 H 的阻塞时间从 <strong>“L + M 执行时间”</strong> 缩短为 <strong>“L 执行时间”</strong>，大幅降低优先级翻转的影响。</p>
 </li>
 </ul>
-
-<h2 id="s7-4">7.4　互斥信号量 API<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/mutex-holder/">查询互斥量持有者</a></h3><p class="minor">高优先级任务请求互斥量前，查询当前持有者并打印任务名。</p></div><div class="targets link"><a href="/labs/mutex-holder/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/026_Semaphore_Utility_APIs" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<h3 id="sec-4-1">创建互斥量（<code>xSemaphoreCreateMutex</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="s7-4">互斥信号量 API</h2>
+<h3 id="sec-4-1">创建互斥量（<code>xSemaphoreCreateMutex</code>）</h3>
 <p>动态创建一个互斥量并返回其句柄</p>
 <pre><code class="language-c">SemaphoreHandle_t <span class="hljs-title function_">xSemaphoreCreateMutex</span><span class="hljs-params">( <span class="hljs-type">void</span> )</span>;
 </code></pre>
@@ -156,7 +195,7 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-4-2">释放信号量（<code>xSemaphoreGive</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-2">释放信号量（<code>xSemaphoreGive</code>）</h3>
 <p>释放一个已获取的信号量或互斥量</p>
 <pre><code class="language-c">BaseType_t <span class="hljs-title function_">xSemaphoreGive</span><span class="hljs-params">( SemaphoreHandle_t xSemaphore )</span>;
 </code></pre>
@@ -182,7 +221,7 @@
 <p><strong>配置项</strong>：无</p>
 </li>
 </ul>
-<h3 id="sec-4-3">获取信号量（<code>xSemaphoreTake</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-3">获取信号量（<code>xSemaphoreTake</code>）</h3>
 <p>获取指定的信号量或互斥量, 可设定阻塞超时时间</p>
 <pre><code class="language-c">BaseType_t <span class="hljs-title function_">xSemaphoreTake</span><span class="hljs-params">( SemaphoreHandle_t xSemaphore, 
                                                 TickType_t xTicksToWait )</span>;
@@ -214,7 +253,7 @@
 <p><strong>配置项</strong>：无</p>
 </li>
 </ul>
-<h3 id="sec-4-4">删除信号量（<code>vSemaphoreDelete</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-4">删除信号量（<code>vSemaphoreDelete</code>）</h3>
 <p>删除指定的信号量或互斥量, 并释放其占用的内存资源</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vSemaphoreDelete</span><span class="hljs-params">( SemaphoreHandle_t xSemaphore )</span>;
 </code></pre>
@@ -232,7 +271,7 @@
 <p><strong>配置项</strong>：无</p>
 </li>
 </ul>
-<h3 id="sec-4-5">获取互斥量持有者（<code>xSemaphoreGetMutexHolder</code>）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-5">获取互斥量持有者（<code>xSemaphoreGetMutexHolder</code>）</h3>
 <p>获取当前持有互斥量的任务句柄</p>
 <pre><code class="language-c">TaskHandle_t <span class="hljs-title function_">xSemaphoreGetMutexHolder</span><span class="hljs-params">(SemaphoreHandle_t xMutex)</span>;
 </code></pre>
@@ -256,11 +295,10 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-4-6">为什么互斥量没有 ISR API？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-4-6">为什么互斥量没有 ISR API？</h3>
 <p>*中断是来“救火”的，要求极速、不能等；而互斥量是为了“排队”和“解决排队慢”设计的。*两者天生八字不合，所以 FreeRTOS 干脆不给互斥量提供中断里使用的 API 接口</p>
-
-<h2 id="s7-5">7.5　典型应用场景<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-5-1">硬件资源保护<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="s7-5">典型应用场景</h2>
+<h3 id="sec-5-1">硬件资源保护</h3>
 <p>以共享串口 UART 为例</p>
 <ul>
 <li>
@@ -281,7 +319,7 @@
 </ol>
 </li>
 </ul>
-<h3 id="sec-5-2">共享数据结构访问<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-5-2">共享数据结构访问</h3>
 <ul>
 <li>
 <p><strong>场景（拆台了）：</strong> 任务 A 正在按顺序读一个链表，读到一半，任务 B 突然把下一个节点给删了. <strong>后果：</strong> 任务 A 顺着指针摸过去摸到了“虚空”，直接 <strong>HardFault</strong>（系统崩溃）。</p>
@@ -290,7 +328,7 @@
 <p><strong>互斥锁解法（清场）：</strong> 在对链表或复杂结构体进行“查、删、改”之前，先给这段<strong>内存</strong>加锁. <strong>核心：</strong> 保证数据操作的原子性，别让“读”和“写”在同一秒撞车。</p>
 </li>
 </ul>
-<h3 id="sec-5-3">文件系统操作<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-5-3">文件系统操作</h3>
 <ul>
 <li>
 <p><strong>场景（嘴太少）：</strong> 任务 A 正在往 Flash 里存日志，这时任务 B 想去读配置文件。但底层的 SPI 总线和 Flash 物理芯片只有一套. <strong>后果：</strong> 硬件状态机混乱，不仅数据存坏了，文件系统可能都得格式化。</p>
@@ -299,10 +337,10 @@
 <p><strong>互斥锁解法（限流）：</strong> 把文件系统的读写 API 统统包在同一个 Mutex 里. <strong>核心：</strong> 物理资源（Flash/总线）只有一套，同一时间只准一个任务去“敲门”。</p>
 </li>
 </ul>
-
-<h2 id="s7-6">7.6　互斥信号量 API 实验<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="s7-6">互斥信号量 API 实验</h2>
 <p>工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/012_Priority_Inversion" target="_blank" rel="noopener noreferrer">012</a> 用二值信号量保护共享资源，<a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/013_Mutex_Semaphore" target="_blank" rel="noopener noreferrer">013</a> 改用互斥量。对照低、中、高三个优先级任务的运行顺序，再看工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/026_Semaphore_Utility_APIs" target="_blank" rel="noopener noreferrer">026</a> 如何在请求互斥量前查询持有者。</p>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="s7-7">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -327,8 +365,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/026_Semaphore_Utility_APIs/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/026_Semaphore_Utility_APIs/Drivers/BSP/freertos_test/freertos_test.c#L67" title="task_high" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/026_Semaphore_Utility_APIs/Drivers/BSP/freertos_test/freertos_test.c#L25" title="task_low" target="_blank" rel="noopener noreferrer">task_low</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/binary-counting-semaphores/" class="link">二值信号量与计数型信号量 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/queue-sets/" class="link">队列集 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#s7-1" data-anchor="s7-1">7.1　优先级翻转</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是优先级翻转？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">优先级翻转的危害</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">FreeRTOS 的解决方案：优先级继承</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">优先级继承的局限性</a><a href="#s7-2" data-anchor="s7-2">7.2　互斥信号量概念</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">什么是互斥信号量？</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">互斥信号量与二值信号量的区别</a><a href="#s7-3" data-anchor="s7-3">7.3　工作机制</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">优先级翻转问题</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">优先级继承机制</a><a href="#s7-4" data-anchor="s7-4">7.4　互斥信号量 API</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">创建互斥量（xSemaphoreCreateMutex）</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">释放信号量（xSemaphoreGive）</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">获取信号量（xSemaphoreTake）</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">删除信号量（vSemaphoreDelete）</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">获取互斥量持有者（xSemaphoreGetMutexHolder）</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">为什么互斥量没有 ISR API？</a><a href="#s7-5" data-anchor="s7-5">7.5　典型应用场景</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">硬件资源保护</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">共享数据结构访问</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">文件系统操作</a><a href="#s7-6" data-anchor="s7-6">7.6　互斥信号量 API 实验</a><b>实验工程</b><a href="/labs/priority-inversion/">优先级翻转</a><a href="/labs/priority-inheritance/">互斥量与优先级继承</a><a href="/labs/mutex-holder/">查询互斥量持有者</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-2-07">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

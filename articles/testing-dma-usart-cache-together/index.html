@@ -1,23 +1,66 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验：DMA + USART + Cache · Jace Lee</title><meta name="description" content="在启用 Cache 的环境中调通串口不定长接收，追踪 DMA 缓冲区里的数据。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="实验：DMA + USART + Cache · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/testing-dma-usart-cache-together/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/testing-dma-usart-cache-together/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/testing-dma-usart-cache-together/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/testing-dma-usart-cache-together/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
-      <h1>实验：DMA + USART + Cache</h1>
-      <div class="tags"><a href="/articles/?tag=DMA">DMA</a><a href="/articles/?tag=Cache">Cache</a><a href="/articles/?tag=UART">UART</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">实验目的</a><a href="#sec-2" data-anchor="sec-2">配置流程</a><a href="#sec-3" data-anchor="sec-3">程序运行流程</a><a href="#sec-4" data-anchor="sec-4">参考结果</a></details>
-      <div class="reading"><h2 id="sec-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>实验：DMA + USART + Cache · Jace Lee</title>
+  <meta name="description" content="发送 LED ON 和 LED OFF，怎样保证处理器读到 DMA 刚写入的命令？从链接脚本里的缓冲区位置追踪到串口空闲回调，看数据缓存失效操作应该放在哪一步。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/testing-dma-usart-cache-together/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/testing-dma-usart-cache-together/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/testing-dma-usart-cache-together/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-016">← 文章</a>
+    <h1>实验：DMA + USART + Cache</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1">#串口通信</a><a href="/articles/?topic=%E7%BC%93%E5%AD%98%E4%B8%80%E8%87%B4%E6%80%A7">#缓存一致性</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/testing-dma-usart-cache-together/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">实验目的</a><a href="#sec-2" class="level-2">配置流程</a><a href="#sec-3" class="level-2">程序运行流程</a><a href="#sec-4" class="level-2">参考结果</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">实验目的</h2>
 <p>使用 DMA 配合 UART 空闲中断实现不定长数据接收，根据接收到的 <code>LED ON</code>、<code>LED OFF</code> 命令控制 LED，同时解决 DMA 内存访问与 Cache 数据一致性问题。</p>
-<h2 id="sec-2">配置流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">配置流程</h2>
 <table>
 <thead>
 <tr>
@@ -65,8 +108,8 @@
 </tbody>
 </table>
 <p>本实验实际分配 128 字节接收缓冲区，单次最大接收长度为 100 字节。</p>
-<h2 id="sec-3">程序运行流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="714" height="862" src="/media/testing-dma-usart-cache-together/uart_dma_idle_flow.png" alt="串口 DMA 空闲接收、缓存失效与命令解析流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">程序运行流程</h2>
+<p><img data-no-lazy="" src="/media/articles/testing-dma-usart-cache-together/ch016_uart_dma_idle_flow.png" alt="串口 DMA 空闲接收、缓存失效与命令解析流程" loading="lazy" decoding="async" width="714" height="862" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>程序主要通过三个函数实现：</p>
 <ul>
 <li><code>UART1_InvalidateRxBufferCache()</code>判断 D-Cache 是否开启，并进行缓存失效处理</li>
@@ -78,12 +121,26 @@
 <li><strong>接收前失效一次：</strong> 避免脏缓存在 DMA 接收期间被回写，覆盖 DMA 写入的数据。</li>
 <li><strong>接收完成后再失效一次：</strong> 丢弃可能存在的旧缓存，使 CPU 读取 <code>rx_buf</code> 时重新从 SRAM 获取最新数据。</li>
 </ul>
-<h2 id="sec-4">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/usart-dma-cache/">USART、DMA 与 Cache</a></h3><p class="minor">对照串口空闲接收结果，观察 DMA 与缓存的一致性。</p></div><div class="targets link"><a href="/labs/usart-dma-cache/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/007_USART_DMA_IDLE_Cache" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h2 id="sec-4">参考结果</h2>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/007_USART_DMA_IDLE_Cache" target="_blank" rel="noopener noreferrer">007_USART_DMA_IDLE_Cache</a></p>
 <p>CM7 通过 USART1 DMA 和 IDLE 检测接收命令控制蓝灯，并在 D-Cache 启用时对接收缓冲区执行缓存失效操作。</p>
 <p>原来 DMA 接收缓冲区默认存放在 <strong>DTCM RAM（0x20000000）</strong> 中，导致 DMA 无法访问；后来通过修改 <code>.ld</code> 链接文件创建 <code>.dma_buffer</code> 自定义段，并使用 <code>attribute</code> 将缓冲区指定到 <strong>AXI SRAM（RAM_D1，0x24000000）</strong> 中，从而解决了 DMA 无法访问的问题。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/i2c-wiring-addressing-timing/" class="link">IIC <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/uart-transfers-interrupt-reception/" class="link">UART <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">实验目的</a><a href="#sec-2" data-anchor="sec-2">配置流程</a><a href="#sec-3" data-anchor="sec-3">程序运行流程</a><a href="#sec-4" data-anchor="sec-4">参考结果</a><b>实验工程</b><a href="/labs/usart-dma-cache/">USART、DMA 与 Cache</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-016">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,28 +1,68 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Call stacks and memory allocation Q&amp;A · Jace Lee</title><meta name="description" content="Compare heap and stack usage and the roles of .data and .bss."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Call stacks and memory allocation Q&amp;A · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/call-stacks-memory-allocation-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/call-stacks-memory-allocation-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/call-stacks-memory-allocation-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/call-stacks-memory-allocation-q/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
-      <h1>Call stacks and memory allocation Q&amp;A</h1>
-      <div class="tags"><a href="/en/articles/?tag=MCUs%20%26%20hardware">MCUs &amp; hardware</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Compare heap and stack usage and the roles of .data and .bss.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">如何理解函数调用栈？</a><a href="#sec-2" data-anchor="sec-2">C 语言内存空间分为几段(segment)？</a><a href="#sec-3" data-anchor="sec-3">内存分配中堆区和栈区的区别?</a><a href="#sec-4" data-anchor="sec-4">谈谈内存分配中的 .data 段和 .bss 段的区别。为什么要分 .data 段和 .bss 段？</a><a href="#sec-5" data-anchor="sec-5">为什么给函数传参时，参数的数量尽量不要超过四个？</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">如何理解函数调用栈？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Q&amp;A on the call stack and memory allocation · Jace Lee</title>
+  <meta name="description" content="What happens to the space occupied by local variables when a function returns? Explore how the call stack preserves context, compare stack and heap allocation in the program’s memory layout, and see why passing more arguments can add memory accesses.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/call-stacks-memory-allocation-q/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/call-stacks-memory-allocation-q/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/call-stacks-memory-allocation-q/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-146">← Articles</a>
+    <h1>Q&amp;A on the call stack and memory allocation</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=C%E8%AF%AD%E8%A8%80">#C programming</a><a href="/en/articles/?topic=%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86">#Memory management</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/call-stacks-memory-allocation-q/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">如何理解函数调用栈？</a><a href="#sec-2" class="level-2">C 语言内存空间分为几段(segment)？</a><a href="#sec-3" class="level-2">内存分配中堆区和栈区的区别?</a><a href="#sec-4" class="level-2">谈谈内存分配中的 .data 段和 .bss 段的区别。为什么要分 .data 段和 .bss 段？</a><a href="#sec-5" class="level-2">为什么给函数传参时，参数的数量尽量不要超过四个？</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">如何理解函数调用栈？</h2>
 <p><strong>函数调用栈就是程序在函数调用过程中，用栈来保存各层函数执行现场的一种机制。</strong></p>
 <p>当一个函数调用另一个函数时，通常需要保存当前函数的一些信息，例如<strong>返回地址、需要保护的寄存器、局部变量以及部分函数参数</strong>，这些内容共同构成当前函数的<strong>栈帧</strong>。被调用函数执行结束后，再从栈中恢复这些信息，返回到原函数继续执行。</p>
 <p>因为栈是<strong>后进先出（LIFO）</strong> 的，所以它天然适合函数的嵌套调用。</p>
-</blockquote>
-<h2 id="sec-2">C 语言内存空间分为几段(segment)？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-2">C 语言内存空间分为几段(segment)？</h2>
 <ol>
 <li>
 <p>代码段（Text Segment）</p>
@@ -65,8 +105,7 @@
 </ul>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-3">内存分配中堆区和栈区的区别?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">内存分配中堆区和栈区的区别?</h2>
 <table>
 <thead>
 <tr>
@@ -113,16 +152,26 @@
 </tr>
 </tbody>
 </table>
-<h2 id="sec-4">谈谈内存分配中的 .data 段和 .bss 段的区别。为什么要分 .data 段和 .bss 段？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-4">谈谈内存分配中的 .data 段和 .bss 段的区别。为什么要分 .data 段和 .bss 段？</h2>
 <p>核心原因是：<strong>节省程序镜像大小，也就是节省 Flash 空间。</strong></p>
 <p><code>.data</code> 存放有非零初值的全局变量和静态变量，初值需要保存在 Flash 中，启动时复制到 RAM；<code>.bss</code> 存放未初始化或初始化为 0 的全局变量和静态变量，启动时直接清零，因此不需要在 Flash 中保存大量的 0。之所以分成两个段，主要是为了<strong>减少程序镜像大小、节省 Flash 空间</strong>。</p>
 <p>假设:int array[1000] = {0};,如果将 array这个数组按照 .data 的方式处理，我们就需要在 Flash 中保存大约 4000 字节的零，程序启动时再复制到 RAM。它占用 Flash 空间.复制的过程也占用很大的时间.</p>
-</blockquote>
-<h2 id="sec-5">为什么给函数传参时，参数的数量尽量不要超过四个？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-5">为什么给函数传参时，参数的数量尽量不要超过四个？</h2>
 <p>在 ARM Cortex-M 中，根据 AAPCS 调用约定，函数的前 4 个参数通常通过 R0～R3 寄存器传递，超过 4 个的参数通常需要通过栈传递。寄存器访问速度快，而通过栈传参会增加内存访问和额外指令，因此从执行效率角度看，函数参数通常尽量控制在 4 个以内。</p>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/cortex-m4-function-call-detail/" class="link">A Cortex-M4 function call in detail <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/accessing-local-variables-loading-constants/" class="link">Accessing local variables and loading constants <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">如何理解函数调用栈？</a><a href="#sec-2" data-anchor="sec-2">C 语言内存空间分为几段(segment)？</a><a href="#sec-3" data-anchor="sec-3">内存分配中堆区和栈区的区别?</a><a href="#sec-4" data-anchor="sec-4">谈谈内存分配中的 .data 段和 .bss 段的区别。为什么要分 .data 段和 .bss 段？</a><a href="#sec-5" data-anchor="sec-5">为什么给函数传参时，参数的数量尽量不要超过四个？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-146">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

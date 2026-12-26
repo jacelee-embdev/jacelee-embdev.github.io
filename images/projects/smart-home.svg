@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="630" viewBox="0 0 1120 630" role="img" aria-labelledby="title desc">
+  <title id="title">多模态传感与安防综合终端 · 系统框图</title>
+  <desc id="desc">矩阵键盘、蓝牙与语音模块、光敏和燃气传感器、DHT11 接入 STM32F103ZET6。主控负责门禁交互、照明与电机控制、蜂鸣提示和 OneNET 数据上报。</desc>
+  <defs>
+    <marker id="arrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5"><path fill="#53788f" d="M0 0 7 3.5 0 7Z"/></marker>
+    <marker id="outputArrow" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3.5"><path fill="#b26720" d="M0 0 7 3.5 0 7Z"/></marker>
+    <g id="node"><rect width="296" height="98" rx="14" stroke-width="2"/></g>
+    <path id="link" d="M0 0h81" fill="none" stroke-width="3"/>
+    <g id="pin" stroke="#919ba2" stroke-linecap="round" stroke-width="7"><path d="M0 0v12m24-12v12m24-12v12m24-12v12m24-12v12m24-12v12m24-12v12m24-12v12m24-12v12"/></g>
+    <style>
+      text{font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Noto Sans SC",sans-serif;text-anchor:middle;text-rendering:geometricPrecision}
+      .title{font-size:24px;font-weight:700;fill:#17232a}
+      .sub{font-size:19px;fill:#42505b}
+      .label{font-size:21px;font-weight:700;fill:#272e34;letter-spacing:3px}
+    </style>
+  </defs>
+  <rect width="1120" height="630" rx="22" fill="#fcfcfb"/>
+  <g class="label"><text x="188" y="58" fill="#335b72">输入与采集</text><text x="560" y="58">主控与调度</text><text x="932" y="58" fill="#924409">交互与输出</text></g>
+  <g>
+    <g fill="#f2f7fa" stroke="#bfd1dd">
+      <use href="#node" x="40" y="96"/><use href="#node" x="40" y="222"/><use href="#node" x="40" y="348"/><use href="#node" x="40" y="474"/>
+    </g>
+    <g fill="#fff8ec" stroke="#e7c490">
+      <use href="#node" x="784" y="96"/><use href="#node" x="784" y="222"/><use href="#node" x="784" y="348"/><use href="#node" x="784" y="474"/>
+    </g>
+    <g stroke="#53788f" marker-end="url(#arrow)">
+      <use href="#link" x="342" y="145"/><use href="#link" x="342" y="271"/><use href="#link" x="342" y="397"/><use href="#link" x="342" y="523"/>
+    </g>
+    <g stroke="#b26720" marker-end="url(#outputArrow)">
+      <use href="#link" x="696" y="145"/><use href="#link" x="696" y="271"/><use href="#link" x="696" y="397"/><use href="#link" x="696" y="523"/>
+    </g>
+  </g>
+  <g class="title">
+    <text x="188" y="137">矩阵键盘</text><text x="188" y="263">蓝牙与语音模块</text><text x="188" y="389">光敏与燃气传感器</text><text x="188" y="515">DHT11</text>
+    <text x="932" y="137">OLED 与 W25Q128</text><text x="932" y="263">灯光、风扇与门锁</text><text x="932" y="389">蜂鸣器</text><text x="932" y="515">ESP8266 → OneNET</text>
+  </g>
+  <g class="sub">
+    <text x="188" y="171">密码输入与修改</text><text x="188" y="297">USART2 / GPIO 外部中断</text><text x="188" y="423">双通道 ADC + 循环 DMA</text><text x="188" y="549">温度与相对湿度</text>
+    <text x="932" y="171">I²C 显示 / SPI 存储</text><text x="932" y="297">TIM3 / TIM8 · PWM</text><text x="932" y="423">门禁提示与超限报警</text><text x="932" y="549">USART3 / Wi-Fi / MQTT</text>
+  </g>
+  <use href="#pin" x="464" y="84"/><use href="#pin" x="464" y="572"/>
+  <rect x="430" y="96" width="260" height="476" rx="22" fill="#272e34"/>
+  <circle cx="453" cy="119" r="5" fill="#ffcf76"/>
+  <g fill="#fff" font-size="22">
+    <text x="560" y="161" font-size="25" font-weight="700" fill="#ffcf76">STM32F103ZET6</text>
+    <text x="560" y="197" fill="#d7dfe3" font-size="19">HAL · 裸机</text>
+    <path d="M458 230h204M458 350h204" stroke="#53616c" stroke-width="2"/>
+    <text x="560" y="273" fill="#ffcf76" font-weight="700">主循环</text>
+    <text x="560" y="313">密码校验与门禁交互</text>
+    <text x="560" y="400" fill="#ffcf76" font-weight="700">TIM2 中断</text>
+    <text x="560" y="442">指令分发</text>
+    <text x="560" y="482">周期采样与联动</text>
+    <text x="560" y="522">数据上报</text>
+  </g>
+</svg>

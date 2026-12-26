@@ -1,34 +1,75 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Relative and absolute delays · Jace Lee</title><meta name="description" content="Compare two delay APIs and see how each affects periodic tasks."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Relative and absolute delays · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/relative-absolute-delays/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/relative-absolute-delays/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/relative-absolute-delays/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/relative-absolute-delays/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
-      <h1>Relative and absolute delays</h1>
-      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">4 min read</span></div>
-      
-      <div class="note fallback"><p>Compare two delay APIs and see how each affects periodic tasks.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#s4-1" data-anchor="s4-1">4.1　延时函数概述</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">基本概念</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">延时函数的作用</a><a href="#s4-2" data-anchor="s4-2">4.2　FreeRTOS 中的延时函数</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">相对延时函数</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">绝对延时函数</a><a href="#s4-3" data-anchor="s4-3">4.3　相对延时与绝对延时 API 实验</a></details>
-      <div class="reading" lang="zh-CN">
-<h2 id="s4-1">4.1　延时函数概述<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">基本概念<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Relative and absolute delays · Jace Lee</title>
+  <meta name="description" content="Why do two LEDs set to blink at 500 ms intervals drift out of sync? Compare the starting points for relative and absolute delays to see how task execution time affects the next wake-up.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/relative-absolute-delays/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/relative-absolute-delays/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/relative-absolute-delays/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-2-04">← Articles</a>
+    <h1>Relative and absolute delays</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=FreeRTOS">#FreeRTOS</a><a href="/en/articles/?topic=%E5%BB%B6%E6%97%B6%E5%87%BD%E6%95%B0">#Delay functions</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/relative-absolute-delays/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#s4-1" class="level-2">延时函数概述</a><a href="#sec-1-1" class="level-3">基本概念</a><a href="#sec-1-2" class="level-3">延时函数的作用</a><a href="#s4-2" class="level-2">FreeRTOS 中的延时函数</a><a href="#sec-2-1" class="level-3">相对延时函数</a><a href="#sec-2-1-1" class="level-4">什么是相对延时？</a><a href="#sec-2-1-2" class="level-4">相对延时能干什么？</a><a href="#sec-2-1-3" class="level-4">“相对”延时的特点</a><a href="#sec-2-1-4" class="level-4">局限性分析</a><a href="#sec-2-1-5" class="level-4">转换宏：pdMS_TO_TICKS</a><a href="#sec-2-1-6" class="level-4">相对延时函数（vTaskDelay）</a><a href="#sec-2-2" class="level-3">绝对延时函数</a><a href="#sec-2-2-1" class="level-4">什么是绝对延时？</a><a href="#sec-2-2-2" class="level-4">绝对延时能干什么？</a><a href="#sec-2-2-3" class="level-4">“绝对”延时的特点</a><a href="#sec-2-2-4" class="level-4">解决的核心问题</a><a href="#sec-2-2-5" class="level-4">关键机制：时间戳变量</a><a href="#sec-2-2-6" class="level-4">局限性分析</a><a href="#sec-2-2-7" class="level-4">绝对延时函数（vTaskDelayUntil）</a><a href="#s4-3" class="level-2">相对延时与绝对延时 API 实验</a><a href="#s4-4" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="s4-1">延时函数概述</h2>
+<h3 id="sec-1-1">基本概念</h3>
 <p><strong>什么是延时函数：</strong> 延时函数是一种让当前任务主动进入<strong>阻塞态</strong>并释放 <strong>CPU 使用权</strong>，直到预定时间后再恢复运行的任务管理机制。</p>
-<h3 id="sec-1-2">延时函数的作用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-2">延时函数的作用</h3>
 <p><strong>延时函数的作用是什么：</strong> 它通过合理分配处理器时间来保证多任务并发协作，并实现精确的<strong>操作时序控制</strong>与系统<strong>低功耗管理</strong>.</p>
-
-<h2 id="s4-2">4.2　FreeRTOS 中的延时函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/task-delay/">Relative and absolute delays</a></h3><p class="minor">Compare relative delays with fixed-period wakeups.</p></div><div class="targets link"><a href="/en/labs/task-delay/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/007_Relative_Vs_Absolute_Delay" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-2-1">相对延时函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<h4 id="sec-2-1-1">什么是相对延时？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h2 id="s4-2">FreeRTOS 中的延时函数</h2>
+<h3 id="sec-2-1">相对延时函数</h3>
+<h4 id="sec-2-1-1">什么是相对延时？</h4>
 <p>相对延时是指<strong>从代码执行到调用该函数的那一刻算起</strong>，往后延时指定的时钟节拍数。它就像是定了一个倒计时，不在乎你之前干活花了多久，只管从按下倒计时这一秒开始歇多久。</p>
-<h4 id="sec-2-1-2">相对延时能干什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-1-2">相对延时能干什么？</h4>
 <p>它能<strong>让当前任务立刻进入阻塞态并把 CPU 资源让给别人</strong>，非常适合按键消抖、等待外设初始化等对时间精度要求不高的粗略等待场景。</p>
-<h4 id="sec-2-1-3">“相对”延时的特点<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-1-3">“相对”延时的特点</h4>
 <ul>
 <li>
 <p><strong>计时起点</strong>：延时的计时是从<strong>调用函数的那一刻</strong>开始计算的。</p>
@@ -37,7 +78,7 @@
 <p><strong>计算逻辑</strong>：唤醒时间 = 当前系统时间 + <code>xTicksToDelay</code>.</p>
 </li>
 </ul>
-<h4 id="sec-2-1-4">局限性分析<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-1-4">局限性分析</h4>
 <ul>
 <li>
 <p><strong>累积误差</strong>：由于计时不包含任务逻辑本身的执行时间，循环执行时的实际周期会不断<strong>向后偏移</strong>.我们通常期望的是某个任务能够多久执行一次，而执行任务本身的逻辑也需要一定的执行时间，由于 <code>vTaskDelay</code> 不包含任务逻辑的执行时间，循环执行时的实际周期会不断<strong>向后偏移</strong>.这也就造成了我们的累积误差。</p>
@@ -46,7 +87,7 @@
 <p><strong>时间漂移</strong>：如果任务被高优先级任务或中断频繁打断，会导致任务执行时间变长，这种<strong>偏差会不断累加</strong>，导致周期极不精确。</p>
 </li>
 </ul>
-<h4 id="sec-2-1-5">转换宏：pdMS_TO_TICKS<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-1-5">转换宏：pdMS_TO_TICKS</h4>
 <p>为了提高代码的可读性，通常不直接传入节拍数，而是使用 <code>pdMS_TO_TICKS</code> 将毫秒转换为节拍。</p>
 <p><strong>内部实现逻辑</strong>：</p>
 <p>该宏在后台根据 <code>FreeRTOSConfig.h</code> 中定义的 <code>configTICK_RATE_HZ</code> 进行换算。其公式如下：</p>
@@ -56,7 +97,7 @@
                                    ( uint32_t ) <span class="hljs-number">1000</span> ) )</span>
 </code></pre>
 <p><strong>数据流向</strong>：<strong>用户 （ms）</strong> → <strong>pdMS_TO_TICKS （换算）</strong> → <strong>vTaskDelay （任务挂起）</strong> → <strong>SysTick （物理计数）</strong>.</p>
-<h4 id="sec-2-1-6">相对延时函数（<code>vTaskDelay</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-1-6">相对延时函数（<code>vTaskDelay</code>）</h4>
 <p>当前任务立刻进入阻塞状态，从调用该函数的时刻起，延时指定的系统时钟节拍数后重新转为就绪态。</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskDelay</span><span class="hljs-params">( <span class="hljs-type">const</span> TickType_t xTicksToDelay )</span>;
 </code></pre>
@@ -77,13 +118,13 @@
 </ul>
 </li>
 </ul>
-<h3 id="sec-2-2">绝对延时函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<h4 id="sec-2-2-1">什么是绝对延时？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h3 id="sec-2-2">绝对延时函数</h3>
+<h4 id="sec-2-2-1">什么是绝对延时？</h4>
 <p>绝对延时是指<strong>以任务上一次被唤醒的时刻为固定基准</strong>算起，往后推延一个固定的时钟周期，它会自动把你做任务干活耗费的时间给扣除掉。</p>
-<h4 id="sec-2-2-2">绝对延时能干什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-2-2">绝对延时能干什么？</h4>
 <p>它能彻底消除代码执行带来的“时间漂移”，专门用于需要<strong>绝对固定周期运行</strong>的严苛场景（比如要求严格每隔 10ms 执行一次的 PID 控制算法）。</p>
 <p>总而言之,言而短之:绝对延时函数用于让任务以<strong>恒定的频率</strong>周期性执行。</p>
-<h4 id="sec-2-2-3">“绝对”延时的特点<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-2-3">“绝对”延时的特点</h4>
 <ul>
 <li>
 <p><strong>绝对性体现</strong>：延时的参照点不是调用函数的那一刻，而是<strong>上一次任务唤醒的时刻</strong>.</p>
@@ -92,7 +133,7 @@
 <p><strong>自动补偿机制</strong>：内核会自动计算任务逻辑代码的执行耗时，并从设定的周期中<strong>扣除这部分时间</strong>，从而保证下一次唤醒时间的精准。</p>
 </li>
 </ul>
-<h4 id="sec-2-2-4">解决的核心问题<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-2-4">解决的核心问题</h4>
 <ul>
 <li>
 <p><strong>抹除累积误差</strong>：由于它考虑了任务逻辑本身的执行时间，成功解决了 <code>vTaskDelay</code> 导致的<strong>实际周期向后偏移</strong>的问题。</p>
@@ -101,7 +142,7 @@
 <p><strong>增强时序稳定性</strong>：即便任务执行过程中遭遇了高优先级任务的临时抢占（时间漂移），只要逻辑总耗时未超过设定的周期，它依然能将唤醒点<strong>拉回预定轨道</strong>.</p>
 </li>
 </ul>
-<h4 id="sec-2-2-5">关键机制：时间戳变量<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-2-5">关键机制：时间戳变量</h4>
 <p>为了实现这种绝对追踪，与相对延时直接传个数字不同，绝对延时必须在外部额外维护一个专门的变量（通常命名为 <code>xLastWakeTime</code>）。</p>
 <ul>
 <li>
@@ -109,11 +150,11 @@
 <p><strong>数据流向：</strong> 用户提供周期 + 外部时间戳变量（<code>xLastWakeTime</code>） → 内部计算出绝对唤醒时刻  → 任务挂起  → SysTick (物理计时)  → 唤醒并自动更新时间戳变量</p>
 </li>
 </ul>
-<h4 id="sec-2-2-6">局限性分析<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-2-6">局限性分析</h4>
 <ul>
 <li><strong>超时局限性</strong>：若任务执行耗时超过了设定的绝对周期，函数将不再进入阻塞态而是立即返回并更新基准时间，导致延时当场失效，任务会无缝衔接直接开始下一次循环，彻底丧失原有的固定节奏。</li>
 </ul>
-<h4 id="sec-2-2-7">绝对延时函数（<code>vTaskDelayUntil</code>）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h4>
+<h4 id="sec-2-2-7">绝对延时函数（<code>vTaskDelayUntil</code>）</h4>
 <p>使任务按照绝对的、固定的周期进行阻塞延时，函数内部会自动扣除任务代码本身的执行耗时，防止时间漂移。</p>
 <pre><code class="language-c"><span class="hljs-type">void</span> <span class="hljs-title function_">vTaskDelayUntil</span><span class="hljs-params">( TickType_t * <span class="hljs-type">const</span> pxPreviousWakeTime, <span class="hljs-type">const</span> TickType_t xTimeIncrement )</span>;
 </code></pre>
@@ -139,10 +180,10 @@
 </ul>
 </li>
 </ul>
-
-<h2 id="s4-3">4.3　相对延时与绝对延时 API 实验<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="s4-3">相对延时与绝对延时 API 实验</h2>
 <p>工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/007_Relative_Vs_Absolute_Delay" target="_blank" rel="noopener noreferrer">007</a> 的两个 LED 任务都设置了 500 ms 的间隔。对比 <code>vTaskDelay</code> 和 <code>xTaskDelayUntil</code>，观察一个任务怎样从当前时刻开始等待，另一个怎样根据上次唤醒时间计算下一个周期。</p>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="s4-4">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -157,8 +198,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/007_Relative_Vs_Absolute_Delay/Users/main.c#L10" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/007_Relative_Vs_Absolute_Delay/Drivers/BSP/freertos_test/freertos_test.c#L21" title="led1_task" target="_blank" rel="noopener noreferrer">freertos_test.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/007_Relative_Vs_Absolute_Delay/Drivers/BSP/freertos_test/freertos_test.c#L36" title="led2_task" target="_blank" rel="noopener noreferrer">led2_task</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-interrupts/" class="link">Managing interrupts in FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/freertos-queues/" class="link">Queues in FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#s4-1" data-anchor="s4-1">4.1　延时函数概述</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">基本概念</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">延时函数的作用</a><a href="#s4-2" data-anchor="s4-2">4.2　FreeRTOS 中的延时函数</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">相对延时函数</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">绝对延时函数</a><a href="#s4-3" data-anchor="s4-3">4.3　相对延时与绝对延时 API 实验</a><b>Labs</b><a href="/en/labs/task-delay/">Relative and absolute delays</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-2-04">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

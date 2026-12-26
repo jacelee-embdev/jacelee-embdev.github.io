@@ -1,22 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C 语言关键字与 STM32 时钟知识问答 · Jace Lee</title><meta name="description" content="结合 static 等关键字的使用场景，回顾时钟相关问题。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="C 语言关键字与 STM32 时钟知识问答 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/c-keywords-stm32-clocks-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/c-keywords-stm32-clocks-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/c-keywords-stm32-clocks-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/c-keywords-stm32-clocks-q/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
-      <h1>C 语言关键字与 STM32 时钟知识问答</h1>
-      <div class="tags"><a href="/articles/?tag=STM32">STM32</a><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E6%97%B6%E9%92%9F">时钟</a><span class="minor">约 3 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">关键字 static 的作用是什么？</a><a href="#sec-2" data-anchor="sec-2">关键词 volatile 的作用是什么？在什么情况下会使用 volatile ？</a><a href="#sec-3" data-anchor="sec-3">关键字 extern 的作用是什么？extern &quot;C&quot; 的作用是什么？</a><a href="#sec-4" data-anchor="sec-4">C 语言编译过程中，volatile 和 extern 分别在哪个阶段起作用？</a><a href="#sec-5" data-anchor="sec-5">STM32F411CEU6 开发板上 HSE 是多少M的？</a><a href="#sec-6" data-anchor="sec-6">LSI 用的是多少兆？为什么 HSI 是这个特殊的频率？</a><a href="#sec-7" data-anchor="sec-7">SysTick 使用范围是哪里？</a><a href="#sec-8" data-anchor="sec-8">CMSIS 是谁提供的？</a><a href="#sec-9" data-anchor="sec-9">为什么 Keil 要使用 Use MicroLIB？</a></details>
-      <div class="reading"><h2 id="sec-1">关键字 static 的作用是什么？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>C 语言关键字与 STM32 时钟知识问答 · Jace Lee</title>
+  <meta name="description" content="同样写上 static，局部变量、全局变量和函数各会怎样变化？通过中断共享变量与跨文件调用辨析 volatile 和 extern，再复习 STM32 时钟与精简 C 库。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/c-keywords-stm32-clocks-q/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/c-keywords-stm32-clocks-q/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/c-keywords-stm32-clocks-q/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-088">← 文章</a>
+    <h1>C 语言关键字与 STM32 时钟知识问答</h1>
+    
+      <div class="tags"><a href="/articles/?topic=C%E8%AF%AD%E8%A8%80">#C语言</a><a href="/articles/?topic=STM32">#STM32</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/c-keywords-stm32-clocks-q/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">关键字 static 的作用是什么？</a><a href="#sec-2" class="level-2">关键词 volatile 的作用是什么？在什么情况下会使用 volatile ？</a><a href="#sec-3" class="level-2">关键字 extern 的作用是什么？extern &#34;C&#34; 的作用是什么？</a><a href="#sec-4" class="level-2">C 语言编译过程中，volatile 和 extern 分别在哪个阶段起作用？</a><a href="#sec-5" class="level-2">STM32F411CEU6 开发板上 HSE 是多少M的？</a><a href="#sec-6" class="level-2">LSI 用的是多少兆？为什么 HSI 是这个特殊的频率？</a><a href="#sec-7" class="level-2">SysTick 使用范围是哪里？</a><a href="#sec-8" class="level-2">CMSIS 是谁提供的？</a><a href="#sec-9" class="level-2">为什么 Keil 要使用 Use MicroLIB？</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">关键字 static 的作用是什么？</h2>
 <ol>
 <li>
 <p><strong>修饰局部变量</strong>：变量只初始化一次，函数退出后不会被销毁，下次调用时仍保留原来的值，常用于计数、状态保持、软件定时器和滤波等。</p>
@@ -29,9 +71,7 @@
 <p>总结来说，<code>static</code> 修饰局部变量时是<strong>延长生命周期、保留数据</strong>；修饰全局变量和函数时是<strong>限制作用范围，实现模块封装</strong>。</p>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-2">关键词 volatile 的作用是什么？在什么情况下会使用 volatile ？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-2">关键词 volatile 的作用是什么？在什么情况下会使用 volatile ？</h2>
 <p><code>volatile</code> 用于告诉编译器：该变量可能被当前代码之外的因素随时修改，因此每次读写都必须实际访问其存储位置，不能直接使用之前保存在寄存器中的值，也不能随意省略相关访问。</p>
 <p>它通常用于以下场景：</p>
 <ol>
@@ -49,9 +89,7 @@
 <p>简单来说，<code>volatile</code> 保证的是每次访问都对编译器可见，但不保证操作的原子性。</p>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-3">关键字 extern 的作用是什么？extern "C" 的作用是什么？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-3">关键字 extern 的作用是什么？extern "C" 的作用是什么？</h2>
 <p><code>extern</code> 用于声明一个变量或函数是在其他文件中定义的，告诉编译器这里只是引用，不重新分配存储空间。</p>
 <p>跨文件使用全局变量时，通常在一个 <code>.c</code> 文件中完成定义，在头文件中使用 <code>extern</code> 声明，其他文件包含该头文件后即可访问。</p>
 <p>它与 <code>static</code> 的作用相反：<code>static</code> 限制变量或函数只能在当前 <code>.c</code> 文件中使用，而 <code>extern</code> 用于引用具有外部链接属性的变量或函数。</p>
@@ -61,9 +99,7 @@
 <li><code>extern</code>：解决变量或函数的跨文件引用问题；</li>
 <li><code>extern "C"</code>：解决 C 与 C++ 之间的函数链接兼容问题。</li>
 </ul>
-</blockquote>
-<h2 id="sec-4">C 语言编译过程中，volatile 和 extern 分别在哪个阶段起作用？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-4">C 语言编译过程中，volatile 和 extern 分别在哪个阶段起作用？</h2>
 <ol>
 <li>
 <p><code>volatile</code> 主要在<strong>编译阶段</strong>起作用。</p>
@@ -75,27 +111,19 @@
 <p><strong>链接阶段</strong>：链接器在其他 <code>.o</code> 文件或库中寻找真正的定义，并将声明处的引用与定义关联起来。</p>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-5">STM32F411CEU6 开发板上 HSE 是多少M的？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-5">STM32F411CEU6 开发板上 HSE 是多少M的？</h2>
 <p>25M</p>
-</blockquote>
-<h2 id="sec-6">LSI 用的是多少兆？为什么 HSI 是这个特殊的频率？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-6">LSI 用的是多少兆？为什么 HSI 是这个特殊的频率？</h2>
 <ul>
 <li>32.768k</li>
 </ul>
 <p>STM32 的低速外部晶振通常使用 32.768 kHz，主要是因为 32768 等于 (2^15)。这个频率经过 15 次二分频之后，就可以得到准确的 1 Hz 时钟，也就是<strong>每秒计数一次，非常适合给 RTC 实时时钟使用</strong>。</p>
 <p>另外，32.768 kHz 晶振的频率较低，<strong>功耗也比较小</strong>，而且这种晶振应用非常成熟，<strong>精度</strong>通常也比 STM32 内部的 LSI 时钟更<strong>高</strong>。</p>
 <p>所以简单来说，选择 32.768 kHz，主要是因为它<strong>方便二进制分频、功耗低，并且适合实现准确的 RTC 计时</strong>。</p>
-</blockquote>
-<h2 id="sec-7">SysTick 使用范围是哪里？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-7">SysTick 使用范围是哪里？</h2>
 <p>系统内核时钟(HCLK)</p>
-<p><img data-no-lazy="" width="1799" height="1293" src="/media/c-keywords-stm32-clocks-q/clock_configuration.png" alt="STM32 时钟配置路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-</blockquote>
-<h2 id="sec-8">CMSIS 是谁提供的？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<p><img data-no-lazy="" src="/media/articles/c-keywords-stm32-clocks-q/ch088_clock_configuration.png" alt="STM32 时钟配置路径" loading="lazy" decoding="async" width="1799" height="1293" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-8">CMSIS 是谁提供的？</h2>
 <ul>
 <li>CMSIS(Cortex Microcontroller Software Interface Standard)Cortex 微控制器软件接口标准</li>
 <li><strong>Arm 提供 CMSIS 标准和内核相关代码</strong>
@@ -110,11 +138,22 @@
 </ul>
 </li>
 </ul>
-</blockquote>
-<h2 id="sec-9">为什么 Keil 要使用 Use MicroLIB？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-9">为什么 Keil 要使用 Use MicroLIB？</h2>
 <p>勾选 Use MicroLIB，就是用功能经过裁剪的轻量级 C 库，主要目的是节省 Flash 和 RAM。</p>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/pointers-hardware-up/" class="link">从计算机底层理解指针 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/finite-state-machines-button-events/" class="link">有限状态机与按键状态迁移 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">关键字 static 的作用是什么？</a><a href="#sec-2" data-anchor="sec-2">关键词 volatile 的作用是什么？在什么情况下会使用 volatile ？</a><a href="#sec-3" data-anchor="sec-3">关键字 extern 的作用是什么？extern &quot;C&quot; 的作用是什么？</a><a href="#sec-4" data-anchor="sec-4">C 语言编译过程中，volatile 和 extern 分别在哪个阶段起作用？</a><a href="#sec-5" data-anchor="sec-5">STM32F411CEU6 开发板上 HSE 是多少M的？</a><a href="#sec-6" data-anchor="sec-6">LSI 用的是多少兆？为什么 HSI 是这个特殊的频率？</a><a href="#sec-7" data-anchor="sec-7">SysTick 使用范围是哪里？</a><a href="#sec-8" data-anchor="sec-8">CMSIS 是谁提供的？</a><a href="#sec-9" data-anchor="sec-9">为什么 Keil 要使用 Use MicroLIB？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-088">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

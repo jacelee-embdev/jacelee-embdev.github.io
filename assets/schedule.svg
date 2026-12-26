@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" class="plate" viewBox="0 0 580 280" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+<title>任务调度</title>
+<style>
+svg{--ease:cubic-bezier(.18,.74,.22,1);--bg:#f5f7ff;--pen:#4943be;--shade:#e0e1f7;--screen:#edeeff;color:#2a2a6d;--mono:"JetBrains Mono",Consolas,monospace}
+.trace{stroke-dasharray:1;animation:write-in 1.36s var(--ease) .2s both}
+.segment{transform-box:fill-box;transform-origin:left;animation:clock-in .35s var(--ease) calc(.14s + var(--i) * .063s) both}
+.sweep{animation:cursor-in 1.18s linear .14s both}
+@keyframes write-in{0%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+@keyframes clock-in{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+@keyframes cursor-in{0%{opacity:0}12%,84%{opacity:.9}100%{opacity:0;transform:translateX(425px)}}
+@media(prefers-reduced-motion:reduce){svg,svg *{animation:none!important}}
+</style>
+<defs>
+ <pattern id="dispatchshade" width="5" height="5" patternUnits="userSpaceOnUse">
+<path d="M-1 1 1 -1M0 5 5 0M4 6 6 4" stroke="currentColor" stroke-width=".82" opacity=".57"/></pattern>
+ <pattern id="dispatchfine" width="4" height="4" patternUnits="userSpaceOnUse"><circle r=".86" cx="1" cy="1" fill="currentColor" stroke="none" opacity=".66"/></pattern>
+ </defs>
+ <g stroke-width="1" opacity=".36">
+<path d="M100 30v196" stroke-dasharray="3 6"/>
+<path d="M125 30v196" stroke-dasharray="3 6"/>
+<path d="M150 30v196" stroke-dasharray="3 6"/>
+<path d="M175 30v196" stroke-dasharray="3 6"/>
+<path d="M200 30v196" stroke-dasharray="3 6"/>
+<path d="M225 30v196" stroke-dasharray="3 6"/>
+<path d="M250 30v196" stroke-dasharray="3 6"/>
+<path d="M275 30v196" stroke-dasharray="3 6"/>
+<path d="M300 30v196" stroke-dasharray="3 6"/>
+<path d="M325 30v196" stroke-dasharray="3 6"/>
+<path d="M350 30v196" stroke-dasharray="3 6"/>
+<path d="M375 30v196" stroke-dasharray="3 6"/>
+<path d="M400 30v196" stroke-dasharray="3 6"/>
+<path d="M425 30v196" stroke-dasharray="3 6"/>
+<path d="M450 30v196" stroke-dasharray="3 6"/>
+<path d="M475 30v196" stroke-dasharray="3 6"/>
+<path d="M500 30v196" stroke-dasharray="3 6"/>
+<path d="M525 30v196" stroke-dasharray="3 6"/>
+ <path d="M27 47h516"/>
+<path d="M27 104h516"/>
+<path d="M27 161h516"/>
+<path d="M27 218h516"/></g>
+ <g transform="translate(0 76)"><text x="22" y="6" fill="currentColor" stroke="none" font-size="16" font-family="var(--mono)" letter-spacing=".7">Task A</text>
+ <g class="segment" style="--i:0"><rect x="100" y="-14" width="50" height="28" rx="3" fill="var(--pen)" stroke="var(--pen)"/>
+<path stroke="var(--bg)" d="M105 -9h39" opacity=".58"/></g><g class="segment" style="--i:6"><rect x="250" y="-14" width="50" height="28" rx="3" fill="var(--pen)" stroke="var(--pen)"/>
+<path stroke="var(--bg)" d="M255 -9h39" opacity=".58"/></g><g class="segment" style="--i:12"><rect x="400" y="-14" width="50" height="28" rx="3" fill="var(--pen)" stroke="var(--pen)"/>
+<path stroke="var(--bg)" d="M405 -9h39" opacity=".58"/></g></g><g transform="translate(0 133)"><text x="22" y="6" fill="currentColor" stroke="none" font-size="16" font-family="var(--mono)" letter-spacing=".7">Task B</text>
+ <g class="segment" style="--i:2"><rect x="150" y="-14" width="75" height="28" rx="3" fill="var(--shade)" stroke="currentColor"/></g><g class="segment" style="--i:8"><rect x="300" y="-14" width="50" height="28" rx="3" fill="var(--shade)" stroke="currentColor"/></g><g class="segment" style="--i:14"><rect x="450" y="-14" width="25" height="28" rx="3" fill="var(--shade)" stroke="currentColor"/></g></g><g transform="translate(0 190)"><text x="22" y="6" fill="currentColor" stroke="none" font-size="16" font-family="var(--mono)" letter-spacing=".7">Task C</text>
+ <g class="segment" style="--i:5"><rect x="225" y="-14" width="25" height="28" rx="3" fill="url(#dispatchshade)" stroke="currentColor"/></g><g class="segment" style="--i:10"><rect x="350" y="-14" width="50" height="28" rx="3" fill="url(#dispatchshade)" stroke="currentColor"/></g><g class="segment" style="--i:15"><rect x="475" y="-14" width="50" height="28" rx="3" fill="url(#dispatchshade)" stroke="currentColor"/></g></g>
+ <g class="penline" stroke="var(--pen)" stroke-width="1.4">
+ <path class="trace" pathLength="1" d="M150 90v43h10m65 14v43h10m15-14V76h10m40 14v43h10m40 14v43h10m40-14V76h10m40 14v43h10m15 14v43h10" stroke-dasharray="4 4"/>
+ <path d="M101 26h148m-148-6v13m148-13v13m-143-11-5 4 5 4m138-8 5 4-5 4"/>
+ <text x="267" y="32" fill="currentColor" stroke="none" font-size="16" font-family="var(--mono)" letter-spacing=".7">Δt</text></g>
+ <path d="M94 241h446l-8-4m8 4-8 4"/>
+<path d="M100 239v10"/>
+<path d="M125 239v6"/>
+<path d="M150 239v10"/>
+<path d="M175 239v6"/>
+<path d="M200 239v10"/>
+<path d="M225 239v6"/>
+<path d="M250 239v10"/>
+<path d="M275 239v6"/>
+<path d="M300 239v10"/>
+<path d="M325 239v6"/>
+<path d="M350 239v10"/>
+<path d="M375 239v6"/>
+<path d="M400 239v10"/>
+<path d="M425 239v6"/>
+<path d="M450 239v10"/>
+<path d="M475 239v6"/>
+<path d="M500 239v10"/>
+<path d="M525 239v6"/>
+ <text x="548" y="248" fill="currentColor" stroke="none" font-size="16" font-family="var(--mono)" letter-spacing=".7">t</text><g class="sweep" opacity="0" stroke="var(--pen)" stroke-width="2.2">
+<path d="M100 43V221"/><circle cx="100" cy="43" r="3" fill="var(--pen)"/></g></svg>

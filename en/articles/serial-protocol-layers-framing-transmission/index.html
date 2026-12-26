@@ -1,32 +1,75 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Serial protocol layers, framing and transmission · Jace Lee</title><meta name="description" content="Follow application data through frame construction to the physical link."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Serial protocol layers, framing and transmission · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/serial-protocol-layers-framing-transmission/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/serial-protocol-layers-framing-transmission/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/serial-protocol-layers-framing-transmission/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/serial-protocol-layers-framing-transmission/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
-      <h1>Serial protocol layers, framing and transmission</h1>
-      <div class="tags"><a href="/en/articles/?tag=UART">UART</a><span class="minor">2 min read</span></div>
-      
-      <div class="note fallback"><p>Follow application data through frame construction to the physical link.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">核心目标</a><a href="#sec-2" data-anchor="sec-2">架构前提：BSP 与 APP</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">BSP</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">APP / Parser</a><a href="#sec-3" data-anchor="sec-3">阶段一：数据产生与协议组帧</a><a href="#sec-4" data-anchor="sec-4">阶段二：物理链路传输</a></details>
-      <div class="reading" lang="zh-CN"><p><img data-no-lazy="" width="15360" height="8640" src="/media/serial-protocol-layers-framing-transmission/serial_lifecycle.png.webp" data-original="/media/serial-protocol-layers-framing-transmission/serial_lifecycle.png" alt="串口通信生命周期与常见问题" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>UART protocol layers, framing and physical transmission · Jace Lee</title>
+  <meta name="description" content="Follow an application message as the protocol layer adds frame fields and the board transmits the bytes. Separate protocol parsing from hardware I/O and see why RS-485 can help on noisy lines.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/serial-protocol-layers-framing-transmission/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/serial-protocol-layers-framing-transmission/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/serial-protocol-layers-framing-transmission/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-184">← Articles</a>
+    <h1>UART protocol layers, framing and physical transmission</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1">#UART</a><a href="/en/articles/?topic=%E6%95%B0%E6%8D%AE%E5%B8%A7">#Data frames</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/serial-protocol-layers-framing-transmission/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">核心目标</a><a href="#sec-2" class="level-2">架构前提：BSP 与 APP</a><a href="#sec-2-1" class="level-3">BSP</a><a href="#sec-2-2" class="level-3">APP / Parser</a><a href="#sec-3" class="level-2">阶段一：数据产生与协议组帧</a><a href="#sec-4" class="level-2">阶段二：物理链路传输</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><p><img data-no-lazy="" src="/media/articles/serial-protocol-layers-framing-transmission/ch184_serial_lifecycle.png.webp" data-original="/media/articles/serial-protocol-layers-framing-transmission/ch184_serial_lifecycle.png" alt="串口通信生命周期与常见问题" loading="lazy" decoding="async" width="15360" height="8640" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
-<li>源文件:<a href="/media/serial-protocol-layers-framing-transmission/serial_lifecycle.drawio" download="">串口通信生命周期与常见问题（draw.io 源文件）</a></li>
+<li>源文件:<a href="/media/articles/serial-protocol-layers-framing-transmission/ch184_serial_lifecycle.drawio" download="">串口通信生命周期与常见问题（draw.io 源文件）</a></li>
 </ul>
-<h2 id="sec-1">核心目标<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-1">核心目标</h2>
 <ol>
 <li><strong>面向对象的程序设计能力</strong></li>
 <li><strong>搭建可靠的数据处理框架</strong></li>
 <li><strong>自定义通信协议的设计能力</strong></li>
 </ol>
-<h2 id="sec-2">架构前提：BSP 与 APP<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-2-1">BSP<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-2">架构前提：BSP 与 APP</h2>
+<h3 id="sec-2-1">BSP</h3>
 <p>BSP 面向的并不是 UART 外设本身，而是 <strong>MCU 需要通信的外部对象</strong>。</p>
 <p>例如这里最终服务的对象可以理解为“串口通信对端/串口助手”，其属性包括：</p>
 <ul>
@@ -37,10 +80,10 @@
 <li>UART 初始化、DMA、空闲中断、错误处理,然后向上提供统一接口。</li>
 </ul>
 <p>设计目标：<strong>尽量与具体 MCU、RTOS、硬件实现解耦，提高可移植性。</strong></p>
-<h3 id="sec-2-2">APP / Parser<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-2">APP / Parser</h3>
 <p>BSP 负责：<strong>接收数据 + 管理 Buffer + 通知上层。</strong></p>
 <p>Parser / APP 负责：<strong>从 Buffer 中获取数据并按照协议进行解析。</strong></p>
-<h2 id="sec-3">阶段一：数据产生与协议组帧<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">阶段一：数据产生与协议组帧</h2>
 <p>最简单的协议：<code>Header | Payload | Checksum | Tail</code> 这种设计在真实环境下可靠性不足。</p>
 <p>因此更完整的协议可以设计成：<code>Header | Length | Payload | CRC | Tail</code></p>
 <p>Length 的作用 :</p>
@@ -56,7 +99,12 @@
 <p>因此：<strong>不能看到 Tail 字节就直接认为数据包结束，而应结合 Length 判断当前位置是否应该出现 Tail。</strong></p>
 </li>
 </ol>
-<h2 id="sec-4">阶段二：物理链路传输<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">阶段二：物理链路传输</h2><figure class="diagram" lang="en">
+    <img data-no-lazy="" src="/assets/still/uart-byte.svg" data-motion="/assets/uart-byte.svg" width="680" height="205" alt="UART transmits A (0x41) in 8N1 format. The least significant data bit goes first." loading="lazy" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">
+    <figcaption><span>UART transmits A (0x41) in 8N1 format. The least significant data bit goes first.</span><button type="button" class="replay" hidden="">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.7 10a8.6 8.6 0 1 1 .65 6"></path></svg>Replay
+    </button></figcaption>
+  </figure>
 <p>UART 数据在真实硬件环境中可能受到：</p>
 <ul>
 <li>长线寄生电容、电感</li>
@@ -70,5 +118,19 @@
 <p><strong>硬件层解决思路</strong>:</p>
 <p>距离较远或干扰严重时，可以考虑：<code>TTL → RS-485</code>,通过物理层提高抗干扰能力。</p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/serial-reception-ring-buffers-q/" class="link">Serial reception and ring buffers Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/uart-hardware-reception-dma-capture/" class="link">UART hardware reception and DMA capture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">核心目标</a><a href="#sec-2" data-anchor="sec-2">架构前提：BSP 与 APP</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">BSP</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">APP / Parser</a><a href="#sec-3" data-anchor="sec-3">阶段一：数据产生与协议组帧</a><a href="#sec-4" data-anchor="sec-4">阶段二：物理链路传输</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-184">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPC · Jace Lee</title><meta name="description" content="用共享内存交换数据，再用硬件信号量协调两颗内核。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="IPC · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32h757-ipc/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32h757-ipc/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32h757-ipc/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/stm32h757-ipc/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
-      <h1>IPC</h1>
-      <div class="tags"><a href="/articles/?tag=IPC">IPC</a><a href="/articles/?tag=%E5%8F%8C%E6%A0%B8">双核</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 5 分钟</span></div>
-      <div class="tags series-links">相关专题 <a href="/topics/dual-core-ipc/#entry-stm32h757-ipc" class="link" data-series="dual-core-ipc">STM32H757 双核通信</a></div>
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">核间通信的基本概念</a><a href="#sec-2" data-anchor="sec-2">共享内存（Shared Memory）</a><a href="#sec-3" data-anchor="sec-3">HSEM（硬件信号量）</a><a href="#sec-4" data-anchor="sec-4">核间通信的软件机制</a><a href="#sec-5" data-anchor="sec-5">核间通信中的数据一致性</a></details>
-      <div class="reading"><h2 id="sec-1">核间通信的基本概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>IPC · Jace Lee</title>
+  <meta name="description" content="两个内核都能访问同一片 RAM，为什么还需要同步？从共享内存的数据交接入手，分清硬件信号量负责的互斥与通知、内存屏障约束的访问顺序，以及缓存维护的作用。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/stm32h757-ipc/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32h757-ipc/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/stm32h757-ipc/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-029">← 文章</a>
+    <h1>IPC</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E5%8F%8C%E6%A0%B8%E9%80%9A%E4%BF%A1">#双核通信</a><a href="/articles/?topic=%E7%BC%93%E5%AD%98%E4%B8%80%E8%87%B4%E6%80%A7">#缓存一致性</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/stm32h757-ipc/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">核间通信的基本概念</a><a href="#sec-2" class="level-2">共享内存（Shared Memory）</a><a href="#sec-3" class="level-2">HSEM（硬件信号量）</a><a href="#sec-4" class="level-2">核间通信的软件机制</a><a href="#sec-5" class="level-2">核间通信中的数据一致性</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">核间通信的基本概念</h2>
 <ol>
 <li>
 <p><strong>什么是核间通信?</strong></p>
@@ -55,14 +98,14 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/stm32h757-ipc/ipc_design_tasks.png" target="_blank" rel="noopener">查看原图《核间通信的四个核心问题与实现手段》</a></p>
+<p><a href="/media/articles/stm32h757-ipc/ch029_ipc_design_tasks.png" target="_blank" rel="noopener">查看原图《核间通信的四个核心问题与实现手段》</a></p>
 </li>
 <li>
 <p><strong>核间通信的整体架构</strong></p>
-<p><img data-no-lazy="" width="744" height="407" src="/media/stm32h757-ipc/shared_ram_hsem.png" alt="双核通过共享内存与硬件信号量通信" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32h757-ipc/ch029_shared_ram_hsem.png" alt="双核通过共享内存与硬件信号量通信" loading="lazy" decoding="async" width="744" height="407" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-2">共享内存（Shared Memory）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">共享内存（Shared Memory）</h2>
 <ol>
 <li>
 <p><strong>共享 RAM 与共享区</strong></p>
@@ -71,7 +114,7 @@
 <li><strong>共享区（Shared Region）</strong>：从共享 RAM 中划分出来，专门用于核间通信的一段地址空间。</li>
 </ul>
 <p>共享区不是一种独立的硬件，而是由软件在现有 RAM 中划分出来的存储区域。</p>
-<p><img data-no-lazy="" width="754" height="205" src="/media/stm32h757-ipc/shared_region_layout.png" alt="两个内核的专用区与共享区划分" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32h757-ipc/ch029_shared_region_layout.png" alt="两个内核的专用区与共享区划分" loading="lazy" decoding="async" width="754" height="205" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>STM32H757 的共享 RAM 资源</strong></p>
@@ -135,7 +178,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/stm32h757-ipc/dual_core_ram_access.png" target="_blank" rel="noopener">查看原图《各电源域 RAM 容量及双核可访问性》</a></p>
+<p><a href="/media/articles/stm32h757-ipc/ch029_dual_core_ram_access.png" target="_blank" rel="noopener">查看原图《各电源域 RAM 容量及双核可访问性》</a></p>
 <p>其中，SRAM4 位于 D3 电源域，适合涉及低功耗唤醒的核间通信场景。</p>
 </li>
 <li>
@@ -171,11 +214,11 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/stm32h757-ipc/shared_data_structures.png" target="_blank" rel="noopener">查看原图《共享区的数据组织方式及适用场景》</a></p>
+<p><a href="/media/articles/stm32h757-ipc/ch029_shared_data_structures.png" target="_blank" rel="noopener">查看原图《共享区的数据组织方式及适用场景》</a></p>
 <p>共享区只提供存储空间，本身不具备互斥和事件通知能力。</p>
 </li>
 </ol>
-<h2 id="sec-3">HSEM（硬件信号量）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">HSEM（硬件信号量）</h2>
 <ol>
 <li>
 <p><strong>什么是 HSEM?</strong></p>
@@ -193,7 +236,7 @@
 <li>
 <p><strong>资源互斥（Mutual Exclusion）</strong></p>
 <p>同一时刻，一个硬件信号量只能被一个内核持有。两个内核通过约定使用同一个信号量，实现对共享资源的互斥访问。</p>
-<p><img data-no-lazy="" width="751" height="272" src="/media/stm32h757-ipc/hsem_mutual_exclusion.png" alt="两个内核竞争同一硬件信号量" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32h757-ipc/ch029_hsem_mutual_exclusion.png" alt="两个内核竞争同一硬件信号量" loading="lazy" decoding="async" width="751" height="272" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>注意：HSEM 并不会从硬件上禁止另一内核访问 RAM，而是由两个内核的软件共同遵守加锁规则。</p>
 </li>
 <li>
@@ -241,11 +284,11 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/stm32h757-ipc/hsem_software_comparison.png" target="_blank" rel="noopener">查看原图《硬件信号量与软件信号量的差异》</a></p>
+<p><a href="/media/articles/stm32h757-ipc/ch029_hsem_software_comparison.png" target="_blank" rel="noopener">查看原图《硬件信号量与软件信号量的差异》</a></p>
 <p>HSEM 与 FreeRTOS 中的信号量思想相似，但实现层次不同。</p>
 </li>
 </ol>
-<h2 id="sec-4">核间通信的软件机制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">核间通信的软件机制</h2>
 <p>硬件提供共享 RAM 和 HSEM，软件则负责规定数据格式、读写顺序和通信规则。</p>
 <ol>
 <li>
@@ -276,15 +319,15 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/stm32h757-ipc/ipc_transport_options.png" target="_blank" rel="noopener">查看原图《共享内存、硬件信号量和消息通信方案》</a></p>
+<p><a href="/media/articles/stm32h757-ipc/ch029_ipc_transport_options.png" target="_blank" rel="noopener">查看原图《共享内存、硬件信号量和消息通信方案》</a></p>
 </li>
 <li>
 <p><strong>核间数据传输流程</strong></p>
 <p>以 CM7 向 CM4 发送数据为例，假设共享区已经初始化，CM4 已开启 HSEM 通知。</p>
-<p><img data-no-lazy="" width="757" height="436" src="/media/stm32h757-ipc/ipc_handshake_sequence.png" alt="双核写入、释放信号量、通知及读取时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32h757-ipc/ch029_ipc_handshake_sequence.png" alt="双核写入、释放信号量、通知及读取时序" loading="lazy" decoding="async" width="757" height="436" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h2 id="sec-5">核间通信中的数据一致性<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-5">核间通信中的数据一致性</h2>
 <ol>
 <li>
 <p><strong>Cache 一致性问题</strong></p>
@@ -294,7 +337,7 @@
 <li>CM7 写入的数据仍保存在 D-Cache 中，没有更新到 RAM，导致 CM4 读取旧数据。</li>
 <li>CM4 修改了 RAM 中的数据，但 CM7 仍然读取 D-Cache 中的旧数据。</li>
 </ul>
-<p><img data-no-lazy="" width="757" height="212" src="/media/stm32h757-ipc/stale_shared_ram.png" alt="缓存未回写导致另一内核读到旧值" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32h757-ipc/ch029_stale_shared_ram.png" alt="缓存未回写导致另一内核读到旧值" loading="lazy" decoding="async" width="757" height="212" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>解决方式</strong></p>
@@ -320,7 +363,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/stm32h757-ipc/cache_coherence_methods.png" target="_blank" rel="noopener">查看原图《MPU 和缓存维护解决共享数据不一致的方法》</a></p>
+<p><a href="/media/articles/stm32h757-ipc/ch029_cache_coherence_methods.png" target="_blank" rel="noopener">查看原图《MPU 和缓存维护解决共享数据不一致的方法》</a></p>
 <p>对于简单的核间通信，通常可以使用 MPU 将共享区配置为不可缓存区域，降低实现复杂度。</p>
 </li>
 <li>
@@ -350,6 +393,19 @@
 </ol>
 <p><strong>注意：HSEM、内存屏障和 Cache 维护各自解决不同的问题，不能相互替代。</strong></p>
 </div>
-      <div class="note series" data-topic="dual-core-ipc" hidden><a href="/topics/dual-core-ipc/#entry-stm32h757-ipc" class="link">STM32H757 双核通信　·　4 / 5</a>
-   <div class="neighbors"><a href="/articles/stm32h757-cache/?topic=dual-core-ipc"><small>上一篇</small><span>Cache</span></a><a href="/articles/stm32h757-ipc-lab/?topic=dual-core-ipc"><small>下一篇</small><span>实验：IPC</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/working-is42s32800j-sdram/" class="link">SDRAM——IS42S32800J <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32h757-ipc-lab/" class="link">实验：IPC <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">核间通信的基本概念</a><a href="#sec-2" data-anchor="sec-2">共享内存（Shared Memory）</a><a href="#sec-3" data-anchor="sec-3">HSEM（硬件信号量）</a><a href="#sec-4" data-anchor="sec-4">核间通信的软件机制</a><a href="#sec-5" data-anchor="sec-5">核间通信中的数据一致性</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-029">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

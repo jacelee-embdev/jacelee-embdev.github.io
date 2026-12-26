@@ -1,33 +1,71 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Embedded logging and open-source libraries · Jace Lee</title><meta name="description" content="Identify what logs can reveal and compare available logging components."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Embedded logging and open-source libraries · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/embedded-logging-open-source-libraries/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/embedded-logging-open-source-libraries/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/embedded-logging-open-source-libraries/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/embedded-logging-open-source-libraries/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
-      <h1>Embedded logging and open-source libraries</h1>
-      <div class="tags"><a href="/en/articles/?tag=Debugging">Debugging</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Identify what logs can reveal and compare available logging components.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">什么是 log ?</a><a href="#sec-2" data-anchor="sec-2">log 的重要性</a><a href="#sec-3" data-anchor="sec-3">log 的意义?</a><a href="#sec-4" data-anchor="sec-4">嵌入式单片机的log</a><a href="#sec-5" data-anchor="sec-5">常见开源 log 组件</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">什么是 log ?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Embedded logging and open-source logging libraries · Jace Lee</title>
+  <meta name="description" content="Which events, state changes and operations should a device record to help diagnose intermittent faults when no debugger is attached? Compare log formats, storage options and open-source libraries such as EasyLogger and ulog for microcontrollers.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/embedded-logging-open-source-libraries/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/embedded-logging-open-source-libraries/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/embedded-logging-open-source-libraries/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-147">← Articles</a>
+    <h1>Embedded logging and open-source logging libraries</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E6%97%A5%E5%BF%97%E8%BE%93%E5%87%BA">#Logging</a><a href="/en/articles/?topic=%E5%BC%80%E6%BA%90%E7%BB%84%E4%BB%B6">#Open-source components</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/embedded-logging-open-source-libraries/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">什么是 log ?</a><a href="#sec-2" class="level-2">log 的重要性</a><a href="#sec-3" class="level-2">log 的意义?</a><a href="#sec-4" class="level-2">嵌入式单片机的log</a><a href="#sec-5" class="level-2">常见开源 log 组件</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">什么是 log ?</h2>
 <p>日志（Log）是计算机系统、应用程序或服务在运行过程中生成的记录性信息，详细记录了系统的各种活动、事件和状态。这些记录包含了<strong>时间戳、事件描述、源信息、用户或进程信息以及错误码</strong>等信息，方便我们了解整个系统的运行状态。</p>
 <p>日志不仅是为了记录，更重要的是为了后续的分析和使用。这些信息通常会被输出到不同的介质中，如文件、控制台、显示屏等，以便进行显示和保存。在软件调试、维护过程中，日志成为了问题追溯、性能分析、系统监控、故障预警等功能的重要参考依据。可以说，日志的使用几乎贯穿了软件生命周期的始终，至少在 80% 的时间里都发挥着不可替代的作用。</p>
 <p>对于开发和运维来说，合理利用和管理日志信息是提高软件质量和系统稳定性的重要手段。</p>
-</blockquote>
-<h2 id="sec-2">log 的重要性<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-2">log 的重要性</h2>
 <p>对于操作系统而言，由于其软件的复杂度非常大，单步调试在一些场景下并不适合，所以日志组件在操作系统上几乎都是标配。完善的日志系统也能让操作系统的调试事半功倍。当然这并不意味着只有在操作系统上才会使用日志，裸机开发一样会使用日志，尤其是软件开发上规模以后，加入日志配合调试是必不可少的。</p>
 <p>日志最常见简单的形式就是在一些代码执行的关键处通过 <code>printf</code> 打印一些信息。</p>
-</blockquote>
-<h2 id="sec-3">log 的意义?<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-3">log 的意义?</h2>
 <p>志在软件开发和系统管理中具有重要意义，主要体现在以下几个方面：</p>
 <ol>
 <li><strong>调试与排错</strong>：日志可以提供详细的线索来帮助开发者定位问题。例如，记录函数的调用顺序、参数的值、变量的变化等信息，有助于发现错误或异常行为的源头。</li>
@@ -35,9 +73,7 @@
 <li><strong>审计与安全</strong>：日志可以记录用户的操作，确保用户的操作符合规定，并且在出现安全问题时，作为追溯的依据。例如，记录用户的登录时间、操作类型、操作金额等信息。</li>
 <li><strong>业务流程记录与分析</strong>：日志有助于记录业务流程的执行情况，分析日志中的业务数据，可以挖掘用户行为模式，为推荐系统提供数据支持，或者调整商品展示策略以提高销售转化率。</li>
 </ol>
-</blockquote>
-<h2 id="sec-4">嵌入式单片机的log<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-4">嵌入式单片机的log</h2>
 <p>在嵌入式单片机系统中，日志的记录同样重要，尤其是在资源受限的环境下。以下是嵌入式单片机日志记录的一些特点和方法：</p>
 <ol>
 <li><strong>日志系统架构设计</strong>：单片机日志系统通常包含日志索引、断电日志存储区、日志存储区以及相应的管理接口。日志索引用于记录日志在存储介质中的位置信息，断电日志存储区用于记录系统断电前的重要信息，日志存储区是日志信息的主体存储区域。</li>
@@ -45,11 +81,22 @@
 <li><strong>日志格式设计</strong>：日志格式的设计应简洁明了，便于解析和阅读。通常包括时间戳、日志级别、代码位置、日志内容等基本信息。时间戳用于记录日志生成的时间，日志级别用于区分日志信息的重要性。</li>
 <li><strong>开源日志库的使用</strong>：在嵌入式单片机开发中，有一些开源日志库可供选择，如easylog和uLog。这些日志库提供了不同的功能和特性，如日志级别设置、多输出支持、低资源开销等，有助于简化日志记录的实现。</li>
 </ol>
-</blockquote>
-<h2 id="sec-5">常见开源 log 组件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-5">常见开源 log 组件</h2>
 <p><a href="https://github.com/armink/EasyLogger" target="_blank" rel="noopener noreferrer">EasyLogger（推荐）</a> · <a href="https://github.com/rdpoor/ulog" target="_blank" rel="noopener noreferrer">ulog（推荐）</a> · <a href="https://github.com/rxi/log.c/tree/master/src" target="_blank" rel="noopener noreferrer">rxi_log</a> · <a href="https://github.com/Iyengar111/NanoLog" target="_blank" rel="noopener noreferrer">NanoLog</a> · <a href="https://github.com/HardySimpson/zlog" target="_blank" rel="noopener noreferrer">Zlog</a></p>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/segger-rtt-works/" class="link">How SEGGER RTT works <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/porting-segger-rtt/" class="link">Porting SEGGER RTT <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">什么是 log ?</a><a href="#sec-2" data-anchor="sec-2">log 的重要性</a><a href="#sec-3" data-anchor="sec-3">log 的意义?</a><a href="#sec-4" data-anchor="sec-4">嵌入式单片机的log</a><a href="#sec-5" data-anchor="sec-5">常见开源 log 组件</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-147">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

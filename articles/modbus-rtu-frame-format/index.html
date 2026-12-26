@@ -1,0 +1,545 @@
+<!doctype html>
+
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Modbus RTU 数据帧与传输格式 · Jace Lee</title>
+  <meta name="description" content="以功能码 0x03 读取保持寄存器为例，逐字节拆开请求与应答，算出寄存器数量与帧长的关系，再检查地址和 CRC 的字节顺序，以及串口静默间隔怎样划分帧边界。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/modbus-rtu-frame-format/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/modbus-rtu-frame-format/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/modbus-rtu-frame-format/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-068">← 文章</a>
+    <h1>Modbus RTU 数据帧与传输格式</h1>
+    
+      <div class="tags"><a href="/articles/?topic=Modbus">#Modbus</a><a href="/articles/?topic=%E6%95%B0%E6%8D%AE%E5%B8%A7">#数据帧</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/modbus-rtu-frame-format/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">Modbus RTU 帧结构</a><a href="#sec-2" class="level-2">请求帧与应答帧解析</a><a href="#sec-3" class="level-2">CRC 校验与字节序</a><a href="#sec-4" class="level-2">RTU 数据帧的边界判定</a><a href="#sec-5" class="level-2">Modbus TCP</a><a href="#sec-6" class="level-2">三种传输格式对比</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">Modbus RTU 帧结构</h2>
+<ol>
+<li>
+<p><strong>什么是 Modbus RTU？</strong></p>
+<p>Modbus RTU（Remote Terminal Unit，远程终端单元）是 Modbus 在串行通信链路上使用的一种二进制传输模式，常与 UART、RS-485 配合使用。</p>
+<p>Modbus 定义了读取寄存器、写入线圈等操作，RTU 则规定了如何将这些操作封装成一串字节进行传输。</p>
+<p>一次完整的请求或应答所对应的字节序列称为<strong>一帧（Frame）</strong>。</p>
+</li>
+<li>
+<p><strong>RTU 数据帧的组成</strong></p>
+<p>Modbus RTU 数据帧由设备地址、功能码、数据区和 CRC 校验四部分组成。</p>
+<table>
+<thead>
+<tr>
+<th>设备地址</th>
+<th>功能码</th>
+<th>数据区</th>
+<th>CRC 低字节</th>
+<th>CRC 高字节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Byte</td>
+<td>1 Byte</td>
+<td>0～252 Byte</td>
+<td>1 Byte</td>
+<td>1 Byte</td>
+</tr>
+<tr>
+<td>Address</td>
+<td>Function Code</td>
+<td>Data</td>
+<td><code>CRC_L</code></td>
+<td><code>CRC_H</code></td>
+</tr>
+</tbody>
+</table>
+<p>完整的 RTU 数据帧最大为 <strong>256 字节</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>主要作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>设备地址</td>
+<td>指定与哪台设备通信</td>
+</tr>
+<tr>
+<td>功能码</td>
+<td>指定执行什么操作</td>
+</tr>
+<tr>
+<td>数据区</td>
+<td>携带操作参数或返回的数据</td>
+</tr>
+<tr>
+<td>CRC</td>
+<td>检测报文在传输过程中是否发生错误</td>
+</tr>
+</tbody>
+</table>
+<p><strong>数据区的具体结构取决于功能码和通信方向。</strong> 即使功能码相同，请求帧和应答帧的数据区结构也可能不同。</p>
+</li>
+</ol>
+<h2 id="sec-2">请求帧与应答帧解析</h2>
+<p>假设主站需要从 1 号从站的保持寄存器地址 0 开始，连续读取 10 个寄存器，寄存器中依次存放十进制数值 1～10。</p>
+<p>以下报文均采用十六进制表示，每两位十六进制数代表一个字节。</p>
+<ol>
+<li>
+<p><strong>请求帧（主站 → 从站）</strong></p>
+<pre><code class="language-text">01 03 00 00 00 0A C5 CD
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>设备地址</th>
+<th>功能码</th>
+<th>起始地址</th>
+<th>寄存器数量</th>
+<th>CRC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据</td>
+<td>01</td>
+<td>03</td>
+<td>00 00</td>
+<td>00 0A</td>
+<td>C5 CD</td>
+</tr>
+<tr>
+<td>字节数</td>
+<td>1</td>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>01</code> 表示访问 1 号从站。</li>
+<li><code>03</code> 表示读取保持寄存器。</li>
+<li><code>00 00</code> 表示从协议地址 0 开始读取。</li>
+<li><code>00 0A</code> 表示连续读取 10 个寄存器。</li>
+<li><code>C5 CD</code> 为 CRC 校验值。</li>
+</ul>
+<p>整个请求帧共 <strong>8 字节</strong>。</p>
+</li>
+<li>
+<p><strong>正常应答帧（从站 → 主站）</strong></p>
+<pre><code class="language-text">01 03 14 00 01 00 02 00 03 00 04 00 05
+         00 06 00 07 00 08 00 09 00 0A 8F 16
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>设备地址</th>
+<th>功能码</th>
+<th>数据字节数</th>
+<th>寄存器数据</th>
+<th>CRC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>数据</td>
+<td>01</td>
+<td>03</td>
+<td>14</td>
+<td>00 01 … 00 0A</td>
+<td>8F 16</td>
+</tr>
+<tr>
+<td>字节数</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+<td>20</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><code>01</code> 表示由 1 号从站返回。</li>
+<li><code>03</code> 表示正常响应读取保持寄存器的请求。</li>
+<li><code>14</code> 即十进制 20，表示后续寄存器数据共占 20 字节。</li>
+<li><code>00 01～00 0A</code> 为 10 个寄存器的实际数值，每两个字节组成一个寄存器值。</li>
+<li><code>8F 16</code> 为 CRC 校验值。</li>
+</ul>
+<p>整个应答帧共 <strong>25 字节</strong>。</p>
+</li>
+<li>
+<p><strong>请求帧与应答帧的区别</strong></p>
+<p>以功能码 <code>0x03</code> 为例。</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>请求帧</th>
+<th>正常应答帧</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>发送方</td>
+<td>主站</td>
+<td>从站</td>
+</tr>
+<tr>
+<td>数据区内容</td>
+<td>起始地址、寄存器数量</td>
+<td>数据字节数、寄存器数据</td>
+</tr>
+<tr>
+<td>数据区长度</td>
+<td>固定 4 字节</td>
+<td>随读取数量变化</td>
+</tr>
+<tr>
+<td>整帧长度</td>
+<td>8 字节</td>
+<td>5＋2N 字节</td>
+</tr>
+</tbody>
+</table>
+<p>其中，<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></eq> 为读取的寄存器数量。<strong>请求帧描述需要读取什么，应答帧返回实际读取的结果。</strong></p>
+</li>
+</ol>
+<h2 id="sec-3">CRC 校验与字节序</h2>
+<ol>
+<li>
+<p><strong>CRC 校验的作用</strong></p>
+<p>通信过程中，数据可能受到电磁干扰而发生错误。Modbus RTU 使用 CRC-16/MODBUS 对报文进行差错检测。</p>
+<ul>
+<li><strong>发送端</strong>：计算报文的 CRC 值，并将其附加到帧尾。</li>
+<li><strong>接收端</strong>：重新计算 CRC，与接收到的 CRC 进行比较，不一致则丢弃该帧。</li>
+</ul>
+<p>CRC 的计算范围包括<strong>设备地址、功能码和数据区</strong>，不包含 CRC 字段本身。</p>
+</li>
+<li>
+<p><strong>CRC 校验示例</strong></p>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>参与计算的数据</td>
+<td><code>01 03 00 00 00 0A</code></td>
+</tr>
+<tr>
+<td>校验算法</td>
+<td>CRC-16/MODBUS</td>
+</tr>
+<tr>
+<td>初始值</td>
+<td><code>0xFFFF</code></td>
+</tr>
+<tr>
+<td>反向多项式</td>
+<td><code>0xA001</code></td>
+</tr>
+<tr>
+<td>计算结果</td>
+<td><code>0xCDC5</code></td>
+</tr>
+<tr>
+<td>实际发送顺序</td>
+<td><code>C5 CD</code></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>字节序</strong></p>
+<p>Modbus RTU 中，需要特别注意普通数据字段与 CRC 字段的字节序差异。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>发送顺序</th>
+<th>原始数值</th>
+<th>实际发送</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>寄存器地址</td>
+<td>高字节在前</td>
+<td>0x1234</td>
+<td>12 34</td>
+</tr>
+<tr>
+<td>寄存器数量</td>
+<td>高字节在前</td>
+<td>0x000A</td>
+<td>00 0A</td>
+</tr>
+<tr>
+<td>单个寄存器值</td>
+<td>高字节在前</td>
+<td>0x1234</td>
+<td>12 34</td>
+</tr>
+<tr>
+<td>CRC 校验值</td>
+<td>低字节在前</td>
+<td>0xCDC5</td>
+<td>C5 CD</td>
+</tr>
+</tbody>
+</table>
+<p>即<strong>寄存器相关字段采用大端序，CRC 字段采用小端序</strong>。</p>
+</li>
+</ol>
+<h2 id="sec-4">RTU 数据帧的边界判定</h2>
+<ol>
+<li>
+<p><strong>接收端如何判断一帧数据结束？</strong></p>
+<p>UART 接收到的是连续的字节流，而 Modbus RTU 没有专门的帧起始符和帧结束符，因此需要通过<strong>总线上的静默时间</strong>划分帧边界。静默时间指通信线路上没有字符传输的时间。</p>
+</li>
+<li>
+<p><strong>帧内间隔与帧间间隔</strong></p>
+<p>当波特率不高于 19200 bit/s 时，采用以下规则。</p>
+<table>
+<thead>
+<tr>
+<th>时间参数</th>
+<th>时间要求</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>1.5</mn></msub></mrow><annotation encoding="application/x-tex">t_{1.5}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1.5</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></eq></td>
+<td>1.5 个字符时间</td>
+<td>判断帧内数据是否发生中断</td>
+</tr>
+<tr>
+<td><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>3.5</mn></msub></mrow><annotation encoding="application/x-tex">t_{3.5}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3.5</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></eq></td>
+<td>3.5 个字符时间</td>
+<td>判断帧的结束及下一帧的开始</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>帧内间隔</strong>：同一帧尚未接收完整时，相邻字符之间的静默时间超过 <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>1.5</mn></msub></mrow><annotation encoding="application/x-tex">t_{1.5}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1.5</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></eq>，则视为不完整帧并丢弃。</li>
+<li><strong>帧间间隔</strong>：两帧之间至少保持 <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>3.5</mn></msub></mrow><annotation encoding="application/x-tex">t_{3.5}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3.5</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></eq> 的静默时间，以区分不同的数据帧。</li>
+</ul>
+</li>
+<li>
+<p><strong>字符时间的计算</strong></p>
+<p>一个字符时间是 UART 完整发送一个字符所需要的时间，包括起始位、数据位、校验位和停止位。</p>
+<p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">h</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi></mrow></msub><mo>=</mo><mfrac><mrow><mtext>起始位数</mtext><mo>+</mo><mtext>数据位数</mtext><mo>+</mo><mtext>校验位数</mtext><mo>+</mo><mtext>停止位数</mtext></mrow><mtext>波特率</mtext></mfrac></mrow><annotation encoding="application/x-tex">T_{\mathrm{char}} = \frac{\text{起始位数} + \text{数据位数} + \text{校验位数} + \text{停止位数}}{\text{波特率}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">char</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2173em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8723em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord cjk_fallback mtight">波特率</span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord cjk_fallback mtight">起始位数</span></span><span class="mbin mtight">+</span><span class="mord text mtight"><span class="mord cjk_fallback mtight">数据位数</span></span><span class="mbin mtight">+</span><span class="mord text mtight"><span class="mord cjk_fallback mtight">校验位数</span></span><span class="mbin mtight">+</span><span class="mord text mtight"><span class="mord cjk_fallback mtight">停止位数</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></eq></p>
+</li>
+</ol>
+<h2 id="sec-5">Modbus TCP</h2>
+<ol>
+<li>
+<p><strong>什么是 Modbus TCP？</strong></p>
+<p>Modbus TCP 是运行在 TCP/IP 上的 Modbus 通信形式，常用于工业以太网通信，默认端口为 <strong>502</strong>，采用客户端与服务器通信模型。</p>
+<p>其功能码、四类数据区及寄存器访问规则与 Modbus RTU 保持一致，主要区别在于报文的封装方式。</p>
+</li>
+<li>
+<p><strong>Modbus TCP 报文结构</strong></p>
+<p>Modbus 将功能码与数据区组成的部分称为 <strong>PDU（Protocol Data Unit，协议数据单元）</strong>。</p>
+<p>不同传输形式在 PDU 的基础上进行不同的封装。</p>
+<table>
+<thead>
+<tr>
+<th>传输形式</th>
+<th>报文结构</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modbus RTU</td>
+<td>从站地址＋PDU＋CRC</td>
+</tr>
+<tr>
+<td>Modbus TCP</td>
+<td>MBAP 头＋PDU</td>
+</tr>
+</tbody>
+</table>
+<p>MBAP（Modbus Application Protocol）报文头共占 7 字节。</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>长度</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>事务标识</td>
+<td>2 Byte</td>
+<td>匹配请求与应答</td>
+</tr>
+<tr>
+<td>协议标识</td>
+<td>2 Byte</td>
+<td>Modbus 对应 0</td>
+</tr>
+<tr>
+<td>长度</td>
+<td>2 Byte</td>
+<td>表示后续单元标识与 PDU 的总字节数</td>
+</tr>
+<tr>
+<td>单元标识</td>
+<td>1 Byte</td>
+<td>通过网关通信时，用于指定目标从站</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>RTU 与 TCP 报文对比</strong></p>
+<p>同样读取 1 号设备从地址 0 开始的 10 个保持寄存器。</p>
+<table>
+<thead>
+<tr>
+<th>传输形式</th>
+<th>报文头</th>
+<th>PDU</th>
+<th>校验</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RTU</td>
+<td><code>01</code></td>
+<td><code>03 00 00 00 0A</code></td>
+<td><code>C5 CD</code></td>
+</tr>
+<tr>
+<td>TCP</td>
+<td><code>00 01 00 00 00 06 01</code></td>
+<td><code>03 00 00 00 0A</code></td>
+<td>无 Modbus CRC</td>
+</tr>
+</tbody>
+</table>
+<p>可以看到，两种报文的 <strong>PDU 完全一致</strong>，因此能够复用相同的应用层数据处理逻辑。</p>
+</li>
+</ol>
+<h2 id="sec-6">三种传输格式对比</h2>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>Modbus RTU</th>
+<th>Modbus ASCII</th>
+<th>Modbus TCP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>常用通信方式</td>
+<td>串口、RS-485</td>
+<td>串口、RS-485</td>
+<td>以太网、TCP/IP</td>
+</tr>
+<tr>
+<td>数据编码</td>
+<td>二进制</td>
+<td>ASCII 十六进制字符</td>
+<td>二进制</td>
+</tr>
+<tr>
+<td>报文校验</td>
+<td>CRC-16</td>
+<td>LRC</td>
+<td>无额外 Modbus 校验</td>
+</tr>
+<tr>
+<td>帧边界判定</td>
+<td>静默时间</td>
+<td><code>:</code> 开始，CR/LF 结束</td>
+<td>MBAP 长度字段</td>
+</tr>
+<tr>
+<td>传输效率</td>
+<td>较高</td>
+<td>较低</td>
+<td>较高</td>
+</tr>
+<tr>
+<td>典型应用</td>
+<td>嵌入式设备、工业仪表</td>
+<td>部分传统工业设备</td>
+<td>工业网络、网关</td>
+</tr>
+</tbody>
+</table>
+</div>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-068">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

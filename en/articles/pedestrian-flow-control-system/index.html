@@ -1,22 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pedestrian flow control system · Jace Lee</title><meta name="description" content="Follow the hardware, state transitions, firmware and debugging of a people-counting system."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Pedestrian flow control system · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/pedestrian-flow-control-system/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/pedestrian-flow-control-system/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/pedestrian-flow-control-system/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/pedestrian-flow-control-system/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
-      <h1>Pedestrian flow control system</h1>
-      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">6 min read</span></div>
-      
-      <div class="note fallback"><p>Follow the hardware, state transitions, firmware and debugging of a people-counting system.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#s14-1" data-anchor="s14-1">14.1　硬件清单</a><a href="#s14-2" data-anchor="s14-2">14.2　功能目标</a><a href="#s14-3" data-anchor="s14-3">14.3　系统框图</a><a href="#s14-4" data-anchor="s14-4">14.4　状态转换图</a><a href="#s14-5" data-anchor="s14-5">14.5　软件架构图</a><a href="#s14-6" data-anchor="s14-6">14.6　核心源码</a><a href="#s14-7" data-anchor="s14-7">14.7　调试记录</a></details>
-      <div class="reading" lang="zh-CN">
-<h2 id="s14-1">14.1　硬件清单<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Controlling pedestrian flow at a gate · Jace Lee</title>
+  <meta name="description" content="The gate pauses for three seconds after every five people. Follow the state diagram and the second version of the code to see how an infrared counter drives the display, buzzer and relay, then trace an LCD1602 fault to the power supply.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/pedestrian-flow-control-system/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/pedestrian-flow-control-system/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/pedestrian-flow-control-system/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-2-14">← Articles</a>
+    <h1>Controlling pedestrian flow at a gate</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=FreeRTOS">#FreeRTOS</a><a href="/en/articles/?topic=%E4%BA%BA%E6%B5%81%E6%8E%A7%E5%88%B6">#Pedestrian flow control</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/pedestrian-flow-control-system/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#s14-1" class="level-2">硬件清单</a><a href="#s14-2" class="level-2">功能目标</a><a href="#s14-3" class="level-2">系统框图</a><a href="#s14-4" class="level-2">状态转换图</a><a href="#s14-5" class="level-2">软件架构图</a><a href="#s14-6" class="level-2">核心源码</a><a href="#s14-7" class="level-2">调试记录</a><a href="#s14-8" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="s14-1">硬件清单</h2>
 <ul>
 <li>
 <p>STM32F103C8T6核心板</p>
@@ -34,8 +76,7 @@
 <p>红外模块</p>
 </li>
 </ul>
-
-<h2 id="s14-2">14.2　功能目标<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="s14-2">功能目标</h2>
 <ol>
 <li>
 <p>红外传感器检测有人通过并计数;</p>
@@ -53,17 +94,13 @@
 <p>每次允许通过5个人，之后转为不允许通过，3秒后再转为允许通过</p>
 </li>
 </ol>
-
-<h2 id="s14-3">14.3　系统框图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<p><img data-no-lazy="" width="1955" height="1445" src="/media/pedestrian-flow-control-system/passage_control_block_diagram.png" alt="流量控制系统框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-
-<h2 id="s14-4">14.4　状态转换图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<p><img data-no-lazy="" width="2082" height="1180" src="/media/pedestrian-flow-control-system/passage_control_state_transitions.png" alt="流量控制系统状态转换图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-
-<h2 id="s14-5">14.5　软件架构图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<p><img data-no-lazy="" width="3973" height="1666" src="/media/pedestrian-flow-control-system/passage_control_software_architecture.png.webp" data-original="/media/pedestrian-flow-control-system/passage_control_software_architecture.png" alt="流量控制系统软件架构图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-
-<h2 id="s14-6">14.6　核心源码<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　2</summary><div class="row"><div><h3><a href="/en/labs/flow-control-v1/">Pedestrian flow control V1</a></h3><p class="minor">Count infrared events and manage capacity with a semaphore.</p></div><div class="targets link"><a href="/en/labs/flow-control-v1/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/flow-control-v2/">Pedestrian flow control V2</a></h3><p class="minor">Coordinate the gate and sensor task using queues and timers.</p></div><div class="targets link"><a href="/en/labs/flow-control-v2/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
+<h2 id="s14-3">系统框图</h2>
+<p><img data-no-lazy="" src="/media/articles/pedestrian-flow-control-system/ch14_passage_control_block_diagram.png" alt="流量控制系统框图" loading="lazy" decoding="async" width="1955" height="1445" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="s14-4">状态转换图</h2>
+<p><img data-no-lazy="" src="/media/articles/pedestrian-flow-control-system/ch14_passage_control_state_transitions.png" alt="流量控制系统状态转换图" loading="lazy" decoding="async" width="2082" height="1180" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="s14-5">软件架构图</h2>
+<p><img data-no-lazy="" src="/media/articles/pedestrian-flow-control-system/ch14_passage_control_software_architecture.png.webp" data-original="/media/articles/pedestrian-flow-control-system/ch14_passage_control_software_architecture.png" alt="流量控制系统软件架构图" loading="lazy" decoding="async" width="3973" height="1666" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="s14-6">核心源码</h2>
 <p>以下代码对应工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2" target="_blank" rel="noopener noreferrer">032</a>（V2）的 <code>app_sys_orchestrator.c</code>。工程 <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/1f5bb03a55f29f8411b339e1efc8608023fc585c/031_Pedestrian_Flow_Control_V1" target="_blank" rel="noopener noreferrer">031</a>（V1）保留作版本对照。文末列出了两个版本的源码入口。</p>
 <pre><code class="language-c"><span class="hljs-comment">// app_sys_orchestrator.c</span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"app_sys_orchestrator.h"</span></span>
@@ -380,10 +417,10 @@
                 &amp;display_task_handle);
 }
 </code></pre>
-
-<h2 id="s14-7">14.7　调试记录<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="s14-7">调试记录</h2>
 <p>LCD1602 一定要用 Type-C 5V 供电，不能只用 ST_link 供电</p>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="s14-8">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -403,8 +440,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Users/main.c#L13" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L77" title="sensor_monitor_task" target="_blank" rel="noopener noreferrer">app_sys_orchestrator.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L179" title="gate_actuator_task" target="_blank" rel="noopener noreferrer">gate_actuator_task</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/app_sys_orchestrator/app_sys_orchestrator.c#L63" title="wait_timer_callback" target="_blank" rel="noopener noreferrer">wait_timer_callback</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/exti/exti.c#L35" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">exti.c</a> · <a href="https://github.com/jacelee-embdev/my-freertos-learning-labs/blob/1f5bb03a55f29f8411b339e1efc8608023fc585c/032_Pedestrian_Flow_Control_V2/Drivers/BSP/relay_gate/relay_gate.c#L24" title="relay_gate_on" target="_blank" rel="noopener noreferrer">relay_gate.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/smart-door-access-controller/" class="link">Smart door access controller <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/smart-desk-lamp/" class="link">Smart desk lamp <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#s14-1" data-anchor="s14-1">14.1　硬件清单</a><a href="#s14-2" data-anchor="s14-2">14.2　功能目标</a><a href="#s14-3" data-anchor="s14-3">14.3　系统框图</a><a href="#s14-4" data-anchor="s14-4">14.4　状态转换图</a><a href="#s14-5" data-anchor="s14-5">14.5　软件架构图</a><a href="#s14-6" data-anchor="s14-6">14.6　核心源码</a><a href="#s14-7" data-anchor="s14-7">14.7　调试记录</a><b>Labs</b><a href="/en/labs/flow-control-v1/">Pedestrian flow control V1</a><a href="/en/labs/flow-control-v2/">Pedestrian flow control V2</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-2-14">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

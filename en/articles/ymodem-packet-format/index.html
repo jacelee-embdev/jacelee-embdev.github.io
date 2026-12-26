@@ -1,25 +1,68 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>YMODEM packet format · Jace Lee</title><meta name="description" content="Identify the fields and rules that make up a transfer packet."><meta name="referrer" content="no-referrer"><meta property="og:title" content="YMODEM packet format · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/ymodem-packet-format/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ymodem-packet-format/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ymodem-packet-format/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/ymodem-packet-format/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
-      <h1>YMODEM packet format</h1>
-      <div class="tags"><a href="/en/articles/?tag=YMODEM">YMODEM</a><span class="minor">5 min read</span></div>
-      
-      <div class="note fallback"><p>Identify the fields and rules that make up a transfer packet.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">协议概览</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">协议定位</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">协议演进</a><a href="#sec-2" data-anchor="sec-2">报文格式与关键规则</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">控制字符</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">基本帧结构</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">包序号</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">CRC16</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">Block 0：文件信息包</a><a href="#sec-2-6" class="subheading" data-anchor="sec-2-6">文件数据包与最后一包</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">协议概览<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">协议定位<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>YMODEM packet formats · Jace Lee</title>
+  <meta name="description" content="How many more bytes should the receiver read after SOH or STX? Examine the header, packet number and its complement, payload and checksum field, then compare the padding rules for packet zero, regular data packets and the final packet.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/ymodem-packet-format/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ymodem-packet-format/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/ymodem-packet-format/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-218">← Articles</a>
+    <h1>YMODEM packet formats</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=YMODEM">#YMODEM</a><a href="/en/articles/?topic=%E6%95%B0%E6%8D%AE%E5%B8%A7">#Data frames</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/ymodem-packet-format/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">协议概览</a><a href="#sec-1-1" class="level-3">协议定位</a><a href="#sec-1-2" class="level-3">协议演进</a><a href="#sec-2" class="level-2">报文格式与关键规则</a><a href="#sec-2-1" class="level-3">控制字符</a><a href="#sec-2-2" class="level-3">基本帧结构</a><a href="#sec-2-3" class="level-3">包序号</a><a href="#sec-2-4" class="level-3">CRC16</a><a href="#sec-2-5" class="level-3">Block 0：文件信息包</a><a href="#sec-2-6" class="level-3">文件数据包与最后一包</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">协议概览</h2>
+<h3 id="sec-1-1">协议定位</h3>
 <p>YMODEM 是运行在字节流链路之上的文件传输协议，负责文件信息传递、数据分包、包序号管理、CRC16 校验、ACK/NAK、超时重传、取消及会话结束。底层可使用 UART、RS485、USB CDC、TCP 等；串口配置、硬件驱动、Flash 管理、镜像认证和加密不属于 YMODEM 协议本身。</p>
 <p>普通 YMODEM 采用<strong>接收方发起、发送方传输、逐包确认</strong>的停止—等待机制，实现简单、资源占用低，适合 MCU BootLoader 等场景；其吞吐率会受到链路往返时延影响。CRC16 用于检验传输完整性，不提供安全认证。</p>
-<h3 id="sec-1-2">协议演进<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-2">协议演进</h3>
 <table>
 <thead>
 <tr>
@@ -83,12 +126,12 @@
 </tbody>
 </table>
 <p>XMODEM 只支持单文件和 128 Byte 数据块；XMODEM-CRC 增加 CRC16；XMODEM-1K 使用 <code>STX</code> 支持 1024 Byte 数据块。YMODEM 在此基础上增加 <strong>Block 0、文件名、文件大小和批量会话</strong>，实际数据阶段允许 128 Byte 与 1024 Byte 数据块混用。YMODEM-g 使用 <code>G</code> 发起连续传输，不再逐包等待 ACK；ZMODEM 则进一步支持流式传输、错误恢复和断点续传。</p>
-<h2 id="sec-2">报文格式与关键规则<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<p><img data-no-lazy="" width="1169" height="827" src="/media/ymodem-packet-format/ymodem_transfer.png" alt="YMODEM 单文件传输流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">报文格式与关键规则</h2>
+<p><img data-no-lazy="" src="/media/articles/ymodem-packet-format/ch218_ymodem_transfer.png" alt="YMODEM 单文件传输流程" loading="lazy" decoding="async" width="1169" height="827" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
-<li>源文件:<a href="/media/ymodem-packet-format/ymodem_transfer.drawio" download="">YMODEM 单文件传输流程（draw.io 源文件）</a></li>
+<li>源文件:<a href="/media/articles/ymodem-packet-format/ch218_ymodem_transfer.drawio" download="">YMODEM 单文件传输流程（draw.io 源文件）</a></li>
 </ul>
-<h3 id="sec-2-1">控制字符<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-1">控制字符</h3>
 <table>
 <thead>
 <tr>
@@ -141,7 +184,7 @@
 </tbody>
 </table>
 <p>普通 YMODEM 由接收方发送 <code>C</code> 发起，发送方逐包发送并等待 <code>ACK/NAK</code>。</p>
-<h3 id="sec-2-2">基本帧结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-2">基本帧结构</h3>
 <p>YMODEM 支持 <strong>128 Byte</strong> 和 <strong>1024 Byte</strong> 两种数据区：</p>
 <p><code>SOH/STX | SEQ | SEQ_COMP | DATA | CRC_H | CRC_L</code></p>
 <table>
@@ -187,11 +230,11 @@
 </table>
 <p>一个文件的数据阶段可以混合使用 SOH 与 STX 帧，但某个数据包在未收到有效 ACK、需要重传时，必须保持<strong>相同的包序号、数据内容和数据区长度</strong>。</p>
 <p>一旦识别到 SOH/STX，后续字段应按照固定长度接收。数据区具有二进制透明性，即使其中出现 <code>EOT</code>、<code>CAN</code> 等字节值，也只能作为普通数据处理。</p>
-<h3 id="sec-2-3">包序号<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-3">包序号</h3>
 <p>Block 0 的包序号固定为 <code>0x00</code>，文件数据从 Block 1 开始，即首个数据包序号为 <code>0x01</code>。包序号按 8 位无符号数递增，在 <code>0xFF</code> 后回绕到 <code>0x00</code>。</p>
 <p>包序号与包序号反码必须满足：<code>(SEQ ^ SEQ_COMP) == 0xFF</code></p>
 <p>数据阶段出现包序号 <code>0x00</code> 可能只是 8 位序号回绕，因此不能脱离当前通信状态，仅凭包序号判断其是否为 Block 0。</p>
-<h3 id="sec-2-4">CRC16<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-4">CRC16</h3>
 <p>YMODEM 通常使用 <strong>CRC-16/XMODEM</strong>：</p>
 <table>
 <thead>
@@ -233,7 +276,7 @@
 </table>
 <p>CRC16 不包含起始字符、包序号和包序号反码。测试串 <code>"123456789"</code> 的 CRC-16/XMODEM 结果为 <code>0x31C3</code>。</p>
 <p>接收方发送 <code>C</code> 表示请求 CRC16 模式；Checksum 模式则使用 1 Byte 累加和代替 2 Byte CRC16。</p>
-<h3 id="sec-2-5">Block 0：文件信息包<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-5">Block 0：文件信息包</h3>
 <p>YMODEM 不直接从文件数据开始，而是先发送 Block 0。Block 0 通常使用 SOH 帧，其数据区格式为：</p>
 <p><code>SOH | 0x00 | 0xFF | filename\0filesize[ mtime[ mode[ serial...]]]\0... | CRC_H | CRC_L</code></p>
 <p>其中 DATA 区内部格式为：</p>
@@ -275,7 +318,7 @@
 </table>
 <p>文件名与文件大小通过 NUL 分隔，后续扩展字段以空格分隔，剩余 DATA 区填充 <code>0x00</code>。嵌入式升级通常只使用 <code>filename</code> 和 <code>filesize</code>。</p>
 <p>当 DATA 区第一个字节为 <code>0x00</code> 时，即 <code>filename</code> 为空，表示整个 YMODEM 批量会话结束；零字节文件仍具有非空文件名，只是 <code>filesize = 0</code>。</p>
-<h3 id="sec-2-6">文件数据包与最后一包<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-6">文件数据包与最后一包</h3>
 <p>Block 0 完成后，实际文件数据从 Block 1 开始。例如：</p>
 <p><code>STX | 01 | FE | DATA[1024] | CRC_H | CRC_L</code></p>
 <p><code>STX | 02 | FD | DATA[1024] | CRC_H | CRC_L</code></p>
@@ -283,5 +326,19 @@
 <p><code>write_len = min(packet_size, file_size - received_size)</code></p>
 <p>因此，文件大小只表示<strong>有效文件数据长度</strong>，不包含最后一包的填充数据。常见发送策略是剩余数据大于 128 Byte 时使用 STX / 1024 Byte，剩余数据不超过 128 Byte 时使用 SOH / 128 Byte。</p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ymodem-file-transfer-sequence/" class="link">The YMODEM file transfer sequence <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ymodem-errors-retransmission/" class="link">YMODEM errors and retransmission <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">协议概览</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">协议定位</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">协议演进</a><a href="#sec-2" data-anchor="sec-2">报文格式与关键规则</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">控制字符</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">基本帧结构</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">包序号</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">CRC16</a><a href="#sec-2-5" class="subheading" data-anchor="sec-2-5">Block 0：文件信息包</a><a href="#sec-2-6" class="subheading" data-anchor="sec-2-6">文件数据包与最后一包</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-218">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

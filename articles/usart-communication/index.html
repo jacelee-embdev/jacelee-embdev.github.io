@@ -1,28 +1,71 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>USART 串口通信 · Jace Lee</title><meta name="description" content="从比特率、帧格式和收发电路读到串口中断与空闲检测。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="USART 串口通信 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/usart-communication/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/usart-communication/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/usart-communication/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/usart-communication/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
-      <h1>USART 串口通信</h1>
-      <div class="tags"><a href="/articles/?tag=UART">UART</a><a href="/articles/?tag=STM32">STM32</a><span class="minor">约 2 分钟</span></div>
-      <div class="tags series-links">相关专题 <a href="/topics/uart-reception/#entry-usart-communication" class="link" data-series="uart-reception">串口接收与组帧</a></div>
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">通信基础</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">串行通信与并行通信</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">全双工，半双工，单工通信</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">同步通信与异步通信</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">通信速率</a><a href="#sec-2" data-anchor="sec-2">串口通信简介</a><a href="#sec-3" data-anchor="sec-3">STM32 的 USART 简介</a><a href="#sec-4" data-anchor="sec-4">USART 框图</a><a href="#sec-5" data-anchor="sec-5">串口寄存器及库函数</a></details>
-      <div class="reading"><h2 id="sec-1">通信基础<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-1-1">串行通信与并行通信<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1142" height="527" src="/media/usart-communication/serial_parallel_transmission.png" alt="串行传输与并行传输示意图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-1-2">全双工，半双工，单工通信<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1255" height="776" src="/media/usart-communication/communication_direction.png" alt="单工、半双工与全双工通信方式" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-1-3">同步通信与异步通信<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1222" height="1482" src="/media/usart-communication/synchronous_asynchronous_timing.png" alt="同步与异步通信的时钟和数据时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-1-4">通信速率<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>USART 串口通信 · Jace Lee</title>
+  <meta name="description" content="串口发送一个字节，为什么要占用超过八个比特的时间？对照波形找出起始位、数据位、校验位和停止位，再看 USART 怎样把寄存器中的数据逐位发出去。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/usart-communication/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/usart-communication/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/usart-communication/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-1-10">← 文章</a>
+    <h1>USART 串口通信</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1">#串口通信</a><a href="/articles/?topic=USART">#USART</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/usart-communication/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">通信基础</a><a href="#sec-1-1" class="level-3">串行通信与并行通信</a><a href="#sec-1-2" class="level-3">全双工，半双工，单工通信</a><a href="#sec-1-3" class="level-3">同步通信与异步通信</a><a href="#sec-1-4" class="level-3">通信速率</a><a href="#sec-2" class="level-2">串口通信简介</a><a href="#sec-3" class="level-2">STM32 的 USART 简介</a><a href="#sec-4" class="level-2">USART 框图</a><a href="#sec-5" class="level-2">串口寄存器及库函数</a><a href="#sec-6" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">通信基础</h2>
+<h3 id="sec-1-1">串行通信与并行通信</h3>
+<p><img data-no-lazy="" src="/media/articles/usart-communication/ch10_serial_parallel_transmission.png" alt="串行传输与并行传输示意图" loading="lazy" decoding="async" width="1142" height="527" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-2">全双工，半双工，单工通信</h3>
+<p><img data-no-lazy="" src="/media/articles/usart-communication/ch10_communication_direction.png" alt="单工、半双工与全双工通信方式" loading="lazy" decoding="async" width="1255" height="776" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-3">同步通信与异步通信</h3>
+<p><img data-no-lazy="" src="/media/articles/usart-communication/ch10_synchronous_asynchronous_timing.png" alt="同步与异步通信的时钟和数据时序" loading="lazy" decoding="async" width="1222" height="1482" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-4">通信速率</h3>
 <ol>
 <li>
 <p><strong>比特率 <strong>(Bit rate) :</strong>“即每秒能传输的二进制位数”</strong></p>
@@ -65,15 +108,15 @@
 </ul>
 </li>
 </ol>
-<h2 id="sec-2">串口通信简介<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">串口通信简介</h2>
 <ol>
 <li>
 <p>几种常见电平标准</p>
-<p><img data-no-lazy="" width="949" height="268" src="/media/usart-communication/serial_voltage_levels.png" alt="TTL、CMOS、RS-232 和 RS-485 电平对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usart-communication/ch10_serial_voltage_levels.png" alt="TTL、CMOS、RS-232 和 RS-485 电平对照" loading="lazy" decoding="async" width="949" height="268" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>一个标准数据帧的组成部分</p>
-<p><img data-no-lazy="" width="1159" height="272" src="/media/usart-communication/usart_frame_timing.png" alt="USART 数据帧与时钟时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usart-communication/ch10_usart_frame_timing.png" alt="USART 数据帧与时钟时序" loading="lazy" decoding="async" width="1159" height="272" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ol>
 <li>
 <p><strong>起始位 (Start)</strong>：<strong>“信头”</strong>。电平拉低 (0)，告诉对方“准备接收，我要开始发了”。</p>
@@ -90,7 +133,7 @@
 </ol>
 </li>
 </ol>
-<h2 id="sec-3">STM32 的 USART 简介<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">STM32 的 USART 简介</h2>
 <ol>
 <li>
 <p><strong>核心功能:</strong>“起始位、数据位、校验位、停止位”这些复杂的波形生成和检测工作，不需要你写代码去控制高低电平翻转。</p>
@@ -119,12 +162,14 @@
 </ul>
 </li>
 </ol>
-<h2 id="sec-4">USART 框图<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1135" height="1243" src="/media/usart-communication/usart_block_diagram.png" alt="USART 收发器与波特率发生器框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="1298" height="829" src="/media/usart-communication/usart_data_path.png" alt="USART 数据寄存器与移位寄存器间的收发路径" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-5">串口寄存器及库函数<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<p><img data-no-lazy="" width="1048" height="1456" src="/media/usart-communication/usart_registers_hal.png" alt="USART 寄存器与 HAL 库接口对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<details class="source-table"><summary>原文工程与源码</summary><p>30–32 依次练习单字符收发、不定长接收和空闲中断。后续的蓝牙、Wi-Fi 和 4G 实践见工程 33–40。</p><table>
+<h2 id="sec-4">USART 框图</h2>
+<p><img data-no-lazy="" src="/media/articles/usart-communication/ch10_usart_block_diagram.png" alt="USART 收发器与波特率发生器框图" loading="lazy" decoding="async" width="1135" height="1243" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usart-communication/ch10_usart_data_path.png" alt="USART 数据寄存器与移位寄存器间的收发路径" loading="lazy" decoding="async" width="1298" height="829" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-5">串口寄存器及库函数</h2>
+<p><img data-no-lazy="" src="/media/articles/usart-communication/ch10_usart_registers_hal.png" alt="USART 寄存器与 HAL 库接口对照" loading="lazy" decoding="async" width="1048" height="1456" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-6">相关工程</h2>
+<p>30–32 依次练习单字符收发、不定长接收和空闲中断。后续的蓝牙、Wi-Fi 和 4G 实践见工程 33–40。</p>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -149,10 +194,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/32_UART_Variable_Length_Idle_Interrupt/Users/main.c#L6" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/32_UART_Variable_Length_Idle_Interrupt/Drivers/SYSTEM/uart1/uart1.c#L87" title="USART1_IRQHandler" target="_blank" rel="noopener noreferrer">uart1.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
-
+</table>
 </div>
-      <details class="note related" open><summary>相关实验　3</summary><div class="row"><div><h3><a href="/labs/uart-character/">串口单字符收发</a></h3><p class="minor">通过 USART1 中断接收并回发单个字符。</p></div><div class="targets link"><a href="/labs/uart-character/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/30_UART_Character_TX_RX" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/uart-rx-interrupt/">串口中断不定长接收</a></h3><p class="minor">使用接收中断处理不定长数据。</p></div><div class="targets link"><a href="/labs/uart-rx-interrupt/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/31_UART_Variable_Length_RX_Interrupt" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div><div class="row"><div><h3><a href="/labs/uart-idle-interrupt/">串口空闲中断判帧</a></h3><p class="minor">用串口空闲中断判断一帧数据的结束。</p></div><div class="targets link"><a href="/labs/uart-idle-interrupt/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/32_UART_Variable_Length_Idle_Interrupt" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div class="note series" data-topic="uart-reception" hidden><a href="/topics/uart-reception/#entry-usart-communication" class="link">串口接收与组帧　·　1 / 6</a>
-   <div class="neighbors"><a href="/articles/uart-driver-layers/?topic=uart-reception"><small>下一篇</small><span>串口驱动分层设计</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/i2c-protocol/" class="link">I2C 通信协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/spi-protocol/" class="link">SPI 通信协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">通信基础</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">串行通信与并行通信</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">全双工，半双工，单工通信</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">同步通信与异步通信</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">通信速率</a><a href="#sec-2" data-anchor="sec-2">串口通信简介</a><a href="#sec-3" data-anchor="sec-3">STM32 的 USART 简介</a><a href="#sec-4" data-anchor="sec-4">USART 框图</a><a href="#sec-5" data-anchor="sec-5">串口寄存器及库函数</a><b>实验工程</b><a href="/labs/uart-character/">串口单字符收发</a><a href="/labs/uart-rx-interrupt/">串口中断不定长接收</a><a href="/labs/uart-idle-interrupt/">串口空闲中断判帧</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-1-10">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

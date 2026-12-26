@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAN bus operation and frame structure · Jace Lee</title><meta name="description" content="Explore the physical bus, message format and mechanisms for reliable transmission."><meta name="referrer" content="no-referrer"><meta property="og:title" content="CAN bus operation and frame structure · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/can-bus-operation-frame-structure/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/can-bus-operation-frame-structure/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/can-bus-operation-frame-structure/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/can-bus-operation-frame-structure/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
-      <h1>CAN bus operation and frame structure</h1>
-      <div class="tags"><a href="/en/articles/?tag=CAN">CAN</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">9 min read</span></div>
-      
-      <div class="note fallback"><p>Explore the physical bus, message format and mechanisms for reliable transmission.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">产生背景与发展脉络</a><a href="#sec-2" data-anchor="sec-2">CAN 基础认识</a><a href="#sec-3" data-anchor="sec-3">CAN 硬件组成与总线结构</a><a href="#sec-4" data-anchor="sec-4">CAN 通信原理</a><a href="#sec-5" data-anchor="sec-5">CAN 报文结构</a><a href="#sec-6" data-anchor="sec-6">CAN 可靠性保障机制</a><a href="#sec-7" data-anchor="sec-7">STM32 中的 CAN 外设</a><a href="#sec-8" data-anchor="sec-8">CAN 工程实践</a><a href="#sec-9" data-anchor="sec-9">实验：双核 CAN 通信</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">产生背景与发展脉络<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>The Controller Area Network (CAN) protocol · Jace Lee</title>
+  <meta name="description" content="With one FDCAN controller per core on a Classical CAN bus, CM7 sends a request every second and CM4 validates it before returning an eight-byte payload. Check the serial logs for identifier filtering and payload comparisons.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/can-bus-operation-frame-structure/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/can-bus-operation-frame-structure/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/can-bus-operation-frame-structure/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-043">← Articles</a>
+    <h1>The Controller Area Network (CAN) protocol</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=CAN">#CAN</a><a href="/en/articles/?topic=%E5%8F%8C%E6%A0%B8%E9%80%9A%E4%BF%A1">#Inter-core communication</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/can-bus-operation-frame-structure/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">产生背景与发展脉络</a><a href="#sec-2" class="level-2">CAN 基础认识</a><a href="#sec-3" class="level-2">CAN 硬件组成与总线结构</a><a href="#sec-4" class="level-2">CAN 通信原理</a><a href="#sec-5" class="level-2">CAN 报文结构</a><a href="#sec-6" class="level-2">CAN 可靠性保障机制</a><a href="#sec-7" class="level-2">STM32 中的 CAN 外设</a><a href="#sec-8" class="level-2">CAN 工程实践</a><a href="#sec-9" class="level-2">实验：双核 CAN 通信</a><a href="#sec-9-1" class="level-3">实验目的</a><a href="#sec-9-2" class="level-3">参考结果</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">产生背景与发展脉络</h2>
 <ol>
 <li>
 <p><strong>产生背景</strong></p>
@@ -89,7 +132,7 @@
 </table>
 </li>
 </ol>
-<h2 id="sec-2">CAN 基础认识<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">CAN 基础认识</h2>
 <ol>
 <li>
 <p><strong>什么是 CAN?</strong></p>
@@ -139,7 +182,7 @@
 <li>
 <p><strong>协议分层</strong></p>
 <p>CAN 标准主要规定物理层与数据链路层，不规定具体的业务数据含义。</p>
-<p><img data-no-lazy="" width="1121" height="365" src="/media/can-bus-operation-frame-structure/can_protocol_layers.png" alt="CAN 应用层、数据链路层与物理层的分工" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_can_protocol_layers.png" alt="CAN 应用层、数据链路层与物理层的分工" loading="lazy" decoding="async" width="1121" height="365" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>CAN 与其他通信方式的区别</strong></p>
@@ -194,12 +237,12 @@
 <p>CAN 相较于 RS-485，不仅规定了电气信号的传输方式，还规定了报文格式、总线仲裁以及错误处理等机制。</p>
 </li>
 </ol>
-<h2 id="sec-3">CAN 硬件组成与总线结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">CAN 硬件组成与总线结构</h2>
 <ol>
 <li>
 <p><strong>CAN 节点的组成</strong></p>
 <p>一个典型的 CAN 节点由 MCU、CAN 控制器和 CAN 收发器组成。</p>
-<p><img data-no-lazy="" width="1155" height="558" src="/media/can-bus-operation-frame-structure/can_bus_topology.png" alt="控制器、收发器及双端终端电阻的连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_can_bus_topology.png" alt="控制器、收发器及双端终端电阻的连接" loading="lazy" decoding="async" width="1155" height="558" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -238,7 +281,7 @@
 <p>两端终端电阻并联后的等效阻值为 60 Ω。</p>
 </li>
 </ol>
-<h2 id="sec-4">CAN 通信原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">CAN 通信原理</h2>
 <ol>
 <li>
 <p><strong>差分信号传输</strong></p>
@@ -276,7 +319,7 @@
 </tr>
 </tbody>
 </table>
-<p><img data-no-lazy="" width="1153" height="465" src="/media/can-bus-operation-frame-structure/can_voltage_waveforms.png" alt="CAN 高低电平与差分电压波形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_can_voltage_waveforms.png" alt="CAN 高低电平与差分电压波形" loading="lazy" decoding="async" width="1153" height="465" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>核心规则：<strong>显性 0 可以覆盖隐性 1。</strong></p>
 <p>只要有一个节点发送显性位，总线就呈现显性状态；只有所有节点均释放总线时，总线才呈现隐性状态。这是 CAN 实现非破坏性仲裁的物理基础。</p>
 </li>
@@ -289,7 +332,7 @@
 <li>
 <p><strong>非破坏性按位仲裁</strong></p>
 <p>当多个节点同时发起通信时，各节点一边发送数据，一边监听总线实际状态。</p>
-<p><img data-no-lazy="" width="1114" height="433" src="/media/can-bus-operation-frame-structure/bitwise_arbitration.png" alt="两个节点按位仲裁时的总线电平" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_bitwise_arbitration.png" alt="两个节点按位仲裁时的总线电平" loading="lazy" decoding="async" width="1114" height="433" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>仲裁失败的节点转为接收状态，等待总线空闲后再次竞争；获胜节点的报文不受破坏，因此称为非破坏性仲裁。</p>
 <p>对于相同帧格式的报文，<strong>ID 数值越小，优先级越高。</strong> 已经赢得仲裁并正在发送的报文，不会被后来出现的高优先级报文抢占。</p>
 </li>
@@ -297,7 +340,7 @@
 <p><strong>位时序与波特率</strong></p>
 <p>CAN 没有独立的时钟信号线，各节点使用自身时钟，并通过总线信号边沿进行同步。</p>
 <p>一个 Bit Time（位时间）由若干个 TQ（Time Quantum，时间量子）组成。</p>
-<p><img data-no-lazy="" width="1107" height="294" src="/media/can-bus-operation-frame-structure/bit_timing_segments.png" alt="CAN 位时间的分段及采样点" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_bit_timing_segments.png" alt="CAN 位时间的分段及采样点" loading="lazy" decoding="async" width="1107" height="294" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -332,7 +375,7 @@
 <p>同一总线上的节点必须采用一致的标称波特率，并配置合理的采样点。通常传输速率越高，允许的通信距离越短。</p>
 </li>
 </ol>
-<h2 id="sec-5">CAN 报文结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">CAN 报文结构</h2>
 <ol>
 <li>
 <p><strong>四种帧类型</strong></p>
@@ -407,7 +450,7 @@
 </li>
 <li>
 <p><strong>数据帧结构</strong></p>
-<p><img data-no-lazy="" width="1125" height="370" src="/media/can-bus-operation-frame-structure/standard_data_frame.png" alt="经典 CAN 标准数据帧的字段及长度" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_standard_data_frame.png" alt="经典 CAN 标准数据帧的字段及长度" loading="lazy" decoding="async" width="1125" height="370" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -458,11 +501,11 @@
 <li>
 <p><strong>位填充机制（Bit Stuffing）</strong></p>
 <p>经典 CAN 在需要进行位填充的字段中，每连续出现 5 个相同逻辑位，发送端便自动插入一个相反的逻辑位，接收端自动将其去除。</p>
-<p><img data-no-lazy="" width="1141" height="277" src="/media/can-bus-operation-frame-structure/bit_stuffing.png" alt="连续相同比特后的填充位" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_bit_stuffing.png" alt="连续相同比特后的填充位" loading="lazy" decoding="async" width="1141" height="277" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>位填充的主要目的是增加信号边沿，使接收端能够进行重同步，避免长时间没有电平变化导致同步偏差。</p>
 </li>
 </ol>
-<h2 id="sec-6">CAN 可靠性保障机制<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-6">CAN 可靠性保障机制</h2>
 <ol>
 <li>
 <p><strong>ACK 应答机制</strong></p>
@@ -511,11 +554,11 @@
 <p>TEC（Transmit Error Counter）：发送错误计数器。</p>
 <p>REC（Receive Error Counter）：接收错误计数器。</p>
 <p>根据错误计数值，节点划分为三种状态：</p>
-<p><img data-no-lazy="" width="1146" height="319" src="/media/can-bus-operation-frame-structure/error_state_transitions.png" alt="CAN 主动错误、被动错误与总线关闭状态转换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_error_state_transitions.png" alt="CAN 主动错误、被动错误与总线关闭状态转换" loading="lazy" decoding="async" width="1146" height="319" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>其设计目的是防止单个故障节点持续干扰整条总线，实现故障隔离。</p>
 </li>
 </ol>
-<h2 id="sec-7">STM32 中的 CAN 外设<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-7">STM32 中的 CAN 外设</h2>
 <ol>
 <li>
 <p><strong>bxCAN 与 FDCAN</strong></p>
@@ -560,7 +603,7 @@
 </li>
 <li>
 <p><strong>FDCAN 内部结构</strong></p>
-<p><img data-no-lazy="" width="1140" height="474" src="/media/can-bus-operation-frame-structure/fdcan_architecture.png" alt="FDCAN 消息存储区、过滤器与协议核心" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_fdcan_architecture.png" alt="FDCAN 消息存储区、过滤器与协议核心" loading="lazy" decoding="async" width="1140" height="474" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -605,11 +648,11 @@
 </ul>
 </li>
 </ol>
-<h2 id="sec-8">CAN 工程实践<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-8">CAN 工程实践</h2>
 <ol>
 <li>
 <p><strong>双单片机通信方案</strong></p>
-<p><img data-no-lazy="" width="1161" height="231" src="/media/can-bus-operation-frame-structure/dual_controller_wiring.png" alt="双控制器通过收发器进行 CAN 通信" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/can-bus-operation-frame-structure/ch043_dual_controller_wiring.png" alt="双控制器通过收发器进行 CAN 通信" loading="lazy" decoding="async" width="1161" height="231" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>普通非隔离收发器还应建立合适的公共地参考。</p>
 </li>
 <li>
@@ -656,7 +699,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/can-bus-operation-frame-structure/fdcan_configuration.png" target="_blank" rel="noopener">查看原图《FDCAN 配置项及其主要内容》</a></p>
+<p><a href="/media/articles/can-bus-operation-frame-structure/ch043_fdcan_configuration.png" target="_blank" rel="noopener">查看原图《FDCAN 配置项及其主要内容》</a></p>
 </li>
 <li>
 <p><strong>HAL 库常用接口</strong></p>
@@ -730,14 +773,28 @@
 </table>
 </li>
 </ol>
-<h2 id="sec-9">实验：双核 CAN 通信<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/fdcan-request-reply/">Dual-core CAN request and reply</a></h3><p class="minor">Exchange classic CAN messages between two controllers.</p></div><div class="targets link"><a href="/en/labs/fdcan-request-reply/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/026_FDCAN1_FDCAN2_Classic_CAN_Request_Reply" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-9-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-9">实验：双核 CAN 通信</h2>
+<h3 id="sec-9-1">实验目的</h3>
 <p>在 STM32H757 的 CM7 和 CM4 上分别使用 FDCAN1 和 FDCAN2，通过经典 CAN 总线实现请求与应答，理解 CAN 标准帧的收发过程、标识符过滤机制及数据校验方法。</p>
-<h3 id="sec-9-2">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-9-2">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/026_FDCAN1_FDCAN2_Classic_CAN_Request_Reply" target="_blank" rel="noopener noreferrer">026_FDCAN1_FDCAN2_Classic_CAN_Request_Reply</a></p>
 <p>CM7 通过 FDCAN1 每秒发送一次请求，CM4 通过 FDCAN2 接收并校验数据，随后原样回传 8 字节载荷。CM7 比对应答数据，双核共用 USART1 输出收发日志及校验结果。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/rs-485-max485-transceiver/" class="link">RS-485 and the MAX485 transceiver <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ethernet-fundamentals/" class="link">Ethernet fundamentals <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">产生背景与发展脉络</a><a href="#sec-2" data-anchor="sec-2">CAN 基础认识</a><a href="#sec-3" data-anchor="sec-3">CAN 硬件组成与总线结构</a><a href="#sec-4" data-anchor="sec-4">CAN 通信原理</a><a href="#sec-5" data-anchor="sec-5">CAN 报文结构</a><a href="#sec-6" data-anchor="sec-6">CAN 可靠性保障机制</a><a href="#sec-7" data-anchor="sec-7">STM32 中的 CAN 外设</a><a href="#sec-8" data-anchor="sec-8">CAN 工程实践</a><a href="#sec-9" data-anchor="sec-9">实验：双核 CAN 通信</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a><b>Labs</b><a href="/en/labs/fdcan-request-reply/">Dual-core CAN request and reply</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-043">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

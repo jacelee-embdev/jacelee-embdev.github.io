@@ -1,36 +1,79 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MPU6050 双中断传输与同步优化 · Jace Lee</title><meta name="description" content="从丢失的事件入手，检查两路中断传输之间的同步关系。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="MPU6050 双中断传输与同步优化 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/mpu6050-transfers-two-interrupts/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/mpu6050-transfers-two-interrupts/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/mpu6050-transfers-two-interrupts/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/mpu6050-transfers-two-interrupts/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=4">驱动与应用</a></div>
-      <h1>MPU6050 双中断传输与同步优化</h1>
-      <div class="tags"><a href="/articles/?tag=MPU6050">MPU6050</a><a href="/articles/?tag=%E4%B8%AD%E6%96%AD">中断</a><span class="minor">约 3 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">双中断的数据传输流程设计</a><a href="#sec-2" data-anchor="sec-2">丢中断与丢数据问题</a><a href="#sec-3" data-anchor="sec-3">中断同步与驱动性能优化</a><a href="#sec-4" data-anchor="sec-4">工程源码</a></details>
-      <div class="reading"><h2 id="sec-1">双中断的数据传输流程设计<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>MPU6050 双中断传输与同步优化 · Jace Lee</title>
+  <meta name="description" content="传感器再次发出数据就绪信号时，上一次 DMA 还没结束怎么办？分开追踪启动读取和传输完成两个中断，再用波形与高频触发测试分析丢事件和缓冲区积压。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/mpu6050-transfers-two-interrupts/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/mpu6050-transfers-two-interrupts/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/mpu6050-transfers-two-interrupts/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-354">← 文章</a>
+    <h1>MPU6050 双中断传输与同步优化</h1>
+    
+      <div class="tags"><a href="/articles/?topic=MPU6050">#MPU6050</a><a href="/articles/?topic=DMA">#DMA</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/mpu6050-transfers-two-interrupts/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">双中断的数据传输流程设计</a><a href="#sec-2" class="level-2">丢中断与丢数据问题</a><a href="#sec-3" class="level-2">中断同步与驱动性能优化</a><a href="#sec-4" class="level-2">工程源码</a><a href="#sec-5" class="level-2">相关工程</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">双中断的数据传输流程设计</h2>
 <p>MPU6050 的一次完整数据读取涉及两个中断，分别负责启动数据传输和处理传输完成事件。</p>
-<p><img data-no-lazy="" width="744" height="953" src="/media/mpu6050-transfers-two-interrupts/dual_interrupt.png" alt="MPU6050 双中断数据采集流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/mpu6050-transfers-two-interrupts/ch354_dual_interrupt.png" alt="MPU6050 双中断数据采集流程" loading="lazy" decoding="async" width="744" height="953" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>整个过程中，CPU 不直接参与大量的数据搬运，而是负责启动传输、响应中断以及后续的数据处理，从而尽可能保证 CPU 执行时间片的完整性。</p>
-<h2 id="sec-2">丢中断与丢数据问题<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">丢中断与丢数据问题</h2>
 <p>MPU6050 常用于姿态检测、运动状态检测等场景，对数据的连续性具有较高要求。数据缺失可能导致后续滤波和姿态解算出现异常。</p>
 <ol>
 <li>
 <p>丢中断：中断响应不及时</p>
-<p><img data-no-lazy="" width="754" height="452" src="/media/mpu6050-transfers-two-interrupts/interrupt_response.png" alt="中断响应延迟时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/mpu6050-transfers-two-interrupts/ch354_interrupt_response.png" alt="中断响应延迟时序" loading="lazy" decoding="async" width="754" height="452" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>当外部中断触发时，中断进入 Pending 状态，但由于中断延迟，CPU 尚未进入中断服务函数。此时如果相同的中断源再次产生中断，多个事件就可能合并，无法被逐一响应。</p>
 <p><strong>解决思路：</strong> 合理提高中断优先级，尽可能缩短中断响应延迟。</p>
 </li>
 <li>
 <p>丢中断：中断服务函数执行时间过长</p>
-<p><img data-no-lazy="" width="750" height="440" src="/media/mpu6050-transfers-two-interrupts/isr_duration.png" alt="中断服务程序执行时长" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/mpu6050-transfers-two-interrupts/ch354_isr_duration.png" alt="中断服务程序执行时长" loading="lazy" decoding="async" width="750" height="440" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>CPU 虽然及时响应了第一次中断，但由于中断服务函数执行时间过长，在执行期间又产生了新的中断事件。如果此时中断标志的清除时机不合理，就可能导致后续事件一并被清除。</p>
 <p><strong>解决思路：</strong> 合理安排中断标志位的清除时机，精简中断服务函数，只执行必要操作，做到快进快出。</p>
 </li>
@@ -38,21 +81,21 @@
 <p>丢数据：数据传输速度跟不上采集速度</p>
 <p>即使没有发生丢中断，也不代表一定不会丢数据。如果上一次 I²C + DMA 数据传输尚未完成，MPU6050 就已经产生了新的数据，仍然可能出现数据丢失。</p>
 <p>这个问题又回到了此前的设计思想：<strong>空间换时间。</strong></p>
-<p><img data-no-lazy="" width="793" height="311" src="/media/mpu6050-transfers-two-interrupts/buffer_types.png" alt="FIFO、双缓冲与环形缓冲区对比" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/mpu6050-transfers-two-interrupts/ch354_buffer_types.png" alt="FIFO、双缓冲与环形缓冲区对比" loading="lazy" decoding="async" width="793" height="311" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>通过增加存储空间，缓解生产数据与消费数据之间的速度不匹配。但缓冲区只能缓解短时间的速度差异，不能解决长期传输速度不足的问题。</p>
 </li>
 </ol>
-<h2 id="sec-3">中断同步与驱动性能优化<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">中断同步与驱动性能优化</h2>
 <ol>
 <li>
 <p>INT 中断与 DMA 中断之间的冲突</p>
 <p>一个值得分析的场景：如果上一次 DMA 的中断回调函数还没有执行完毕，新的 INT 中断又触发了一次 I²C + DMA 传输，会发生什么？</p>
-<p><img data-no-lazy="" width="757" height="394" src="/media/mpu6050-transfers-two-interrupts/dma_conflict.png" alt="中断与 DMA 回调的潜在冲突" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/mpu6050-transfers-two-interrupts/ch354_dma_conflict.png" alt="中断与 DMA 回调的潜在冲突" loading="lazy" decoding="async" width="757" height="394" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>这可能导致 DMA 状态异常、传输启动失败或数据覆盖等问题。因此，两个中断之间需要建立同步机制，保证前后两次传输能够正确衔接。</p>
 </li>
 <li>
 <p>中断之间、中断与任务之间的同步</p>
-<p><img data-no-lazy="" width="528" height="187" src="/media/mpu6050-transfers-two-interrupts/synchronization.png" alt="中断与任务的同步设计目标" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/mpu6050-transfers-two-interrupts/ch354_synchronization.png" alt="中断与任务的同步设计目标" loading="lazy" decoding="async" width="528" height="187" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>在支持 OS 的情况下，可以借助 IPC 通信机制完成同步。但对于高速、频繁的中断，还需要进一步考虑 IPC 接口所产生的时间开销，探索通过共享变量、状态标志位等方式实现更高效的同步。</p>
 <p><strong>技术注意：</strong> 如果将中断优先级设置在 FreeRTOS 所允许调用系统 API 的范围之外，就不能在该中断中直接调用 FreeRTOS 的 IPC 接口，即使是 FromISR 系列接口也不行。此外，高优先级也不意味着中断一定能在 12 个周期内得到响应。</p>
 </li>
@@ -66,13 +109,12 @@
 <li><strong>软件调试：</strong> 通过软件触发中断，模拟高频中断场景，测量中断服务函数的执行时间，测试丢中断、同步异常以及数据传输的性能极限。</li>
 </ul>
 <p>通过实际测试结果，进一步优化中断优先级、ISR 执行效率、FIFO 容量、Buffer 设计以及 IPC 同步方式</p>
-<h2 id="sec-4">工程源码<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-4">工程源码</h2>
 <ul>
 <li>工程源码：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z01_BSP/MPU6050/driver/Src/sw_bsp_mpuxxxx_driver.c#L1603" target="_blank" rel="noopener noreferrer">MPU6050 driver.c</a></li>
 </ul>
-</blockquote>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-5">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -87,8 +129,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z01_BSP/MPU6050/driver/Src/sw_bsp_mpuxxxx_driver.c#L1603" title="MPUxxxx_IntInterruptCallback" target="_blank" rel="noopener noreferrer">sw_bsp_mpuxxxx_driver.c L1603</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z01_BSP/MPU6050/driver/Src/sw_bsp_mpuxxxx_driver.c#L1729" title="MPUxxxx_DmaInterruptCallback" target="_blank" rel="noopener noreferrer">sw_bsp_mpuxxxx_driver.c L1729</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/066_MPU6050_Driver_Handler_Integration/Z02_Business/Interrupt/Src/interrupt_callbacks.c#L84" title="HAL_I2C_MemRxCpltCallback" target="_blank" rel="noopener noreferrer">interrupt_callbacks.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <details class="note related" open><summary>相关实验　1</summary><div class="row"><div><h3><a href="/labs/mpu6050-integration/">MPU6050 驱动与管理层集成</a></h3><p class="minor">MPU6050 双中断驱动与管理层任务集成。</p></div><div class="targets link"><a href="/labs/mpu6050-integration/">关联笔记 4</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/066_MPU6050_Driver_Handler_Integration" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=4" class="link">驱动与应用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/mpu6050-driver-requirements-header-design/" class="link">MPU6050 驱动需求与头文件设计 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/designing-mpu6050-management-interface/" class="link">MPU6050 管理层接口设计 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">双中断的数据传输流程设计</a><a href="#sec-2" data-anchor="sec-2">丢中断与丢数据问题</a><a href="#sec-3" data-anchor="sec-3">中断同步与驱动性能优化</a><a href="#sec-4" data-anchor="sec-4">工程源码</a><b>实验工程</b><a href="/labs/mpu6050-integration/">MPU6050 驱动与管理层集成</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-354">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

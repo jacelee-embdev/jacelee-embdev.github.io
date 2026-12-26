@@ -1,0 +1,174 @@
+<!doctype html>
+
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>EEPROM 与元数据 · Jace Lee</title>
+  <meta name="description" content="用一颗 256 字节的 AT24C02 管理两个应用分区，前 20 个字节怎样安排？对照地址表找到魔数、启动槽、有效标志、版本计数和 CRC，再看后面还剩多少空间。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/eeprom-metadata/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/eeprom-metadata/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/eeprom-metadata/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-064">← 文章</a>
+    <h1>EEPROM 与元数据</h1>
+    
+      <div class="tags"><a href="/articles/?topic=EEPROM">#EEPROM</a><a href="/articles/?topic=%E5%85%83%E6%95%B0%E6%8D%AE">#元数据</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/eeprom-metadata/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">整体存储架构</a><a href="#sec-2" class="level-2">元数据在 EEPROM 上的分布</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">整体存储架构</h2>
+<table>
+<thead>
+<tr>
+<th>存储介质</th>
+<th>存储内容</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>片内 Flash</td>
+<td>Bootloader</td>
+<td>管理升级与启动</td>
+</tr>
+<tr>
+<td>片内 Flash</td>
+<td>AppA、AppB</td>
+<td>存放两份应用固件</td>
+</tr>
+<tr>
+<td>片外 EEPROM</td>
+<td>升级元数据</td>
+<td>记录启动选择及分区状态</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Flash 负责存储程序，EEPROM 负责存储程序的管理信息。</strong></p>
+<h2 id="sec-2">元数据在 EEPROM 上的分布</h2>
+<p>以 AT24C02 为例，总容量为 256 B，每页 8 B。</p>
+<p><img data-no-lazy="" src="/media/articles/eeprom-metadata/ch064_eeprom_metadata_layout.png" alt="AT24C02 前三页的启动元数据字段与预留空间分布" loading="lazy" decoding="async" width="1600" height="900" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<table>
+<thead>
+<tr>
+<th>地址范围</th>
+<th>大小</th>
+<th>字段</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x00～0x03</td>
+<td>4 B</td>
+<td><code>magic</code></td>
+<td>魔数</td>
+</tr>
+<tr>
+<td>0x04</td>
+<td>1 B</td>
+<td><code>active_slot</code></td>
+<td>启动槽选择</td>
+</tr>
+<tr>
+<td>0x05</td>
+<td>1 B</td>
+<td><code>a_valid</code></td>
+<td>A 分区有效标志</td>
+</tr>
+<tr>
+<td>0x06</td>
+<td>1 B</td>
+<td><code>b_valid</code></td>
+<td>B 分区有效标志</td>
+</tr>
+<tr>
+<td>0x07</td>
+<td>1 B</td>
+<td><code>reserved</code></td>
+<td>保留字段</td>
+</tr>
+<tr>
+<td>0x08～0x0B</td>
+<td>4 B</td>
+<td><code>a_version</code></td>
+<td>A 分区版本计数</td>
+</tr>
+<tr>
+<td>0x0C～0x0F</td>
+<td>4 B</td>
+<td><code>b_version</code></td>
+<td>B 分区版本计数</td>
+</tr>
+<tr>
+<td>0x10～0x13</td>
+<td>4 B</td>
+<td><code>crc32</code></td>
+<td>元数据完整性校验</td>
+</tr>
+<tr>
+<td>0x14～0xFF</td>
+<td>236 B</td>
+<td>—</td>
+<td>预留空间</td>
+</tr>
+</tbody>
+</table>
+</div>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-064">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

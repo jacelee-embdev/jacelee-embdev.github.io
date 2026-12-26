@@ -1,26 +1,69 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Designing a UART device class in C · Jace Lee</title><meta name="description" content="Put data and operations together in a complete serial device implementation."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Designing a UART device class in C · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/designing-uart-device-class-c/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/designing-uart-device-class-c/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/designing-uart-device-class-c/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/designing-uart-device-class-c/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
-      <h1>Designing a UART device class in C</h1>
-      <div class="tags"><a href="/en/articles/?tag=UART">UART</a><a href="/en/articles/?tag=C">C</a><span class="minor">5 min read</span></div>
-      
-      <div class="note fallback"><p>Put data and operations together in a complete serial device implementation.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">UART设备类的完整实现</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">设计思路</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">定义 UART 设备类（uart_device.h）</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">实现 UART 设备类（uart_device.c）</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">构造函数：创建 UART 对象</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">UART 对象的创建与使用（main.c）</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">UART设备类的完整实现<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">设计思路<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Designing and implementing a UART device class · Jace Lee</title>
+  <meta name="description" content="Can two UART ports share initialization and transmit functions? Define a device structure, configure the baud rate and create instances in main to see how the same function reads each object’s settings.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/designing-uart-device-class-c/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/designing-uart-device-class-c/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/designing-uart-device-class-c/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-314">← Articles</a>
+    <h1>Designing and implementing a UART device class</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1">#UART</a><a href="/en/articles/?topic=%E9%9D%A2%E5%90%91%E5%AF%B9%E8%B1%A1">#Object-oriented programming</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/designing-uart-device-class-c/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">UART设备类的完整实现</a><a href="#sec-1-1" class="level-3">设计思路</a><a href="#sec-1-2" class="level-3">定义 UART 设备类（uart_device.h）</a><a href="#sec-1-3" class="level-3">实现 UART 设备类（uart_device.c）</a><a href="#sec-1-4" class="level-3">构造函数：创建 UART 对象</a><a href="#sec-1-5" class="level-3">UART 对象的创建与使用（main.c）</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">UART设备类的完整实现</h2>
+<h3 id="sec-1-1">设计思路</h3>
 <p>传统串口驱动通常针对不同外设分别编写初始化、发送等函数，容易产生重复代码。</p>
 <p>面向对象封装的核心是：将串口的硬件资源、配置参数和操作方法统一封装为 <code>UART_Device</code> 类型。 每个串口对应一个独立对象，不同对象共用同一套方法，通过 <code>self</code> 指针区分操作的硬件。</p>
 <p>实现流程：结构体封装 → 函数指针定义方法 → <code>self</code> 绑定对象 → 构造函数创建对象 → 调用方法。</p>
-<h3 id="sec-1-2">定义 UART 设备类（uart_device.h）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-2">定义 UART 设备类（uart_device.h）</h3>
 <p>通过结构体封装串口的数据成员和方法成员。</p>
 <pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">ifndef</span> UART_DEVICE_H</span>
 <span class="hljs-meta">#<span class="hljs-keyword">define</span> UART_DEVICE_H</span>
@@ -64,7 +107,7 @@ UART_Device* <span class="hljs-title function_">UART_Device_Create</span><span c
 uart2-&gt;send(uart2, <span class="hljs-string">"World"</span>, <span class="hljs-number">5</span>);
 </code></pre>
 <p>两次调用可以执行相同的 <code>uart_send_impl()</code>，但由于 <code>self</code> 不同，最终访问的硬件寄存器也不同。</p>
-<h3 id="sec-1-3">实现 UART 设备类（uart_device.c）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-3">实现 UART 设备类（uart_device.c）</h3>
 <ol>
 <li>
 <p>初始化方法 <code>uart_init_impl()</code></p>
@@ -151,7 +194,7 @@ uart2-&gt;send(uart2, <span class="hljs-string">"World"</span>, <span class="hlj
 <p>该方法直接操作数据寄存器 <code>DR</code>，未使用结构体中的 <code>tx_buffer</code>。实际项目可以结合缓冲区、中断或 DMA 实现非阻塞发送。</p>
 </li>
 </ol>
-<h3 id="sec-1-4">构造函数：创建 UART 对象<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-4">构造函数：创建 UART 对象</h3>
 <p>构造函数 <code>UART_Device_Create()</code> 负责完成三个步骤：</p>
 <ol>
 <li>
@@ -202,7 +245,7 @@ uart2-&gt;send(uart2, <span class="hljs-string">"World"</span>, <span class="hlj
 <li><code>uart_init_impl()</code>：操作硬件寄存器，完成串口外设初始化。</li>
 </ul>
 <p>构造函数返回的 <code>UART_Device*</code> 就是后续访问对象成员和调用方法的入口。</p>
-<h3 id="sec-1-5">UART 对象的创建与使用（main.c）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-5">UART 对象的创建与使用（main.c）</h3>
 <p>通过同一个构造函数创建不同串口对象，并调用相同的方法完成初始化与发送。</p>
 <pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"uart_device.h"</span></span>
 
@@ -233,8 +276,22 @@ uart2-&gt;send(uart2, <span class="hljs-string">"World"</span>, <span class="hlj
     }
 }
 </code></pre>
-<p><img data-no-lazy="" width="763" height="408" src="/media/designing-uart-device-class-c/uart_instances.png" alt="UART 实例与共享发送接口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/designing-uart-device-class-c/ch314_uart_instances.png" alt="UART 实例与共享发送接口" loading="lazy" decoding="async" width="763" height="408" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>两个对象的数据独立，而 <code>init</code> 和 <code>send</code> 函数指针可以指向相同的实现函数。增加新的串口对象时，无需为其重新编写一套操作函数。</p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/simulating-this-pointer-c/" class="link">Simulating a this pointer in C <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/hiding-implementation-details-opaque-pointers/" class="link">Hiding implementation details with opaque pointers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">UART设备类的完整实现</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">设计思路</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">定义 UART 设备类（uart_device.h）</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">实现 UART 设备类（uart_device.c）</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">构造函数：创建 UART 对象</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">UART 对象的创建与使用（main.c）</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-314">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

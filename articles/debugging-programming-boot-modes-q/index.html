@@ -1,34 +1,72 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>调试、烧录与启动模式知识问答 · Jace Lee</title><meta name="description" content="区分程序烧录、调试连接与复位后选择启动源的过程。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="调试、烧录与启动模式知识问答 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/debugging-programming-boot-modes-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/debugging-programming-boot-modes-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/debugging-programming-boot-modes-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/debugging-programming-boot-modes-q/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
-      <h1>调试、烧录与启动模式知识问答</h1>
-      <div class="tags"><a href="/articles/?tag=%E7%9F%A5%E8%AF%86%E9%97%AE%E7%AD%94">知识问答</a><a href="/articles/?tag=%E6%95%85%E9%9A%9C%E5%AE%9A%E4%BD%8D">故障定位</a><span class="minor">约 4 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">侵入式调试和非侵入式调试的区别</a><a href="#sec-2" data-anchor="sec-2">Flash Loader概念及作用</a><a href="#sec-3" data-anchor="sec-3">单片机有几种 BOOT 模式，他们的区别？</a><a href="#sec-4" data-anchor="sec-4">STM32中的程序一般在RAM还是FLASH里运行？ (拓展内容：了解冯诺依曼架构和哈佛架构)</a><a href="#sec-5" data-anchor="sec-5">单片机一般用 NOR Flash 还是 NAND Flash ? 为什么？</a></details>
-      <div class="reading"><h2 id="sec-1">侵入式调试和非侵入式调试的区别<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>调试、烧录与启动模式知识问答 · Jace Lee</title>
+  <meta name="description" content="停机调试与连续跟踪对程序运行有什么影响？从调试方式问到 Flash 下载算法和芯片启动模式，再结合 NOR 与 NAND 的访问特点，理解代码为什么可以在片内闪存中执行。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/debugging-programming-boot-modes-q/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/debugging-programming-boot-modes-q/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/debugging-programming-boot-modes-q/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-138">← 文章</a>
+    <h1>调试、烧录与启动模式知识问答</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E8%B0%83%E8%AF%95">#调试</a><a href="/articles/?topic=%E5%90%AF%E5%8A%A8%E6%B5%81%E7%A8%8B">#启动流程</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/debugging-programming-boot-modes-q/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">侵入式调试和非侵入式调试的区别</a><a href="#sec-2" class="level-2">Flash Loader概念及作用</a><a href="#sec-3" class="level-2">单片机有几种 BOOT 模式，他们的区别？</a><a href="#sec-4" class="level-2">STM32中的程序一般在RAM还是FLASH里运行？ (拓展内容：了解冯诺依曼架构和哈佛架构)</a><a href="#sec-5" class="level-2">单片机一般用 NOR Flash 还是 NAND Flash ? 为什么？</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">侵入式调试和非侵入式调试的区别</h2>
 <p><strong>侵入式调试和非侵入式调试的核心区别，在于调试过程是否会干扰程序的正常执行。</strong></p>
 <ul>
 <li><strong>侵入式调试</strong>会主动介入程序运行，例如设置断点、暂停 CPU、单步执行、修改寄存器或内存。这类方式观察起来比较直接，但会改变程序原本的执行时序，所以在实时系统中可能影响任务调度、中断响应等行为。</li>
 <li><strong>非侵入式调试</strong>则尽量不打断程序运行，而是在程序正常执行过程中采集运行信息，例如使用 ITM、DWT、ETM 等 Trace 功能，把事件、数据或指令执行轨迹输出给调试器分析，因此更适合观察实时运行状态。</li>
 </ul>
-</blockquote>
-<h2 id="sec-2">Flash Loader概念及作用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-2">Flash Loader概念及作用</h2>
 <p>Flash Loader 本质上是一段运行在目标 MCU RAM 中的 Flash 编程算法。因为 Flash 不能像普通 RAM 一样直接随意写入，烧写时需要按照芯片规定执行解锁、擦除、编程、状态检查等操作。调试器先把 Flash Loader 下载到 RAM，再通过它完成 Flash 的实际烧写。</p>
-</blockquote>
-<h2 id="sec-3">单片机有几种 BOOT 模式，他们的区别？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-3">单片机有几种 BOOT 模式，他们的区别？</h2>
 <p>STM32 通常有三种启动模式，区别主要在于<strong>复位后 CPU 从哪块存储器开始取指执行</strong>。</p>
 <ol>
 <li>
@@ -42,9 +80,7 @@
 <p>传统 STM32 一般通过 <strong>BOOT0、BOOT1</strong> 的组合选择启动模式；不同 STM32 系列具体实现有所不同，有些新系列会通过 <strong>BOOT 引脚 + Option Bytes（选项字节）</strong> 来配置。</p>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-4">STM32中的程序一般在RAM还是FLASH里运行？ (拓展内容：了解冯诺依曼架构和哈佛架构)<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-4">STM32中的程序一般在RAM还是FLASH里运行？ (拓展内容：了解冯诺依曼架构和哈佛架构)</h2>
 <ul>
 <li>STM32 的程序<strong>存储在 Flash 中，并直接从 Flash 取指执行</strong>，不会像 PC 那样启动时把整个程序加载到 RAM。</li>
 <li>程序运行时：
@@ -72,9 +108,7 @@
 </ul>
 </li>
 </ul>
-</blockquote>
-<h2 id="sec-5">单片机一般用 NOR Flash 还是 NAND Flash ? 为什么？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-5">单片机一般用 NOR Flash 还是 NAND Flash ? 为什么？</h2>
 <p>单片机一般使用 NOR Flash，因为单片机的 Flash 主要用于存放程序代码。NOR Flash 支持随机地址读取和 XIP，CPU 可以直接从 Flash 中取指执行，比较适合作为程序存储器。</p>
 <p>NAND Flash 更偏向大容量数据存储，成本低、容量大，但通常按页访问，还需要 ECC 和坏块管理，因此更常用于 SD 卡、eMMC、SSD 等存储设备。</p>
 <p>XIP（Execute In Place）</p>
@@ -92,8 +126,10 @@
 <li>能满足 CPU 连续取指的需求。</li>
 </ul>
 <p><strong>NOR Flash</strong> 具有较好的随机读取能力，因此适合 XIP；<strong>NAND Flash</strong> 通常以 Page 为基本读取单位，一般需要先将代码加载到 RAM 再执行。</p>
+<blockquote>
 <p>注意：<strong>按页编程 ≠ NAND Flash。</strong>
 例如 W25Q 虽然使用 Page Program，但属于 <strong>SPI NOR Flash</strong>，其读取仍支持按地址访问。</p>
+</blockquote>
 </li>
 <li>
 <p>XIP 的优点</p>
@@ -107,7 +143,20 @@
 <p>Flash 中代码通常作为只读代码运行，不适合频繁修改代码、自修改代码、JIT 等场景。</p>
 </li>
 </ol>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/finding-coresight-components-rom-table/" class="link">CoreSight ROM 表 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/hardfault-exception-stack/" class="link">HardFault 异常入栈过程 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">侵入式调试和非侵入式调试的区别</a><a href="#sec-2" data-anchor="sec-2">Flash Loader概念及作用</a><a href="#sec-3" data-anchor="sec-3">单片机有几种 BOOT 模式，他们的区别？</a><a href="#sec-4" data-anchor="sec-4">STM32中的程序一般在RAM还是FLASH里运行？ (拓展内容：了解冯诺依曼架构和哈佛架构)</a><a href="#sec-5" data-anchor="sec-5">单片机一般用 NOR Flash 还是 NAND Flash ? 为什么？</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-138">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,27 +1,70 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Polymorphism with function pointers · Jace Lee</title><meta name="description" content="Select different implementations through a common function interface."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Polymorphism with function pointers · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/polymorphism-function-pointers/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/polymorphism-function-pointers/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/polymorphism-function-pointers/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/polymorphism-function-pointers/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=3">C & architecture</a></div>
-      <h1>Polymorphism with function pointers</h1>
-      <div class="tags"><a href="/en/articles/?tag=C">C</a><span class="minor">4 min read</span></div>
-      
-      <div class="note fallback"><p>Select different implementations through a common function interface.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">多态及其实际应用示例</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">多态的基本思想</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">通过函数指针实现多态</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">实战：通过结构体与函数指针实现多态</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">进阶：虚函数表（VTable）</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">总结</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">多态及其实际应用示例<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">多态的基本思想<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Function pointers and polymorphism · Jace Lee</title>
+  <meta name="description" content="How can one function call the right behavior for a cat or a dog through an animal pointer? Bind functions at creation time, then group them in a virtual function table to see what stays unchanged when a new animal joins the model.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/polymorphism-function-pointers/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/polymorphism-function-pointers/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/polymorphism-function-pointers/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-323">← Articles</a>
+    <h1>Function pointers and polymorphism</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E5%87%BD%E6%95%B0%E6%8C%87%E9%92%88">#Function pointers</a><a href="/en/articles/?topic=%E8%AE%BE%E8%AE%A1%E6%A8%A1%E5%BC%8F">#Design patterns</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/polymorphism-function-pointers/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">多态及其实际应用示例</a><a href="#sec-1-1" class="level-3">多态的基本思想</a><a href="#sec-1-2" class="level-3">通过函数指针实现多态</a><a href="#sec-1-3" class="level-3">实战：通过结构体与函数指针实现多态</a><a href="#sec-1-4" class="level-3">进阶：虚函数表（VTable）</a><a href="#sec-1-5" class="level-3">总结</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">多态及其实际应用示例</h2>
+<h3 id="sec-1-1">多态的基本思想</h3>
 <p>多态（Polymorphism） 是指通过统一的接口操作不同对象，而不同对象可以执行各自的具体实现，从而产生不同的行为。</p>
 <p>例如，狗和猫都具有 <code>makeSound()</code> 方法，但狗发出“汪汪汪”，猫发出“喵喵喵”。</p>
 <p>传统 C 语言可以通过 <code>if-else</code> 或 <code>switch</code> 判断对象类型，但每增加一种新类型，都需要修改原有的分支逻辑，导致代码耦合度较高、扩展困难。</p>
 <p>这涉及软件设计中的<strong>开闭原则（Open-Closed Principle）</strong>：对扩展开放，对修改封闭，尽量通过新增实现扩展功能，而不是反复修改已有的公共代码。</p>
-<h3 id="sec-1-2">通过函数指针实现多态<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-2">通过函数指针实现多态</h3>
 <p>C 语言可以利用函数指针，在运行时通过同一个调用接口执行不同的函数。</p>
 <pre><code class="language-c"><span class="hljs-comment">// 定义函数指针类型</span>
 <span class="hljs-keyword">typedef</span> <span class="hljs-title function_">void</span> <span class="hljs-params">(*SoundFunc)</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span>;
@@ -43,7 +86,7 @@ soundPtr = catSound;
 soundPtr();  <span class="hljs-comment">// 喵喵喵</span>
 </code></pre>
 <p>核心原理： 函数指针保存目标函数的地址，通过改变函数指针的绑定关系，使同一个调用表达式执行不同的函数。这种在运行时通过函数指针选择具体实现的方式，可以模拟动态绑定。</p>
-<h3 id="sec-1-3">实战：通过结构体与函数指针实现多态<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-3">实战：通过结构体与函数指针实现多态</h3>
 <ol>
 <li>
 <p>定义对象结构体</p>
@@ -139,7 +182,7 @@ Animal <span class="hljs-title function_">createCat</span><span class="hljs-para
 <p>如果需要增加新的动物类型，只需编写新的行为函数，并在创建对象时完成绑定，原有的 <code>performActions()</code> 无需修改。</p>
 </li>
 </ol>
-<h3 id="sec-1-4">进阶：虚函数表（VTable）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-4">进阶：虚函数表（VTable）</h3>
 <p>当对象包含多个函数指针时，可以进一步将它们集中到一张虚函数表（Virtual Function Table） 中统一管理。</p>
 <pre><code class="language-c"><span class="hljs-comment">// 虚函数表</span>
 <span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> {</span>
@@ -157,7 +200,7 @@ Animal <span class="hljs-title function_">createCat</span><span class="hljs-para
 <p>不同类型的对象可以共享各自对应的虚函数表，而不必在每个对象中分别存储所有方法指针。</p>
 <p>例如，狗对象指向 <code>dogVTable</code>，猫对象指向 <code>catVTable</code>，通过虚函数表即可实现统一接口下的动态函数调用。</p>
 <p>核心优势： 将方法地址集中管理，同类型对象可以共享一张函数表，从而减少重复存储的函数指针。C++ 常见的虚函数实现也采用类似机制。</p>
-<h3 id="sec-1-5">总结<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-5">总结</h3>
 <p>C 语言实现多态的核心技术是 <strong>结构体 + 函数指针 + 动态绑定</strong>。</p>
 <ul>
 <li><strong>结构体</strong>： 封装对象数据和公共方法接口。</li>
@@ -167,5 +210,19 @@ Animal <span class="hljs-title function_">createCat</span><span class="hljs-para
 </ul>
 <p>核心思想：<strong>将对象的具体行为与公共调用逻辑分离，使不同对象通过相同的接口执行各自的方法，从而提高代码的复用性与可扩展性</strong>。</p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=3" class="link">C &amp; architecture <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/nested-structures-inheritance/" class="link">Nested structures and inheritance <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/optimizing-structure-layout-alignment/" class="link">Optimizing structure layout and alignment <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">多态及其实际应用示例</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">多态的基本思想</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">通过函数指针实现多态</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">实战：通过结构体与函数指针实现多态</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">进阶：虚函数表（VTable）</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">总结</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-323">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

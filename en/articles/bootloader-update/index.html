@@ -1,108 +1,181 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bootloader source walkthrough · Firmware updates · Jace Lee</title><meta name="description" content="Follow the control flow in bootloader.c as the device processes an update."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Bootloader source walkthrough · Firmware updates · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/bootloader-update/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloader-update/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloader-update/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/bootloader-update/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
-      <h1>Bootloader source walkthrough · Firmware updates</h1>
-      <div class="tags"><a href="/en/articles/?tag=Bootloader">Bootloader</a><span class="minor">3 min read</span></div>
-      <div class="tags series-links">In this series <a href="/en/topics/ota/#entry-bootloader-update" class="link" data-series="ota">OTA firmware upgrades</a></div>
-      
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">bootloader.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">bootloader.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">bootloader.h</a></details>
-      <div class="reading"><h2 id="sec-1">bootloader.c/h<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Inside the bootloader’s firmware update logic · Jace Lee</title>
+  <meta name="description" content="At startup, the EEPROM state determines whether to run the current application, install an update or restore a backup. Follow the recovery path and check which lengths and checksums the bootloader verifies before and after restoration.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/bootloader-update/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloader-update/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/bootloader-update/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-278">← Articles</a>
+    <h1>Inside the bootloader’s firmware update logic</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=Bootloader">#Bootloader</a><a href="/en/articles/?topic=OTA">#OTA</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/bootloader-update/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">bootloader.c/h</a><a href="#sec-1-1" class="level-3">bootloader.c</a><a href="#sec-1-2" class="level-3">bootloader.h</a><a href="#sec-2" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">bootloader.c/h</h2>
 <ul>
-<li>Source files · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/05_Business/Bootloader/bootloader.c#L903" target="_blank" rel="noopener noreferrer">bootloader.c</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/05_Business/Bootloader/bootloader.h" target="_blank" rel="noopener noreferrer">bootloader.h</a></li>
+<li>源码：<a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/05_Business/Bootloader/bootloader.c#L903" target="_blank" rel="noopener noreferrer">bootloader.c</a> | <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/05_Business/Bootloader/bootloader.h" target="_blank" rel="noopener noreferrer">bootloader.h</a></li>
 </ul>
-<p>The bootloader handles <strong>application startup, firmware download, decryption, installation, first-boot checks and recovery</strong>. It coordinates the serial port, flash, EEPROM, AES and watchdog modules to decide when to start the application, install an update or restore the previous firmware.</p>
-<h3 id="sec-1-1">bootloader.c<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<p>Bootloader 模块负责 <strong>APP 启动、固件下载、解密安装、首次启动检测和失败恢复</strong>。它是整个升级系统的业务调度中心，协调串口、Flash、EEPROM、AES 和看门狗等模块，决定何时启动 APP、执行升级或恢复旧固件。</p>
+<h3 id="sec-1-1">bootloader.c</h3>
 <ol>
 <li>
 <p><code>Bootloader_ProcessState()</code></p>
-<p>Reads the EEPROM state and selects normal startup, download, installation of a stored package, a first-boot check or restoration from backup. When the first-boot state is <strong><code>0x33</code></strong>, it stores the unconfirmed state <strong><code>0x44</code></strong>, calls <code>IWDG_Start(6000U)</code> and launches the new application. After <strong>basic initialization and before the RTOS starts</strong>, the application writes the normal state <strong><code>0x00</code></strong> and waits for a watchdog reset. If the state is still <code>0x44</code> after reset, the bootloader attempts to restore the old backup.</p>
+<p>读取 EEPROM 状态，选择正常启动、下载、已有包安装、首次启动检测或旧备份恢复。首次启动状态为 <strong><code>0x33</code></strong> 时，先保存未确认状态 <strong><code>0x44</code></strong>，再调用 IWDG_Start(6000U) 并启动新 APP。APP 在 <strong>RTOS 启动前完成基础初始化</strong>后写入正常状态 <strong><code>0x00</code></strong>，等待看门狗复位；复位后若仍为 0x44，则尝试恢复旧备份。</p>
 </li>
 <li>
 <p><code>Bootloader_DownloadApp()</code></p>
-<p>Invalidates the previous backup record, receives encrypted firmware into region A over YMODEM and starts the update.</p>
+<p>作废旧备份记录，通过 Ymodem 将加密固件接收到 A 区，再进入升级处理。</p>
 </li>
 <li>
 <p><code>Bootloader_UpdateApp()</code></p>
-<p>Decrypts firmware from A into B and starts installation on success. If decryption fails, it tries to launch the current application.</p>
+<p>先将 A 区固件解密到 B 区，成功后执行安装；失败时尝试启动当前 APP。</p>
 </li>
 <li>
 <p><code>Bootloader_DecryptAToB()</code></p>
-<p>Uses <strong>AES-256 CBC</strong> for decryption, checks the file length, writes the valid application bytes to B and verifies the entry point.</p>
+<p>使用 <strong>AES-256 CBC</strong> 解密，检查文件长度，将有效 APP 明文写入 B 区，并检查启动入口。</p>
 </li>
 <li>
 <p><code>Bootloader_BackupAppToA()</code></p>
-<p>Checks the old application length and entry point, then backs it up from internal flash to region A in external flash.</p>
+<p>检查旧 APP 的长度和入口，将内部 Flash 中的旧 APP 备份到外部 A 区。</p>
 </li>
 <li>
 <p><code>Bootloader_InstallApp()</code></p>
-<p>Coordinates backup of the old application, installation of the new image and state persistence. On success, resets the device for the first-boot check.</p>
+<p>组织旧 APP 备份、新 APP 安装和状态保存，成功后复位进入首次启动检测。</p>
 </li>
 <li>
 <p><code>Bootloader_InstallFromRegion()</code></p>
-<p>Reads the application from the specified external region, erases the internal execution region, writes and verifies one 32-bit word at a time and checks the entry point.</p>
+<p>从指定外部分区读取 APP，擦除内部运行区，逐个 32 位字写入并回读比较，最后检查启动入口。</p>
 </li>
 <li>
-<p><code>Bootloader_InstallFromB()</code>, <code>Bootloader_RestoreFromA()</code></p>
-<p>Call the shared installation routine to install the new application from B or restore the previous application from A, respectively.</p>
+<p><code>Bootloader_InstallFromB()</code>、<code>Bootloader_RestoreFromA()</code></p>
+<p>调用公共安装函数，分别完成 B 区新 APP 安装和 A 区旧 APP 恢复。</p>
 </li>
 <li>
 <p><code>Bootloader_RecoverApp()</code></p>
-<p>Validates the old backup and checks the full CRC of the restored application in internal flash. Without a reliable backup, or if restoration fails, it waits for another download.</p>
+<p>校验旧备份，恢复后核对内部 APP 的完整 CRC；无可靠备份或恢复失败时进入等待下载状态。</p>
 </li>
 <li>
 <p><code>Bootloader_JumpToApp()</code></p>
-<p>Checks the entry point, disables global interrupts, sets the vector table, resets the clocks, sets the main stack pointer and jumps to the application.</p>
+<p>检查 APP 入口，关闭全局中断，设置向量表、复位时钟、设置主栈指针，再跳转到 APP。</p>
 </li>
 <li>
 <p><code>Bootloader_RequestCurrentApp()</code></p>
-<p>Verifies that the current application can start, saves the normal state and a jump request in retained RAM, then requests a software reset. This lets <code>main()</code> jump early.</p>
+<p>确认当前 APP 可启动后，保存正常状态和保留 RAM 跳转请求，再软件复位，供 <code>main()</code> 提前跳转。</p>
 </li>
 <li>
 <p><code>Bootloader_CheckAppEntry()</code></p>
-<p>Checks the initial stack address, stack alignment, Thumb bit and address range of the application reset handler.</p>
+<p>检查初始栈地址、栈对齐、Thumb 标志及 APP 复位入口的地址范围。</p>
 </li>
 <li>
-<p><code>Bootloader_WriteVerified()</code>, <code>Bootloader_SaveState()</code>, <code>Bootloader_SaveAppSize()</code></p>
-<p>Write EEPROM data and verify it by reading it back. These routines store the update state and application length.</p>
+<p><code>Bootloader_WriteVerified()</code>、<code>Bootloader_SaveState()</code>、<code>Bootloader_SaveAppSize()</code></p>
+<p>写入 EEPROM 后回读确认，用于保存升级状态和 APP 长度。</p>
 </li>
 <li>
-<p><code>Bootloader_InvalidateBackup()</code>, <code>Bootloader_VerifyBackup()</code></p>
-<p>The first invalidates the backup flag. The second checks the entry point and full CRC of the old image in A.</p>
+<p><code>Bootloader_InvalidateBackup()</code>、<code>Bootloader_VerifyBackup()</code></p>
+<p>分别作废备份有效标志，以及检查 A 区旧备份的入口和完整 CRC。</p>
 </li>
 <li>
-<p><code>Bootloader_SaveBackup()</code>, <code>Bootloader_LoadBackup()</code></p>
-<p>Store and retrieve backup metadata, including length and CRC. The valid flag is written last. Loading checks both the record and the backup itself.</p>
+<p><code>Bootloader_SaveBackup()</code>、<code>Bootloader_LoadBackup()</code></p>
+<p>保存和加载备份长度、CRC 等记录；有效标志最后写入，加载时校验记录及备份。</p>
 </li>
 <li>
 <p><code>Bootloader_UpdateCRC32()</code></p>
-<p>Computes CRC-32 with bit shifts and XOR operations for both backup data and metadata.</p>
+<p>通过逐位移位和异或计算 CRC-32，用于备份数据及备份记录校验。</p>
 </li>
 </ol>
-<h3 id="sec-1-2">bootloader.h<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-2">bootloader.h</h3>
 <ol>
 <li>
 <p><code>void Bootloader_JumpToApp(void);</code></p>
-<p>Checks and starts the application in internal flash. Returns if launch is restricted or the entry point is invalid.</p>
+<p>检查并启动内部 APP；启动受限或入口无效时返回。</p>
 </li>
 <li>
 <p><code>void Bootloader_DownloadApp(void);</code></p>
-<p>Receives encrypted firmware, then handles decryption, backup and installation.</p>
+<p>接收加密固件，并执行解密、备份和安装流程。</p>
 </li>
 <li>
 <p><code>void Bootloader_ProcessState(void);</code></p>
-<p>Selects application startup, update or recovery based on the EEPROM state.</p>
+<p>根据 EEPROM 状态处理 APP 启动、升级和恢复。</p>
 </li>
 </ol>
+<h2 id="sec-2">相关工程</h2>
+<table>
+<thead>
+<tr>
+<th>工程名称</th>
+<th>实验内容</th>
+<th>核心源码</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">052_Encrypted_OTA_Integrated_Project</a></td>
+<td>Bootloader · 固件升级业务</td>
+<td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/052_Encrypted_OTA_Integrated_Project/01_Bootloader/05_Business/Bootloader/bootloader.c#L903" title="Bootloader / Bootloader_ProcessState" target="_blank" rel="noopener noreferrer">bootloader.c</a></td>
+</tr>
+</tbody>
+</table>
 </div>
-      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/encrypted-ota-integration/">Integrated encrypted OTA update</a></h3><p class="minor">Trace reception, installation and recovery across the app and bootloader.</p></div><div class="targets link"><a href="/en/labs/encrypted-ota-integration/">Notes 32</a><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/tree/main/052_Encrypted_OTA_Integrated_Project" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div class="note series" data-topic="ota" hidden><a href="/en/topics/ota/#entry-bootloader-update" class="link">OTA firmware upgrades　·　8 / 8</a>
-   <div class="neighbors"><a href="/en/articles/app-firmware-update/?topic=ota"><small>Previous</small><span>Application source walkthrough · Firmware update task</span></a><a href="/en/labs/encrypted-ota-integration/">Open lab <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/bootloader-source-walkthrough-sfud-integration/" class="link">Bootloader source walkthrough · SFUD integration <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/application-source-walkthrough-program-entry-point/" class="link">Application source walkthrough · Program entry point <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">bootloader.c/h</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">bootloader.c</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">bootloader.h</a><b>Labs</b><a href="/en/labs/encrypted-ota-integration/">Integrated encrypted OTA update</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-278">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

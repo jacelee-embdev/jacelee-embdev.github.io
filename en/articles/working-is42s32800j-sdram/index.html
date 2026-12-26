@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Working with IS42S32800J SDRAM · Jace Lee</title><meta name="description" content="Map device pins and internal storage to a working memory test."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Working with IS42S32800J SDRAM · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/working-is42s32800j-sdram/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/working-is42s32800j-sdram/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/working-is42s32800j-sdram/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/working-is42s32800j-sdram/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
-      <h1>Working with IS42S32800J SDRAM</h1>
-      <div class="tags"><a href="/en/articles/?tag=SDRAM">SDRAM</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">4 min read</span></div>
-      
-      <div class="note fallback"><p>Map device pins and internal storage to a working memory test.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">器件概述</a><a href="#sec-2" data-anchor="sec-2">内部存储结构</a><a href="#sec-3" data-anchor="sec-3">引脚分类与功能</a><a href="#sec-4" data-anchor="sec-4">基本工作原理</a><a href="#sec-5" data-anchor="sec-5">实验：SDRAM</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">实验目的</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">参考结果</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">器件概述<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Connecting and testing IS42S32800J SDRAM · Jace Lee</title>
+  <meta name="description" content="Map the IS42S32800J address, data and mask pins to the FMC. Test the data lines, check for address aliasing and verify reads and writes across the full 32 MiB.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/working-is42s32800j-sdram/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/working-is42s32800j-sdram/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/working-is42s32800j-sdram/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-028">← Articles</a>
+    <h1>Connecting and testing IS42S32800J SDRAM</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=SDRAM">#SDRAM</a><a href="/en/articles/?topic=%E7%A1%AC%E4%BB%B6%E6%B5%8B%E8%AF%95">#Hardware testing</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/working-is42s32800j-sdram/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">器件概述</a><a href="#sec-2" class="level-2">内部存储结构</a><a href="#sec-3" class="level-2">引脚分类与功能</a><a href="#sec-4" class="level-2">基本工作原理</a><a href="#sec-5" class="level-2">实验：SDRAM</a><a href="#sec-5-1" class="level-3">实验目的</a><a href="#sec-5-2" class="level-3">参考结果</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">器件概述</h2>
 <p>STM32H757XIH6 开发板搭载的 SDRAM 型号为 <strong>IS42S32800J-7BLI</strong>，由 ISSI 公司生产。</p>
 <table>
 <thead>
@@ -63,9 +106,9 @@
 </tr>
 </tbody>
 </table>
-<h2 id="sec-2">内部存储结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">内部存储结构</h2>
 <p>该器件内部划分为 4 个 Bank，每个 Bank 都是一个由行和列组成的存储阵列。</p>
-<p><img data-no-lazy="" width="739" height="460" src="/media/working-is42s32800j-sdram/sdram_bank_layout.png" alt="IS42S32800J 四个存储体的容量和行列结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/working-is42s32800j-sdram/ch028_sdram_bank_layout.png" alt="IS42S32800J 四个存储体的容量和行列结构" loading="lazy" decoding="async" width="739" height="460" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
 <li>Bank：4 个，使用 2 bit 地址选择。</li>
 <li>Row（行）：4096 行，使用 12 bit 地址选择。</li>
@@ -73,10 +116,10 @@
 <li>每个寻址位置存储 32 bit 数据。</li>
 </ul>
 <p><strong>容量计算：</strong> <eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mn>4096</mn><mo>×</mo><mn>512</mn><mo>×</mo><mn>32</mn><mtext>&nbsp;</mtext><mi>b</mi><mi>i</mi><mi>t</mi><mo>=</mo><mn>32</mn><mtext>&nbsp;</mtext><mi>M</mi><mi>i</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">4\times4096\times512\times32\ bit=32\ MiB</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4096</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">512</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord">32</span><span class="mspace">&nbsp;</span><span class="mord mathnormal">bi</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">32</span><span class="mspace">&nbsp;</span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mord mathnormal">i</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span></eq></p>
-<h2 id="sec-3">引脚分类与功能<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">引脚分类与功能</h2>
 <p><strong>引脚总体分类</strong></p>
 <p>90 个引脚按照功能划分为 8 类，其中 56 个为与 STM32 FMC 连接的信号引脚。</p>
-<p><img data-no-lazy="" width="752" height="704" src="/media/working-is42s32800j-sdram/sdram_pin_groups.png" alt="90 个引脚按功能分类及数量分布" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/working-is42s32800j-sdram/ch028_sdram_pin_groups.png" alt="90 个引脚按功能分类及数量分布" loading="lazy" decoding="async" width="752" height="704" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ol>
 <li>
 <p>数据引脚（DQ）</p>
@@ -115,7 +158,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/working-is42s32800j-sdram/data_pin_mapping.png" target="_blank" rel="noopener">查看原图《数据线与 STM32 引脚对应关系》</a></p>
+<p><a href="/media/articles/working-is42s32800j-sdram/ch028_data_pin_mapping.png" target="_blank" rel="noopener">查看原图《数据线与 STM32 引脚对应关系》</a></p>
 <p>对应 FMC 信号：<code>FMC_D0 ~ FMC_D31</code>。</p>
 </li>
 <li>
@@ -147,7 +190,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/working-is42s32800j-sdram/address_pin_mapping.png" target="_blank" rel="noopener">查看原图《行列地址线与 STM32 引脚对应关系》</a></p>
+<p><a href="/media/articles/working-is42s32800j-sdram/ch028_address_pin_mapping.png" target="_blank" rel="noopener">查看原图《行列地址线与 STM32 引脚对应关系》</a></p>
 <p>对应 FMC 信号：<code>FMC_A0 ~ FMC_A11</code>。</p>
 </li>
 <li>
@@ -174,12 +217,12 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/working-is42s32800j-sdram/bank_select_pins.png" target="_blank" rel="noopener">查看原图《存储体选择线与 FMC、STM32 引脚对照》</a></p>
+<p><a href="/media/articles/working-is42s32800j-sdram/ch028_bank_select_pins.png" target="_blank" rel="noopener">查看原图《存储体选择线与 FMC、STM32 引脚对照》</a></p>
 </li>
 <li>
 <p>数据掩码引脚（DQM）</p>
 <p><strong>功能：</strong> 控制数据总线中哪些字节参与读写，每个 DQM 控制 8 bit 数据。</p>
-<p><img data-no-lazy="" width="751" height="198" src="/media/working-is42s32800j-sdram/byte_mask_lanes.png" alt="四个数据掩码位对应的字节范围" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/working-is42s32800j-sdram/ch028_byte_mask_lanes.png" alt="四个数据掩码位对应的字节范围" loading="lazy" decoding="async" width="751" height="198" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -211,7 +254,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/working-is42s32800j-sdram/byte_mask_pins.png" target="_blank" rel="noopener">查看原图《数据掩码与 FMC 字节通道连接》</a></p>
+<p><a href="/media/articles/working-is42s32800j-sdram/ch028_byte_mask_pins.png" target="_blank" rel="noopener">查看原图《数据掩码与 FMC 字节通道连接》</a></p>
 </li>
 <li>
 <p>时钟引脚（CLK、CKE）</p>
@@ -239,7 +282,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/working-is42s32800j-sdram/clock_control_pins.png" target="_blank" rel="noopener">查看原图《时钟与时钟使能引脚连接》</a></p>
+<p><a href="/media/articles/working-is42s32800j-sdram/ch028_clock_control_pins.png" target="_blank" rel="noopener">查看原图《时钟与时钟使能引脚连接》</a></p>
 </li>
 <li>
 <p>命令控制引脚</p>
@@ -279,7 +322,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/working-is42s32800j-sdram/command_pin_mapping.png" target="_blank" rel="noopener">查看原图《片选、行列选通和写使能引脚连接》</a></p>
+<p><a href="/media/articles/working-is42s32800j-sdram/ch028_command_pin_mapping.png" target="_blank" rel="noopener">查看原图《片选、行列选通和写使能引脚连接》</a></p>
 <p>这四个引脚通过不同的高低电平组合，形成行激活、读、写、预充电、刷新等命令。<code>#</code> 表示低电平有效。</p>
 </li>
 <li>
@@ -315,7 +358,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/working-is42s32800j-sdram/power_ground_pins.png" target="_blank" rel="noopener">查看原图《芯片及数据口电源和地引脚数量》</a></p>
+<p><a href="/media/articles/working-is42s32800j-sdram/ch028_power_ground_pins.png" target="_blank" rel="noopener">查看原图《芯片及数据口电源和地引脚数量》</a></p>
 <p>在本开发板中，VDD、VDDQ 均接 SDRAM_3.3V，VSS、VSSQ 均接 GND。</p>
 </li>
 <li>
@@ -323,15 +366,15 @@
 <p>共 6 个，无内部连接，在原理图中悬空。</p>
 </li>
 </ol>
-<h2 id="sec-4">基本工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">基本工作原理</h2>
 <ol>
 <li>
 <p><strong>硬件连接关系</strong></p>
-<p><img data-no-lazy="" width="739" height="537" src="/media/working-is42s32800j-sdram/fmc_signal_groups.png" alt="FMC 与 IS42S32800J 的信号分组及方向" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/working-is42s32800j-sdram/ch028_fmc_signal_groups.png" alt="FMC 与 IS42S32800J 的信号分组及方向" loading="lazy" decoding="async" width="739" height="537" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>数据读写</strong></p>
-<p><img data-no-lazy="" width="754" height="431" src="/media/working-is42s32800j-sdram/bank_access_sequence.png" alt="选行、选列、数据传输和预充电流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/working-is42s32800j-sdram/ch028_bank_access_sequence.png" alt="选行、选列、数据传输和预充电流程" loading="lazy" decoding="async" width="754" height="431" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>数据刷新</strong></p>
@@ -339,14 +382,28 @@
 <p>该器件要求每 64 ms 完成 4096 次刷新，刷新操作由 STM32 的 FMC 自动完成。</p>
 </li>
 </ol>
-<h2 id="sec-5">实验：SDRAM<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/fmc-sdram/">FMC SDRAM</a></h3><p class="minor">Test a 32 MiB external memory device.</p></div><div class="targets link"><a href="/en/labs/fmc-sdram/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/015_FMC_SDRAM_32MiB_Memory_Test" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-5-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-5">实验：SDRAM</h2>
+<h3 id="sec-5-1">实验目的</h3>
 <p>在 STM32H757XIH6 的 CM7 核上，通过 FMC Bank 2 初始化外部 SDRAM。对从 <code>0xD0000000</code> 开始的 32 MiB 地址空间依次检查数据线、地址混叠和全范围读写，并通过 USART1 输出测试结果。</p>
-<h3 id="sec-5-2">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-5-2">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/015_FMC_SDRAM_32MiB_Memory_Test" target="_blank" rel="noopener noreferrer">015_FMC_SDRAM_32MiB_Memory_Test</a></p>
 <p>CM7 通过 FMC 检查 SDRAM 数据线、地址混叠和全 32 MiB 读写，并通过 USART1 报告结果。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/sdram-organization-timing/" class="link">SDRAM organization and timing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/stm32h757-ipc/" class="link">Interprocessor communication (IPC) <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">器件概述</a><a href="#sec-2" data-anchor="sec-2">内部存储结构</a><a href="#sec-3" data-anchor="sec-3">引脚分类与功能</a><a href="#sec-4" data-anchor="sec-4">基本工作原理</a><a href="#sec-5" data-anchor="sec-5">实验：SDRAM</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">实验目的</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">参考结果</a><b>Labs</b><a href="/en/labs/fmc-sdram/">FMC SDRAM</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-028">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

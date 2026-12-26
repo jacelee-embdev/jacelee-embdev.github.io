@@ -1,0 +1,162 @@
+<!doctype html>
+
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>双分区 · Jace Lee</title>
+  <meta name="description" content="升级到一半突然断电，旧版本还能启动吗？从 A、B 分区交替写入、试运行和确认流程看怎样保留可用版本，再区分芯片硬件上的双 Bank 与软件规划的双分区。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/dual-partition-firmware/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/dual-partition-firmware/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/dual-partition-firmware/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-062">← 文章</a>
+    <h1>双分区</h1>
+    
+      <div class="tags"><a href="/articles/?topic=OTA">#OTA</a><a href="/articles/?topic=Flash">#Flash</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/dual-partition-firmware/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">为什么需要双分区？</a><a href="#sec-2" class="level-2">分区设计</a><a href="#sec-3" class="level-2">升级流程</a><a href="#sec-4" class="level-2">异常处理</a><a href="#sec-5" class="level-2">关键设计事项</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><p><strong>核心思想：以额外的 Flash 空间换取固件升级的可靠性。</strong></p>
+<h2 id="sec-1">为什么需要双分区？</h2>
+<p>单分区 IAP 升级需要先擦除旧固件，再写入新固件。若期间发生断电、传输中断或写入失败，设备可能失去唯一可运行的 APP。</p>
+<p>双分区通过保留旧固件，为升级失败提供恢复路径。</p>
+<h2 id="sec-2">分区设计</h2>
+<table>
+<thead>
+<tr>
+<th>存储区域</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bootloader</td>
+<td>固件升级、校验、启动选择</td>
+</tr>
+<tr>
+<td>APP A</td>
+<td>存放当前版本</td>
+</tr>
+<tr>
+<td>APP B</td>
+<td>存放待升级版本</td>
+</tr>
+<tr>
+<td>启动信息区</td>
+<td>保存启动分区及固件状态</td>
+</tr>
+</tbody>
+</table>
+<p>A、B 分区的角色可以交替，均能容纳完整的 APP，并且可以独立擦写。</p>
+<h2 id="sec-3">升级流程</h2>
+<p>假设当前运行 APP A。</p>
+<ol>
+<li>
+<p><strong>写入</strong>：擦除 B 区，写入新固件，保留 A 区。</p>
+</li>
+<li>
+<p><strong>校验</strong>：检查固件长度、CRC、向量表等。</p>
+</li>
+<li>
+<p><strong>切换</strong>：校验通过后，更新启动标记，复位并试运行 B。</p>
+</li>
+<li>
+<p><strong>确认</strong>：B 自检通过后，确认为正式运行版本。</p>
+</li>
+<li>
+<p><strong>下次升级</strong>：将新固件写入 A 区，循环交替。</p>
+</li>
+</ol>
+<h2 id="sec-4">异常处理</h2>
+<table>
+<thead>
+<tr>
+<th>存储区域</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bootloader</td>
+<td>固件升级、校验、启动选择</td>
+</tr>
+<tr>
+<td>APP A</td>
+<td>存放当前版本</td>
+</tr>
+<tr>
+<td>APP B</td>
+<td>存放待升级版本</td>
+</tr>
+<tr>
+<td>启动信息区</td>
+<td>保存启动分区及固件状态</td>
+</tr>
+</tbody>
+</table>
+<p><strong>双分区提供回滚条件，自动回滚还需要额外设计试运行、确认及异常检测机制。</strong></p>
+<h2 id="sec-5">关键设计事项</h2>
+<ul>
+<li><strong>启动标记</strong>：掉电保持，更新过程中也要考虑断电保护。</li>
+<li><strong>地址匹配</strong>：A/B 直接运行时，固件链接地址、向量表地址必须与目标分区匹配。仅修改 VTOR 不足以解决绝对地址问题。</li>
+<li><strong>双 Bank 与双分区</strong>：STM32H757 的双 Bank 属于 Flash 硬件架构，A/B 双分区属于软件存储规划，两者可以结合使用。</li>
+</ul>
+</div>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-062">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

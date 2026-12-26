@@ -1,22 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>W25Q64JV pins and storage organization · Jace Lee</title><meta name="description" content="Map the flash pins, storage hierarchy and special memory regions."><meta name="referrer" content="no-referrer"><meta property="og:title" content="W25Q64JV pins and storage organization · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/w25q64jv-pins-storage-organization/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/w25q64jv-pins-storage-organization/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/w25q64jv-pins-storage-organization/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/w25q64jv-pins-storage-organization/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
-      <h1>W25Q64JV pins and storage organization</h1>
-      <div class="tags"><a href="/en/articles/?tag=W25Q64JV">W25Q64JV</a><a href="/en/articles/?tag=Flash">Flash</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Map the flash pins, storage hierarchy and special memory regions.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">基本信息与引脚</a><a href="#sec-2" data-anchor="sec-2">主 Flash 的存储层级</a><a href="#sec-3" data-anchor="sec-3">主 Flash 之外的特殊区域</a><a href="#sec-4" data-anchor="sec-4">内部控制结构</a></details>
-      <div class="reading" lang="zh-CN"><p><a href="https://blog.csdn.net/weixin_62179882/article/details/131724895" target="_blank" rel="noopener noreferrer">SPI 参考笔记</a> · <a href="https://blog.csdn.net/light_2025/article/details/128914904" target="_blank" rel="noopener noreferrer">SPI 协议详解参考</a></p>
-<h2 id="sec-1">基本信息与引脚<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>W25Q64JV pinout and memory organization · Jace Lee</title>
+  <meta name="description" content="Compare page, sector and block sizes to see which units the W25Q64JV uses for reads, writes and erases. The pinout and status register show how the MCU talks to the chip and checks its BUSY bit.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/w25q64jv-pins-storage-organization/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/w25q64jv-pins-storage-organization/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/w25q64jv-pins-storage-organization/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-233">← Articles</a>
+    <h1>W25Q64JV pinout and memory organization</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=Flash">#Flash</a><a href="/en/articles/?topic=SPI">#SPI</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/w25q64jv-pins-storage-organization/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">基本信息与引脚</a><a href="#sec-2" class="level-2">主 Flash 的存储层级</a><a href="#sec-3" class="level-2">主 Flash 之外的特殊区域</a><a href="#sec-4" class="level-2">内部控制结构</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><p><a href="https://blog.csdn.net/weixin_62179882/article/details/131724895" target="_blank" rel="noopener noreferrer">SPI 参考笔记</a> · <a href="https://blog.csdn.net/light_2025/article/details/128914904" target="_blank" rel="noopener noreferrer">SPI 协议详解参考</a></p>
+<h2 id="sec-1">基本信息与引脚</h2>
 <p>W25Q64JV 是一颗 <strong>SPI NOR Flash</strong>，容量为 <strong>64 Mbit = 8 MiB = 8,388,608 Byte</strong>。主 Flash 地址范围为 <code>0x000000 ~ 0x7FFFFF</code>。它不是 STM32 那种由 CPU 直接通过地址总线访问的存储映射外设，而是一颗独立外部器件，MCU 通过 SPI / Dual SPI / Quad SPI 协议向它发送命令进行访问。</p>
 <table>
 <thead>
@@ -78,10 +121,10 @@
 </li>
 <li>
 <p><strong>Quad SPI</strong>：4 根 IO 线作为一个 4-bit 并行通道，<strong>同一传输阶段必须同向</strong>，要么一起输入，要么一起输出。</p>
-<p><img data-no-lazy="" width="821" height="625" src="/media/w25q64jv-pins-storage-organization/w25q64_pinout.png" alt="W25Q64JV 引脚与功能" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w25q64jv-pins-storage-organization/ch233_w25q64_pinout.png" alt="W25Q64JV 引脚与功能" loading="lazy" decoding="async" width="821" height="625" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ul>
-<h2 id="sec-2">主 Flash 的存储层级<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">主 Flash 的存储层级</h2>
 <p>W25Q64 的主体是 <strong>8 MiB Main Flash Array</strong>，其内部按 Block、Sector、Page 分层组织。</p>
 <table>
 <thead>
@@ -122,14 +165,28 @@
 <p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mtext> </mtext><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">B</mi></mrow><mo>=</mo><mn>128</mn><mo>×</mo><mn>64</mn><mtext> </mtext><mrow><mi mathvariant="normal">K</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">B</mi></mrow><mo>=</mo><mn>2048</mn><mo>×</mo><mn>4</mn><mtext> </mtext><mrow><mi mathvariant="normal">K</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">B</mi></mrow><mo>=</mo><mn>32768</mn><mo>×</mo><mn>256</mn><mtext> </mtext><mi mathvariant="normal">B</mi></mrow><annotation encoding="application/x-tex">8\,\mathrm{MiB} =128\times64\,\mathrm{KiB} =2048\times4\,\mathrm{KiB} =32768\times256\,\mathrm{B}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathrm">MiB</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">128</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">64</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathrm">KiB</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2048</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathrm">KiB</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">32768</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">256</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathrm">B</span></span></span></span></eq></p>
 <p>Main Flash → Block → Sector → Page → Byte</p>
 <p>Datasheet 中的 <strong>Block Segmentation</strong> 不是额外的一块存储区，而是在说明任意一个 64 KiB Block 的内部结构。图中的 <code>xx0000h ~ xxFFFFh</code> 中，<code>xx</code> 表示 Block 对应的高 8 位地址，例如 <code>xx=00</code> 为 Block 0，<code>xx=1F</code> 为 Block 31，<code>xx=7F</code> 为 Block 127。</p>
-<p><img data-no-lazy="" width="1233" height="1493" src="/media/w25q64jv-pins-storage-organization/w25q64_blocks.png" alt="W25Q64JV 内部框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-3">主 Flash 之外的特殊区域<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/w25q64jv-pins-storage-organization/ch233_w25q64_blocks.png" alt="W25Q64JV 内部框图" loading="lazy" decoding="async" width="1233" height="1493" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">主 Flash 之外的特殊区域</h2>
 <p><code>0x000000 ~ 0x7FFFFF</code> 整段都是主 Flash，SFDP、Security Register、Status Register <strong>不会占掉这 8 MiB 的地址空间</strong>。它们通过不同命令访问，属于不同的功能空间。</p>
-<p><img data-no-lazy="" width="1418" height="750" src="/media/w25q64jv-pins-storage-organization/w25q64_registers.png" alt="W25Q64JV 寄存器与存储区说明" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-4">内部控制结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/w25q64jv-pins-storage-organization/ch233_w25q64_registers.png" alt="W25Q64JV 寄存器与存储区说明" loading="lazy" decoding="async" width="1418" height="750" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-4">内部控制结构</h2>
 <p>W25Q64 内部主要由 SPI 命令控制逻辑、状态寄存器、地址锁存/计数器、行列译码、页缓冲区和高压发生器组成。</p>
-<p><img data-no-lazy="" width="1291" height="735" src="/media/w25q64jv-pins-storage-organization/w25q64_modules.png" alt="W25Q64JV 功能模块说明" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/w25q64jv-pins-storage-organization/ch233_w25q64_modules.png" alt="W25Q64JV 功能模块说明" loading="lazy" decoding="async" width="1291" height="735" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>Flash 的 <strong>Read</strong> 主要是读取存储单元状态，而 <strong>Program / Erase</strong> 需要真正改变 Flash Cell 状态，因此通常更慢，并且操作完成前要通过 Status Register 的 <code>BUSY</code> 位确认。</p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/porting-spi-w25qxx-drivers/" class="link">Porting SPI and W25QXX drivers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/at24c02-pins-storage-addressing/" class="link">AT24C02 pins, storage and addressing <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">基本信息与引脚</a><a href="#sec-2" data-anchor="sec-2">主 Flash 的存储层级</a><a href="#sec-3" data-anchor="sec-3">主 Flash 之外的特殊区域</a><a href="#sec-4" data-anchor="sec-4">内部控制结构</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-233">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

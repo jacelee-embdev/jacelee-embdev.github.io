@@ -1,51 +1,94 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OTA 升级流程与功能分工 · Jace Lee</title><meta name="description" content="沿着一次固件升级，理清应用程序和 Bootloader 的职责。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="OTA 升级流程与功能分工 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/ota-workflow/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/ota-workflow/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ota-workflow/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/ota-workflow/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=5">Bootloader 与 OTA</a></div>
-      <h1>OTA 升级流程与功能分工</h1>
-      <div class="tags"><a href="/articles/?tag=OTA">OTA</a><a href="/articles/?tag=Bootloader">Bootloader</a><span class="minor">约 6 分钟</span></div>
-      <div class="tags series-links">相关专题 <a href="/topics/ota/#entry-ota-workflow" class="link" data-series="ota">OTA 固件升级</a></div>
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">概念与意义</a><a href="#sec-2" data-anchor="sec-2">工作原理</a><a href="#sec-3" data-anchor="sec-3">OTA 升级流程</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">APP 阶段</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">Bootloader 阶段</a><a href="#sec-4" data-anchor="sec-4">总结：应用场景、优势与局限性</a></details>
-      <div class="reading"><p><img data-no-lazy="" width="15360" height="8640" src="/media/ota-workflow/ota_workflow.png.webp" data-original="/media/ota-workflow/ota_workflow.png" alt="OTA 升级流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>OTA 升级流程与功能分工 · Jace Lee</title>
+  <meta name="description" content="一份新固件从服务器到设备，要经过哪些步骤？应用在运行中完成下载和校验，通过 EEPROM 标志交接。复位后再由引导程序解密、备份和安装，并处理失败恢复。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/ota-workflow/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/ota-workflow/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/ota-workflow/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-210">← 文章</a>
+    <h1>OTA 升级流程与功能分工</h1>
+    
+      <div class="tags"><a href="/articles/?topic=OTA">#OTA</a><a href="/articles/?topic=Bootloader">#Bootloader</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/ota-workflow/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">概念与意义</a><a href="#sec-2" class="level-2">工作原理</a><a href="#sec-3" class="level-2">OTA 升级流程</a><a href="#sec-3-1" class="level-3">APP 阶段</a><a href="#sec-3-2" class="level-3">Bootloader 阶段</a><a href="#sec-4" class="level-2">总结：应用场景、优势与局限性</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><p><img data-no-lazy="" src="/media/articles/ota-workflow/ch210_ota_workflow.png.webp" data-original="/media/articles/ota-workflow/ch210_ota_workflow.png" alt="OTA 升级流程" loading="lazy" decoding="async" width="15360" height="8640" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
-<li>源文件:<a href="/media/ota-workflow/ota_workflow.drawio" download="">OTA 升级流程（draw.io 源文件）</a></li>
+<li>源文件:<a href="/media/articles/ota-workflow/ch210_ota_workflow.drawio" download="">OTA 升级流程（draw.io 源文件）</a></li>
 </ul>
-<h2 id="sec-1">概念与意义<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-1">概念与意义</h2>
 <p>OTA（Over-the-Air）升级是通过无线通信对单片机中的程序或数据进行远程更新，不需要将设备拆机后再通过烧录线进行本地升级。其核心价值在于：设备已经部署或交付后，仍可以持续进行程序更新、缺陷修复和功能迭代。</p>
 <p>主要意义包括：<strong>方便快捷</strong>，无需接触硬件即可完成程序更新；<strong>降低维护成本</strong>，减少拆机、人工烧录和重新安装带来的时间与人力开销；<strong>支持持续更新</strong>，可以及时修复程序漏洞、增加新功能，提高设备的稳定性和可维护性。</p>
-<h2 id="sec-2">工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">工作原理</h2>
 <p>OTA 整体由<strong>服务器端</strong>和<strong>设备端</strong>共同完成。服务器端由开发人员准备新的固件，对固件进行打包，然后通过 Wi-Fi、蓝牙、蜂窝网络等无线通信方式将升级数据发送给设备；设备端接收固件后，先完成传输完整性校验，再进入后续的固件更新流程。</p>
 <p>本项目中，OTA 升级由 <strong>APP + Bootloader</strong> 两个阶段配合完成。APP 负责在设备正常运行期间下载固件、校验固件并配置升级 Flag；Bootloader 在复位后根据 Flag 判断是否需要升级，并负责固件解密、备份、搬运及最终写入片上 Flash。</p>
 <p>存储结构上，片上 Flash 中包含 <strong>Bootloader 和当前正常运行的 APP</strong>；外挂 Flash 划分为 <strong>A 区和 B 区</strong>，用于保存 OTA 过程中的新固件、解密后的固件以及旧版本备份；EEPROM 用于保存升级状态 Flag；SRAM 作为固件分段读取和解密时的临时缓冲区。整个设计通过外部 Flash 的 A/B 区、EEPROM Flag 和 Bootloader 协同，实现升级、备份和恢复机制。</p>
-<h2 id="sec-3">OTA 升级流程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-3-1">APP 阶段<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="sec-3">OTA 升级流程</h2>
+<h3 id="sec-3-1">APP 阶段</h3>
 <ol>
 <li>
 <p>下载固件到 A 区域</p>
 <p>APP 中设置独立 OTA 线程，使设备在正常使用过程中仍可以在后台完成固件下载。升级固件通过无线通信分包传输，APP 接收到数据后，将其逐步写入外挂 Flash 的 <strong>A 区</strong>。</p>
 <p>由于网络环境可能不稳定，下载协议需要考虑包序号、CRC 校验以及断点续传等机制，用于判断数据包是否丢失、损坏或重复，并在通信中断后继续下载，而不是重新从头开始。</p>
 <p>当下载完成后，A 区中保存的是<strong>完整的新版本固件包</strong>。本项目的新固件在外挂 Flash 中以加密形式保存，因此此时的状态可以概括为：<strong>A 区 = 最新加密固件，B 区暂未使用，片上 Flash 仍运行旧 APP。</strong></p>
-<p><img data-no-lazy="" width="852" height="852" src="/media/ota-workflow/download_partition.png" alt="新固件下载分区" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="1173" height="1173" src="/media/ota-workflow/upgrade_flag.png" alt="固件校验与升级标志" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/ota-workflow/ch210_download_partition.png" alt="新固件下载分区" loading="lazy" decoding="async" width="852" height="852" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/ota-workflow/ch210_upgrade_flag.png" alt="固件校验与升级标志" loading="lazy" decoding="async" width="1173" height="1173" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>校验与配置 Flag</p>
 <p>固件全部下载完成后，需要对整个固件包再次进行完整性校验，例如通过 CRC 等方式确认固件在传输和存储过程中没有发生数据损坏。</p>
 <p>只有固件校验通过后，APP 才会在 EEPROM 中配置 OTA 升级 Flag，用于通知 Bootloader：<strong>外挂 Flash 中已经存在完整且可以进行升级处理的新固件</strong>。随后系统执行复位，使程序重新从 Bootloader 开始运行。</p>
 <p>因此，APP 阶段结束时的关键状态是：<strong>A 区中存在完整的新固件，升级 Flag 已设置，当前旧 APP 尚未被修改。</strong></p>
-<p><img data-no-lazy="" width="1000" height="1000" src="/media/ota-workflow/check_flag.png" alt="Bootloader 检查升级标志" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/ota-workflow/ch210_check_flag.png" alt="Bootloader 检查升级标志" loading="lazy" decoding="async" width="1000" height="1000" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h3 id="sec-3-2">Bootloader 阶段<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-2">Bootloader 阶段</h3>
 <ol>
 <li>
 <p>检查 Flag</p>
@@ -57,15 +100,15 @@
 <p>Bootloader 确认需要升级后，从外挂 Flash 的 <strong>A 区</strong>读取加密的新固件并进行解密。</p>
 <p>由于固件体积通常远大于 SRAM 容量，因此不能一次将整个固件加载到 SRAM 中处理，而是采用<strong>分段搬运</strong>方式：从 A 区取出一段固件数据放入 SRAM，在 SRAM 中完成解密，然后再把解密后的数据写入外挂 Flash 的 <strong>B 区</strong>。本项目中采用约 1 KB 一次的分段处理方式。</p>
 <p>这一阶段持续执行直到整个固件处理完毕。此时外挂 Flash 的状态为：<strong>A 区 = 加密的新固件，B 区 = 已解密的新固件。</strong></p>
-<p><img data-no-lazy="" width="1119" height="1119" src="/media/ota-workflow/firmware_transfer.png" alt="固件解密与转移" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="1098" height="1098" src="/media/ota-workflow/app_backup.png" alt="当前应用程序备份" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/ota-workflow/ch210_firmware_transfer.png" alt="固件解密与转移" loading="lazy" decoding="async" width="1119" height="1119" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/ota-workflow/ch210_app_backup.png" alt="当前应用程序备份" loading="lazy" decoding="async" width="1098" height="1098" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>备份当前 APP</p>
 <p>在真正覆盖片上 Flash 中当前正在使用的 APP 之前，需要先进行旧版本备份，以保证升级失败时仍具备回滚能力。</p>
 <p>此时 Bootloader 将片上 Flash 中当前可以正常运行的 APP 保存到外挂 Flash 的 <strong>A 区</strong>。因为 A 区中的加密新固件已经完成解密并完整转移到了 B 区，所以 A 区可以重新作为旧版本 APP 的备份区域使用。</p>
 <p>备份完成后的状态为：<strong>A 区 = 当前旧 APP 的备份，B 区 = 解密后的新 APP，片上 Flash = 当前仍在使用的旧 APP。</strong> 这种设计保证在新固件出现异常时，仍然保留一个已经验证可正常工作的旧版本用于恢复。</p>
-<p><img data-no-lazy="" width="1156" height="1156" src="/media/ota-workflow/app_update.png" alt="新固件写入与更新" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/ota-workflow/ch210_app_update.png" alt="新固件写入与更新" loading="lazy" decoding="async" width="1156" height="1156" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p>新固件写入片上 Flash，并进行跳转与确认</p>
@@ -74,11 +117,24 @@
 <p>如果新 APP 能够正常启动并完成确认，则此次 OTA 升级完成；如果新版本运行异常，则可以利用此前保存在外挂 Flash A 区中的旧 APP 执行版本恢复。整个 Bootloader 阶段的核心就是：<strong>先解密新固件，再备份旧 APP，最后覆盖片上 APP，并保留回滚能力。</strong></p>
 </li>
 </ol>
-<h2 id="sec-4">总结：应用场景、优势与局限性<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">总结：应用场景、优势与局限性</h2>
 <p>OTA 适用于设备已经部署、难以频繁进行人工烧录，但又需要长期维护和功能更新的场景，例如<strong>智能家居、工业自动化设备、医疗设备、物联网终端以及智能手表等智能穿戴设备。</strong></p>
 <p>其主要优势是远程升级灵活、维护成本低、便于持续增加功能和修复程序问题，同时可以减少设备现场拆装和重新烧录的工作量。本项目通过外挂 Flash A/B 区、EEPROM Flag、Bootloader 以及旧版本备份机制，使升级过程具备一定的<strong>稳定性、可靠性和可恢复性</strong>。</p>
 <p>局限性主要体现在三个方面：首先，OTA 依赖无线通信，网络中断、丢包等问题会直接影响升级过程，因此需要完善的校验和断点续传机制；其次，远程升级面临更高的安全风险，因此固件传输和升级过程需要考虑加密及安全校验；最后，OTA 对存储空间要求较高，既要保存待升级的新固件，又要考虑旧版本备份和中间数据，因此内部 Flash 不足时通常需要增加外挂 Flash。</p>
 </div>
-      <div class="note series" data-topic="ota" hidden><a href="/topics/ota/#entry-ota-workflow" class="link">OTA 固件升级　·　1 / 8</a>
-   <div class="neighbors"><a href="/articles/ota-requirements/?topic=ota"><small>下一篇</small><span>OTA 样例需求与方案设计</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=5" class="link">Bootloader 与 OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/requirements-design-choices-mcu-updates/" class="link">MCU 的 OTA 升级需求与演进 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/basic-bootloader-architecture/" class="link">基础 Bootloader 架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">概念与意义</a><a href="#sec-2" data-anchor="sec-2">工作原理</a><a href="#sec-3" data-anchor="sec-3">OTA 升级流程</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">APP 阶段</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">Bootloader 阶段</a><a href="#sec-4" data-anchor="sec-4">总结：应用场景、优势与局限性</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-210">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

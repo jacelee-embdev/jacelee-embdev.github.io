@@ -1,22 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Makefile环境搭建 · Jace Lee</title><meta name="description" content="从 CubeMX 生成工程开始，走完编译、烧录和调试流程。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Makefile环境搭建 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/setting-up-makefile-build/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/setting-up-makefile-build/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/setting-up-makefile-build/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/setting-up-makefile-build/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=7">工程实践与工具</a></div>
-      <h1>Makefile环境搭建</h1>
-      <div class="tags"><a href="/articles/?tag=Makefile">Makefile</a><a href="/articles/?tag=%E5%BC%80%E5%8F%91%E7%8E%AF%E5%A2%83">开发环境</a><span class="minor">约 7 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">安装与配置开发环境</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">安装 ARM GCC 工具链</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">安装 GNU Make</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">安装 STM32CubeMX 及固件包</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">安装 VS Code 与 Cortex-Debug</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">安装 SEGGER J-Link 软件包</a><a href="#sec-2" data-anchor="sec-2">使用 STM32CubeMX 创建工程</a><a href="#sec-3" data-anchor="sec-3">编辑与配置工程</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">了解工程目录结构</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">实现 USART1 的 printf 重定向</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">配置 VS Code 构建与调试任务</a><a href="#sec-4" data-anchor="sec-4">编译、烧录与调试验证</a><a href="#sec-5" data-anchor="sec-5">参考结果</a></details>
-      <div class="reading"><h2 id="sec-1">安装与配置开发环境<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-1-1">安装 ARM GCC 工具链<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Makefile环境搭建 · Jace Lee</title>
+  <meta name="description" content="从安装 ARM GCC、GNU Make 和烧录工具开始，为 CM7 与 CM4 分别配置构建任务。完成两份固件的编译和下载后，用串口日志与在线调试检查开发环境。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/setting-up-makefile-build/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/setting-up-makefile-build/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/setting-up-makefile-build/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-005">← 文章</a>
+    <h1>Makefile环境搭建</h1>
+    
+      <div class="tags"><a href="/articles/?topic=Makefile">#Makefile</a><a href="/articles/?topic=%E5%BC%80%E5%8F%91%E7%8E%AF%E5%A2%83">#开发环境</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/setting-up-makefile-build/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">安装与配置开发环境</a><a href="#sec-1-1" class="level-3">安装 ARM GCC 工具链</a><a href="#sec-1-2" class="level-3">安装 GNU Make</a><a href="#sec-1-3" class="level-3">安装 STM32CubeMX 及固件包</a><a href="#sec-1-4" class="level-3">安装 VS Code 与 Cortex-Debug</a><a href="#sec-1-5" class="level-3">安装 SEGGER J-Link 软件包</a><a href="#sec-2" class="level-2">使用 STM32CubeMX 创建工程</a><a href="#sec-3" class="level-2">编辑与配置工程</a><a href="#sec-3-1" class="level-3">了解工程目录结构</a><a href="#sec-3-2" class="level-3">实现 USART1 的 printf 重定向</a><a href="#sec-3-3" class="level-3">配置 VS Code 构建与调试任务</a><a href="#sec-4" class="level-2">编译、烧录与调试验证</a><a href="#sec-5" class="level-2">参考结果</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">安装与配置开发环境</h2>
+<h3 id="sec-1-1">安装 ARM GCC 工具链</h3>
 <ol>
 <li>
 <p><strong>下载工具链</strong></p>
@@ -51,7 +94,7 @@
 <p>能够正常显示版本信息，且路径指向正确的安装目录，即表示配置成功。</p>
 </li>
 </ol>
-<h3 id="sec-1-2">安装 GNU Make<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-2">安装 GNU Make</h3>
 <p><strong>作用：</strong> 读取 Makefile 中的构建规则，自动执行编译、链接及固件生成等操作。</p>
 <ol>
 <li>
@@ -89,7 +132,7 @@
 <p>能够正常显示 GNU Make 版本信息，且路径指向正确的安装目录，即表示安装及环境变量配置成功。</p>
 </li>
 </ol>
-<h3 id="sec-1-3">安装 STM32CubeMX 及固件包<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-3">安装 STM32CubeMX 及固件包</h3>
 <ol>
 <li>
 <p><strong>下载安装 STM32CubeMX</strong></p>
@@ -107,7 +150,7 @@
 </ul>
 </li>
 </ol>
-<h3 id="sec-1-4">安装 VS Code 与 Cortex-Debug<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-4">安装 VS Code 与 Cortex-Debug</h3>
 <ol>
 <li>
 <p><strong>下载安装 VS Code</strong></p>
@@ -130,7 +173,7 @@
 </code></pre>
 </li>
 </ol>
-<h3 id="sec-1-5">安装 SEGGER J-Link 软件包<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-5">安装 SEGGER J-Link 软件包</h3>
 <ol>
 <li>
 <p><strong>下载安装 J-Link</strong></p>
@@ -169,7 +212,7 @@
 <p>本工程使用 J-Link，不需要额外安装 OpenOCD。</p>
 </li>
 </ol>
-<h2 id="sec-2">使用 STM32CubeMX 创建工程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">使用 STM32CubeMX 创建工程</h2>
 <ol>
 <li>
 <p><strong>创建 STM32H757XIH6 工程</strong></p>
@@ -204,8 +247,8 @@
 <p><strong>生成工程</strong></p>
 </li>
 </ol>
-<h2 id="sec-3">编辑与配置工程<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-3-1">了解工程目录结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="sec-3">编辑与配置工程</h2>
+<h3 id="sec-3-1">了解工程目录结构</h3>
 <p>使用 VS Code 打开 STM32CubeMX 生成的工程根目录，确认各核心文件及构建入口。主要目录如下：</p>
 <pre><code class="language-text">工程根目录/
 ├── CM7/
@@ -225,7 +268,7 @@
     └── launch.json
 </code></pre>
 <p>其中，CM7 和 CM4 分别保存两个内核的代码；Makefile 目录负责构建；<code>.vscode</code> 用于管理自动编译与调试配置。</p>
-<h3 id="sec-3-2">实现 USART1 的 printf 重定向<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-2">实现 USART1 的 printf 重定向</h3>
 <ol>
 <li>
 <p><strong>添加串口重定向函数</strong></p>
@@ -247,7 +290,7 @@ HAL_Delay(<span class="hljs-number">1000</span>);
 </li>
 </ol>
 <p>修改应放在 CubeMX 的 <code>USER CODE</code> 区域，避免重新生成代码时丢失。</p>
-<h3 id="sec-3-3">配置 VS Code 构建与调试任务<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-3">配置 VS Code 构建与调试任务</h3>
 <ol>
 <li>
 <p><strong>配置 VS Code 的 tasks.json</strong></p>
@@ -335,7 +378,7 @@ HAL_Delay(<span class="hljs-number">1000</span>);
 <p><code>preLaunchTask</code> 用于在 F5 调试前自动调用构建任务；如果不需要此功能，可以省略。当前配置以 Cortex-M7 为主，后续可单独增加 Cortex-M4 的调试入口。</p>
 </li>
 </ol>
-<h2 id="sec-4">编译、烧录与调试验证<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">编译、烧录与调试验证</h2>
 <ol>
 <li>
 <p><strong>编译 Makefile 工程</strong></p>
@@ -467,12 +510,26 @@ HAL_Delay(<span class="hljs-number">1000</span>);
 </li>
 </ol>
 <p>本次已完成 Cortex-M7 的串口输出与在线调试验证。Cortex-M4 已完成编译和烧录，其独立运行验证及双核联合调试可在后续开发中补充。</p>
-<h2 id="sec-5">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/h757-makefile/">STM32H757 的 Makefile 工程</a></h3><p class="minor">编译 Makefile 工程，通过串口日志验证运行结果。</p></div><div class="targets link"><a href="/labs/h757-makefile/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/002_STM32H757XIH6_Makefile_UART_Log" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
+<h2 id="sec-5">参考结果</h2>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/002_STM32H757XIH6_Makefile_UART_Log" target="_blank" rel="noopener noreferrer">002_STM32H757XIH6_Makefile_UART_Log</a></p>
 <p>工程基于 <strong>STM32H757XIH6 双核微控制器</strong>，使用 STM32CubeMX 生成 Makefile 工程，采用 <strong>ARM GCC + GNU Make + VS Code</strong> 作为编译与开发环境，并通过 <strong>J-Link + Cortex-Debug</strong> 实现固件烧录、断点调试、单步执行等功能。</p>
 <p>同时，完成 Cortex-M7 内核的 <strong>USART1 串口配置与 printf 重定向</strong>，实现串口日志（UART Log）输出。工程已完成双核固件编译与烧录，并验证 Cortex-M7 的串口通信及在线调试功能，可作为后续嵌入式开发的基础工程。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=7" class="link">工程实践与工具 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/build-artifacts-optimization-mk-files/" class="link">编译产物、编译优化与 .mk 文件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/makefile-syntax/" class="link">Makefile语法 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">安装与配置开发环境</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">安装 ARM GCC 工具链</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">安装 GNU Make</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">安装 STM32CubeMX 及固件包</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">安装 VS Code 与 Cortex-Debug</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">安装 SEGGER J-Link 软件包</a><a href="#sec-2" data-anchor="sec-2">使用 STM32CubeMX 创建工程</a><a href="#sec-3" data-anchor="sec-3">编辑与配置工程</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">了解工程目录结构</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">实现 USART1 的 printf 重定向</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">配置 VS Code 构建与调试任务</a><a href="#sec-4" data-anchor="sec-4">编译、烧录与调试验证</a><a href="#sec-5" data-anchor="sec-5">参考结果</a><b>实验工程</b><a href="/labs/h757-makefile/">STM32H757 的 Makefile 工程</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-005">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

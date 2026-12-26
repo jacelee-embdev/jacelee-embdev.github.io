@@ -1,24 +1,67 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The STM32 interrupt system · Jace Lee</title><meta name="description" content="Trace an external signal through AFIO, EXTI and the nested vectored interrupt controller."><meta name="referrer" content="no-referrer"><meta property="og:title" content="The STM32 interrupt system · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32-interrupt-system/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32-interrupt-system/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32-interrupt-system/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/stm32-interrupt-system/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
-      <h1>The STM32 interrupt system</h1>
-      <div class="tags"><a href="/en/articles/?tag=STM32">STM32</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Trace an external signal through AFIO, EXTI and the nested vectored interrupt controller.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">中断相关概念</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是中断？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">中断的意义</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">中断优先级</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">中断嵌套</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">中断执行流程</a><a href="#sec-2" data-anchor="sec-2">STM32 中断</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">STM32F103C8T6 中断数量</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">中断向量表</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">中断框图</a><a href="#sec-3" data-anchor="sec-3">NVIC</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">NVIC 介绍</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">NVIC 工作原理</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">中断优先级基本概念</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">NVIC 寄存器</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">NVIC 相关函数</a><a href="#sec-3-6" class="subheading" data-anchor="sec-3-6">NVIC 配置方法</a><a href="#sec-4" data-anchor="sec-4">EXTI</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">EXTI 简介</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">中断与事件</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">EXTI 内部结构</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">EXTI 框图</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">EXTI 寄存器</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">EXTI 相关函数介绍</a><a href="#sec-5" data-anchor="sec-5">AFIO</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">AFIO 简介</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">AFIO 与 IO 口的对应关系</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">AFIO 寄存器</a><a href="#sec-5-4" class="subheading" data-anchor="sec-5-4">AFIO 相关函数介绍</a><a href="#sec-6" data-anchor="sec-6">EXTI 配置流程</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">中断相关概念<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">什么是中断？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1400" height="598" src="/media/stm32-interrupt-system/interrupt_handler_example.png" alt="主程序转入中断服务程序并返回的示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-1-2">中断的意义<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>How the interrupt system works · Jace Lee</title>
+  <meta name="description" content="Follow a vibration sensor signal through GPIO, EXTI and the NVIC. See how the vector table identifies the interrupt handler and how priorities affect the order of service.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32-interrupt-system/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32-interrupt-system/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/stm32-interrupt-system/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-1-05">← Articles</a>
+    <h1>How the interrupt system works</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E5%A4%96%E9%83%A8%E4%B8%AD%E6%96%AD">#External interrupts</a><a href="/en/articles/?topic=NVIC">#NVIC</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/stm32-interrupt-system/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">中断相关概念</a><a href="#sec-1-1" class="level-3">什么是中断？</a><a href="#sec-1-2" class="level-3">中断的意义</a><a href="#sec-1-3" class="level-3">中断优先级</a><a href="#sec-1-4" class="level-3">中断嵌套</a><a href="#sec-1-5" class="level-3">中断执行流程</a><a href="#sec-2" class="level-2">STM32 中断</a><a href="#sec-2-1" class="level-3">STM32F103C8T6 中断数量</a><a href="#sec-2-2" class="level-3">中断向量表</a><a href="#sec-2-3" class="level-3">中断框图</a><a href="#sec-3" class="level-2">NVIC</a><a href="#sec-3-1" class="level-3">NVIC 介绍</a><a href="#sec-3-2" class="level-3">NVIC 工作原理</a><a href="#sec-3-3" class="level-3">中断优先级基本概念</a><a href="#sec-3-4" class="level-3">NVIC 寄存器</a><a href="#sec-3-5" class="level-3">NVIC 相关函数</a><a href="#sec-3-6" class="level-3">NVIC 配置方法</a><a href="#sec-4" class="level-2">EXTI</a><a href="#sec-4-1" class="level-3">EXTI 简介</a><a href="#sec-4-2" class="level-3">中断与事件</a><a href="#sec-4-3" class="level-3">EXTI 内部结构</a><a href="#sec-4-4" class="level-3">EXTI 框图</a><a href="#sec-4-5" class="level-3">EXTI 寄存器</a><a href="#sec-4-6" class="level-3">EXTI 相关函数介绍</a><a href="#sec-5" class="level-2">AFIO</a><a href="#sec-5-1" class="level-3">AFIO 简介</a><a href="#sec-5-2" class="level-3">AFIO 与 IO 口的对应关系</a><a href="#sec-5-3" class="level-3">AFIO 寄存器</a><a href="#sec-5-4" class="level-3">AFIO 相关函数介绍</a><a href="#sec-6" class="level-2">EXTI 配置流程</a><a href="#sec-7" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">中断相关概念</h2>
+<h3 id="sec-1-1">什么是中断？</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_interrupt_handler_example.png" alt="主程序转入中断服务程序并返回的示例" loading="lazy" decoding="async" width="1400" height="598" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-2">中断的意义</h3>
 <ul>
 <li>
 <p>提高CPU效率</p>
@@ -27,29 +70,29 @@
 <p>允许处理器在执行主程序时响应外部或内部事件，从而提高系统的实时性和效率。</p>
 </li>
 </ul>
-<h3 id="sec-1-3">中断优先级<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-3">中断优先级</h3>
 <p>先响应高优先级中断,再响应低优先级中断</p>
-<h3 id="sec-1-4">中断嵌套<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1242" height="702" src="/media/stm32-interrupt-system/interrupt_nesting.png" alt="中断嵌套时的执行与返回顺序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-1-5">中断执行流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="2151" height="826" src="/media/stm32-interrupt-system/interrupt_flow.png" alt="中断执行流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-2">STM32 中断<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-2-1">STM32F103C8T6 中断数量<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-4">中断嵌套</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_interrupt_nesting.png" alt="中断嵌套时的执行与返回顺序" loading="lazy" decoding="async" width="1242" height="702" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-5">中断执行流程</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_interrupt_flow.png" alt="中断执行流程" loading="lazy" decoding="async" width="2151" height="826" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-2">STM32 中断</h2>
+<h3 id="sec-2-1">STM32F103C8T6 中断数量</h3>
 <ol>
 <li>70个:10个内核中断,60个外部中断</li>
 </ol>
-<h3 id="sec-2-2">中断向量表<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-2">中断向量表</h3>
 <ol>
 <li>
 <p><strong>中断向量表</strong>:用于存储中断服务程序（ISR, Interrupt Service Routine）入口地址的数据结构,解决中断函数地址不固定与中断必须跳转到固定地方执行程序之间的矛盾</p>
-<p><img data-no-lazy="" width="1394" height="1077" src="/media/stm32-interrupt-system/interrupt_vector_table.png" alt="通过中断向量表定位中断服务程序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_interrupt_vector_table.png" alt="通过中断向量表定位中断服务程序" loading="lazy" decoding="async" width="1394" height="1077" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-<h3 id="sec-2-3">中断框图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1265" height="988" src="/media/stm32-interrupt-system/interrupt_architecture.png" alt="STM32 中断源、EXTI、NVIC 和处理器之间的连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="1218" height="961" src="/media/stm32-interrupt-system/interrupt_routing_analogy.png" alt="STM32 中断处理各环节的类比说明" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-3">NVIC<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-3-1">NVIC 介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-3">中断框图</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_interrupt_architecture.png" alt="STM32 中断源、EXTI、NVIC 和处理器之间的连接" loading="lazy" decoding="async" width="1265" height="988" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_interrupt_routing_analogy.png" alt="STM32 中断处理各环节的类比说明" loading="lazy" decoding="async" width="1218" height="961" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-3">NVIC</h2>
+<h3 id="sec-3-1">NVIC 介绍</h3>
 <ol>
 <li>
 <p><strong>NVIC</strong>（Nested Vectored Interrupt Controller，嵌套向量中断控制器）是 STM32 中的中断控制器。</p>
@@ -78,9 +121,9 @@
 <p>NVIC支持256个中断(16内核,240外部),支持256个优先级,允许裁剪 [NVIC由8个寄存器:2^8=256]</p>
 </li>
 </ol>
-<h3 id="sec-3-2">NVIC 工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1213" height="696" src="/media/stm32-interrupt-system/nvic_priority_control.png" alt="NVIC 中断使能与优先级控制" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-3-3">中断优先级基本概念<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-2">NVIC 工作原理</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_nvic_priority_control.png" alt="NVIC 中断使能与优先级控制" loading="lazy" decoding="async" width="1213" height="696" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-3-3">中断优先级基本概念</h3>
 <ol>
 <li>
 <p>中断优先级分类</p>
@@ -103,7 +146,7 @@
 <p>优先级分组</p>
 </li>
 </ol>
-<h3 id="sec-3-4">NVIC 寄存器<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-4">NVIC 寄存器</h3>
 <table>
 <thead>
 <tr>
@@ -146,12 +189,12 @@
 </tr>
 </tbody>
 </table>
-<h3 id="sec-3-5">NVIC 相关函数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="626" height="336" src="/media/stm32-interrupt-system/nvic_hal_functions.png" alt="NVIC 的 HAL 库函数列表" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-3-6">NVIC 配置方法<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-5">NVIC 相关函数</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_nvic_hal_functions.png" alt="NVIC 的 HAL 库函数列表" loading="lazy" decoding="async" width="626" height="336" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-3-6">NVIC 配置方法</h3>
 <p>"设置中断分组"一般在 HAL_Init 函数中进行。</p>
-<h2 id="sec-4">EXTI<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-4-1">EXTI 简介<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-4">EXTI</h2>
+<h3 id="sec-4-1">EXTI 简介</h3>
 <ol>
 <li>
 <p>EXTI（External Interrupt/Event Controller，外部中断/事件控制器）,用于处理来自外部引脚的中断和事件。</p>
@@ -177,7 +220,7 @@
 <p>注意:EXTI支持所有GPIO口,但相同的PIN不能同时触发中断(如PA0与PB0)</p>
 </li>
 </ol>
-<h3 id="sec-4-2">中断与事件<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-4-2">中断与事件</h3>
 <ol>
 <li>
 <p><strong>中断/事件生成</strong>：</p>
@@ -202,29 +245,30 @@
 </ul>
 </li>
 </ol>
-<h3 id="sec-4-3">EXTI 内部结构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1245" height="624" src="/media/stm32-interrupt-system/exti_line_routing.png" alt="AFIO 选择中断源与 EXTI 线路分配" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-4-4">EXTI 框图<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1290" height="886" src="/media/stm32-interrupt-system/exti_block_diagram.png" alt="EXTI 中断与事件控制器框图" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-4-5">EXTI 寄存器<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1102" height="744" src="/media/stm32-interrupt-system/exti_registers.png" alt="EXTI 寄存器及其功能" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-4-6">EXTI 相关函数介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="737" height="273" src="/media/stm32-interrupt-system/exti_hal_callbacks.png" alt="HAL 库中的 EXTI 中断处理与回调函数" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-5">AFIO<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-5-1">AFIO 简介<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-4-3">EXTI 内部结构</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_exti_line_routing.png" alt="AFIO 选择中断源与 EXTI 线路分配" loading="lazy" decoding="async" width="1245" height="624" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-4">EXTI 框图</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_exti_block_diagram.png" alt="EXTI 中断与事件控制器框图" loading="lazy" decoding="async" width="1290" height="886" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-5">EXTI 寄存器</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_exti_registers.png" alt="EXTI 寄存器及其功能" loading="lazy" decoding="async" width="1102" height="744" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-4-6">EXTI 相关函数介绍</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_exti_hal_callbacks.png" alt="HAL 库中的 EXTI 中断处理与回调函数" loading="lazy" decoding="async" width="737" height="273" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-5">AFIO</h2>
+<h3 id="sec-5-1">AFIO 简介</h3>
 <ol>
 <li>AFIO:主要用于实现 I/O 端口的复用功能以及外部中断的控制。</li>
 </ol>
-<h3 id="sec-5-2">AFIO 与 IO 口的对应关系<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-5-2">AFIO 与 IO 口的对应关系</h3>
 <p>选择16个IO口中的一个</p>
-<p><img data-no-lazy="" width="1157" height="1159" src="/media/stm32-interrupt-system/gpio_exti_mapping.png" alt="GPIO 端口引脚与 EXTI 线路的对应关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-5-3">AFIO 寄存器<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="1266" height="466" src="/media/stm32-interrupt-system/afio_registers.png" alt="AFIO 外部中断配置寄存器与引脚对应关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-5-4">AFIO 相关函数介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<p><img data-no-lazy="" width="603" height="210" src="/media/stm32-interrupt-system/afio_exticr_configuration.png" alt="AFIO 时钟使能与 EXTICR 寄存器配置代码" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-6">EXTI 配置流程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<p><img data-no-lazy="" width="1292" height="1261" src="/media/stm32-interrupt-system/exti_configuration_steps.png" alt="EXTI 外部中断配置流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_gpio_exti_mapping.png" alt="GPIO 端口引脚与 EXTI 线路的对应关系" loading="lazy" decoding="async" width="1157" height="1159" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-5-3">AFIO 寄存器</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_afio_registers.png" alt="AFIO 外部中断配置寄存器与引脚对应关系" loading="lazy" decoding="async" width="1266" height="466" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-5-4">AFIO 相关函数介绍</h3>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_afio_exticr_configuration.png" alt="AFIO 时钟使能与 EXTICR 寄存器配置代码" loading="lazy" decoding="async" width="603" height="210" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-6">EXTI 配置流程</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32-interrupt-system/ch05_exti_configuration_steps.png" alt="EXTI 外部中断配置流程" loading="lazy" decoding="async" width="1292" height="1261" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-7">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -244,8 +288,21 @@
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/06_Vibration_LED/Users/main.c#L6" title="main" target="_blank" rel="noopener noreferrer">main.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/06_Vibration_LED/Drivers/BSP/EXTI/exti.c#L37" title="HAL_GPIO_EXTI_Callback" target="_blank" rel="noopener noreferrer">exti.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/blob/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/06_Vibration_LED/Drivers/BSP/LED/led.c#L5" title="LedInit" target="_blank" rel="noopener noreferrer">led.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <details class="note related" open><summary>Related labs　2</summary><div class="row"><div><h3><a href="/en/labs/external-interrupt/">External interrupts</a></h3><p class="minor">Configure an input to trigger an interrupt.</p></div><div class="targets link"><a href="/en/labs/external-interrupt/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/05_Interrupt" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div><div class="row"><div><h3><a href="/en/labs/vibration-led/">Vibration-triggered LED</a></h3><p class="minor">Drive the LED from a vibration interrupt flag.</p></div><div class="targets link"><a href="/en/labs/vibration-led/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/8b3d9cb2e9cebada09a46a76ac7741931d9728f5/06_Vibration_LED" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/gpio-registers/" class="link">Inside STM32 GPIO pins and registers <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/systick-system-timer/" class="link">The SysTick system timer <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">中断相关概念</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">什么是中断？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">中断的意义</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">中断优先级</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">中断嵌套</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">中断执行流程</a><a href="#sec-2" data-anchor="sec-2">STM32 中断</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">STM32F103C8T6 中断数量</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">中断向量表</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">中断框图</a><a href="#sec-3" data-anchor="sec-3">NVIC</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">NVIC 介绍</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">NVIC 工作原理</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">中断优先级基本概念</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">NVIC 寄存器</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">NVIC 相关函数</a><a href="#sec-3-6" class="subheading" data-anchor="sec-3-6">NVIC 配置方法</a><a href="#sec-4" data-anchor="sec-4">EXTI</a><a href="#sec-4-1" class="subheading" data-anchor="sec-4-1">EXTI 简介</a><a href="#sec-4-2" class="subheading" data-anchor="sec-4-2">中断与事件</a><a href="#sec-4-3" class="subheading" data-anchor="sec-4-3">EXTI 内部结构</a><a href="#sec-4-4" class="subheading" data-anchor="sec-4-4">EXTI 框图</a><a href="#sec-4-5" class="subheading" data-anchor="sec-4-5">EXTI 寄存器</a><a href="#sec-4-6" class="subheading" data-anchor="sec-4-6">EXTI 相关函数介绍</a><a href="#sec-5" data-anchor="sec-5">AFIO</a><a href="#sec-5-1" class="subheading" data-anchor="sec-5-1">AFIO 简介</a><a href="#sec-5-2" class="subheading" data-anchor="sec-5-2">AFIO 与 IO 口的对应关系</a><a href="#sec-5-3" class="subheading" data-anchor="sec-5-3">AFIO 寄存器</a><a href="#sec-5-4" class="subheading" data-anchor="sec-5-4">AFIO 相关函数介绍</a><a href="#sec-6" data-anchor="sec-6">EXTI 配置流程</a><b>Labs</b><a href="/en/labs/external-interrupt/">External interrupts</a><a href="/en/labs/vibration-led/">Vibration-triggered LED</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-1-05">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,22 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>What gets stacked on HardFault entry? · Jace Lee</title><meta name="description" content="Read a saved exception frame and identify whether FreeRTOS used MSP or PSP."><meta name="referrer" content="no-referrer"><meta property="og:title" content="What gets stacked on HardFault entry? · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/hardfault-exception-stack/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/hardfault-exception-stack/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/hardfault-exception-stack/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/hardfault-exception-stack/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=6">Debugging</a></div>
-      <h1>What gets stacked on HardFault entry?</h1>
-      <div class="tags"><a href="/en/articles/?tag=HardFault">HardFault</a><span class="minor">2 min read</span></div>
-      <div class="tags series-links">In this series <a href="/en/topics/hardfault/#entry-hardfault-exception-stack" class="link" data-series="hardfault">Tracking down HardFaults</a></div>
-      <div class="note fallback"><p>Read a saved exception frame and identify whether FreeRTOS used MSP or PSP.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">HardFault 触发后的异常入栈</a><a href="#sec-2" data-anchor="sec-2">栈帧中各寄存器的作用</a><a href="#sec-3" data-anchor="sec-3">FreeRTOS 下判断 MSP / PSP</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">HardFault 触发后的异常入栈<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>How the processor stacks registers on HardFault entry · Jace Lee</title>
+  <meta name="description" content="Use the EXC_RETURN value in LR to identify whether the main stack or the task stack holds the exception frame. Locate the saved general-purpose registers, return address and processor status in that frame.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/hardfault-exception-stack/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/hardfault-exception-stack/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/hardfault-exception-stack/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-139">← Articles</a>
+    <h1>How the processor stacks registers on HardFault entry</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=HardFault">#HardFault</a><a href="/en/articles/?topic=%E6%A0%88%E5%9B%9E%E6%BA%AF">#Stack traces</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/hardfault-exception-stack/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">HardFault 触发后的异常入栈</a><a href="#sec-2" class="level-2">栈帧中各寄存器的作用</a><a href="#sec-3" class="level-2">FreeRTOS 下判断 MSP / PSP</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">HardFault 触发后的异常入栈</h2>
 <ol>
 <li>
 <p><strong>强制进入异常处理模式</strong></p>
@@ -44,12 +86,10 @@ SP → R0
 基本栈帧大小：8 × 4 Byte = 32 Byte
 如果涉及 FPU，浮点寄存器现场的保存，包括 S0～S15 和 FPSCR，会额外占用栈空间。
 </code></pre>
-<p><img data-no-lazy="" width="2404" height="1007" src="/media/hardfault-exception-stack/hardfault_stack.png" alt="HardFault 异常入栈数据" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/hardfault-exception-stack/ch139_hardfault_stack.png" alt="HardFault 异常入栈数据" loading="lazy" decoding="async" width="2404" height="1007" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 </ol>
-</blockquote>
-<h2 id="sec-2">栈帧中各寄存器的作用<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-2">栈帧中各寄存器的作用</h2>
 <ul>
 <li><strong>R0～R3、R12</strong>：保存异常发生时的通用寄存器现场。</li>
 <li><strong>LR</strong>：保存返回地址，可用于辅助回溯函数调用关系。</li>
@@ -62,17 +102,27 @@ SP → R0
 <li>LR：辅助判断异常前的调用关系</li>
 </ul>
 <p>栈中的寄存器值可以直接通过 Memory 窗口按照固定栈帧布局进行解析。</p>
-</blockquote>
-<h2 id="sec-3">FreeRTOS 下判断 MSP / PSP<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-3">FreeRTOS 下判断 MSP / PSP</h2>
 <p>带操作系统时，任务通常使用 <strong>PSP</strong>；进入异常 Handler 模式后使用 <strong>MSP</strong>。</p>
 <p>进行栈回溯时，关键是判断：<strong>异常现场到底保存在 MSP 还是 PSP 对应的栈中。</strong></p>
 <p>可以根据异常处理时 R14（LR）中的特殊返回值判断：</p>
 <pre><code class="language-text">LR = 0xFFFFFFE9 → 查看 MSP
 LR = 0xFFFFFFFD → 查看 PSP  
 </code></pre>
-</blockquote>
 </div>
-      <div class="note series" data-topic="hardfault" hidden><a href="/en/topics/hardfault/#entry-hardfault-exception-stack" class="link">Tracking down HardFaults　·　1 / 5</a>
-   <div class="neighbors"><a href="/en/articles/hardfault-causes/?topic=hardfault"><small>Next</small><span>Common causes of HardFault on STM32</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=6" class="link">Debugging <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/debugging-programming-boot-modes-q/" class="link">Debugging, programming and boot modes Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/hardfault-causes/" class="link">Common causes of HardFault on STM32 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">HardFault 触发后的异常入栈</a><a href="#sec-2" data-anchor="sec-2">栈帧中各寄存器的作用</a><a href="#sec-3" data-anchor="sec-3">FreeRTOS 下判断 MSP / PSP</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-139">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

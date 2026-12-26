@@ -1,22 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C 源文件的声明与接口使用 · Jace Lee</title><meta name="description" content="通过局部变量、函数声明与接口调用检查源文件中的使用约定。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="C 源文件的声明与接口使用 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/declarations-interfaces-c-source-files/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/declarations-interfaces-c-source-files/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/declarations-interfaces-c-source-files/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/declarations-interfaces-c-source-files/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
-      <h1>C 源文件的声明与接口使用</h1>
-      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E7%BC%96%E7%A0%81%E8%A7%84%E8%8C%83">编码规范</a><span class="minor">约 8 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">声明与接口使用规范</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">头文件包含</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">声明</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">使用规范</a></details>
-      <div class="reading"><h2 id="sec-1">声明与接口使用规范<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-1-1">头文件包含<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>C 源文件的声明与接口使用 · Jace Lee</title>
+  <meta name="description" content="为什么源文件先包含自己的头文件？从检查声明是否完整开始，逐项核对指针访问、返回值判断和结构体成员读写，再看申请资源后如何处理失败回退与正常释放。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/declarations-interfaces-c-source-files/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/declarations-interfaces-c-source-files/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/declarations-interfaces-c-source-files/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-070">← 文章</a>
+    <h1>C 源文件的声明与接口使用</h1>
+    
+      <div class="tags"><a href="/articles/?topic=C%E8%AF%AD%E8%A8%80">#C语言</a><a href="/articles/?topic=%E6%8E%A5%E5%8F%A3%E8%AE%BE%E8%AE%A1">#接口设计</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/declarations-interfaces-c-source-files/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">声明与接口使用规范</a><a href="#sec-1-1" class="level-3">头文件包含</a><a href="#sec-1-2" class="level-3">声明</a><a href="#sec-1-3" class="level-3">使用规范</a><a href="#sec-1-3-1" class="level-4">局部变量先赋初值</a><a href="#sec-1-3-2" class="level-4">相等判断，常量放左边</a><a href="#sec-1-3-3" class="level-4">所有传入参数先校验，再使用</a><a href="#sec-1-3-4" class="level-4">函数返回值</a><a href="#sec-1-3-5" class="level-4">关键字使用</a><a href="#sec-1-3-6" class="level-4">调试日志统一用条件编译管理</a><a href="#sec-1-3-7" class="level-4">资源创建失败要回退，正常结束也要释放</a><a href="#sec-1-3-8" class="level-4">结构体对象用点号，结构体指针用箭头</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">声明与接口使用规范</h2>
+<h3 id="sec-1-1">头文件包含</h3>
 <p><code>.c</code> 的第一条 <code>#include</code> 必须是自己对应的 <code>.h</code>，如 <code>xx.c</code> 先包含 <code>xx.h</code>。自己模块的头文件单独成组，其余再按层级从下往上排：C 标准库 → 芯片 SDK / HAL → 中间件 → 用户驱动或业务模块。</p>
 <p>同层连续写，层与层之间空一行；其余头文件有先后依赖，就先满足依赖。下面以 <code>led_task.c</code> 展示顺序，用不到的头文件不要包含。</p>
 <pre><code class="language-c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"led_task.h"</span>              <span class="hljs-comment">/* Module header                           */</span></span>
@@ -52,7 +95,7 @@
 
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">"a.h"</span>                     <span class="hljs-comment">/* User modules                            */</span></span>
 </code></pre>
-<h3 id="sec-1-2">声明<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-2">声明</h3>
 <p><strong>跨文件共享变量（<code>extern</code>）</strong></p>
 <ul>
 <li>在变量所属模块的 <code>.c</code> 中定义一次，在对应 <code>.h</code> 中用 <code>extern</code> 声明。</li>
@@ -105,20 +148,20 @@
 
 <span class="hljs-comment">/********************************* Declaring **********************************/</span>
 </code></pre>
-<h3 id="sec-1-3">使用规范<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<h4 id="sec-1-3-1">局部变量先赋初值<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h3 id="sec-1-3">使用规范</h3>
+<h4 id="sec-1-3-1">局部变量先赋初值</h4>
 <p>定义局部变量时就给初值，别把未初始化的值带进后面的流程。下面是函数内片段：</p>
 <pre><code class="language-c">    <span class="hljs-type">uint8_t</span>  byte_value  = <span class="hljs-number">0U</span>;
     <span class="hljs-type">uint32_t</span> blink_times = <span class="hljs-number">0U</span>;
 </code></pre>
-<h4 id="sec-1-3-2">相等判断，常量放左边<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-3-2">相等判断，常量放左边</h4>
 <p>测试相等时，常数、宏、枚举放在 <code>==</code> 左边；<code>!=</code> 也按这个顺序写。下面是返回 <code>device_status_t</code> 的函数内片段：</p>
 <pre><code class="language-c">    <span class="hljs-keyword">if</span> (<span class="hljs-number">0U</span> == blink_times)
     {
         <span class="hljs-keyword">return</span> DEVICE_PARAMETER;
     }
 </code></pre>
-<h4 id="sec-1-3-3">所有传入参数先校验，再使用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-3-3">所有传入参数先校验，再使用</h4>
 <p>传入的参数都要检查，普通数值、枚举、指针和接口对象都不能漏；内部函数也按这个要求来。先校验，再访问成员、改状态或创建资源。</p>
 <ul>
 <li>数值看业务范围，枚举看允许项，多个参数还要检查组合关系。</li>
@@ -138,7 +181,7 @@
     }
 </code></pre>
 <p>非空也不一定有效，还要确认所指对象的生命周期、对象状态和访问范围没问题，不能靠判空证明地址一定可用。用到 <code>NULL</code> 的文件要包含提供它的头文件，如 <code>&lt;stddef.h&gt;</code>。</p>
-<h4 id="sec-1-3-4">函数返回值<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-3-4">函数返回值</h4>
 <p><strong>① 枚举返回值</strong></p>
 <p>重要接口或状态较多时，优先用状态枚举。负值表示错误，非负的有效业务状态表示正常；具体结果按枚举常量判断。</p>
 <pre><code class="language-c"><span class="hljs-keyword">typedef</span> <span class="hljs-class"><span class="hljs-keyword">enum</span>
@@ -193,7 +236,7 @@
         <span class="hljs-keyword">return</span> status;
     }
 </code></pre>
-<h4 id="sec-1-3-5">关键字使用<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-3-5">关键字使用</h4>
 <p><strong>const：确定不需要修改的对象就加上。</strong> 数组也一样。指针要分清是“通过它不能改内容”，还是“指针本身不能换地址”。下面用局部声明对比这几种写法：</p>
 <pre><code class="language-c">    <span class="hljs-type">const</span> <span class="hljs-type">uint8_t</span> levels[] = {<span class="hljs-number">0U</span>, <span class="hljs-number">1U</span>, <span class="hljs-number">2U</span>};
     <span class="hljs-type">uint32_t</span>      value    =           <span class="hljs-number">0U</span>;
@@ -219,7 +262,7 @@
 }
 </code></pre>
 <p>普通局部变量不用因此加 <code>static</code>；需要跨调用保留值时才加，它会记住上次的值。</p>
-<h4 id="sec-1-3-6">调试日志统一用条件编译管理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-3-6">调试日志统一用条件编译管理</h4>
 <p>参数不合法、执行结果不符合预期时，可以输出调试日志。工程里统一使用调试开关，开发时开启，发布时按需关闭；别逐处手工删日志。</p>
 <p>下面用数值开关 <code>DEVICE_DEBUG_ENABLE</code>，<code>(1U)</code> 开启、<code>(0U)</code> 关闭，搭配 <code>#if</code>。如果选用空宏，就搭配 <code>#ifdef</code>。日志接口由 <code>debug.h</code> 提供，下面是函数内片段：</p>
 <pre><code class="language-c">    <span class="hljs-keyword">if</span> (<span class="hljs-literal">NULL</span> == p_config)
@@ -231,7 +274,7 @@
     }
 </code></pre>
 <p>开关只包日志。参数检查、错误返回、资源回退和状态更新都放在开关外，关掉日志后，程序仍按同样的逻辑运行。日志参数里也别夹带赋值、自增等业务操作。</p>
-<h4 id="sec-1-3-7">资源创建失败要回退，正常结束也要释放<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-3-7">资源创建失败要回退，正常结束也要释放</h4>
 <p>创建队列、线程、内存等资源时，谁创建、谁持有、谁释放，要交代清楚；借来的接口或资源不要擅自释放。</p>
 <ul>
 <li>每创建一个资源就检查结果。后续失败时，把这次已经创建成功的资源按相反顺序释放，不能只返回错误就走。</li>
@@ -240,7 +283,7 @@
 <li>线程、中断或回调仍在访问资源时，先停止使用或解绑，再释放，避免资源没了还在被访问。</li>
 </ul>
 <p>下面 3.2.7 用两个队列演示：第二个创建失败，就删除第一个；两个都成功，才把句柄交给对象。</p>
-<h4 id="sec-1-3-8">结构体对象用点号，结构体指针用箭头<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-3-8">结构体对象用点号，结构体指针用箭头</h4>
 <p>对象用 <code>.</code>，指针通常直接用 <code>-&gt;</code>；明确解引用后再访问，就写 <code>(*p_config).member</code>，括号别漏掉。先确认指针有效，再访问成员。</p>
 <p>下面的 <code>p_config</code> 是已经校验过的只读配置指针：</p>
 <pre><code class="language-c">    <span class="hljs-type">const</span> <span class="hljs-type">led_config_t</span> config           =              {<span class="hljs-number">100U</span>, <span class="hljs-number">3U</span>};
@@ -249,5 +292,19 @@
     <span class="hljs-type">const</span> <span class="hljs-type">uint32_t</span>     blink_times      = (*p_config).blink_times;
 </code></pre>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/naming-identifiers-c-source-files/" class="link">C 源文件的标识符命名 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/formatting-comments-c-source-files/" class="link">C 源文件的排版与注释 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">声明与接口使用规范</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">头文件包含</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">声明</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">使用规范</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-070">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

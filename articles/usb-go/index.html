@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>USB以及OTG · Jace Lee</title><meta name="description" content="对照硬件连接、协议分层和 OTG 角色，再看 STM32 上的 USB 实验。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="USB以及OTG · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/usb-go/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/usb-go/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/usb-go/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/usb-go/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=1">通信与协议</a></div>
-      <h1>USB以及OTG</h1>
-      <div class="tags"><a href="/articles/?tag=USB">USB</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 10 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">USB 基础认识</a><a href="#sec-2" data-anchor="sec-2">USB 硬件结构</a><a href="#sec-3" data-anchor="sec-3">USB 通信原理</a><a href="#sec-4" data-anchor="sec-4">USB 协议内部结构</a><a href="#sec-5" data-anchor="sec-5">USB OTG</a><a href="#sec-6" data-anchor="sec-6">STM32 USB 开发</a><a href="#sec-7" data-anchor="sec-7">实验：USB</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">USB 相关文件及目录结构</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">USB CDC 软件架构</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">实验目的</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">参考结果</a></details>
-      <div class="reading"><h2 id="sec-1">USB 基础认识<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>USB以及OTG · Jace Lee</title>
+  <meta name="description" content="USB 设备怎样在电脑上表现为一个串口？从主机、设备与 OTG 角色讲到端点和 CDC 软件结构，再发送以 CRLF 结尾的文本，核对返回的原文和字节数。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/usb-go/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/usb-go/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/usb-go/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-033">← 文章</a>
+    <h1>USB以及OTG</h1>
+    
+      <div class="tags"><a href="/articles/?topic=USB">#USB</a><a href="/articles/?topic=%E8%99%9A%E6%8B%9F%E4%B8%B2%E5%8F%A3">#虚拟串口</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/usb-go/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">USB 基础认识</a><a href="#sec-2" class="level-2">USB 硬件结构</a><a href="#sec-3" class="level-2">USB 通信原理</a><a href="#sec-4" class="level-2">USB 协议内部结构</a><a href="#sec-5" class="level-2">USB OTG</a><a href="#sec-6" class="level-2">STM32 USB 开发</a><a href="#sec-7" class="level-2">实验：USB</a><a href="#sec-7-1" class="level-3">USB 相关文件及目录结构</a><a href="#sec-7-2" class="level-3">USB CDC 软件架构</a><a href="#sec-7-3" class="level-3">实验目的</a><a href="#sec-7-4" class="level-3">参考结果</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">USB 基础认识</h2>
 <ol>
 <li>
 <p><strong>USB 的起源</strong></p>
@@ -25,7 +68,7 @@
 </li>
 <li>
 <p><strong>USB 的发展历史</strong></p>
-<p><img data-no-lazy="" width="752" height="290" src="/media/usb-go/usb_standard_timeline.png" alt="USB 标准版本与接口发展时间线" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_usb_standard_timeline.png" alt="USB 标准版本与接口发展时间线" loading="lazy" decoding="async" width="752" height="290" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -155,11 +198,11 @@
 <p>USB 与前面学习过的 UART、I²C、SPI 最大的区别在于：<strong>USB 不仅负责传输数据，还负责管理设备。</strong></p>
 </li>
 </ol>
-<h2 id="sec-2">USB 硬件结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">USB 硬件结构</h2>
 <ol>
 <li>
 <p><strong>USB 接口类型</strong></p>
-<p><img data-no-lazy="" width="789" height="221" src="/media/usb-go/usb_connector_types.png" alt="四种常见 USB 接头的外形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_usb_connector_types.png" alt="四种常见 USB 接头的外形" loading="lazy" decoding="async" width="789" height="221" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>需要区分三个独立的概念：</p>
 <table>
 <thead>
@@ -192,7 +235,7 @@
 <li>
 <p>USB 引脚及功能</p>
 <p>以传统 USB 2.0 四线接口为例：</p>
-<p><img data-no-lazy="" width="751" height="238" src="/media/usb-go/usb_signal_wiring.png" alt="USB 主机与设备的电源、差分线和地线连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_usb_signal_wiring.png" alt="USB 主机与设备的电源、差分线和地线连接" loading="lazy" decoding="async" width="751" height="238" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -232,24 +275,24 @@
 <li>
 <p><strong>差分信号</strong></p>
 <p>USB 2.0 使用 D+ 和 D− 组成差分信号对，通过两根信号线之间的电压差传递信息。</p>
-<p><img data-no-lazy="" width="749" height="244" src="/media/usb-go/differential_waveforms.png" alt="USB 差分信号与电压差波形" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_differential_waveforms.png" alt="USB 差分信号与电压差波形" loading="lazy" decoding="async" width="749" height="244" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>差分传输主要具有抗共模干扰、降低电磁辐射、提高信号完整性等优势。</p>
 <p><strong>D+ 和 D− 并不是一根负责发送、一根负责接收。</strong> 两根线共同传输同一个差分信号，收发双方分时使用这对线路。</p>
 <p>PCB 设计时，通常要求差分走线等长、保持合理间距，差分阻抗目标为 90 Ω。</p>
 </li>
 <li>
 <p><strong>USB 硬件组成</strong></p>
-<p><img data-no-lazy="" width="758" height="192" src="/media/usb-go/usb_hardware_path.png" alt="从 USB 接口到处理器的硬件连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_usb_hardware_path.png" alt="从 USB 接口到处理器的硬件连接" loading="lazy" decoding="async" width="758" height="192" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>USB PHY（Physical Layer）负责电气信号的发送、接收及转换；USB Controller（控制器）负责数据包处理、端点管理、校验和传输控制；CPU 则通过软件协议栈实现具体的 USB 功能。</p>
 <p>PHY 可以集成在 MCU 内部，也可以作为独立芯片连接到 USB 控制器。</p>
 </li>
 </ol>
-<h2 id="sec-3">USB 通信原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">USB 通信原理</h2>
 <ol>
 <li>
 <p><strong>Host 与 Device</strong></p>
 <p>USB 采用主机—设备通信架构。</p>
-<p><img data-no-lazy="" width="763" height="285" src="/media/usb-go/usb_hub_topology.png" alt="主机通过集线器连接多个 USB 设备" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_usb_hub_topology.png" alt="主机通过集线器连接多个 USB 设备" loading="lazy" decoding="async" width="763" height="285" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -286,7 +329,7 @@
 <li>
 <p><strong>USB 数据传输的组织形式</strong></p>
 <p>USB 数据传输具有三个层次：</p>
-<p><img data-no-lazy="" width="750" height="283" src="/media/usb-go/transfer_transactions.png" alt="USB 传输、事务与数据包之间的层次" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_transfer_transactions.png" alt="USB 传输、事务与数据包之间的层次" loading="lazy" decoding="async" width="750" height="283" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -321,8 +364,8 @@
 </li>
 <li>
 <p><strong>IN 与 OUT 事务</strong></p>
-<p><img data-no-lazy="" width="758" height="447" src="/media/usb-go/host_read_transaction.png" alt="主机读取设备数据的 IN 事务时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="768" height="461" src="/media/usb-go/host_write_transaction.png" alt="主机写入设备数据的 OUT 事务时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_host_read_transaction.png" alt="主机读取设备数据的 IN 事务时序" loading="lazy" decoding="async" width="758" height="447" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_host_write_transaction.png" alt="主机写入设备数据的 OUT 事务时序" loading="lazy" decoding="async" width="768" height="461" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>注意：无论 IN 还是 OUT，都是由主机首先发出令牌包。</p>
 </li>
 <li>
@@ -356,12 +399,12 @@
 <p>FS 和 HS 是 STM32 USB 开发中经常遇到的两个概念。标称速率是总线传输速率，不等于实际有效数据吞吐量。</p>
 </li>
 </ol>
-<h2 id="sec-4">USB 协议内部结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">USB 协议内部结构</h2>
 <ol>
 <li>
 <p><strong>设备的逻辑组织结构</strong></p>
 <p>USB 设备在协议层按照以下结构组织：</p>
-<p><img data-no-lazy="" width="753" height="390" src="/media/usb-go/device_endpoint_hierarchy.png" alt="USB 设备、配置、接口及端点的层次" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_device_endpoint_hierarchy.png" alt="USB 设备、配置、接口及端点的层次" loading="lazy" decoding="async" width="753" height="390" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -394,7 +437,7 @@
 <li>
 <p><strong>Endpoint（端点）</strong></p>
 <p>端点是 USB 设备内部可寻址的逻辑通信节点。主机通过设备地址和端点信息，确定与哪个设备的哪个端点进行通信。</p>
-<p><img data-no-lazy="" width="746" height="283" src="/media/usb-go/endpoint_directions.png" alt="控制端点及收发端点的数据方向" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_endpoint_directions.png" alt="控制端点及收发端点的数据方向" loading="lazy" decoding="async" width="746" height="283" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>端点的主要属性包括端点编号、传输方向、传输类型、最大数据包长度。</p>
 <p>其中，EP0 是所有 USB 设备必须具备的默认控制端点，支持双向控制传输，主要负责枚举、设备配置及控制请求。</p>
 <p>普通非控制端点是单向的，EP1 IN 和 EP1 OUT 是两个不同的逻辑端点。</p>
@@ -403,7 +446,7 @@
 <li>
 <p><strong>Endpoint 与 FIFO</strong></p>
 <p>Endpoint 属于协议层的逻辑概念，FIFO（First In First Out，先进先出）属于硬件层的数据缓冲资源。</p>
-<p><img data-no-lazy="" width="749" height="219" src="/media/usb-go/endpoint_fifo_path.png" alt="USB 端点与发送、接收队列的数据流向" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_endpoint_fifo_path.png" alt="USB 端点与发送、接收队列的数据流向" loading="lazy" decoding="async" width="749" height="219" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>STM32 USB 控制器通常使用共享 RX FIFO 接收数据，使用多个 TX FIFO 为不同 IN 端点提供发送缓冲。</p>
 </li>
 <li>
@@ -490,7 +533,7 @@
 <li>
 <p><strong>Enumeration（枚举）</strong></p>
 <p>枚举是 USB 主机识别设备、分配地址并完成初始化配置的过程，也是 USB 实现即插即用的基础。</p>
-<p><img data-no-lazy="" width="737" height="480" src="/media/usb-go/device_enumeration.png" alt="USB 设备接入、寻址和配置流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_device_enumeration.png" alt="USB 设备接入、寻址和配置流程" loading="lazy" decoding="async" width="737" height="480" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>USB Class（设备类）</strong></p>
@@ -544,12 +587,12 @@
 <p>所谓 USB 设备免驱，并不是真的没有驱动，而是操作系统已经内置了对应的通用类驱动。</p>
 </li>
 </ol>
-<h2 id="sec-5">USB OTG<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-5">USB OTG</h2>
 <ol>
 <li>
 <p><strong>什么是 USB OTG?</strong></p>
 <p>USB OTG（USB On-The-Go）是 USB 标准的扩展规范，使具备相应能力的设备既可以作为 Host，也可以作为 Device，并在支持的条件下切换角色。</p>
-<p><img data-no-lazy="" width="753" height="316" src="/media/usb-go/otg_role_switch.png" alt="手机在 OTG 主机和设备角色间切换" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_otg_role_switch.png" alt="手机在 OTG 主机和设备角色间切换" loading="lazy" decoding="async" width="753" height="316" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>USB 和 USB OTG 不是两种并列的通信协议。<strong>USB 是基础标准，OTG 是在 USB 基础上扩展的角色管理能力。</strong></p>
 </li>
 <li>
@@ -585,7 +628,7 @@
 <li>
 <p><strong>OTG 角色识别</strong></p>
 <p>传统 Micro-USB OTG 使用 ID 引脚识别初始角色。</p>
-<p><img data-no-lazy="" width="771" height="295" src="/media/usb-go/otg_id_detection.png" alt="插头 ID 引脚与 OTG 初始角色" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_otg_id_detection.png" alt="插头 ID 引脚与 OTG 初始角色" loading="lazy" decoding="async" width="771" height="295" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>Type-C 不再使用传统 ID 引脚，而是通过 CC1/CC2 引脚完成连接检测与初始角色识别，并可结合 USB PD 实现角色切换。</p>
 </li>
 <li>
@@ -614,7 +657,7 @@
 <p>需要注意，数据角色与供电角色不是同一个概念。传统 OTG 通过 HNP 交换主机角色后，仍由 A-Device 提供 VBUS 电源。</p>
 </li>
 </ol>
-<h2 id="sec-6">STM32 USB 开发<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-6">STM32 USB 开发</h2>
 <ol>
 <li>
 <p><strong>STM32H757 USB 外设</strong></p>
@@ -640,21 +683,21 @@
 </tr>
 </tbody>
 </table>
-<p><img data-no-lazy="" width="752" height="312" src="/media/usb-go/usb_phy_options.png" alt="STM32H757 全速和高速 USB 收发器连接方案" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_usb_phy_options.png" alt="STM32H757 全速和高速 USB 收发器连接方案" loading="lazy" decoding="async" width="752" height="312" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>USB OTG HS 控制器并不意味着实际通信速率一定是 480 Mbps。使用内置 FS PHY 时，实际仍然是全速 USB。</p>
 <p>此外，使用内置 FS PHY 时，需要提供准确的 48 MHz USB 工作时钟。</p>
 </li>
 <li>
 <p><strong>STM32 USB 软件架构</strong></p>
 <p>与 UART、I²C 等外设不同，USB 通常还需要使用专门的 USB 软件协议栈。</p>
-<p><img data-no-lazy="" width="744" height="383" src="/media/usb-go/usb_software_layers.png" alt="STM32 USB 协议栈与底层驱动分层" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_usb_software_layers.png" alt="STM32 USB 协议栈与底层驱动分层" loading="lazy" decoding="async" width="744" height="383" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>STM32Cube 提供 USB Device 和 USB Host 中间件，负责实现大量底层 USB 协议逻辑，开发者不需要从零实现枚举、数据包处理等功能。</p>
 </li>
 <li>
 <p><strong>USB 虚拟串口（CDC-ACM）</strong></p>
 <p>USB 虚拟串口是通过 USB CDC-ACM 类协议，在操作系统中建立类似传统串口的通信接口。</p>
 <p>Windows 中通常表现为 <code>COMx</code>，Linux 中通常表现为 <code>/dev/ttyACM0</code>。</p>
-<p><img data-no-lazy="" width="751" height="291" src="/media/usb-go/cdc_uart_bridge.png" alt="原生 USB CDC 与串口桥接芯片方案对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_cdc_uart_bridge.png" alt="原生 USB CDC 与串口桥接芯片方案对照" loading="lazy" decoding="async" width="751" height="291" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -722,18 +765,32 @@
 </table>
 </li>
 </ol>
-<h2 id="sec-7">实验：USB<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/usb-cdc/">USB CDC 虚拟串口</a></h3><p class="minor">用整行回显检查 USB FS 虚拟串口收发。</p></div><div class="targets link"><a href="/labs/usb-cdc/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/019_USB_FS_CDC_Virtual_COM_Port_Line_Echo" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<h3 id="sec-7-1">USB 相关文件及目录结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1102" height="1166" src="/media/usb-go/cdc_project_tree.png" alt="USB 虚拟串口实验文件目录" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-7-2">USB CDC 软件架构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="1102" height="1405" src="/media/usb-go/cdc_project_layers.png" alt="USB CDC 实验各层接口和调用关系" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h3 id="sec-7-3">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="sec-7">实验：USB</h2>
+<h3 id="sec-7-1">USB 相关文件及目录结构</h3>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_cdc_project_tree.png" alt="USB 虚拟串口实验文件目录" loading="lazy" decoding="async" width="1102" height="1166" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-7-2">USB CDC 软件架构</h3>
+<p><img data-no-lazy="" src="/media/articles/usb-go/ch033_cdc_project_layers.png" alt="USB CDC 实验各层接口和调用关系" loading="lazy" decoding="async" width="1102" height="1405" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-7-3">实验目的</h3>
 <p>掌握 STM32H757 的 USB FS CDC 虚拟串口通信。让开发板在电脑上枚举为虚拟串口，接收以 CRLF 结尾的文本，并回显原始内容和字节数，验证 USB 数据收发功能。</p>
-<h3 id="sec-7-4">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-7-4">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/019_USB_FS_CDC_Virtual_COM_Port_Line_Echo" target="_blank" rel="noopener noreferrer">019_USB_FS_CDC_Virtual_COM_Port_Line_Echo</a></p>
 <p>CM7 枚举为 USB FS CDC 虚拟串口，接收以 CRLF 结尾的文本，并回显原始内容和字节数。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=1" class="link">通信与协议 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/ring-buffer-operations/" class="link">Ring Buffer <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/json-cjson/" class="link">JSON <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">USB 基础认识</a><a href="#sec-2" data-anchor="sec-2">USB 硬件结构</a><a href="#sec-3" data-anchor="sec-3">USB 通信原理</a><a href="#sec-4" data-anchor="sec-4">USB 协议内部结构</a><a href="#sec-5" data-anchor="sec-5">USB OTG</a><a href="#sec-6" data-anchor="sec-6">STM32 USB 开发</a><a href="#sec-7" data-anchor="sec-7">实验：USB</a><a href="#sec-7-1" class="subheading" data-anchor="sec-7-1">USB 相关文件及目录结构</a><a href="#sec-7-2" class="subheading" data-anchor="sec-7-2">USB CDC 软件架构</a><a href="#sec-7-3" class="subheading" data-anchor="sec-7-3">实验目的</a><a href="#sec-7-4" class="subheading" data-anchor="sec-7-4">参考结果</a><b>实验工程</b><a href="/labs/usb-cdc/">USB CDC 虚拟串口</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-033">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

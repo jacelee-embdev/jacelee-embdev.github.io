@@ -1,31 +1,69 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>典型嵌入式系统的分层架构 · Jace Lee</title><meta name="description" content="从内核、总线和外设出发，理解软件各层如何与硬件对应。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="典型嵌入式系统的分层架构 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/layers-typical-embedded-system/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/layers-typical-embedded-system/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/layers-typical-embedded-system/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/layers-typical-embedded-system/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
-      <h1>典型嵌入式系统的分层架构</h1>
-      <div class="tags"><a href="/articles/?tag=%E8%BD%AF%E4%BB%B6%E5%88%86%E5%B1%82">软件分层</a><a href="/articles/?tag=%E6%9E%B6%E6%9E%84%E8%AE%BE%E8%AE%A1">架构设计</a><span class="minor">约 1 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">chip:物理层</a><a href="#sec-2" data-anchor="sec-2">Drivers：厂商 SDK 程序</a><a href="#sec-3" data-anchor="sec-3">Core：MCU 驱动程序</a><a href="#sec-4" data-anchor="sec-4">BSP:板级支持驱动程序</a><a href="#sec-5" data-anchor="sec-5">OS:操作系统层</a><a href="#sec-6" data-anchor="sec-6">Middlewares:中间件</a><a href="#sec-7" data-anchor="sec-7">SYSTEM:系统配置层</a><a href="#sec-8" data-anchor="sec-8">APP:业务层</a></details>
-      <div class="reading"><p><img data-no-lazy="" width="1448" height="1086" src="/media/layers-typical-embedded-system/embedded_layers.png" alt="嵌入式系统分层架构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-1">chip:物理层<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>典型嵌入式系统的分层架构 · Jace Lee</title>
+  <meta name="description" content="同一块板上的外设，为什么既有厂商驱动，又有 Core 和 BSP？沿着芯片、寄存器、板级器件到应用任务逐层梳理，分清中间件、系统配置和业务逻辑各自的位置。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/layers-typical-embedded-system/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/layers-typical-embedded-system/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/layers-typical-embedded-system/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-054">← 文章</a>
+    <h1>典型嵌入式系统的分层架构</h1>
+    
+      <div class="tags"><a href="/articles/?topic=%E8%BD%AF%E4%BB%B6%E6%9E%B6%E6%9E%84">#软件架构</a><a href="/articles/?topic=%E9%A9%B1%E5%8A%A8%E8%AE%BE%E8%AE%A1">#驱动设计</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/layers-typical-embedded-system/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">chip:物理层</a><a href="#sec-2" class="level-2">Drivers：厂商 SDK 程序</a><a href="#sec-3" class="level-2">Core：MCU 驱动程序</a><a href="#sec-4" class="level-2">BSP:板级支持驱动程序</a><a href="#sec-5" class="level-2">OS:操作系统层</a><a href="#sec-6" class="level-2">Middlewares:中间件</a><a href="#sec-7" class="level-2">SYSTEM:系统配置层</a><a href="#sec-8" class="level-2">APP:业务层</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><p><img data-no-lazy="" src="/media/articles/layers-typical-embedded-system/ch054_embedded_layers.png" alt="嵌入式系统分层架构" loading="lazy" decoding="async" width="1448" height="1086" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-1">chip:物理层</h2>
 <p>CPU由触发器组合而成，再将各种外设挂载在 AHB、APB 等总线上。对芯片寄存器操作，实际上就是对某个或者某些触发器操作。</p>
-</blockquote>
-<h2 id="sec-2">Drivers：厂商 SDK 程序<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-2">Drivers：厂商 SDK 程序</h2>
 <p>由 MCU 厂商（如 ST）和 MCU 内核（如 ARM）提供的，用来对 CPU 和片上外设编程使用的驱动库，如 HAL、LL。</p>
-</blockquote>
-<h2 id="sec-3">Core：MCU 驱动程序<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-3">Core：MCU 驱动程序</h2>
 <ul>
 <li>
 <p>面向 MCU 编程，初始化 MCU 内部的外设，如时钟、I2C、SPI 等外设。</p>
@@ -35,9 +73,7 @@
 <p><strong>main.c 文件也属于 Core 层</strong></p>
 </li>
 </ul>
-</blockquote>
-<h2 id="sec-4">BSP:板级支持驱动程序<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-4">BSP:板级支持驱动程序</h2>
 <p>BSP：Board Support Package</p>
 <ul>
 <li>MCU 和板上外设器件（如 MPU6050）的<strong>纯粹的通信和交互过程</strong>.这些代码既可以在 STM32 上用，也可以在 GD32 上用，也能在 Linux 上用。</li>
@@ -48,26 +84,31 @@
 </ul>
 </li>
 </ul>
-</blockquote>
-<h2 id="sec-5">OS:操作系统层<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-5">OS:操作系统层</h2>
 <p>常见的 MCU 操作系统有亚马逊的 FreeRTOS,uCOS，还有 Zephyr 以及国产的 RT-Thread。</p>
-</blockquote>
-<h2 id="sec-6">Middlewares:中间件<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-6">Middlewares:中间件</h2>
 <p>抽象程度极其高，能够复用在各个项目中，比如 LVGL\数学库\快速傅里叶变换库\算法支持</p>
-</blockquote>
-<h2 id="sec-7">SYSTEM:系统配置层<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-7">SYSTEM:系统配置层</h2>
 <ul>
 <li>对系统定义整体的宏;</li>
 <li>对全局系统有影响的参数和文件(如 system.h)</li>
 </ul>
-</blockquote>
-<h2 id="sec-8">APP:业务层<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<blockquote>
+<h2 id="sec-8">APP:业务层</h2>
 <p>结合具体的业务实现逻辑展开.xx_task.c 和 xx_task.h 文件一般存放在这个位置</p>
-</blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/designing-layers-embedded-software/" class="link">嵌入式软件分层设计方法 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/software-layers-interfaces-q/" class="link">软件分层与接口设计知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">chip:物理层</a><a href="#sec-2" data-anchor="sec-2">Drivers：厂商 SDK 程序</a><a href="#sec-3" data-anchor="sec-3">Core：MCU 驱动程序</a><a href="#sec-4" data-anchor="sec-4">BSP:板级支持驱动程序</a><a href="#sec-5" data-anchor="sec-5">OS:操作系统层</a><a href="#sec-6" data-anchor="sec-6">Middlewares:中间件</a><a href="#sec-7" data-anchor="sec-7">SYSTEM:系统配置层</a><a href="#sec-8" data-anchor="sec-8">APP:业务层</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-054">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

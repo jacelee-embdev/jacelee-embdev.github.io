@@ -1,0 +1,258 @@
+<!doctype html>
+
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>版本号显示与断点续传 · Jace Lee</title>
+  <meta name="description" content="下载中断后，只记住上次写到第几个字节就能续传吗？从版本显示和固件身份核对讲到偏移量记录，再考虑 Flash 擦除粒度与掉电时最后一段数据可能只写了一部分的情况。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/firmware-version-resumable-downloads/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/firmware-version-resumable-downloads/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/firmware-version-resumable-downloads/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-065">← 文章</a>
+    <h1>版本号显示与断点续传</h1>
+    
+      <div class="tags"><a href="/articles/?topic=OTA">#OTA</a><a href="/articles/?topic=%E7%89%88%E6%9C%AC%E7%AE%A1%E7%90%86">#版本管理</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/firmware-version-resumable-downloads/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">版本号管理</a><a href="#sec-2" class="level-2">断点续传</a><a href="#sec-3" class="level-2">断点续传的可靠性设计</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">版本号管理</h2>
+<p>版本号用于标识固件、追踪功能变更、定位现场故障以及辅助升级决策。</p>
+<ol>
+<li>
+<p><strong>版本信息</strong></p>
+<table>
+<thead>
+<tr>
+<th>信息</th>
+<th>作用</th>
+<th>示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>发布版本号</td>
+<td>区分功能及缺陷修复</td>
+<td>V1.2.3</td>
+</tr>
+<tr>
+<td>构建标识</td>
+<td>追溯具体构建及源码</td>
+<td>Git 提交号</td>
+</tr>
+<tr>
+<td>固件摘要</td>
+<td>判断固件内容是否一致</td>
+<td>SHA-256</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>版本号的生成与存储</strong></p>
+<p>在固件构建阶段确定版本信息，常见存储方式包括：</p>
+<ul>
+<li>编译为程序内部常量。</li>
+<li>写入固件头部（Header）。</li>
+<li>保存在独立的固件元数据中。</li>
+</ul>
+</li>
+<li>
+<p><strong>版本号查询</strong></p>
+<p>查询请求 → 设备读取版本信息 → 返回版本信息 → 查询端解析并显示。</p>
+<p>需要区分当前运行版本与待升级版本。新固件下载完成后，只有实际启动运行，才能成为当前运行版本。</p>
+</li>
+</ol>
+<h2 id="sec-2">断点续传</h2>
+<p>断点续传是指数据传输中断后，保留已经成功写入的数据，在通信恢复后从已确认的位置继续传输。</p>
+<p>其核心在于<strong>进度记录、身份匹配、位置恢复</strong>。</p>
+<ol>
+<li>
+<p><strong>断点信息</strong></p>
+<table>
+<thead>
+<tr>
+<th>信息</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>固件标识</td>
+<td>判断是否为同一份固件</td>
+</tr>
+<tr>
+<td>固件总长度</td>
+<td>确定传输范围及完成条件</td>
+</tr>
+<tr>
+<td>目标存储位置</td>
+<td>确定数据写入区域</td>
+</tr>
+<tr>
+<td>已完成进度</td>
+<td>确定恢复位置</td>
+</tr>
+<tr>
+<td>记录校验值</td>
+<td>判断断点记录是否损坏</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>进度记录方式</strong></p>
+<table>
+<thead>
+<tr>
+<th>传输方式</th>
+<th>记录方式</th>
+<th>恢复方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>顺序传输</td>
+<td>字节偏移量 Offset</td>
+<td>从指定偏移继续传输</td>
+</tr>
+<tr>
+<td>乱序分块传输</td>
+<td>位图 Bitmap 或区间表</td>
+<td>补传尚未完成的数据块</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>实现流程</strong></p>
+<ol>
+<li>
+<p><strong>建立断点</strong>，记录固件身份、长度、目标位置等信息。</p>
+</li>
+<li>
+<p><strong>更新断点</strong>，数据校验并成功写入后，更新传输进度。</p>
+</li>
+<li>
+<p><strong>恢复通信</strong>，重新建立连接，读取已有断点。</p>
+</li>
+<li>
+<p><strong>匹配断点</strong>，检查固件身份、目标位置及进度有效性。</p>
+</li>
+<li>
+<p><strong>恢复传输</strong>，双方同步读写位置，继续传输剩余数据。</p>
+</li>
+<li>
+<p><strong>完成传输</strong>，校验完整固件，清除断点，进入后续升级流程。</p>
+</li>
+</ol>
+<p><img data-no-lazy="" src="/media/articles/firmware-version-resumable-downloads/ch065_firmware_version_resume.png.webp" data-original="/media/articles/firmware-version-resumable-downloads/ch065_firmware_version_resume.png" alt="固件升级时的版本号变化与掉电后从已确认位置续传的示例" loading="lazy" decoding="async" width="3840" height="2160" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+</li>
+</ol>
+<h2 id="sec-3">断点续传的可靠性设计</h2>
+<ol>
+<li>
+<p><strong>进度存储</strong></p>
+<ul>
+<li>应对通信中断，可将进度保存在 RAM 中。</li>
+<li>应对复位、掉电，需要将进度持久化，或能够从已有数据中重建进度。</li>
+</ul>
+</li>
+<li>
+<p><strong>保存频率</strong></p>
+<table>
+<thead>
+<tr>
+<th>保存策略</th>
+<th>优点</th>
+<th>缺点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>每包保存</td>
+<td>重传数据量少</td>
+<td>写入频繁</td>
+</tr>
+<tr>
+<td>定量保存</td>
+<td>便于控制存储开销</td>
+<td>可能需要重传部分数据</td>
+</tr>
+<tr>
+<td>定时保存</td>
+<td>保存频率稳定</td>
+<td>重传数据量不固定</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>数据一致性</strong></p>
+<ul>
+<li>先成功写入固件数据，再更新断点。</li>
+<li>断点恢复以接收端能够确认的有效数据为准。</li>
+<li>固件身份匹配可采用完整文件摘要。</li>
+<li>直接写入 Flash 时，需要考虑擦除粒度及掉电导致的部分写入问题。</li>
+</ul>
+</li>
+</ol>
+</div>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-065">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ozone 调试器简介 · Jace Lee</title><meta name="description" content="了解 Ozone 调试界面以及故障诊断和性能分析功能。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="Ozone 调试器简介 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/introduction-ozone-debugger/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/introduction-ozone-debugger/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/introduction-ozone-debugger/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/introduction-ozone-debugger/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=6">调试与测试</a></div>
-      <h1>Ozone 调试器简介</h1>
-      <div class="tags"><a href="/articles/?tag=Ozone">Ozone</a><a href="/articles/?tag=%E8%B0%83%E8%AF%95%E5%99%A8">调试器</a><span class="minor">约 2 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">简介</a><a href="#sec-2" data-anchor="sec-2">核心组成</a><a href="#sec-3" data-anchor="sec-3">工作原理</a><a href="#sec-4" data-anchor="sec-4">核心功能</a><a href="#sec-5" data-anchor="sec-5">Fault 故障分析</a><a href="#sec-6" data-anchor="sec-6">性能分析</a></details>
-      <div class="reading"><h2 id="sec-1">简介<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Ozone 调试器简介 · Jace Lee</title>
+  <meta name="description" content="从源码单步、查看反汇编到定位 Fault，Ozone 能把哪些信息放在同一个调试现场？结合处理器与调试探针的分工，了解哪些跟踪和性能分析功能还需要硬件支持。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/introduction-ozone-debugger/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/introduction-ozone-debugger/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/introduction-ozone-debugger/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-298">← 文章</a>
+    <h1>Ozone 调试器简介</h1>
+    
+      <div class="tags"><a href="/articles/?topic=Ozone">#Ozone</a><a href="/articles/?topic=%E8%B0%83%E8%AF%95">#调试</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/introduction-ozone-debugger/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">简介</a><a href="#sec-2" class="level-2">核心组成</a><a href="#sec-3" class="level-2">工作原理</a><a href="#sec-4" class="level-2">核心功能</a><a href="#sec-5" class="level-2">Fault 故障分析</a><a href="#sec-6" class="level-2">性能分析</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">简介</h2>
 <p>Ozone 是 SEGGER 开发的嵌入式图形化调试器（Debugger）和性能分析工具（Performance Analyzer），主要用于 ARM、RISC-V 等嵌入式系统的程序调试与故障分析。</p>
 <ul>
 <li>码调试：支持断点、单步执行、变量监视、寄存器和内存查看。</li>
@@ -23,7 +66,7 @@
 <li>性能分析：支持指令追踪、代码执行时间分析、覆盖率分析等功能（取决于硬件支持）。</li>
 <li>独立运行：无需依赖 Keil、IAR 等 IDE，可直接加载编译产物进行调试。</li>
 </ul>
-<h2 id="sec-2">核心组成<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">核心组成</h2>
 <p>Ozone 调试系统主要由三部分组成：</p>
 <table>
 <thead>
@@ -47,9 +90,9 @@
 </tr>
 </tbody>
 </table>
-<h2 id="sec-3">工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">工作原理</h2>
 <p>Ozone 基于 MCU 内部的硬件调试机制，通过 J-Link 等调试器与目标芯片通信。</p>
-<p><img data-no-lazy="" width="286" height="296" src="/media/introduction-ozone-debugger/ozone_connection.png" alt="Ozone 调试器连接结构" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/introduction-ozone-debugger/ch298_ozone_connection.png" alt="Ozone 调试器连接结构" loading="lazy" decoding="async" width="286" height="296" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>流程：</p>
 <ol>
 <li>加载程序：读取 <code>.axf</code> / <code>.elf</code> 文件中的机器代码、符号表及调试信息。</li>
@@ -57,7 +100,7 @@
 <li>控制执行：利用硬件调试机制实现暂停、单步执行、断点等操作。</li>
 <li>获取信息：读取寄存器、内存、变量及程序调用栈，结合调试符号定位源代码。</li>
 </ol>
-<h2 id="sec-4">核心功能<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">核心功能</h2>
 <table>
 <thead>
 <tr>
@@ -104,7 +147,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="sec-5">Fault 故障分析<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-5">Fault 故障分析</h2>
 <p>Ozone 可以利用 Cortex-M 的异常捕获机制（Vector Catch），在异常发生时自动暂停 CPU。主要分析以下寄存器：</p>
 <ul>
 <li><code>HFSR</code>：HardFault 状态寄存器。</li>
@@ -113,7 +156,7 @@
 <li><code>BFAR</code>：总线故障地址寄存器。</li>
 </ul>
 <p>结合 PC、LR、调用栈及调试符号，可以定位异常原因和出错代码位置。</p>
-<h2 id="sec-6">性能分析<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-6">性能分析</h2>
 <p>Ozone 还支持：</p>
 <ul>
 <li>Instruction Trace：查看执行过的机器指令。</li>
@@ -123,5 +166,19 @@
 </ul>
 <p>注意：这些高级追踪功能需要 MCU 和调试探针提供相应支持，并非连接普通 J-Link 后就能全部使用。</p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=6" class="link">调试与测试 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/installing-ozone/" class="link">Ozone 安装与使用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/axf-elf-debug-files-q/" class="link">AXF 与 ELF 调试文件知识问答 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">简介</a><a href="#sec-2" data-anchor="sec-2">核心组成</a><a href="#sec-3" data-anchor="sec-3">工作原理</a><a href="#sec-4" data-anchor="sec-4">核心功能</a><a href="#sec-5" data-anchor="sec-5">Fault 故障分析</a><a href="#sec-6" data-anchor="sec-6">性能分析</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-298">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,22 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32F411 memory map and boot aliases · Jace Lee</title><meta name="description" content="Identify which physical memory appears at the boot address."><meta name="referrer" content="no-referrer"><meta property="og:title" content="STM32F411 memory map and boot aliases · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32f411-memory-map-boot-aliases/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32f411-memory-map-boot-aliases/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32f411-memory-map-boot-aliases/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/stm32f411-memory-map-boot-aliases/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
-      <h1>STM32F411 memory map and boot aliases</h1>
-      <div class="tags"><a href="/en/articles/?tag=STM32F411">STM32F411</a><span class="minor">2 min read</span></div>
-      
-      <div class="note fallback"><p>Identify which physical memory appears at the boot address.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Cortex-M4 / STM32F411 内存映射</a><a href="#sec-2" data-anchor="sec-2">Boot Alias（启动别名区）</a><a href="#sec-3" data-anchor="sec-3">Main Flash（主闪存）</a><a href="#sec-4" data-anchor="sec-4">System Memory（系统存储器）</a><a href="#sec-5" data-anchor="sec-5">Option Bytes（选项字节）</a><a href="#sec-6" data-anchor="sec-6">SRAM（静态随机存储器）</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">Cortex-M4 / STM32F411 内存映射<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<p><img data-no-lazy="" width="1289" height="1380" src="/media/stm32f411-memory-map-boot-aliases/stm32f411_memory_map.png" alt="STM32F411 存储器映射" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>The STM32F411 memory map and boot alias · Jace Lee</title>
+  <meta name="description" content="The processor reads its startup vectors at address zero even though the application resides elsewhere in Flash. Use the STM32F411 memory map to see how the boot alias, system memory and option bytes fit together.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32f411-memory-map-boot-aliases/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32f411-memory-map-boot-aliases/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/stm32f411-memory-map-boot-aliases/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-196">← Articles</a>
+    <h1>The STM32F411 memory map and boot alias</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=STM32">#STM32</a><a href="/en/articles/?topic=%E5%86%85%E5%AD%98%E5%B8%83%E5%B1%80">#Memory layout</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/stm32f411-memory-map-boot-aliases/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">Cortex-M4 / STM32F411 内存映射</a><a href="#sec-2" class="level-2">Boot Alias（启动别名区）</a><a href="#sec-3" class="level-2">Main Flash（主闪存）</a><a href="#sec-4" class="level-2">System Memory（系统存储器）</a><a href="#sec-5" class="level-2">Option Bytes（选项字节）</a><a href="#sec-6" class="level-2">SRAM（静态随机存储器）</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">Cortex-M4 / STM32F411 内存映射</h2>
+<p><img data-no-lazy="" src="/media/articles/stm32f411-memory-map-boot-aliases/ch196_stm32f411_memory_map.png" alt="STM32F411 存储器映射" loading="lazy" decoding="async" width="1289" height="1380" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>STM32 是 32 位处理器，具有 <strong>4 GB 线性地址空间:</strong> 0x0000_0000 → 0xFFFF_FFFF。</p>
 <p>CPU 对 Flash、SRAM、外设寄存器等的访问，本质上都是<strong>访问地址</strong>。外设挂载在 AHB/APB 总线上，其寄存器被映射到 CPU 地址空间，即 <strong>Memory-Mapped I/O</strong>。</p>
 <table>
@@ -73,7 +116,7 @@
 </tr>
 </tbody>
 </table>
-<h2 id="sec-2">Boot Alias（启动别名区）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">Boot Alias（启动别名区）</h2>
 <p>地址范围：<code>0x0000_0000 ~ 0x0007_FFFF</code>（512 KB 地址窗口）</p>
 <p>它<strong>不是独立的物理存储器</strong>，而是一段启动映射区域。复位后 CPU 从 <code>0x0000_0000</code> 开始取启动向量，具体访问哪块物理存储器由启动模式决定。</p>
 <table>
@@ -102,22 +145,36 @@
 </tr>
 </tbody>
 </table>
-<h2 id="sec-3">Main Flash（主闪存）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">Main Flash（主闪存）</h2>
 <p>地址范围：<code>0x0800_0000 ~ 0x0807_FFFF</code>（512 KB 型号）</p>
 <p>主要存放：<strong>程序代码 <code>.text</code>、只读数据 <code>.rodata</code>、<code>.data</code> 的初始值以及中断向量表等。</strong></p>
 <p>Flash 属于<strong>非易失性存储器</strong>，掉电后数据不会丢失。</p>
-<h2 id="sec-4">System Memory（系统存储器）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">System Memory（系统存储器）</h2>
 <p>地址范围：<code>0x1FFF_0000 ~ 0x1FFF_7A0F</code></p>
 <p>内部存放 <strong>ST 出厂时固化的 System Bootloader</strong>，用户程序通常不会存放在这里。</p>
 <p>当 MCU 选择从 System Memory 启动时，CPU 会执行 ST 提供的 Bootloader，可通过相应通信接口进行程序下载等操作。</p>
-<h2 id="sec-5">Option Bytes（选项字节）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">Option Bytes（选项字节）</h2>
 <p>地址范围：<code>0x1FFF_C000 ~ 0x1FFF_C007</code></p>
 <p>属于特殊的<strong>非易失性配置区域</strong>，用于配置 MCU 的硬件级行为，例如：<strong>读保护、写保护、看门狗配置、BOR / 复位相关配置等。</strong></p>
 <p>它与普通程序 Flash 不同，主要用于保存芯片级配置参数。</p>
-<h2 id="sec-6">SRAM（静态随机存储器）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-6">SRAM（静态随机存储器）</h2>
 <p>地址范围：<code>0x2000_0000 ~ 0x2001_FFFF</code>（128 KB）</p>
 <p>主要保存<strong>程序运行期间的数据</strong>，例如：<strong>全局变量、静态变量、<code>.data</code>、<code>.bss</code>、Heap、Stack，以及 FreeRTOS 的 Heap、任务栈、TCB 等。</strong></p>
 <p>SRAM 属于<strong>易失性存储器</strong>：<strong>读写速度快，但掉电后数据丢失。</strong></p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/program-sections-heap-stack-flash-sram/" class="link">Program sections, heap and stack in flash and SRAM <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/mcu-memory-types-variable-placement/" class="link">MCU memory types and variable placement <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Cortex-M4 / STM32F411 内存映射</a><a href="#sec-2" data-anchor="sec-2">Boot Alias（启动别名区）</a><a href="#sec-3" data-anchor="sec-3">Main Flash（主闪存）</a><a href="#sec-4" data-anchor="sec-4">System Memory（系统存储器）</a><a href="#sec-5" data-anchor="sec-5">Option Bytes（选项字节）</a><a href="#sec-6" data-anchor="sec-6">SRAM（静态随机存储器）</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-196">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

@@ -1,11 +1,125 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Projects · Jace Lee</title>
+  <meta name="description" content="Notes on MCUs, FreeRTOS and embedded systems by Jace Lee.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/projects/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/projects/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  
+  <script src="/journal.js" defer=""></script>
+  <script src="/search.js" defer=""></script>
+  
+  
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="projects" data-view="projects">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"></path></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"></path></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"></path></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"></circle><path d="M16 16l5.6 5.6"></path></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"></path></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy="" alt="" onerror="this.onerror=null;this.src=&quot;/images/stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/" aria-current="page">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"></use></svg></button>
+        <a class="locale" href="/projects/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"></path></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"></circle><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main><div class="bound gallery">
+  <h1>Projects</h1>
+  
+    <section class="project in-progress">
+      
+      <div>
+        <h2>Industrial control cabinet system</h2>
+        
+        
+        <p>In development. Stay tuned.</p>
+        
+        <div class="project-links">
+          
+          <a class="forward" href="https://github.com/jacelee-embdev/CabinetGuard" target="_blank" rel="noopener">GitHub · CabinetGuard<svg class="ico"><use href="#external"></use></svg></a>
+        </div>
+      </div>
+    </section>
+  
+    <section class="project complete">
+      
+        <a class="cover" href="/en/projects/balance-car/"><img data-no-lazy="" alt="Engineering illustration of ESP32-S3 two-wheel balancing robot" src="/images/projects/covers/balance-car.svg" width="720" height="480" decoding="async" loading="lazy" onerror="this.onerror=null;this.src=&quot;/images/stellar-error.491ee870f4940739.svg&quot;" data-stellar-image-color="{&quot;size&quot;:64,&quot;hsla&quot;:[237.4648,28.5634,43.7505,0.1184]}" data-stellar-image-source="/images/projects/covers/balance-car.svg"></a>
+      
+      <div>
+        <h2><a href="/en/projects/balance-car/">ESP32-S3 two-wheel balancing robot</a></h2>
+        <div class="date">2026.04 – 2026.06</div>
+        <div class="award">9th National Undergraduate Embedded Chip and System Design Competition · Provincial third prize</div>
+        <p>Cascaded PID loops keep the robot upright. It responds to Bluetooth and offline voice commands and uses ultrasound to follow a target. During testing, you can tune the controller from a phone while watching live plots of tilt and motor output on a PC.</p>
+        <div class="stack">ESP32-S3 · ESP-IDF · FreeRTOS · Kalman filter · Cascaded PID · BLE</div>
+        <div class="project-links">
+          <a class="forward" href="/en/projects/balance-car/">View project<svg class="ico"><use href="#arrow"></use></svg></a>
+          <a class="forward" href="https://github.com/jacelee-embdev/esp32-s3-balance-car-archive" target="_blank" rel="noopener">GitHub<svg class="ico"><use href="#external"></use></svg></a>
+        </div>
+      </div>
+    </section>
+  
+    <section class="project complete">
+      
+        <a class="cover" href="/en/projects/desk-lamp/"><img data-no-lazy="" alt="Engineering illustration of Smart desk lamp with health monitoring (Basic project)" src="/images/projects/covers/desk-lamp.svg" width="720" height="480" decoding="async" loading="lazy" onerror="this.onerror=null;this.src=&quot;/images/stellar-error.491ee870f4940739.svg&quot;" data-stellar-image-color="{&quot;size&quot;:64,&quot;hsla&quot;:[237.8766,28.4534,48.6802,0.1732]}" data-stellar-image-source="/images/projects/covers/desk-lamp.svg"></a>
+      
+      <div>
+        <h2><a href="/en/projects/desk-lamp/">Smart desk lamp with health monitoring<small class="project-level"> (Basic project)</small></a></h2>
+        <div class="date">2026.01 – 2026.02</div>
+        
+        <p>In automatic mode, the lamp turns on when you sit down, adjusts its brightness to the ambient light, and turns off when you leave. It alerts you if you sit too close or stay seated too long. You can also use Bluetooth to adjust the brightness and control the timer from your phone.</p>
+        <div class="stack">STM32F103C8T6 · FreeRTOS · PWM · Bluetooth · OLED</div>
+        <div class="project-links">
+          <a class="forward" href="/en/projects/desk-lamp/">View project<svg class="ico"><use href="#arrow"></use></svg></a>
+          <a class="forward" href="https://github.com/jacelee-embdev/my-freertos-learning-labs/tree/main/036_Smart_Desk_Lamp_V2" target="_blank" rel="noopener">GitHub<svg class="ico"><use href="#external"></use></svg></a>
+        </div>
+      </div>
+    </section>
+  
+    <section class="project complete">
+      
+        <a class="cover" href="/en/projects/smart-home/"><img data-no-lazy="" alt="Engineering illustration of Multimodal sensing and security terminal (Basic project)" src="/images/projects/covers/smart-home.svg" width="720" height="480" decoding="async" loading="lazy" onerror="this.onerror=null;this.src=&quot;/images/stellar-error.491ee870f4940739.svg&quot;" data-stellar-image-color="{&quot;size&quot;:64,&quot;hsla&quot;:[236.9299,32.6913,39.766,0.1252]}" data-stellar-image-source="/images/projects/covers/smart-home.svg"></a>
+      
+      <div>
+        <h2><a href="/en/projects/smart-home/">Multimodal sensing and security terminal<small class="project-level"> (Basic project)</small></a></h2>
+        <div class="date">2025.10 – 2025.12</div>
+        
+        <p>This STM32F103ZET6 smart home terminal controls a keypad door lock and automatic lighting. When it detects excessive gas levels, it sounds an alarm and starts an exhaust fan. You can control devices via Bluetooth or voice commands and view environmental data on OneNET.</p>
+        <div class="stack">STM32 HAL · ADC + DMA · PWM · ESP8266 · MQTT</div>
+        <div class="project-links">
+          <a class="forward" href="/en/projects/smart-home/">View project<svg class="ico"><use href="#arrow"></use></svg></a>
+          <a class="forward" href="https://github.com/jacelee-embdev/my-mcu-stage1-labs-archive/tree/main/76_Smart_Home_NB_ZET6" target="_blank" rel="noopener">GitHub<svg class="ico"><use href="#external"></use></svg></a>
+        </div>
+      </div>
+    </section>
+  
+</div>
+</main>
+  <aside id="toc-rail" hidden=""></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/" aria-current="page">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"></use></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"></use></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"></use></svg></button><img alt="" data-no-lazy=""></dialog>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Projects · Jace Lee</title><meta name="description" content="Embedded software notes, experiments and source code by Jace Lee."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Projects · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/projects/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/projects/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/projects/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="index" data-page-layout="projects"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/" class="on" aria-current="page">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/projects/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page empty"><h1>Projects</h1><p class="sub">No projects yet. Check back soon.</p><a href="/en/articles/" class="cta">Browse articles<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+
+</body></html>

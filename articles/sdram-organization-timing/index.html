@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SDRAM · Jace Lee</title><meta name="description" content="对照接口信号和模式寄存器，理解 SDRAM 读写的时序要求。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="SDRAM · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/sdram-organization-timing/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/sdram-organization-timing/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/sdram-organization-timing/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/sdram-organization-timing/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
-      <h1>SDRAM</h1>
-      <div class="tags"><a href="/articles/?tag=SDRAM">SDRAM</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 6 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">SDRAM 基础概念</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">RAM 的分类</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">片内 SRAM 与外部 SDRAM 的区别</a><a href="#sec-2" data-anchor="sec-2">SDRAM 硬件接口</a><a href="#sec-3" data-anchor="sec-3">SDRAM 内部存储结构</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">存储容量</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">地址映射</a><a href="#sec-4" data-anchor="sec-4">SDRAM 工作原理</a><a href="#sec-5" data-anchor="sec-5">SDRAM 时序参数</a><a href="#sec-6" data-anchor="sec-6">SDRAM 模式寄存器</a><a href="#sec-7" data-anchor="sec-7">SDRAM 与 STM32 的关系</a></details>
-      <div class="reading"><h2 id="sec-1">SDRAM 基础概念<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>SDRAM · Jace Lee</title>
+  <meta name="description" content="外部 SDRAM 为什么需要周期刷新？从存储单元、行列寻址与上电初始化顺序讲起，再看主控停机时怎样保持数据，以及 CPU 与 DMA 共用外部内存时怎样处理缓存。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/sdram-organization-timing/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/sdram-organization-timing/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/sdram-organization-timing/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-027">← 文章</a>
+    <h1>SDRAM</h1>
+    
+      <div class="tags"><a href="/articles/?topic=SDRAM">#SDRAM</a><a href="/articles/?topic=%E5%86%85%E5%AD%98%E7%AE%A1%E7%90%86">#内存管理</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/sdram-organization-timing/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">SDRAM 基础概念</a><a href="#sec-1-1" class="level-3">RAM 的分类</a><a href="#sec-1-2" class="level-3">片内 SRAM 与外部 SDRAM 的区别</a><a href="#sec-2" class="level-2">SDRAM 硬件接口</a><a href="#sec-3" class="level-2">SDRAM 内部存储结构</a><a href="#sec-3-1" class="level-3">存储容量</a><a href="#sec-3-2" class="level-3">地址映射</a><a href="#sec-4" class="level-2">SDRAM 工作原理</a><a href="#sec-5" class="level-2">SDRAM 时序参数</a><a href="#sec-6" class="level-2">SDRAM 模式寄存器</a><a href="#sec-7" class="level-2">SDRAM 与 STM32 的关系</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">SDRAM 基础概念</h2>
 <p>SDRAM（Synchronous Dynamic Random Access Memory），即<strong>同步动态随机存取存储器</strong>，是一种需要周期性刷新、通过时钟同步进行数据访问的易失性存储器。</p>
 <ul>
 <li><strong>同步（Synchronous）：</strong> 地址、数据和控制信号按照统一的时钟时序进行传输。</li>
@@ -23,10 +66,10 @@
 <li><strong>随机存取（Random Access）：</strong> 可以通过地址直接访问指定的存储位置。</li>
 <li><strong>易失性：</strong> 掉电后数据丢失。</li>
 </ul>
-<h3 id="sec-1-1">RAM 的分类<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
-<p><img data-no-lazy="" width="755" height="271" src="/media/sdram-organization-timing/ram_classification.png" alt="静态与动态随机存储器的分类" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h3 id="sec-1-1">RAM 的分类</h3>
+<p><img data-no-lazy="" src="/media/articles/sdram-organization-timing/ch027_ram_classification.png" alt="静态与动态随机存储器的分类" loading="lazy" decoding="async" width="755" height="271" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>补充：SDRAM 属于 DRAM，DDR SDRAM 则属于 SDRAM 的一种，并不是异步 DRAM。STM32 FMC 通常连接的是传统的 SDR SDRAM。</p>
-<h3 id="sec-1-2">片内 SRAM 与外部 SDRAM 的区别<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-2">片内 SRAM 与外部 SDRAM 的区别</h3>
 <table>
 <thead>
 <tr>
@@ -74,10 +117,10 @@
 </tbody>
 </table>
 <p>SDRAM 主要用于扩展 MCU 的运行内存，例如 LCD 帧缓冲区、摄像头缓冲区、音频缓冲区和大型数组等。</p>
-<h2 id="sec-2">SDRAM 硬件接口<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">SDRAM 硬件接口</h2>
 <p>STM32 通过 FMC（Flexible Memory Controller，灵活存储控制器）与外部 SDRAM 进行通信。</p>
 <p>FMC 负责地址转换、读写时序控制以及周期性刷新。</p>
-<p><img data-no-lazy="" width="747" height="292" src="/media/sdram-organization-timing/fmc_sdram_signals.png" alt="FMC 与 SDRAM 间的地址、数据和控制信号" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/sdram-organization-timing/ch027_fmc_sdram_signals.png" alt="FMC 与 SDRAM 间的地址、数据和控制信号" loading="lazy" decoding="async" width="747" height="292" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -140,16 +183,16 @@
 </tbody>
 </table>
 <p>其中，<code>#</code> 表示低电平有效。CS#、RAS#、CAS#、WE# 通过不同的电平组合构成 SDRAM 的操作命令。</p>
-<h2 id="sec-3">SDRAM 内部存储结构<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">SDRAM 内部存储结构</h2>
 <p>SDRAM 内部采用分 Bank、行、列的层次化存储结构，而不是简单的线性存储结构。</p>
-<p><img data-no-lazy="" width="755" height="320" src="/media/sdram-organization-timing/sdram_cell_structure.png" alt="存储体、行列阵列和单个存储单元" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/sdram-organization-timing/ch027_sdram_cell_structure.png" alt="存储体、行列阵列和单个存储单元" loading="lazy" decoding="async" width="755" height="320" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
 <li><strong>Bank：</strong> SDRAM 内部相对独立的存储区域，常见为 4 个。</li>
 <li><strong>Row（行）：</strong> 每个 Bank 包含多行存储单元。</li>
 <li><strong>Column（列）：</strong> 每行包含多列存储位置。</li>
 <li><strong>Memory Cell：</strong> 由一个晶体管和一个电容组成，存储 1 bit 数据。</li>
 </ul>
-<h3 id="sec-3-1">存储容量<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-1">存储容量</h3>
 <p>DRAM 的存储容量由行地址位数、列地址位数、Bank 数量及数据位宽共同决定。</p>
 <p><eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>=</mo><msup><mn>2</mn><mi>R</mi></msup><mo>×</mo><msup><mn>2</mn><mi>C</mi></msup><mo>×</mo><msub><mi>N</mi><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">k</mi></mrow></msub><mo>×</mo><mfrac><mi>W</mi><mn>8</mn></mfrac></mrow><annotation encoding="application/x-tex">C=2^R\times 2^C\times N_{\mathrm{Bank}}\times\frac{W}{8}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.9247em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.9247em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">Bank</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2173em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8723em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">8</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">W</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></eq></p>
 <table>
@@ -182,23 +225,23 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/sdram-organization-timing/capacity_formula_terms.png" target="_blank" rel="noopener">查看原图《SDRAM 容量公式各参数的含义》</a></p>
+<p><a href="/media/articles/sdram-organization-timing/ch027_capacity_formula_terms.png" target="_blank" rel="noopener">查看原图《SDRAM 容量公式各参数的含义》</a></p>
 <p>例如：12 位行地址、9 位列地址、4 个 Bank、32 位数据宽度。<eq><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">y</mi></mrow><mo>=</mo><msup><mn>2</mn><mi>R</mi></msup><mo>×</mo><msup><mn>2</mn><mi>C</mi></msup><mo>×</mo><msub><mi>N</mi><mrow><mi mathvariant="normal">B</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">k</mi></mrow></msub><mo>×</mo><mfrac><mi>W</mi><mn>8</mn></mfrac></mrow><annotation encoding="application/x-tex">\mathrm{Capacity}=2^R\times 2^C\times N_{\mathrm{Bank}}\times\frac{W}{8}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathrm" style="margin-right:0.0139em;">Capacity</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.9247em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.9247em;vertical-align:-0.0833em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8413em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">Bank</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2173em;vertical-align:-0.345em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8723em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">8</span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">W</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></eq></p>
-<h3 id="sec-3-2">地址映射<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-3-2">地址映射</h3>
 <p>CPU 看到的是连续的线性内存地址，而 FMC 负责将线性地址转换为 SDRAM 内部的 Bank、行、列及字节偏移地址。</p>
-<p><img data-no-lazy="" width="756" height="182" src="/media/sdram-organization-timing/fmc_address_mapping.png" alt="FMC 将线性地址拆为存储体、行列地址和字节偏移" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/sdram-organization-timing/ch027_fmc_address_mapping.png" alt="FMC 将线性地址拆为存储体、行列地址和字节偏移" loading="lazy" decoding="async" width="756" height="182" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>因此，同一行内连续访问通常较快，而切换到同一 Bank 的不同行时，需要进行额外的预充电和行激活操作。</p>
-<h2 id="sec-4">SDRAM 工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-4">SDRAM 工作原理</h2>
 <ol>
 <li>
 <p><strong>初始化</strong></p>
 <p>SDRAM 上电后不能直接进行读写，必须先完成初始化。</p>
-<p><img data-no-lazy="" width="742" height="388" src="/media/sdram-organization-timing/sdram_initialization.png" alt="SDRAM 上电、预充电、刷新与模式寄存器配置顺序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/sdram-organization-timing/ch027_sdram_initialization.png" alt="SDRAM 上电、预充电、刷新与模式寄存器配置顺序" loading="lazy" decoding="async" width="742" height="388" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>数据访问过程</strong></p>
 <p>以一次典型的读操作为例：</p>
-<p><img data-no-lazy="" width="751" height="215" src="/media/sdram-organization-timing/sdram_read_cycle.png" alt="行激活、读命令、数据输出与预充电的时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/sdram-organization-timing/ch027_sdram_read_cycle.png" alt="行激活、读命令、数据输出与预充电的时序" loading="lazy" decoding="async" width="751" height="215" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>写操作与读操作类似，将 READ 命令替换为 WRITE 命令，并满足相应的写入时序要求。</p>
 </li>
 <li>
@@ -227,7 +270,7 @@
 <p><strong>刷新期间 SDRAM 的正常访问会受到限制，因此刷新也会占用一定的访问时间。</strong></p>
 </li>
 </ol>
-<h2 id="sec-5">SDRAM 时序参数<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-5">SDRAM 时序参数</h2>
 <p>SDRAM 是一种对时序要求较高的存储器件，控制器必须按照芯片数据手册规定的时间间隔发送命令。</p>
 <table>
 <thead>
@@ -279,17 +322,17 @@
 <li>
 <p><strong>CAS Latency（CL）</strong></p>
 <p>CAS 延迟是指从发送 READ 命令到输出第一组有效数据之间所需要的时钟周期数，常见取值为 2 或 3。</p>
-<p><img data-no-lazy="" width="757" height="237" src="/media/sdram-organization-timing/cas_latency_cycles.png" alt="CAS 延迟为两个时钟周期的读取示例" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/sdram-organization-timing/ch027_cas_latency_cycles.png" alt="CAS 延迟为两个时钟周期的读取示例" loading="lazy" decoding="async" width="757" height="237" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>CL 的取值与 SDRAM 的工作频率及芯片性能有关，并且 FMC 与 SDRAM 模式寄存器中的 CL 配置必须一致。</p>
 </li>
 <li>
 <p><strong>突发传输（Burst）</strong></p>
 <p>突发传输是指发送一次读写命令后，连续传输多个数据，而不需要为每个数据重新发送命令。</p>
-<p><img data-no-lazy="" width="755" height="244" src="/media/sdram-organization-timing/burst_read_comparison.png" alt="普通单次读取与连续突发读取对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/sdram-organization-timing/ch027_burst_read_comparison.png" alt="普通单次读取与连续突发读取对照" loading="lazy" decoding="async" width="755" height="244" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>常见突发长度（Burst Length）为 1、2、4、8。突发传输可以减少重复发送命令的开销，提高连续数据的传输效率。</p>
 </li>
 </ol>
-<h2 id="sec-6">SDRAM 模式寄存器<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-6">SDRAM 模式寄存器</h2>
 <p>Mode Register（模式寄存器）是 SDRAM 芯片内部用于配置工作模式的寄存器，通常在初始化阶段进行设置。</p>
 <table>
 <thead>
@@ -322,7 +365,7 @@
 </tbody>
 </table>
 <p>需要注意，<strong>FMC 的配置与 SDRAM 内部模式寄存器的配置是两个不同的概念</strong>，但相关参数必须保持一致。</p>
-<h2 id="sec-7">SDRAM 与 STM32 的关系<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-7">SDRAM 与 STM32 的关系</h2>
 <ol>
 <li>
 <p><strong>FMC</strong></p>
@@ -350,5 +393,19 @@
 </li>
 </ol>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/dual-core-low-power-management/" class="link">低功耗 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/working-is42s32800j-sdram/" class="link">SDRAM——IS42S32800J <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">SDRAM 基础概念</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">RAM 的分类</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">片内 SRAM 与外部 SDRAM 的区别</a><a href="#sec-2" data-anchor="sec-2">SDRAM 硬件接口</a><a href="#sec-3" data-anchor="sec-3">SDRAM 内部存储结构</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">存储容量</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">地址映射</a><a href="#sec-4" data-anchor="sec-4">SDRAM 工作原理</a><a href="#sec-5" data-anchor="sec-5">SDRAM 时序参数</a><a href="#sec-6" data-anchor="sec-6">SDRAM 模式寄存器</a><a href="#sec-7" data-anchor="sec-7">SDRAM 与 STM32 的关系</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-027">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

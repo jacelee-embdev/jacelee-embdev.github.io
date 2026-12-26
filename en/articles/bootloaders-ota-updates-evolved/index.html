@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>How bootloaders and OTA updates evolved · Jace Lee</title><meta name="description" content="Follow the move from fixed firmware to field updates and recovery."><meta name="referrer" content="no-referrer"><meta property="og:title" content="How bootloaders and OTA updates evolved · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/bootloaders-ota-updates-evolved/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloaders-ota-updates-evolved/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/bootloaders-ota-updates-evolved/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/bootloaders-ota-updates-evolved/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
-      <h1>How bootloaders and OTA updates evolved</h1>
-      <div class="tags"><a href="/en/articles/?tag=Bootloader">Bootloader</a><a href="/en/articles/?tag=OTA">OTA</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Follow the move from fixed firmware to field updates and recovery.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">Bootloader 的诞生：从“固定固件”到“可升级固件”</a><a href="#sec-2" data-anchor="sec-2">从 Bootloader 升级发展到 OTA</a><a href="#sec-3" data-anchor="sec-3">OTA 的进一步发展：从“能升级”到“可靠升级”</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">Bootloader 的诞生：从“固定固件”到“可升级固件”<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>How bootloaders and OTA updates evolved · Jace Lee</title>
+  <meta name="description" content="Trace the shift from fixed factory firmware to devices that download updates while running. See why bootloaders took on image verification, trial boots, confirmation and rollback.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/bootloaders-ota-updates-evolved/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/bootloaders-ota-updates-evolved/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/bootloaders-ota-updates-evolved/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-194">← Articles</a>
+    <h1>How bootloaders and OTA updates evolved</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=Bootloader">#Bootloader</a><a href="/en/articles/?topic=OTA">#OTA</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/bootloaders-ota-updates-evolved/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">Bootloader 的诞生：从“固定固件”到“可升级固件”</a><a href="#sec-2" class="level-2">从 Bootloader 升级发展到 OTA</a><a href="#sec-3" class="level-2">OTA 的进一步发展：从“能升级”到“可靠升级”</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">Bootloader 的诞生：从“固定固件”到“可升级固件”</h2>
 <p>早期很多嵌入式产品功能简单，固件在出厂前烧录完成后基本不再改变，因此系统里通常只需要一个 APP。后来产品复杂度提高，出厂后可能还需要修复 Bug、优化 UI 或增加功能，于是逐渐产生了现场升级固件的需求。最初常见的方式，是用户从官网下载新固件，再通过 U 盘等外部介质给设备升级。</p>
 <p>但如果系统里仍然只有一个 APP，就会遇到一个根本问题：APP 自己正在 Flash 中运行，同时又要擦除、重写自己的程序区域，这种方式并不可靠。</p>
 <p>因此升级功能被独立出来，内部 Flash 开始划分为 <strong>Bootloader + APP</strong>：</p>
@@ -27,13 +70,13 @@
 <p>有了 Bootloader 后，又出现了一个问题：<strong>每次启动到底要不要升级？</strong></p>
 <p>因此系统进一步加入 <strong>Flag / 升级状态信息</strong>。Bootloader 上电后先检查 Flag，再决定是否执行升级，避免每次启动都重复刷写同一份固件。</p>
 <p>至此，最基础的固件升级架构形成：<strong>Bootloader + APP + Flag</strong>。</p>
-<h2 id="sec-2">从 Bootloader 升级发展到 OTA<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">从 Bootloader 升级发展到 OTA</h2>
 <p>早期 Bootloader 解决的是“如何升级”，但新固件仍然需要通过 U 盘等方式人工送到设备。</p>
 <p>设备具备联网能力后，升级方式开始向 OTA 演进。APP 在正常运行期间，可以一边处理业务，一边从网络后台下载新固件，并将固件暂存在外部 Flash（如 W25Q64）的 <strong>A 下载区。</strong></p>
 <p>下载完成后，APP 设置升级 Flag，设备在合适的时间重启。Bootloader 检测到 A 区存在待升级固件后，再将其写入内部 APP 区。</p>
 <p>这样就把 OTA 分成了两个阶段：<strong>后台下载固件 → 重启后由 Bootloader 安装固件</strong></p>
 <p>下载期间不会影响设备继续正常工作，真正需要停止业务的时间主要集中在后面的升级过程。至此，系统架构进一步演化为：<strong>Bootloader + APP + Flag + A 下载区</strong>。</p>
-<h2 id="sec-3">OTA 的进一步发展：从“能升级”到“可靠升级”<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">OTA 的进一步发展：从“能升级”到“可靠升级”</h2>
 <p>只有下载区还不够。新固件从网络下载到 A 区时，可能因为网络异常、SPI 通信干扰等原因出现数据错误；即使 A 区数据正确，从外部 Flash 搬运到内部 Flash 的过程中也仍然可能出错。</p>
 <p>因此 OTA 开始加入 <strong>CRC、Hash 等完整性校验机制,</strong> 检查下载后的固件，以及写入内部 Flash 后的数据是否正确。</p>
 <p>但这又带来一个更深层的问题：<strong>固件数据正确，并不代表新版本一定能够正常运行。</strong></p>
@@ -49,5 +92,19 @@
 <p>如果新 APP 没能正常启动、没有及时喂狗，或者后续自检失败，系统复位后重新进入 Bootloader。Bootloader 根据之前保留的状态判断此次升级失败，再将 <strong>B 备份区</strong>中的旧固件恢复到内部 APP 区，实现自动回滚。</p>
 <p>最终，OTA 就从最初单纯的“远程更新固件”，逐渐发展成一套具备 <strong>下载、校验、试运行、确认和失败回滚</strong>能力的可靠升级机制。</p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/bootloader-responsibilities-partitions-handoff/" class="link">Bootloader responsibilities, partitions and handoff <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/flash-eeprom-layout-ota-updates/" class="link">Flash and EEPROM layout for OTA updates <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">Bootloader 的诞生：从“固定固件”到“可升级固件”</a><a href="#sec-2" data-anchor="sec-2">从 Bootloader 升级发展到 OTA</a><a href="#sec-3" data-anchor="sec-3">OTA 的进一步发展：从“能升级”到“可靠升级”</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-194">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

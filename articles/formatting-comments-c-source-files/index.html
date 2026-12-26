@@ -1,22 +1,65 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>C 源文件的排版与注释 · Jace Lee</title><meta name="description" content="规范 C 源文件各区段、函数体和注释的排版。"><meta name="referrer" content="no-referrer"><meta property="og:title" content="C 源文件的排版与注释 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/formatting-comments-c-source-files/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/formatting-comments-c-source-files/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/formatting-comments-c-source-files/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/formatting-comments-c-source-files/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=3">C 语言与软件架构</a></div>
-      <h1>C 源文件的排版与注释</h1>
-      <div class="tags"><a href="/articles/?tag=C">C</a><a href="/articles/?tag=%E7%BC%96%E7%A0%81%E8%A7%84%E8%8C%83">编码规范</a><span class="minor">约 10 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">代码与注释的排版规范</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">整体规范</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">局部规范</a></details>
-      <div class="reading"><h2 id="sec-1">代码与注释的排版规范<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
-<h3 id="sec-1-1">整体规范<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>C 源文件的排版与注释 · Jace Lee</title>
+  <meta name="description" content="以一份 C 源文件的阅读顺序为线索，从文件头、包含项和宏定义一路看到变量、函数与控制分支。借助代码示例，确定长行怎么拆、同类定义如何对齐、注释放在哪里。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/formatting-comments-c-source-files/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/formatting-comments-c-source-files/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/formatting-comments-c-source-files/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-3-071">← 文章</a>
+    <h1>C 源文件的排版与注释</h1>
+    
+      <div class="tags"><a href="/articles/?topic=C%E8%AF%AD%E8%A8%80">#C语言</a><a href="/articles/?topic=%E7%BC%96%E7%A0%81%E8%A7%84%E8%8C%83">#编码规范</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/formatting-comments-c-source-files/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">代码与注释的排版规范</a><a href="#sec-1-1" class="level-3">整体规范</a><a href="#sec-1-2" class="level-3">局部规范</a><a href="#sec-1-2-1" class="level-4">文件头注释</a><a href="#sec-1-2-2" class="level-4">#include 包含部分</a><a href="#sec-1-2-3" class="level-4">宏定义（#define）</a><a href="#sec-1-2-4" class="level-4">枚举、结构体与联合体</a><a href="#sec-1-2-5" class="level-4">变量定义、初始化与赋值</a><a href="#sec-1-2-6" class="level-4">函数声明与定义</a><a href="#sec-1-2-7" class="level-4">函数内部与流程控制</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">代码与注释的排版规范</h2>
+<h3 id="sec-1-1">整体规范</h3>
 <p><strong>代码排版</strong></p>
 <ol>
 <li>
@@ -30,9 +73,9 @@
 <p>代码里的注释统一用英文。成员说明和类型结束说明各有各的排法，按下面来。</p>
 </li>
 </ol>
-<h3 id="sec-1-2">局部规范<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-1-2">局部规范</h3>
 <p>按文件从头到尾整理，每一部分先讲代码排版，再讲注释排版。短示例只展示相关片段，完整 <code>.c</code> 仍要带上文件头、实际依赖和分区横线；<code>.c</code> 本身不套头文件保护宏。</p>
-<h4 id="sec-1-2-1">文件头注释<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-2-1">文件头注释</h4>
 <p><strong>注释排版</strong></p>
 <p>沿用现有模板：版权与许可、文件名、依赖、作者、功能简介、使用方法与处理流程、版本、注意事项都保留，内容按实际模块填写。</p>
 <p>正文左侧的 <code> *</code> 对齐，上下边框按一级分界线处理。下面用本节的演示接口填写模板，不必把示例内容原样搬进每个模块。</p>
@@ -65,7 +108,7 @@
  *
  ******************************************************************************/</span>
 </code></pre>
-<h4 id="sec-1-2-2">#include 包含部分<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-2-2">#include 包含部分</h4>
 <p><strong>代码排版</strong></p>
 <ul>
 <li>第一条 <code>#include</code> 必须是本 <code>.c</code> 对应的 <code>.h</code>，单独成组；其余再按 C 标准库 → 芯片 SDK / HAL → 中间件 → 用户自定义代码排列，有依赖时先满足依赖。</li>
@@ -101,7 +144,7 @@
 </code></pre>
 </li>
 </ul>
-<h4 id="sec-1-2-3">宏定义（#define）<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-2-3">宏定义（#define）</h4>
 <p><strong>代码排版</strong></p>
 <p>同一组宏的名称、值或表达式分列对齐。短宏可以适当加大列间距，不必全挤在左边；只调空格，不改含义。</p>
 <p><strong>注释排版</strong></p>
@@ -126,7 +169,7 @@
 </code></pre>
 </li>
 </ul>
-<h4 id="sec-1-2-4">枚举、结构体与联合体<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-2-4">枚举、结构体与联合体</h4>
 <p><strong>代码排版</strong></p>
 <ul>
 <li>文件级定义的左、右花括号都从第 1 列开始，换行写，不能错开。</li>
@@ -186,7 +229,7 @@
     <span class="hljs-type">pf_delay_ms_t</span>         pf_delay_ms;  <span class="hljs-comment">/* Delay callback in ms.              */</span>
 } <span class="hljs-type">bsp_led_driver_t</span>;  <span class="hljs-comment">/* Caller-owned LED driver */</span>
 </code></pre>
-<h4 id="sec-1-2-5">变量定义、初始化与赋值<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-2-5">变量定义、初始化与赋值</h4>
 <p><strong>代码排版</strong></p>
 <p>同一作用域、同一组变量按列排，别拿整个文件里最长的名字硬套所有地方；类型和修饰符的含义不变，只调空格。</p>
 <ol>
@@ -214,7 +257,7 @@
 <p>有说明再写注释，不用给每个变量都补一句。行末说明按同组对齐，空间够时右端尽量到第 80 列；放不下就移到变量上方，保持短小。</p>
 </li>
 </ol>
-<h4 id="sec-1-2-6">函数声明与定义<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-2-6">函数声明与定义</h4>
 <p><strong>代码排版</strong></p>
 <ul>
 <li>声明和定义的参数都沿用 <code>.h</code> 的排法：放得下就写一行，参数过长再换行；换行后，每个参数单独一行。</li>
@@ -252,7 +295,7 @@
                                     <span class="hljs-type">const</span> <span class="hljs-type">time_base_t</span> * <span class="hljs-type">const</span>       p_time_base
                                                                               )</span>;
 </code></pre>
-<h4 id="sec-1-2-7">函数内部与流程控制<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h4>
+<h4 id="sec-1-2-7">函数内部与流程控制</h4>
 <p><strong>代码排版</strong></p>
 <ul>
 <li>函数体、条件、循环和独立代码块的 <code>{</code>、<code>}</code> 都另起一行，同一层级在同一列垂直对齐。</li>
@@ -351,5 +394,19 @@
 }
 </code></pre>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=3" class="link">C 语言与软件架构 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/declarations-interfaces-c-source-files/" class="link">C 源文件的声明与接口使用 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/naming-identifiers-c-headers/" class="link">C 头文件的标识符命名 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">代码与注释的排版规范</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">整体规范</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">局部规范</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-3-071">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

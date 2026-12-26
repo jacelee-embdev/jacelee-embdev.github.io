@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTC 时钟源与掉电保持 · Jace Lee</title><meta name="description" content="时钟源、预分频器和备用电源如何配合，让 RTC 在断电后继续计时？"><meta name="referrer" content="no-referrer"><meta property="og:title" content="RTC 时钟源与掉电保持 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/articles/rtc-clock-source/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/rtc-clock-source/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/rtc-clock-source/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">跳至正文</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/">首页</a><a href="/articles/" class="on" aria-current="page">文章</a><a href="/topics/">专题</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="搜索" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/en/articles/rtc-clock-source/" hreflang="en" aria-label="Switch to English">中 <small>/ EN</small></a>
-      <button id="mode" aria-label="切换明暗"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="菜单"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/articles/">文章</a><i>›</i><a href="/articles/?cat=0">MCU 与硬件</a></div>
-      <h1>RTC 时钟源与掉电保持</h1>
-      <div class="tags"><a href="/articles/?tag=RTC">RTC</a><a href="/articles/?tag=%E6%97%B6%E9%92%9F">时钟</a><a href="/articles/?tag=STM32H757">STM32H757</a><span class="minor">约 4 分钟</span></div>
-      
-      
-      <details class="mobiletoc"><summary>本文目录</summary><a href="#sec-1" data-anchor="sec-1">什么是 RTC？</a><a href="#sec-2" data-anchor="sec-2">RTC 与普通定时器的区别</a><a href="#sec-3" data-anchor="sec-3">RTC 的工作原理</a><a href="#sec-4" data-anchor="sec-4">RTC 的时钟源</a><a href="#sec-5" data-anchor="sec-5">RTC 的预分频</a><a href="#sec-6" data-anchor="sec-6">RTC 为什么能够掉电保持？</a><a href="#sec-7" data-anchor="sec-7">为什么不能每次上电都重新设置时间？</a><a href="#sec-8" data-anchor="sec-8">RTC 的读写操作</a><a href="#sec-9" data-anchor="sec-9">实验：RTC</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a></details>
-      <div class="reading"><h2 id="sec-1">什么是 RTC？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>RTC实时时钟 · Jace Lee</title>
+  <meta name="description" content="普通定时器也能计时，为什么记录日期与星期还要用 RTC？从时钟源和预分频讲到日历寄存器的读取顺序，再把 BCD 数据转换为十进制，每隔约三秒输出一次时间。">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/articles/rtc-clock-source/">
+  <link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/rtc-clock-source/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="主导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="搜索" title="搜索 (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/en/articles/rtc-clock-source/" aria-label="English" title="Switch to English"><span class="current">中</span><i>/</i><span class="">EN</span></a>
+        <button id="theme" aria-label="明暗切换">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/articles/#a-4-021">← 文章</a>
+    <h1>RTC实时时钟</h1>
+    
+      <div class="tags"><a href="/articles/?topic=RTC">#RTC</a><a href="/articles/?topic=STM32H7">#STM32H7</a></div>
+    
+  </header>
+  <div class="reading" data-url="/articles/rtc-clock-source/">
+    
+      <details class="toc-mobile"><summary>本文目录</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">什么是 RTC？</a><a href="#sec-2" class="level-2">RTC 与普通定时器的区别</a><a href="#sec-3" class="level-2">RTC 的工作原理</a><a href="#sec-4" class="level-2">RTC 的时钟源</a><a href="#sec-5" class="level-2">RTC 的预分频</a><a href="#sec-6" class="level-2">RTC 为什么能够掉电保持？</a><a href="#sec-7" class="level-2">为什么不能每次上电都重新设置时间？</a><a href="#sec-8" class="level-2">RTC 的读写操作</a><a href="#sec-9" class="level-2">实验：RTC</a><a href="#sec-9-1" class="level-3">实验目的</a><a href="#sec-9-2" class="level-3">参考结果</a></nav>
+      </details>
+    
+    
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">什么是 RTC？</h2>
 <p>RTC（Real-Time Clock）是一种能够长期运行、低功耗、支持掉电保持的硬件时钟外设，主要用于维护现实世界中的时间信息，包括年、月、日、星期、时、分、秒。</p>
 <p>主要功能：</p>
 <ul>
@@ -25,7 +68,7 @@
 <li>周期性唤醒（Wake-up）。</li>
 <li>为系统运行日志提供时间戳。</li>
 </ul>
-<h2 id="sec-2">RTC 与普通定时器的区别<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-2">RTC 与普通定时器的区别</h2>
 <table>
 <thead>
 <tr>
@@ -63,11 +106,11 @@
 </tbody>
 </table>
 <p><strong>TIM 侧重时间间隔的测量与控制，RTC 侧重真实时间的维护。</strong></p>
-<h2 id="sec-3">RTC 的工作原理<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-3">RTC 的工作原理</h2>
 <p>RTC 主要由三个部分组成：时钟源、预分频器、日历计数单元。</p>
 <p>其核心原理是将低速时钟经过预分频得到 1 Hz 的时钟信号，再驱动日历计数单元，实现时间的自动递增。</p>
-<p><img data-no-lazy="" width="742" height="240" src="/media/rtc-clock-source/rtc_calendar_tick.png" alt="低速时钟分频后驱动日历计数" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-4">RTC 的时钟源<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><img data-no-lazy="" src="/media/articles/rtc-clock-source/ch021_rtc_calendar_tick.png" alt="低速时钟分频后驱动日历计数" loading="lazy" decoding="async" width="742" height="240" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-4">RTC 的时钟源</h2>
 <table>
 <thead>
 <tr>
@@ -94,8 +137,8 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/rtc-clock-source/rtc_clock_options.png" target="_blank" rel="noopener">查看原图《RTC 可选时钟源与特点》</a></p>
-<h2 id="sec-5">RTC 的预分频<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<p><a href="/media/articles/rtc-clock-source/ch021_rtc_clock_options.png" target="_blank" rel="noopener">查看原图《RTC 可选时钟源与特点》</a></p>
+<h2 id="sec-5">RTC 的预分频</h2>
 <p>RTC 采用两级预分频结构，主要目的是<strong>降低功耗</strong>，同时将输入时钟分频为 1 Hz，驱动日历计数单元。</p>
 <ol>
 <li>
@@ -104,7 +147,7 @@
 <li><strong>异步预分频器（7 位）：</strong> 进行第一级分频，降低后级电路的工作频率和功耗。</li>
 <li><strong>同步预分频器（15 位）：</strong> 进行第二级分频，产生 1 Hz 的日历计数节拍。</li>
 </ul>
-<p><img data-no-lazy="" width="747" height="192" src="/media/rtc-clock-source/rtc_prescaler_stages.png" alt="RTC 异步与同步两级预分频" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/rtc-clock-source/ch021_rtc_prescaler_stages.png" alt="RTC 异步与同步两级预分频" loading="lazy" decoding="async" width="747" height="192" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>异步与同步的区别</strong></p>
@@ -127,20 +170,20 @@
 </ul>
 </li>
 </ol>
-<h2 id="sec-6">RTC 为什么能够掉电保持？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-6">RTC 为什么能够掉电保持？</h2>
 <p>STM32 内部具有一个特殊的供电区域，称为<strong>备份域（Backup Domain）</strong>，主要包含 RTC、LSE 振荡器和备份寄存器等。</p>
 <p>备份域具有两种供电来源：</p>
 <ul>
 <li><strong>VDD：</strong> 系统主电源。</li>
 <li><strong>VBAT：</strong> 备用电源，通常由外部纽扣电池提供。</li>
 </ul>
-<p><img data-no-lazy="" width="755" height="286" src="/media/rtc-clock-source/backup_domain_supply.png" alt="主电源与备用电池为备份域供电" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/rtc-clock-source/ch021_backup_domain_supply.png" alt="主电源与备用电池为备份域供电" loading="lazy" decoding="async" width="755" height="286" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>当 VDD 正常供电时，备份域由 VDD 供电；当 VDD 掉电时，硬件自动切换到 VBAT 供电，使 RTC 继续运行，并保留备份寄存器中的数据。</p>
-<h2 id="sec-7">为什么不能每次上电都重新设置时间？<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-7">为什么不能每次上电都重新设置时间？</h2>
 <p>由于 RTC 在主电源掉电期间仍然可以继续计时，如果每次上电都重新写入初始时间，就会覆盖 RTC 保存的真实时间，使掉电保持失去意义。</p>
 <p>正确的处理方式是利用备份寄存器（Backup Register）保存 RTC 的初始化标志。</p>
 <p>需要注意的是，RTC 外设初始化和 RTC 时间初始化是两个不同的操作。每次上电可以进行必要的外设初始化，但不能无条件重新设置时间和日期。</p>
-<h2 id="sec-8">RTC 的读写操作<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2>
+<h2 id="sec-8">RTC 的读写操作</h2>
 <ol>
 <li>
 <p><strong>写入时间和日期</strong></p>
@@ -166,14 +209,28 @@ HAL_RTC_GetDate(&amp;hrtc, &amp;sDate, RTC_FORMAT_BIN);
 <p><strong>注意：</strong> 锁定的是影子寄存器，而不是 RTC 内部的计数器，计数器仍然正常计数和进位。</p>
 </li>
 </ol>
-<h2 id="sec-9">实验：RTC<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h2><details class="note related" open><summary>本节实验　1</summary><div class="row"><div><h3><a href="/labs/rtc-calendar/">RTC 日历与串口日志</a></h3><p class="minor">通过串口日志检查 RTC 日期和时间。</p></div><div class="targets link"><a href="/labs/rtc-calendar/">关联笔记 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/011_RTC_Calendar_UART_Logging" target="_blank" rel="noopener noreferrer">源码 ↗</a></div></div></details>
-<h3 id="sec-9-1">实验目的<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h2 id="sec-9">实验：RTC</h2>
+<h3 id="sec-9-1">实验目的</h3>
 <p>在 STM32H757XIH6 的 CM7 核上配置 RTC 日历，读取日期、时间和星期，练习将 BCD 编码转换为十进制。通过 USART1 定期输出日历，观察 RTC 计时和复位后的初始状态。</p>
-<h3 id="sec-9-2">参考结果<button type="button" class="copyanchor" aria-label="复制章节链接" title="复制章节链接">#</button></h3>
+<h3 id="sec-9-2">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/011_RTC_Calendar_UART_Logging" target="_blank" rel="noopener noreferrer">011_RTC_Calendar_UART_Logging</a></p>
 <p>CM7 读取 RTC 的日期、时间和星期，将 BCD 转为十进制，约每 3 秒通过 USART1 输出。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>继续阅读</h2><a href="/articles/?cat=0" class="link">MCU 与硬件 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/watchdog-timers-stm32h7/" class="link">看门狗 <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/articles/stm32h757-clock-tree/" class="link">时钟树（Clock Tree） <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>本文目录</b><a href="#sec-1" data-anchor="sec-1">什么是 RTC？</a><a href="#sec-2" data-anchor="sec-2">RTC 与普通定时器的区别</a><a href="#sec-3" data-anchor="sec-3">RTC 的工作原理</a><a href="#sec-4" data-anchor="sec-4">RTC 的时钟源</a><a href="#sec-5" data-anchor="sec-5">RTC 的预分频</a><a href="#sec-6" data-anchor="sec-6">RTC 为什么能够掉电保持？</a><a href="#sec-7" data-anchor="sec-7">为什么不能每次上电都重新设置时间？</a><a href="#sec-8" data-anchor="sec-8">RTC 的读写操作</a><a href="#sec-9" data-anchor="sec-9">实验：RTC</a><a href="#sec-9-1" class="subheading" data-anchor="sec-9-1">实验目的</a><a href="#sec-9-2" class="subheading" data-anchor="sec-9-2">参考结果</a><b>实验工程</b><a href="/labs/rtc-calendar/">RTC 日历与串口日志</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">抖音 ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">小红书 ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="详情"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/articles/#a-4-021">← 回到时间线</a><a href="#top">回到顶部 ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">回到顶部 ↑</a></footer>
+  <nav class="bottom-bar" aria-label="栏目导航"><a href="/">首页</a><a href="/articles/" aria-current="page">文章</a><a href="/labs/">实验</a><a href="/projects/">项目</a><a href="/about/">关于我</a></nav>
+  <dialog id="search" aria-label="站内搜索">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="关键词" placeholder="搜索文章、实验、项目…">
+      <button aria-label="关闭" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="图片预览"><button aria-label="关闭"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

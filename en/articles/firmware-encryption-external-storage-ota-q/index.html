@@ -1,137 +1,158 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Firmware encryption, external storage and OTA Q&amp;A · Jace Lee</title><meta name="description" content="Review the roles of W25Q memory, dedicated hardware and update software."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Firmware encryption, external storage and OTA Q&amp;A · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/firmware-encryption-external-storage-ota-q/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/firmware-encryption-external-storage-ota-q/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/firmware-encryption-external-storage-ota-q/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/firmware-encryption-external-storage-ota-q/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=5">Bootloader & OTA</a></div>
-      <h1>Firmware encryption, external storage and OTA Q&amp;A</h1>
-      <div class="tags"><a href="/en/articles/?tag=OTA">OTA</a><span class="minor">3 min read</span></div>
-      
-      <div class="note fallback"><p>Review the roles of W25Q memory, dedicated hardware and update software.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">加密相关</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">AES 加密的信息长度是否有限制？是多长？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">AES 每次加密的信息最短不能少于多少？</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">你能想象到 AES 加密的应用有哪些？</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">什么是非对称加密? 和对称加密的区别是什么？</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">非对称加密里面的私钥能不能加密？公钥能不能用来解密？如果可以，那这种应用是什么？</a><a href="#sec-1-6" class="subheading" data-anchor="sec-1-6">为什么公钥私钥一定成对存在？</a><a href="#sec-1-7" class="subheading" data-anchor="sec-1-7">散列值（哈希值、MD5值），除了验证文件完整性，在加密方向还有什么其他应用吗？(简单了解)</a><a href="#sec-1-8" class="subheading" data-anchor="sec-1-8">椭圆曲线加密算法（ECC）相较于我们常规的非对称加密算法（RSA），有什么优势和区别？(简单了解)</a><a href="#sec-2" data-anchor="sec-2">W25Q相关</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">什么是 SDK？什么是 HDK？</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">我们是通过什么协议和 W25QXX 通信？</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">W25QXX 擦除一个扇区的最长时间是多少？(在数据手册中找到)</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">扇区擦除后，对应的内存都被设置为 0x00 还是 0xFF？</a><a href="#sec-3" data-anchor="sec-3">AES 硬件加密相关</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">AES加密算法的工作原理是什么？</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">硬件加密芯片相比软件加密有什么优势？</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">I2C 通信协议在加密芯片中的作用是什么？</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">KEROS 芯片的 EEPROM 如何实现密码保护？</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">如何确保加密芯片通信的可靠性？</a><a href="#sec-3-6" class="subheading" data-anchor="sec-3-6">在实际项目中，如何选择合适的 AES 密钥长度？</a><a href="#sec-3-7" class="subheading" data-anchor="sec-3-7">AES加密芯片适用哪些应用场景？</a><a href="#sec-3-8" class="subheading" data-anchor="sec-3-8">如何在低功耗设备中使用加密芯片？</a><a href="#sec-4" data-anchor="sec-4">OTA 相关</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">加密相关<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-1-1">AES 加密的信息长度是否有限制？是多长？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Questions about firmware encryption, external storage and OTA updates · Jace Lee</title>
+  <meta name="description" content="How does padding handle firmware that ends partway through an AES block? Explore external storage choices, cryptographic chips for low-power devices and the state records needed to resume an interrupted update or roll it back.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/firmware-encryption-external-storage-ota-q/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/firmware-encryption-external-storage-ota-q/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/firmware-encryption-external-storage-ota-q/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-255">← Articles</a>
+    <h1>Questions about firmware encryption, external storage and OTA updates</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=OTA">#OTA</a><a href="/en/articles/?topic=%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8">#Data security</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/firmware-encryption-external-storage-ota-q/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">加密相关</a><a href="#sec-1-1" class="level-3">AES 加密的信息长度是否有限制？是多长？</a><a href="#sec-1-2" class="level-3">AES 每次加密的信息最短不能少于多少？</a><a href="#sec-1-3" class="level-3">你能想象到 AES 加密的应用有哪些？</a><a href="#sec-1-4" class="level-3">什么是非对称加密? 和对称加密的区别是什么？</a><a href="#sec-1-5" class="level-3">非对称加密里面的私钥能不能加密？公钥能不能用来解密？如果可以，那这种应用是什么？</a><a href="#sec-1-6" class="level-3">为什么公钥私钥一定成对存在？</a><a href="#sec-1-7" class="level-3">散列值（哈希值、MD5值），除了验证文件完整性，在加密方向还有什么其他应用吗？(简单了解)</a><a href="#sec-1-8" class="level-3">椭圆曲线加密算法（ECC）相较于我们常规的非对称加密算法（RSA），有什么优势和区别？(简单了解)</a><a href="#sec-2" class="level-2">W25Q相关</a><a href="#sec-2-1" class="level-3">什么是 SDK？什么是 HDK？</a><a href="#sec-2-2" class="level-3">我们是通过什么协议和 W25QXX 通信？</a><a href="#sec-2-3" class="level-3">W25QXX 擦除一个扇区的最长时间是多少？(在数据手册中找到)</a><a href="#sec-2-4" class="level-3">扇区擦除后，对应的内存都被设置为 0x00 还是 0xFF？</a><a href="#sec-3" class="level-2">AES 硬件加密相关</a><a href="#sec-3-1" class="level-3">AES加密算法的工作原理是什么？</a><a href="#sec-3-2" class="level-3">硬件加密芯片相比软件加密有什么优势？</a><a href="#sec-3-3" class="level-3">I2C 通信协议在加密芯片中的作用是什么？</a><a href="#sec-3-4" class="level-3">KEROS 芯片的 EEPROM 如何实现密码保护？</a><a href="#sec-3-5" class="level-3">如何确保加密芯片通信的可靠性？</a><a href="#sec-3-6" class="level-3">在实际项目中，如何选择合适的 AES 密钥长度？</a><a href="#sec-3-7" class="level-3">AES加密芯片适用哪些应用场景？</a><a href="#sec-3-8" class="level-3">如何在低功耗设备中使用加密芯片？</a><a href="#sec-4" class="level-2">OTA 相关</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">加密相关</h2>
+<h3 id="sec-1-1">AES 加密的信息长度是否有限制？是多长？</h3>
 <p>AES 加密本身不限制加密数据的长度，但是它在处理的时候，加密过程会以块为单位进行处理。这个块通常是 128 位（即 16 字节），块与块之间会以某些模式来进行链接，比如 CBC、CFB、OFB。</p>
-</blockquote>
-<h3 id="sec-1-2">AES 每次加密的信息最短不能少于多少？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-1-2">AES 每次加密的信息最短不能少于多少？</h3>
 <p>AES 加密最小单位是一个块，即 128 位（16 字节）。如果加密的数据少于这个长度，就会进行填充，将其扩展到一个完整的块大小。</p>
-</blockquote>
-<h3 id="sec-1-3">你能想象到 AES 加密的应用有哪些？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-1-3">你能想象到 AES 加密的应用有哪些？</h3>
 <p>文件加密、网络通信安全</p>
-</blockquote>
-<h3 id="sec-1-4">什么是非对称加密? 和对称加密的区别是什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-1-4">什么是非对称加密? 和对称加密的区别是什么？</h3>
 <p>非对称加密使用的是一对密钥，即一个公钥和一个私钥。发送者使用接收者的公钥来加密信息，而接收者使用自己的私钥来解密。比如，使用 RSA 算法创建 SSH 密钥对进行加密。</p>
 <p>而对称加密使用的是相同的密钥进行加密和解密，就像是现实中的钥匙开锁。常见的对称加密有 AES 加密。</p>
-</blockquote>
-<h3 id="sec-1-5">非对称加密里面的私钥能不能加密？公钥能不能用来解密？如果可以，那这种应用是什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-1-5">非对称加密里面的私钥能不能加密？公钥能不能用来解密？如果可以，那这种应用是什么？</h3>
 <p>私钥一般情况下用于解密，但是也可以用于签名及验证身份。</p>
 <p>公钥通常用于加密，但在数字签名情况下，使用公钥可以验证由私钥创建的签名。</p>
+<blockquote>
 <ul>
 <li>注:公钥加密的典型用途是由发送方公钥加密，再由接收方私钥解密以保护机密性；数字签名则由签名私钥对消息摘要生成签名，再由公钥验证签名。签名的目标是验证来源和完整性，不是隐藏消息。ECC 中的 ECDSA 签名和 ECDH 密钥协商也不是把私钥当作解密钥匙使用。</li>
 </ul>
 </blockquote>
-<h3 id="sec-1-6">为什么公钥私钥一定成对存在？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-1-6">为什么公钥私钥一定成对存在？</h3>
 <p>公钥和私钥是数学上的关系，它们基于数学关系生成。这种密钥要求必须是配对的。</p>
-</blockquote>
-<h3 id="sec-1-7">散列值（哈希值、MD5值），除了验证文件完整性，在加密方向还有什么其他应用吗？(简单了解)<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-1-7">散列值（哈希值、MD5值），除了验证文件完整性，在加密方向还有什么其他应用吗？(简单了解)</h3>
 <p>散列值用于创建消息摘要，除了验证完整性外，还可以用于密码存储，以及作为数字签名的一部分</p>
-</blockquote>
-<h3 id="sec-1-8">椭圆曲线加密算法（ECC）相较于我们常规的非对称加密算法（RSA），有什么优势和区别？(简单了解)<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-1-8">椭圆曲线加密算法（ECC）相较于我们常规的非对称加密算法（RSA），有什么优势和区别？(简单了解)</h3>
 <p>ECC 的主要优势在于它能够提供相同级别的安全性，同时使用比 RSA 更短的密钥，这使得 ECC 在资源受限环境中更加高效，例如移动设备和物联网设备。此外，ECC 的运算速度也通常快于 RSA。</p>
-</blockquote>
-<h2 id="sec-2">W25Q相关<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-2-1">什么是 SDK？什么是 HDK？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h2 id="sec-2">W25Q相关</h2>
+<h3 id="sec-2-1">什么是 SDK？什么是 HDK？</h3>
 <p>SDK 全称 Software Development Kit，即软件开发工具包。它是一种为软件开发者提供的工具集合，包括软件库、工具、文档等等，用于帮助开发者在特定的平台上创建应用程序。SDK 通常由平台或框架的提供者发布，以便开发者能够利用这些资源快速开发。</p>
 <p>而 HDK 是 Hardware Development Kit，即硬件开发工具包，则是为硬件开发提供的工具和资源，包括硬件组件、开发板接口、软件工具等。</p>
-</blockquote>
-<h3 id="sec-2-2">我们是通过什么协议和 W25QXX 通信？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-2-2">我们是通过什么协议和 W25QXX 通信？</h3>
 <p>SPI</p>
-</blockquote>
-<h3 id="sec-2-3">W25QXX 擦除一个扇区的最长时间是多少？(在数据手册中找到)<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-3">W25QXX 擦除一个扇区的最长时间是多少？(在数据手册中找到)</h3>
 <blockquote>
 <p>MAX400M</p>
-<p><img data-no-lazy="" width="755" height="460" src="/media/firmware-encryption-external-storage-ota-q/flash_erase_time.png" alt="Flash 擦除时间参数" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/firmware-encryption-external-storage-ota-q/ch255_flash_erase_time.png" alt="Flash 擦除时间参数" loading="lazy" decoding="async" width="755" height="460" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </blockquote>
-<h3 id="sec-2-4">扇区擦除后，对应的内存都被设置为 0x00 还是 0xFF？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-2-4">扇区擦除后，对应的内存都被设置为 0x00 还是 0xFF？</h3>
 <p>0xFF</p>
-</blockquote>
-<h2 id="sec-3">AES 硬件加密相关<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-3-1">AES加密算法的工作原理是什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h2 id="sec-3">AES 硬件加密相关</h2>
+<h3 id="sec-3-1">AES加密算法的工作原理是什么？</h3>
 <p>AES 是分组密码算法，将 128 位明文分组通过多轮替换和置换操作，使用密钥进行加密。它支持 128、192、256 位密钥，分别进行 10、12、14 轮加密运算。</p>
-</blockquote>
-<h3 id="sec-3-2">硬件加密芯片相比软件加密有什么优势？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-3-2">硬件加密芯片相比软件加密有什么优势？</h3>
 <ol>
 <li>安全性更高：密钥存储在硬件中，难以被软件攻击获取。</li>
 <li>性能更好：专用硬件处理速度快。</li>
 <li>功耗更低：硬件优化的加密引擎效率高。</li>
 <li>防篡改：具备物理安全机制。</li>
 </ol>
-</blockquote>
-<h3 id="sec-3-3">I2C 通信协议在加密芯片中的作用是什么？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-3-3">I2C 通信协议在加密芯片中的作用是什么？</h3>
 <p>I2C 作为主控 MCU 和加密芯片之间的通信桥梁，传输控制命令、数据和状态信息。其简单的两线制接口适合嵌入式系统集成。</p>
-</blockquote>
-<h3 id="sec-3-4">KEROS 芯片的 EEPROM 如何实现密码保护？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-3-4">KEROS 芯片的 EEPROM 如何实现密码保护？</h3>
 <p>每个 EEPROM 页面都可以设置 32 位密码。读写操作需要提供正确密码，支持密码修改功能，从而增强数据安全性。</p>
-</blockquote>
-<h3 id="sec-3-5">如何确保加密芯片通信的可靠性？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-3-5">如何确保加密芯片通信的可靠性？</h3>
 <ol>
 <li>状态检查：每次 API 调用都检查返回状态。</li>
 <li>重试机制：通信失败时进行重试。</li>
 <li>数据校验：读写数据进行完整性校验。</li>
 <li>超时处理：设置合理的超时时间。</li>
 </ol>
-</blockquote>
-<h3 id="sec-3-6">在实际项目中，如何选择合适的 AES 密钥长度？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-3-6">在实际项目中，如何选择合适的 AES 密钥长度？</h3>
 <p>根据安全需求和性能要求平衡选择：</p>
 <ul>
 <li>AES-128：适合一般应用</li>
 <li>AES-256：适合高安全要求场景</li>
 </ul>
 <p>考虑处理速度、功耗和安全级别的平衡</p>
-</blockquote>
-<h3 id="sec-3-7">AES加密芯片适用哪些应用场景？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-3-7">AES加密芯片适用哪些应用场景？</h3>
 <ol>
 <li>IoT 设备安全:设备认证和数据加密。</li>
 <li>支付终端:交易数据保护。</li>
 <li>工业控制:关键参数加密存储。</li>
 <li>智能卡:身份认证和数据保护。</li>
 </ol>
-</blockquote>
-<h3 id="sec-3-8">如何在低功耗设备中使用加密芯片？<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-3-8">如何在低功耗设备中使用加密芯片？</h3>
 <ol>
 <li>合理使用电源管理功能</li>
 <li>优化通信频率</li>
 <li>批量处理数据，减少唤醒次数</li>
 <li>选择合适的工作模式</li>
 </ol>
-</blockquote>
-<h2 id="sec-4">OTA 相关<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">OTA 相关</h2>
 <p>断点续传 | 异常回滚  | 版本切换 | 控制块标记 |</p>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=5" class="link">Bootloader &amp; OTA <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ota-requirements/" class="link">Requirements and design of the OTA example <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ota-memory-layout/" class="link">OTA hardware architecture and storage layout <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">加密相关</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">AES 加密的信息长度是否有限制？是多长？</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">AES 每次加密的信息最短不能少于多少？</a><a href="#sec-1-3" class="subheading" data-anchor="sec-1-3">你能想象到 AES 加密的应用有哪些？</a><a href="#sec-1-4" class="subheading" data-anchor="sec-1-4">什么是非对称加密? 和对称加密的区别是什么？</a><a href="#sec-1-5" class="subheading" data-anchor="sec-1-5">非对称加密里面的私钥能不能加密？公钥能不能用来解密？如果可以，那这种应用是什么？</a><a href="#sec-1-6" class="subheading" data-anchor="sec-1-6">为什么公钥私钥一定成对存在？</a><a href="#sec-1-7" class="subheading" data-anchor="sec-1-7">散列值（哈希值、MD5值），除了验证文件完整性，在加密方向还有什么其他应用吗？(简单了解)</a><a href="#sec-1-8" class="subheading" data-anchor="sec-1-8">椭圆曲线加密算法（ECC）相较于我们常规的非对称加密算法（RSA），有什么优势和区别？(简单了解)</a><a href="#sec-2" data-anchor="sec-2">W25Q相关</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">什么是 SDK？什么是 HDK？</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">我们是通过什么协议和 W25QXX 通信？</a><a href="#sec-2-3" class="subheading" data-anchor="sec-2-3">W25QXX 擦除一个扇区的最长时间是多少？(在数据手册中找到)</a><a href="#sec-2-4" class="subheading" data-anchor="sec-2-4">扇区擦除后，对应的内存都被设置为 0x00 还是 0xFF？</a><a href="#sec-3" data-anchor="sec-3">AES 硬件加密相关</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">AES加密算法的工作原理是什么？</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">硬件加密芯片相比软件加密有什么优势？</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">I2C 通信协议在加密芯片中的作用是什么？</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">KEROS 芯片的 EEPROM 如何实现密码保护？</a><a href="#sec-3-5" class="subheading" data-anchor="sec-3-5">如何确保加密芯片通信的可靠性？</a><a href="#sec-3-6" class="subheading" data-anchor="sec-3-6">在实际项目中，如何选择合适的 AES 密钥长度？</a><a href="#sec-3-7" class="subheading" data-anchor="sec-3-7">AES加密芯片适用哪些应用场景？</a><a href="#sec-3-8" class="subheading" data-anchor="sec-3-8">如何在低功耗设备中使用加密芯片？</a><a href="#sec-4" data-anchor="sec-4">OTA 相关</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-255">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

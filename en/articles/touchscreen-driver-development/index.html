@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Touchscreen driver development · Jace Lee</title><meta name="description" content="Follow touch events from the controller through the driver to the display."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Touchscreen driver development · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/touchscreen-driver-development/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/touchscreen-driver-development/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/touchscreen-driver-development/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/touchscreen-driver-development/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=4">Drivers & apps</a></div>
-      <h1>Touchscreen driver development</h1>
-      <div class="tags"><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">6 min read</span></div>
-      
-      <div class="note fallback"><p>Follow touch events from the controller through the driver to the display.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">触摸屏概述</a><a href="#sec-2" data-anchor="sec-2">触摸屏的工作原理</a><a href="#sec-3" data-anchor="sec-3">触摸控制器（Touch IC）</a><a href="#sec-4" data-anchor="sec-4">触摸屏软件驱动</a><a href="#sec-5" data-anchor="sec-5">触摸与显示系统的协同工作</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">触摸屏概述<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Developing a touchscreen driver · Jace Lee</title>
+  <meta name="description" content="Trace a finger press from touch detection through the controller interrupt and coordinate readout. Follow the resulting input event through drawing, framebuffer updates and LCD output.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/touchscreen-driver-development/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/touchscreen-driver-development/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/touchscreen-driver-development/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-045">← Articles</a>
+    <h1>Developing a touchscreen driver</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E8%A7%A6%E6%91%B8%E5%B1%8F">#Touchscreens</a><a href="/en/articles/?topic=%E6%98%BE%E7%A4%BA%E9%A9%B1%E5%8A%A8">#Display drivers</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/touchscreen-driver-development/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">触摸屏概述</a><a href="#sec-2" class="level-2">触摸屏的工作原理</a><a href="#sec-3" class="level-2">触摸控制器（Touch IC）</a><a href="#sec-4" class="level-2">触摸屏软件驱动</a><a href="#sec-5" class="level-2">触摸与显示系统的协同工作</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">触摸屏概述</h2>
 <ol>
 <li>
 <p><strong>什么是触摸屏？</strong></p>
@@ -29,7 +72,7 @@
 </li>
 <li>
 <p><strong>触摸屏的组成结构</strong></p>
-<p><img data-no-lazy="" width="749" height="240" src="/media/touchscreen-driver-development/touch_panel_layers.png" alt="触摸屏各层及触摸控制器与主控的连接" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/touchscreen-driver-development/ch045_touch_panel_layers.png" alt="触摸屏各层及触摸控制器与主控的连接" loading="lazy" decoding="async" width="749" height="240" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -98,12 +141,12 @@
 <p>嵌入式显示开发中，主要关注电阻式与电容式触摸屏。电磁式更多属于专用笔输入技术。</p>
 </li>
 </ol>
-<h2 id="sec-2">触摸屏的工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">触摸屏的工作原理</h2>
 <ol>
 <li>
 <p><strong>电阻式触摸屏（RTP）</strong></p>
 <p>RTP（Resistive Touch Panel）通过检测按压位置对应的分压电压，确定触摸坐标。</p>
-<p><img data-no-lazy="" width="751" height="227" src="/media/touchscreen-driver-development/resistive_touch_contact.png" alt="电阻式触摸屏按压前后的导电层接触状态" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/touchscreen-driver-development/ch045_resistive_touch_contact.png" alt="电阻式触摸屏按压前后的导电层接触状态" loading="lazy" decoding="async" width="751" height="227" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>以四线电阻式触摸屏为例，两层导电膜分别具有 X、Y 方向的电极。按压使两层接触，交替在两个方向建立电压梯度，通过另一层采样触点电压，从而获得 X、Y 坐标。</p>
 <p>可使用 MCU 的 GPIO + ADC 直接检测，也可以使用专用触摸控制器。</p>
 </li>
@@ -116,7 +159,7 @@
 <li>投射电容式（Projected Capacitive，P-CAP）：通过扫描电极矩阵，实现触摸定位和多点检测。</li>
 </ul>
 <p>现代手机和嵌入式触摸显示模组主要采用投射电容式。</p>
-<p><img data-no-lazy="" width="747" height="290" src="/media/touchscreen-driver-development/capacitive_electrodes.png" alt="电容式触摸屏电极阵列与触点检测" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/touchscreen-driver-development/ch045_capacitive_electrodes.png" alt="电容式触摸屏电极阵列与触点检测" loading="lazy" decoding="async" width="747" height="290" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>投射电容式触摸屏通过检测电极的自电容或互电容变化确定触摸位置，不依赖机械按压，并能够实现多点触控。</p>
 </li>
 <li>
@@ -174,7 +217,7 @@
 </table>
 </li>
 </ol>
-<h2 id="sec-3">触摸控制器（Touch IC）<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">触摸控制器（Touch IC）</h2>
 <ol>
 <li>
 <p><strong>触摸控制器的概念与作用</strong></p>
@@ -226,7 +269,7 @@
 </tr>
 </tbody>
 </table>
-<p><img data-no-lazy="" width="756" height="164" src="/media/touchscreen-driver-development/touch_controller_pipeline.png" alt="触摸控制器采样、处理与坐标计算流程" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/touchscreen-driver-development/ch045_touch_controller_pipeline.png" alt="触摸控制器采样、处理与坐标计算流程" loading="lazy" decoding="async" width="756" height="164" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>触摸控制器持续或周期性扫描传感器，检测到有效触摸后更新内部数据，并可通过中断信号通知 MCU。</p>
 </li>
 <li>
@@ -258,8 +301,8 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/touchscreen-driver-development/touch_interface_signals.png" target="_blank" rel="noopener">查看原图《触摸控制器的通信、复位和中断信号》</a></p>
-<p><img data-no-lazy="" width="741" height="263" src="/media/touchscreen-driver-development/touch_controller_wiring.png" alt="主控与触摸控制器的 I²C 接线" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><a href="/media/articles/touchscreen-driver-development/ch045_touch_interface_signals.png" target="_blank" rel="noopener">查看原图《触摸控制器的通信、复位和中断信号》</a></p>
+<p><img data-no-lazy="" src="/media/articles/touchscreen-driver-development/ch045_touch_controller_wiring.png" alt="主控与触摸控制器的 I²C 接线" loading="lazy" decoding="async" width="741" height="263" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>I2C / SPI 负责数据交换，RST 和 INT 负责辅助控制。部分芯片在初始化阶段还会利用 INT 引脚选择通信地址。</p>
 <p>触摸通信接口与 RGB 显示接口相互独立，即使集成在同一根屏幕排线上，也承担不同的功能。</p>
 </li>
@@ -272,7 +315,7 @@
 <p>电容式控制器通常能够直接提供计算后的触摸坐标，而 XPT2046 等电阻式控制器主要提供电压采样数据，需要 MCU 进一步完成坐标换算与校准。</p>
 </li>
 </ol>
-<h2 id="sec-4">触摸屏软件驱动<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">触摸屏软件驱动</h2>
 <ol>
 <li>
 <p><strong>触摸数据的读取（轮询与中断）</strong></p>
@@ -301,7 +344,7 @@
 </li>
 <li>
 <p><strong>单点与多点触控</strong></p>
-<p><img data-no-lazy="" width="794" height="287" src="/media/touchscreen-driver-development/touch_point_tracking.png" alt="单点定位与多点触控标识" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/touchscreen-driver-development/ch045_touch_point_tracking.png" alt="单点定位与多点触控标识" loading="lazy" decoding="async" width="794" height="287" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>多点触控通常通过触点 ID（Track ID）区分和持续跟踪不同触点，是实现缩放、旋转等手势操作的基础，需要硬件与软件共同支持。</p>
 </li>
 <li>
@@ -312,7 +355,7 @@
 <li>坐标旋转与翻转（Rotation / Mirroring）：统一坐标方向。</li>
 <li>坐标校准（Calibration）：修正触摸位置与实际显示位置之间的误差。</li>
 </ul>
-<p><img data-no-lazy="" width="813" height="297" src="/media/touchscreen-driver-development/coordinate_mapping.png" alt="触摸坐标到显示坐标的缩放、翻转与旋转" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/touchscreen-driver-development/ch045_coordinate_mapping.png" alt="触摸坐标到显示坐标的缩放、翻转与旋转" loading="lazy" decoding="async" width="813" height="297" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>坐标映射解决的是<strong>坐标系不一致</strong>的问题，坐标校准解决的是<strong>触摸测量误差</strong>的问题。</p>
 </li>
 <li>
@@ -343,7 +386,7 @@
 <p>GUI 根据触摸坐标和事件状态，进一步实现点击、滑动、拖动等交互操作。</p>
 </li>
 </ol>
-<h2 id="sec-5">触摸与显示系统的协同工作<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">触摸与显示系统的协同工作</h2>
 <ol>
 <li>
 <p><strong>触摸系统与显示系统的关系</strong></p>
@@ -387,7 +430,7 @@
 </li>
 <li>
 <p><strong>人机交互系统的整体架构</strong></p>
-<p><img data-no-lazy="" width="763" height="376" src="/media/touchscreen-driver-development/touch_display_system.png" alt="触摸输入与显示输出的硬件及软件协作" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/touchscreen-driver-development/ch045_touch_display_system.png" alt="触摸输入与显示输出的硬件及软件协作" loading="lazy" decoding="async" width="763" height="376" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -433,10 +476,24 @@
 </li>
 <li>
 <p><strong>从触摸输入到画面更新的完整流程</strong></p>
-<p><img data-no-lazy="" width="755" height="211" src="/media/touchscreen-driver-development/touch_to_refresh.png" alt="从触摸采样到界面刷新的处理顺序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/touchscreen-driver-development/ch045_touch_to_refresh.png" alt="从触摸采样到界面刷新的处理顺序" loading="lazy" decoding="async" width="755" height="211" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>用户通过触摸屏输入操作，GUI 根据触摸事件更新界面，CPU 或 DMA2D 完成图像绘制，LTDC 将帧缓冲区中的图像输出到 LCD，最终形成完整的人机交互闭环。</p>
 </li>
 </ol>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=4" class="link">Drivers &amp; apps <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ltdc-dma2d/" class="link">LTDC and DMA2D <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/getting-started-lvgl/" class="link">Getting started with LVGL <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">触摸屏概述</a><a href="#sec-2" data-anchor="sec-2">触摸屏的工作原理</a><a href="#sec-3" data-anchor="sec-3">触摸控制器（Touch IC）</a><a href="#sec-4" data-anchor="sec-4">触摸屏软件驱动</a><a href="#sec-5" data-anchor="sec-5">触摸与显示系统的协同工作</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-045">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

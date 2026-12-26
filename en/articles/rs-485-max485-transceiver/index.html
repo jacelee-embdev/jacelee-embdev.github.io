@@ -1,21 +1,64 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RS-485 and the MAX485 transceiver · Jace Lee</title><meta name="description" content="Compare UART, RS-232 and RS-485 and examine the transceiver’s role."><meta name="referrer" content="no-referrer"><meta property="og:title" content="RS-485 and the MAX485 transceiver · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/rs-485-max485-transceiver/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/rs-485-max485-transceiver/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/rs-485-max485-transceiver/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/math/katex.css"><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/rs-485-max485-transceiver/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=1">Communication</a></div>
-      <h1>RS-485 and the MAX485 transceiver</h1>
-      <div class="tags"><a href="/en/articles/?tag=RS485">RS485</a><a href="/en/articles/?tag=STM32H757">STM32H757</a><span class="minor">7 min read</span></div>
-      
-      <div class="note fallback"><p>Compare UART, RS-232 and RS-485 and examine the transceiver’s role.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">产生背景与基础认识</a><a href="#sec-2" data-anchor="sec-2">RS-485 工作原理</a><a href="#sec-3" data-anchor="sec-3">RS-485 通信特性</a><a href="#sec-4" data-anchor="sec-4">UART、RS-232 与 RS-485 对比</a><a href="#sec-5" data-anchor="sec-5">MAX485 收发器</a><a href="#sec-6" data-anchor="sec-6">RS-485 总线设计</a><a href="#sec-7" data-anchor="sec-7">STM32 中的 RS-485 开发</a><a href="#sec-8" data-anchor="sec-8">实验：RS485</a><a href="#sec-8-1" class="subheading" data-anchor="sec-8-1">实验目的</a><a href="#sec-8-2" class="subheading" data-anchor="sec-8-2">参考结果</a></details>
-      <div class="reading" lang="zh-CN"><h2 id="sec-1">产生背景与基础认识<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>RS-485 communication · Jace Lee</title>
+  <meta name="description" content="See how a transceiver converts UART logic levels into differential signals and switches direction on a half-duplex bus. Observe periodic transmissions from USART6, then use two serial ports to test both directions.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/rs-485-max485-transceiver/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/rs-485-max485-transceiver/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/rs-485-max485-transceiver/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-042">← Articles</a>
+    <h1>RS-485 communication</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=RS485">#RS485</a><a href="/en/articles/?topic=%E4%B8%B2%E5%8F%A3%E9%80%9A%E4%BF%A1">#UART</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/rs-485-max485-transceiver/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">产生背景与基础认识</a><a href="#sec-2" class="level-2">RS-485 工作原理</a><a href="#sec-3" class="level-2">RS-485 通信特性</a><a href="#sec-4" class="level-2">UART、RS-232 与 RS-485 对比</a><a href="#sec-5" class="level-2">MAX485 收发器</a><a href="#sec-6" class="level-2">RS-485 总线设计</a><a href="#sec-7" class="level-2">STM32 中的 RS-485 开发</a><a href="#sec-8" class="level-2">实验：RS485</a><a href="#sec-8-1" class="level-3">实验目的</a><a href="#sec-8-2" class="level-3">参考结果</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><h2 id="sec-1">产生背景与基础认识</h2>
 <ol>
 <li>
 <p><strong>产生背景</strong></p>
@@ -51,7 +94,7 @@
 </li>
 <li>
 <p><strong>UART、RS-485、Modbus 的关系</strong></p>
-<p><img data-no-lazy="" width="1127" height="379" src="/media/rs-485-max485-transceiver/serial_protocol_layers.png" alt="应用协议、UART 和 RS-485 的分工" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/rs-485-max485-transceiver/ch042_serial_protocol_layers.png" alt="应用协议、UART 和 RS-485 的分工" loading="lazy" decoding="async" width="1127" height="379" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <p>三者分别负责不同的工作：</p>
 <ul>
 <li>UART：如何将字节转换为串行比特流。</li>
@@ -61,12 +104,12 @@
 <p>因此，RS-485 本身并不规定设备地址、数据帧格式和主从通信规则。</p>
 </li>
 </ol>
-<h2 id="sec-2">RS-485 工作原理<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-2">RS-485 工作原理</h2>
 <ol>
 <li>
 <p><strong>单端信号与差分信号</strong></p>
 <p>RS-232 与 RS-485 最本质的区别，在于电气信号的传输方式。</p>
-<p><img data-no-lazy="" width="1129" height="448" src="/media/rs-485-max485-transceiver/differential_signaling.png" alt="单端信号和差分信号的参考电压对照" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/rs-485-max485-transceiver/ch042_differential_signaling.png" alt="单端信号和差分信号的参考电压对照" loading="lazy" decoding="async" width="1129" height="448" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <ul>
 <li>单端信号：通过信号线相对于参考地的电压表示逻辑状态。</li>
 <li>差分信号：通过两根信号线之间的电压差表示逻辑状态。</li>
@@ -112,12 +155,12 @@
 <p>注意：±200 mV 是接收器的判定阈值，并非驱动器实际输出的差分电压。不同标准文档、芯片及设备的 A/B 命名可能存在差异，实际接线应以器件手册为准。</p>
 </li>
 </ol>
-<h2 id="sec-3">RS-485 通信特性<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-3">RS-485 通信特性</h2>
 <ol>
 <li>
 <p><strong>半双工与全双工</strong></p>
 <p>RS-485 可以实现半双工和全双工通信，其中两线制半双工最为常见。</p>
-<p><img data-no-lazy="" width="1147" height="441" src="/media/rs-485-max485-transceiver/duplex_wiring.png" alt="半双工与全双工使用的差分线对" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/rs-485-max485-transceiver/ch042_duplex_wiring.png" alt="半双工与全双工使用的差分线对" loading="lazy" decoding="async" width="1147" height="441" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 <table>
 <thead>
 <tr>
@@ -161,7 +204,7 @@
 <p>传输速率与传输距离相互制约，速率越高，通常允许的通信距离越短。实际性能取决于收发器、线缆和通信环境。</p>
 </li>
 </ol>
-<h2 id="sec-4">UART、RS-232 与 RS-485 对比<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-4">UART、RS-232 与 RS-485 对比</h2>
 <p>里的 UART 特指 MCU 直接输出逻辑电平的常规串口通信。</p>
 <table>
 <thead>
@@ -242,13 +285,13 @@
 </tbody>
 </table>
 <p><strong>三者在常规串口应用中可以使用相同的 UART 字符帧格式，其主要区别在于物理信号的传输方式。</strong></p>
-<h2 id="sec-5">MAX485 收发器<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-5">MAX485 收发器</h2>
 <ol>
 <li>
 <p><strong>芯片介绍</strong></p>
 <p>MAX485 是 Maxim 推出的一款经典 RS-485 半双工收发器，内部主要由驱动器（Driver）和接收器（Receiver）组成。</p>
 <p>其核心功能是实现 MCU 单端逻辑电平与 RS-485 差分电平之间的双向转换，不负责数据帧解析和上层协议处理。</p>
-<p><img data-no-lazy="" width="1124" height="381" src="/media/rs-485-max485-transceiver/max485_transceiver.png" alt="STM32 通过 MAX485 连接差分总线" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/rs-485-max485-transceiver/ch042_max485_transceiver.png" alt="STM32 通过 MAX485 连接差分总线" loading="lazy" decoding="async" width="1124" height="381" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>引脚组成</strong></p>
@@ -303,7 +346,7 @@
 </tr>
 </tbody>
 </table>
-<p><a href="/media/rs-485-max485-transceiver/max485_pin_functions.png" target="_blank" rel="noopener">查看原图《MAX485 信号、控制与电源引脚说明》</a></p>
+<p><a href="/media/articles/rs-485-max485-transceiver/ch042_max485_pin_functions.png" target="_blank" rel="noopener">查看原图《MAX485 信号、控制与电源引脚说明》</a></p>
 </li>
 <li>
 <p><strong>收发方向控制</strong></p>
@@ -376,12 +419,12 @@
 </li>
 </ol>
 <p>对于 STM32，使用 MAX485 时需要注意 RO 输出电平与 MCU 引脚的兼容性；使用 3.3 V 收发器则更加方便。</p>
-<h2 id="sec-6">RS-485 总线设计<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-6">RS-485 总线设计</h2>
 <ol>
 <li>
 <p><strong>总线拓扑</strong></p>
 <p>通常采用线性总线拓扑，所有设备并联在同一对 A/B 差分信号线上。</p>
-<p><img data-no-lazy="" width="1135" height="363" src="/media/rs-485-max485-transceiver/terminated_bus.png" alt="多节点总线与两端终端电阻" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/rs-485-max485-transceiver/ch042_terminated_bus.png" alt="多节点总线与两端终端电阻" loading="lazy" decoding="async" width="1135" height="363" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>终端电阻（Termination Resistor）</strong></p>
@@ -399,7 +442,7 @@
 <p>因此，非隔离设备通常需要合理连接信号参考地；在地电位差较大、干扰较强的工业环境中，可以采用隔离型 RS-485 收发电路。</p>
 </li>
 </ol>
-<h2 id="sec-7">STM32 中的 RS-485 开发<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<h2 id="sec-7">STM32 中的 RS-485 开发</h2>
 <ol>
 <li>
 <p><strong>基本配置</strong></p>
@@ -412,7 +455,7 @@
 </li>
 <li>
 <p><strong>收发流程</strong></p>
-<p><img data-no-lazy="" width="1171" height="335" src="/media/rs-485-max485-transceiver/transmit_enable_timing.png" alt="发送使能与串口发送完成标志的切换时序" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/rs-485-max485-transceiver/ch042_transmit_enable_timing.png" alt="发送使能与串口发送完成标志的切换时序" loading="lazy" decoding="async" width="1171" height="335" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
 </li>
 <li>
 <p><strong>发送完成的判断</strong></p>
@@ -438,14 +481,28 @@
 <p>因此，手动控制 DE 时，应以 <strong>TC（Transmission Complete）</strong> 作为发送完成的判断依据，而不是 TXE 或单纯的 DMA 搬运完成标志。过早切换会截断数据，过晚切换则可能影响其他设备的响应。</p>
 </li>
 </ol>
-<h2 id="sec-8">实验：RS485<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2><details class="note related" open><summary>Labs in this section　1</summary><div class="row"><div><h3><a href="/en/labs/rs485/">RS485 send and receive</a></h3><p class="minor">Test communication between USART6 and LPUART1.</p></div><div class="targets link"><a href="/en/labs/rs485/">Notes 1</a><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/024_USART6_LPUART1_RS485_Send_Receive" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details>
-<h3 id="sec-8-1">实验目的<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-8">实验：RS485</h2>
+<h3 id="sec-8-1">实验目的</h3>
 <p>在 STM32H757 的 CM7 上，用 GPIO 控制 RS-485 收发方向，通过 USART6 发送测试字节，理解半双工通信如何在发送和接收之间切换。</p>
-<h3 id="sec-8-2">参考结果<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-8-2">参考结果</h3>
 <blockquote>
 <p><a href="https://github.com/jacelee-embdev/my-mcu-stage3-labs-archive/tree/main/024_USART6_LPUART1_RS485_Send_Receive" target="_blank" rel="noopener noreferrer">024_USART6_LPUART1_RS485_Send_Receive</a></p>
 <p>CM7 通过 GPIO 切换 RS‑485 收发方向，默认由 USART6 周期发送测试字节，可通过条件编译切换到 USART6 与 LPUART1 的双向收发校验。</p>
 </blockquote>
 </div>
-      <div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=1" class="link">Communication <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/can-bus-operation-frame-structure/" class="link">CAN bus operation and frame structure <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/ethernet-fundamentals/" class="link">Ethernet fundamentals <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">产生背景与基础认识</a><a href="#sec-2" data-anchor="sec-2">RS-485 工作原理</a><a href="#sec-3" data-anchor="sec-3">RS-485 通信特性</a><a href="#sec-4" data-anchor="sec-4">UART、RS-232 与 RS-485 对比</a><a href="#sec-5" data-anchor="sec-5">MAX485 收发器</a><a href="#sec-6" data-anchor="sec-6">RS-485 总线设计</a><a href="#sec-7" data-anchor="sec-7">STM32 中的 RS-485 开发</a><a href="#sec-8" data-anchor="sec-8">实验：RS485</a><a href="#sec-8-1" class="subheading" data-anchor="sec-8-1">实验目的</a><a href="#sec-8-2" class="subheading" data-anchor="sec-8-2">参考结果</a><b>Labs</b><a href="/en/labs/rs485/">RS485 send and receive</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-042">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

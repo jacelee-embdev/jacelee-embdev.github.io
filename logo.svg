@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="64" viewBox="0 0 240 64" role="img" aria-label="Jace Lee">
-  <g fill="#a184f1">
-    <path d="M17 1h5v7h-5zM29.5 1h5v7h-5zM42 1h5v7h-5zM17 56h5v7h-5zM29.5 56h5v7h-5zM42 56h5v7h-5zM0 22h7v5H0zM0 37h7v5H0zM57 22h7v5h-7zM57 37h7v5h-7z"/>
-    <path d="M13 9H47L56 18V51Q56 55 52 55H12Q8 55 8 51V13Q8 9 13 9Z"/>
-  </g>
-  <path fill="#fff" d="M24.5 19.5V35Q24.5 38.5 21 38.5H14V45H21Q30.5 45 30.5 35V19.5ZM33.5 19.5V45H50V38.5H39.5V19.5Z"/>
-  <text x="75" y="46" fill="#191b20" font-family="Arial, sans-serif" font-size="39" font-weight="700" letter-spacing="-1.4">Jace Lee</text>
-</svg>

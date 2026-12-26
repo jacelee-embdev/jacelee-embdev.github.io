@@ -1,25 +1,68 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meet the dual-core STM32H757XIH6 · Jace Lee</title><meta name="description" content="Explore the two CPU cores and the structure of a dual-core project."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Meet the dual-core STM32H757XIH6 · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32h757-dual-core/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32h757-dual-core/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/stm32h757-dual-core/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/stm32h757-dual-core/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=0">MCUs & hardware</a></div>
-      <h1>Meet the dual-core STM32H757XIH6</h1>
-      <div class="tags"><a href="/en/articles/?tag=STM32H757">STM32H757</a><a href="/en/articles/?tag=STM32H757XIH6">STM32H757XIH6</a><span class="minor">4 min read</span></div>
-      <div class="tags series-links">In this series <a href="/en/topics/dual-core-ipc/#entry-stm32h757-dual-core" class="link" data-series="dual-core-ipc">STM32H757 inter-core communication</a></div>
-      <div class="note fallback"><p>Explore the two CPU cores and the structure of a dual-core project.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">STM32H757XIH6 基本介绍</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">核心参数</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">开发板硬件资源</a><a href="#sec-2" data-anchor="sec-2">双核架构的设计思想</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">为什么需要双核架构</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">双核职责分工</a><a href="#sec-3" data-anchor="sec-3">双核工程的基本架构</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">独立程序执行</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">时钟与启动协调</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">核间通信与同步</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">MPU 内存保护单元</a></details>
-      <div class="reading" lang="zh-CN"><p><img data-no-lazy="" width="2371" height="1462" src="/media/stm32h757-dual-core/board_front_connectors.png.webp" data-original="/media/stm32h757-dual-core/board_front_connectors.png" alt="开发板正面的器件与接口位置" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<p><img data-no-lazy="" width="2371" height="1302" src="/media/stm32h757-dual-core/board_back_connectors.png.webp" data-original="/media/stm32h757-dual-core/board_back_connectors.png" alt="开发板背面的卡槽、电源与调试接口" loading="lazy" decoding="async" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
-<h2 id="sec-1">STM32H757XIH6 基本介绍<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Introducing the STM32H757XIH6 dual-core MCU · Jace Lee</title>
+  <meta name="description" content="How do the Cortex-M7 and Cortex-M4 share the work on a single chip? Use the development board diagram to see how the two programs synchronize startup, access shared memory and communicate.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/stm32h757-dual-core/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/stm32h757-dual-core/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/stm32h757-dual-core/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-4-006">← Articles</a>
+    <h1>Introducing the STM32H757XIH6 dual-core MCU</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=STM32H7">#STM32H7</a><a href="/en/articles/?topic=%E5%8F%8C%E6%A0%B8%E5%BC%80%E5%8F%91">#Dual-core development</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/stm32h757-dual-core/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">STM32H757XIH6 基本介绍</a><a href="#sec-1-1" class="level-3">核心参数</a><a href="#sec-1-2" class="level-3">开发板硬件资源</a><a href="#sec-2" class="level-2">双核架构的设计思想</a><a href="#sec-2-1" class="level-3">为什么需要双核架构</a><a href="#sec-2-2" class="level-3">双核职责分工</a><a href="#sec-3" class="level-2">双核工程的基本架构</a><a href="#sec-3-1" class="level-3">独立程序执行</a><a href="#sec-3-2" class="level-3">时钟与启动协调</a><a href="#sec-3-3" class="level-3">核间通信与同步</a><a href="#sec-3-4" class="level-3">MPU 内存保护单元</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><p><img data-no-lazy="" src="/media/articles/stm32h757-dual-core/ch006_board_front_connectors.png.webp" data-original="/media/articles/stm32h757-dual-core/ch006_board_front_connectors.png" alt="开发板正面的器件与接口位置" loading="lazy" decoding="async" width="2371" height="1462" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<p><img data-no-lazy="" src="/media/articles/stm32h757-dual-core/ch006_board_back_connectors.png.webp" data-original="/media/articles/stm32h757-dual-core/ch006_board_back_connectors.png" alt="开发板背面的卡槽、电源与调试接口" loading="lazy" decoding="async" width="2371" height="1302" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></p>
+<h2 id="sec-1">STM32H757XIH6 基本介绍</h2>
 <p>STM32H757XIH6 是意法半导体（STMicroelectronics）推出的高性能双核微控制器，属于 STM32H7 系列。芯片内部集成 Cortex-M7 和 Cortex-M4 两个 ARM 处理器内核，能够分别执行不同性质的任务。</p>
-<h3 id="sec-1-1">核心参数<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-1">核心参数</h3>
 <table>
 <thead>
 <tr>
@@ -59,7 +102,7 @@
 </tbody>
 </table>
 <p>相较于 STM32F103 等传统单核 MCU，STM32H757 不仅具有更强的运算能力，还支持双核并行执行，适合处理图形显示、复杂通信、数据处理和实时控制等多种任务。</p>
-<h3 id="sec-1-2">开发板硬件资源<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-1-2">开发板硬件资源</h3>
 <p>STM32H757XIH6 开发板集成了较丰富的外部存储、显示、通信及调试资源。</p>
 <table>
 <thead>
@@ -97,13 +140,18 @@
 </table>
 <p>其中，SDRAM 主要用于扩展运行内存，特别适合图形显示等大容量数据缓存场景；QSPI Flash 和 SD NAND 可用于存储资源文件及业务数据；EEPROM 适合保存少量需要掉电保持的配置参数。</p>
 <p>需要区分 MCU 内部的 Flash/SRAM 与开发板外部扩展的存储资源，两者在访问方式和用途上存在差异。</p>
-<h2 id="sec-2">双核架构的设计思想<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-2-1">为什么需要双核架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-2">双核架构的设计思想</h2>
+<h3 id="sec-2-1">为什么需要双核架构</h3>
 <p>传统单核 MCU 中，图形显示、通信协议、数据采样和实时控制等任务都由同一个处理器执行。</p>
 <p>随着系统复杂度提高，图形处理、文件管理等任务会占用大量 CPU 时间，实时采样和控制任务容易受到干扰，造成响应延迟。同时，不同任务之间的调度关系也会增加软件的复杂度。</p>
 <p>STM32H757 采用双核架构，将不同性质的任务分配给不同内核执行。</p>
 <p><strong>核心思想：将高性能业务处理与确定性实时控制分离，降低任务之间的相互干扰，实现业务处理与实时控制的解耦。</strong></p>
-<h3 id="sec-2-2">双核职责分工<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-2-2">双核职责分工</h3><figure class="diagram" lang="en">
+    <img data-no-lazy="" src="/assets/still/dual-core.svg" data-motion="/assets/dual-core.svg" width="680" height="230" alt="One possible division of work. The M7 refreshes the display while the M4 controls a motor with PWM." loading="lazy" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">
+    <figcaption><span>One possible division of work. The M7 refreshes the display while the M4 controls a motor with PWM.</span><button type="button" class="replay" hidden="">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.7 10a8.6 8.6 0 1 1 .65 6"></path></svg>Replay
+    </button></figcaption>
+  </figure>
 <p>STM32H757 的两个内核具有不同的性能特点，可以按照任务性质进行分工。</p>
 <table>
 <thead>
@@ -144,8 +192,8 @@
 </tbody>
 </table>
 <p><strong>M7 负责业务、M4 负责控制是一种典型的软件分工，并非硬件强制限制。</strong> 实际项目中应根据运算负载、实时性要求和外设使用情况决定任务归属。</p>
-<h2 id="sec-3">双核工程的基本架构<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<h3 id="sec-3-1">独立程序执行<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h2 id="sec-3">双核工程的基本架构</h2>
+<h3 id="sec-3-1">独立程序执行</h3>
 <p>STM32H757 的两个内核能够独立执行程序，分别拥有自己的 <code>main()</code> 函数、启动流程和运行状态。</p>
 <p>双核基础工程通常包含以下部分：</p>
 <table>
@@ -176,14 +224,14 @@
 </table>
 <p>虽然两个内核独立运行，但片上的许多存储器、总线和外设属于共享资源。</p>
 <p>因此，需要<strong>明确共享外设的初始化责任和访问权限</strong>，避免两个内核重复初始化或同时进行不受控的操作。对于需要共同访问的资源，应建立相应的同步或互斥机制。</p>
-<h3 id="sec-3-2">时钟与启动协调<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-2">时钟与启动协调</h3>
 <p>双核工程具有各自的程序启动流程和内核时基，但部分系统级资源需要统一管理。</p>
 <ul>
 <li><strong>独立时基：</strong> M7 和 M4 可以分别配置 SysTick，用于各自的系统时基或任务调度。</li>
 <li><strong>系统时钟管理：</strong> 通常由 CM7 负责主要的系统时钟初始化，避免重复配置共享时钟资源。</li>
 <li><strong>启动同步：</strong> 两个内核需要协调启动状态，确保相关系统资源初始化完成后再开展协同工作。</li>
 </ul>
-<h3 id="sec-3-3">核间通信与同步<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-3">核间通信与同步</h3>
 <p>两个内核在交换数据、协调任务和访问共享资源时，需要核间通信与同步机制。</p>
 <p>STM32H757 提供 <strong>HSEM（Hardware Semaphore，硬件信号量）</strong>，主要用于：</p>
 <ul>
@@ -192,10 +240,23 @@
 <li>配合双核启动流程，完成初始化同步。</li>
 </ul>
 <p>需要区分<strong>数据传递与同步控制</strong>：数据可以存放在双方均可访问的共享内存中，而 HSEM 主要负责协调访问时机、访问权限及事件通知，并不直接承担大量业务数据的传输。</p>
-<h3 id="sec-3-4">MPU 内存保护单元<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
+<h3 id="sec-3-4">MPU 内存保护单元</h3>
 <p>MPU（Memory Protection Unit）用于配置内存区域的访问权限及内存属性，限制非法内存访问。</p>
 <p>在双核系统中，MPU 还涉及共享内存区域的属性配置，但不能代替核间同步机制。对于共享数据，仍需考虑访问协调和缓存一致性问题。</p>
 </div>
-      <div class="note series" data-topic="dual-core-ipc" hidden><a href="/en/topics/dual-core-ipc/#entry-stm32h757-dual-core" class="link">STM32H757 inter-core communication　·　1 / 5</a>
-   <div class="neighbors"><a href="/en/articles/stm32h757-memory/?topic=dual-core-ipc"><small>Next</small><span>Memory layout on the STM32H757</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=0" class="link">MCUs &amp; hardware <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/gpio-button-led/" class="link">GPIO modes and a button-controlled LED <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/interrupt-priorities-external-interrupts/" class="link">Interrupt priorities and external interrupts <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">STM32H757XIH6 基本介绍</a><a href="#sec-1-1" class="subheading" data-anchor="sec-1-1">核心参数</a><a href="#sec-1-2" class="subheading" data-anchor="sec-1-2">开发板硬件资源</a><a href="#sec-2" data-anchor="sec-2">双核架构的设计思想</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">为什么需要双核架构</a><a href="#sec-2-2" class="subheading" data-anchor="sec-2-2">双核职责分工</a><a href="#sec-3" data-anchor="sec-3">双核工程的基本架构</a><a href="#sec-3-1" class="subheading" data-anchor="sec-3-1">独立程序执行</a><a href="#sec-3-2" class="subheading" data-anchor="sec-3-2">时钟与启动协调</a><a href="#sec-3-3" class="subheading" data-anchor="sec-3-3">核间通信与同步</a><a href="#sec-3-4" class="subheading" data-anchor="sec-3-4">MPU 内存保护单元</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-4-006">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>

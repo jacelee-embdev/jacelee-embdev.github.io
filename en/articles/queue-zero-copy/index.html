@@ -1,26 +1,66 @@
+<!doctype html>
 
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Double pointers and zero-copy queues · Jace Lee</title><meta name="description" content="Examine what still gets copied when a queue carries pointers to data."><meta name="referrer" content="no-referrer"><meta property="og:title" content="Double pointers and zero-copy queues · Jace Lee"><link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/queue-zero-copy/"><link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/queue-zero-copy/"><link rel="alternate" hreflang="en" href="https://jacelee-embdev.github.io/en/articles/queue-zero-copy/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><script>try{const t=localStorage.getItem("jl:theme");if(t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.classList.add("dark");if(location.pathname==="/"&&localStorage.getItem("jl:language")==="en"&&!location.search&&!location.hash)location.replace("/en/")}catch{}</script><link rel="stylesheet" href="/site.css"><link rel="stylesheet" href="/reading.css"><meta name="generator" content="Hexo 8.1.2"></head><body data-page-type="content" data-page-layout="article"><a class="skip" href="#main">Skip to content</a><div class="site-shell" id="start" data-regions="topbar">
-<header data-stellar-runtime-region id="topbar-region" class="site-region site-region--topbar ui-surface" data-region="topbar"><div class="site-region__viewport"><div class="wrap"><a class="logo" href="/en/"><img data-no-lazy="" class="day" src="/logo.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"><img data-no-lazy="" class="night" src="/logo-dark.svg" alt="Jace Lee" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;"></a>
-    <nav id="nav"><a href="/en/">Home</a><a href="/en/articles/" class="on" aria-current="page">Articles</a><a href="/en/topics/">Topics</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-    <div class="tools">
-      <button id="find" aria-label="Search" title="Ctrl / ⌘ + K"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.4"/><path d="m16 16 5.3 5.3"/></svg></button>
-      <a id="lang" href="/articles/queue-zero-copy/" hreflang="zh-CN" aria-label="切换到中文">EN <small>/ 中</small></a>
-      <button id="mode" aria-label="Switch theme"><span class="day"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/></svg></span><span class="night"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></span></button>
-      <button id="hamb" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h18M3 16h18"/></svg></button>
-    </div></div></div></header>
-<div class="site-workspace"><main data-stellar-runtime-region class="site-main" id="main"><div class="wrap"><div class="page reader"><article>
-      <div class="trail"><a href="/en/articles/">Articles</a><i>›</i><a href="/en/articles/?cat=2">FreeRTOS</a></div>
-      <h1>Double pointers and zero-copy queues</h1>
-      <div class="tags"><a href="/en/articles/?tag=FreeRTOS">FreeRTOS</a><span class="minor">2 min read</span></div>
-      <div class="tags series-links">In this series <a href="/en/topics/queue-latency/#entry-queue-zero-copy" class="link" data-series="queue-latency">FreeRTOS queues and interrupts</a></div>
-      <div class="note fallback"><p>Examine what still gets copied when a queue carries pointers to data.</p><p class="minor">The full article is currently available in Chinese.</p></div>
-      <details class="mobiletoc"><summary>Contents</summary><a href="#sec-1" data-anchor="sec-1">普通队列传输的问题</a><a href="#sec-2" data-anchor="sec-2">优化思路：队列中只传指针</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">发送与接收过程</a><a href="#sec-3" data-anchor="sec-3">近似零拷贝与真正零拷贝</a></details>
-      <div class="reading" lang="zh-CN"><p>主要解决一个问题：</p>
-<blockquote>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Double pointers and zero-copy messaging with queues · Jace Lee</title>
+  <meta name="description" content="Why do both sender and receiver use a pointer to a pointer when queuing a structure’s address? Count the bytes moved by each of the two copies on a 32-bit system, then compare that with a shared buffer and a notification flag.">
+  <link rel="icon" type="image/svg+xml" href="/assets/jl.svg">
+  <link rel="canonical" href="https://jacelee-embdev.github.io/en/articles/queue-zero-copy/">
+  <link rel="alternate" hreflang="zh-CN" href="https://jacelee-embdev.github.io/articles/queue-zero-copy/">
+  <script>try {if(localStorage.getItem('jl-ink')==='dark') document.documentElement.dataset.theme='dark'} catch {}</script>
+  <link rel="stylesheet" href="/journal.css">
+  
+  
+  <link rel="stylesheet" href="/math/katex.css">
+  <script src="/journal.js" defer></script>
+  <script src="/search.js" defer></script>
+  
+  <script src="/reader.js" defer></script>
+<meta name="generator" content="Hexo 8.1.2"></head>
+<body data-page="articles" data-view="detail">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="magnifier" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.6"/><path d="M16 16l5.6 5.6"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  </defs></svg>
+  <header class="mast">
+    <div class="mast-inner">
+      <a class="brand" href="/en/"><img src="/assets/jl.svg" width="36" height="36" data-no-lazy alt="" onerror="this.onerror&#x3D;null;this.src&#x3D;&quot;&#x2F;images&#x2F;stellar-error.491ee870f4940739.svg&quot;">Jace Lee</a>
+      <nav class="primary" aria-label="Main"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a><a class="github" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a></nav>
+      <div class="actions">
+        <a class="github compact" href="https://github.com/jacelee-embdev" target="_blank" rel="noopener">GitHub</a>
+        <button id="open-search" aria-label="Search" title="Search (Ctrl K)" aria-haspopup="dialog"><svg class="ico"><use href="#magnifier"/></svg></button>
+        <a class="locale" href="/articles/queue-zero-copy/" aria-label="中文" title="切换中文"><span class="">中</span><i>/</i><span class="current">EN</span></a>
+        <button id="theme" aria-label="Toggle dark mode">
+          <svg class="ico moon" viewBox="0 0 24 24"><path d="M20.9 14A9.35 9.35 0 0 1 10 3.1 9.25 9.25 0 1 0 20.9 14Z"/></svg>
+          <svg class="ico sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+  <main>
+<article class="detail reading-width">
+  <header class="detail-heading">
+    <a class="back" href="/en/articles/#a-3-113">← Articles</a>
+    <h1>Double pointers and zero-copy messaging with queues</h1>
+    
+      <div class="tags"><a href="/en/articles/?topic=%E6%B6%88%E6%81%AF%E9%98%9F%E5%88%97">#Message queues</a><a href="/en/articles/?topic=C%E8%AF%AD%E8%A8%80">#C programming</a></div>
+    
+  </header>
+  <div class="reading" data-url="/en/articles/queue-zero-copy/">
+    
+      <details class="toc-mobile"><summary>Contents</summary>
+        <nav class="toc-links"><a href="#sec-1" class="level-2">普通队列传输的问题</a><a href="#sec-2" class="level-2">优化思路：队列中只传指针</a><a href="#sec-2-1" class="level-3">发送与接收过程</a><a href="#sec-3" class="level-2">近似零拷贝与真正零拷贝</a><a href="#sec-4" class="level-2">相关工程</a></nav>
+      </details>
+    
+    <p class="original-note">Full text in Chinese</p>
+    <div class="prose" lang="zh-CN"><p>主要解决一个问题：</p>
 <p>队列传递较大数据时，发送和接收都需要进行一次内存拷贝，如何降低数据拷贝带来的开销？</p>
-</blockquote>
-<h2 id="sec-1">普通队列传输的问题<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-1">普通队列传输的问题</h2>
 <p>普通队列传递的是<strong>数据本身</strong>。</p>
 <p>如：key_result ,假设 <code>key_result</code> 大小为 <strong>12 字节</strong>：</p>
 <pre><code class="language-text">发送：拷贝 12 B
@@ -29,9 +69,7 @@
 总计：拷贝 24 B
 </code></pre>
 <p>如果数据扩大到 48 B，则总共需要拷贝 96 B。因此，数据越大，队列内部两次 <code>memcpy</code> 带来的开销越明显，影响 IO / 数据传输效率。</p>
-</blockquote>
-<h2 id="sec-2">优化思路：队列中只传指针<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-2">优化思路：队列中只传指针</h2>
 <p>不再传：key_result ,而是传：p_key_result.其中：p_key_result = &amp;key_result;</p>
 <p>当前环境(32位宽)下指针为 4 B，因此：</p>
 <pre><code class="language-text">发送：拷贝 4 B
@@ -40,9 +78,7 @@
 总计：拷贝 8 B
 </code></pre>
 <p>即队列只传递 <code>key_result</code> 的地址，原始结构体本身不进入队列。这种方式称为 <strong>近似零拷贝</strong>。</p>
-</blockquote>
-<h3 id="sec-2-1">发送与接收过程<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h3>
-<blockquote>
+<h3 id="sec-2-1">发送与接收过程</h3>
 <pre><code class="language-text">--------------------【发送阶段】--------------------
 Button
   ↓
@@ -69,15 +105,13 @@ p_key_result_rx 指向 key_result
   ↓
 p_key_result_rx-&gt;成员
 </code></pre>
-</blockquote>
-<h2 id="sec-3">近似零拷贝与真正零拷贝<button type="button" class="copyanchor" aria-label="Copy section link" title="Copy section link">#</button></h2>
-<blockquote>
+<h2 id="sec-3">近似零拷贝与真正零拷贝</h2>
 <ul>
 <li>本节方案仍然存在两次复制：p_tx → Queue → p_rx</li>
 <li>真正零拷贝:使用<strong>全局共享数据 + 标志位通知</strong>的方式，连指针也不通过队列传递</li>
 </ul>
-</blockquote>
-<details class="source-table"><summary>原文工程与源码</summary><table>
+<h2 id="sec-4">相关工程</h2>
+<table>
 <thead>
 <tr>
 <th>工程名称</th>
@@ -92,9 +126,21 @@ p_key_result_rx-&gt;成员
 <td><a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/012_FreeRTOS_Interrupt_Response_Comparison/BSP/key/src/bsp_key_queue_pointer.c#L118" title="key_task_entry" target="_blank" rel="noopener noreferrer">bsp_key_queue_pointer.c</a> · <a href="https://github.com/jacelee-embdev/my-mcu-stage2-labs-archive/blob/27c50e3847025f4535dc98762bd3f3821249f7d7/012_FreeRTOS_Interrupt_Response_Comparison/BSP/key/src/bsp_key_queue_value.c#L117" title="key_task_entry" target="_blank" rel="noopener noreferrer">bsp_key_queue_value.c</a></td>
 </tr>
 </tbody>
-</table></details>
-
+</table>
 </div>
-      <details class="note related" open><summary>Related labs　1</summary><div class="row"><div><h3><a href="/en/labs/queue-isr-latency/">FreeRTOS queue ISR latency</a></h3><p class="minor">Vary the message size and compare ISR time for values and pointers.</p></div><div class="targets link"><a href="/en/labs/queue-isr-latency/">Notes 3</a><a href="https://github.com/jacelee-embdev/my-embedded-systems-labs/tree/main/LAB001_INT_ResponseTime_Compare" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></details><div class="note series" data-topic="queue-latency" hidden><a href="/en/topics/queue-latency/#entry-queue-zero-copy" class="link">FreeRTOS queues and interrupts　·　3 / 5</a>
-   <div class="neighbors"><a href="/en/articles/message-queues/?topic=queue-latency"><small>Previous</small><span>How message queues work</span></a><a href="/en/articles/capture-interrupt-latency/?topic=queue-latency"><small>Next</small><span>Capturing interrupt latency</span></a></div></div><div id="more-reading"><section><div class="flexend"><h2>Continue reading</h2><a href="/en/articles/?cat=2" class="link">FreeRTOS <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/message-queues/" class="link">How message queues work <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div><div class="row"><a href="/en/articles/interrupt-latency-zero-copy-queues-q/" class="link">Interrupt latency and zero-copy queues Q&amp;A <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div></section></div>
-      </article><aside><b>Contents</b><a href="#sec-1" data-anchor="sec-1">普通队列传输的问题</a><a href="#sec-2" data-anchor="sec-2">优化思路：队列中只传指针</a><a href="#sec-2-1" class="subheading" data-anchor="sec-2-1">发送与接收过程</a><a href="#sec-3" data-anchor="sec-3">近似零拷贝与真正零拷贝</a><b>Labs</b><a href="/en/labs/queue-isr-latency/">FreeRTOS queue ISR latency</a></aside></div></div><footer class="foot"><div class="wrap flexend"><div>© Jace Lee　·　Hexo &amp; Stellar</div><div class="flex"><a href="https://github.com/jacelee-embdev" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="https://space.bilibili.com/3546924034558422?spm_id_from=333.1387.0.0" target="_blank" rel="noopener noreferrer">Bilibili ↗</a><a href="https://v.douyin.com/mlpZXS97iU4/" target="_blank" rel="noopener noreferrer">Douyin ↗</a><a href="https://www.xiaohongshu.com/user/profile/69c744e200000000340199ed" target="_blank" rel="noopener noreferrer">Xiaohongshu ↗</a></div></div></footer></main></div><button type="button" class="site-scrim" data-shell-action="dismiss-drawer" aria-label="Close navigation" tabindex="-1"></button><dialog id="overlay" aria-label="Details"></dialog></div><div class="site-scripts"><script defer src="/portal.js"></script></div></body></html>
+  </div>
+  <div class="reading-end"><a class="back" href="/en/articles/#a-3-113">← Back to timeline</a><a href="#top">Back to top ↑</a></div>
+</article>
+</main>
+  <aside id="toc-rail" hidden></aside>
+  <footer class="colophon"><span>© Jace Lee</span><span><a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> · <a href="https://github.com/xaoxuu/hexo-theme-stellar" target="_blank" rel="noopener">Stellar</a></span><a href="#top">Back to top ↑</a></footer>
+  <nav class="bottom-bar" aria-label="Sections"><a href="/en/">Home</a><a href="/en/articles/" aria-current="page">Articles</a><a href="/en/labs/">Labs</a><a href="/en/projects/">Projects</a><a href="/en/about/">About</a></nav>
+  <dialog id="search" aria-label="Site search">
+    <form method="dialog"><svg class="ico"><use href="#magnifier"/></svg>
+      <input id="query" type="search" autocomplete="off" aria-label="Keywords" placeholder="Search articles, labs and projects…">
+      <button aria-label="Close" value="cancel"><svg class="ico"><use href="#cross"/></svg></button>
+    </form><div id="results"></div>
+  </dialog>
+  <dialog id="lightbox" aria-label="Image preview"><button aria-label="Close"><svg class="ico"><use href="#cross"/></svg></button><img alt="" data-no-lazy></dialog>
+</body>
+</html>
